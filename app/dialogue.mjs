@@ -2,7 +2,7 @@
 // 사실 근거는 현재 전사다. 과거 문답은 "그거", "두 번째" 같은 말이 무엇을 가리키는지 이해하는 데 쓴다.
 // 문답이 어느 스레드에 보이는지는 conversations.mjs 가 정한다.
 import { httpError } from "./errors.mjs";
-import { FOCUS_MAX, blockTitle, excerpt } from "./conversations.mjs";
+import { FOCUS_MAX, FOLLOWUP_ACTIONS, blockTitle, excerpt, explainStyle } from "./conversations.mjs";
 import { threadKey } from "./thread.mjs";
 
 const RECENT = 6;
@@ -20,10 +20,16 @@ export const EVENT_REQUEST = {
 	plan: "AI가 앞으로 무엇을 왜 하려는지, 어떤 순서이고 내가 확인할 점은 무엇인지 쉽게 설명해줘.",
 };
 const EVENT_DISPLAY = "쉽게 설명해줘";
-const REQUESTS = new Set(Object.values(EVENT_REQUEST));
+const DISPLAY = new Map([...Object.values(EVENT_REQUEST).map((request) => [request, EVENT_DISPLAY]), ...FOLLOWUP_ACTIONS.map((action) => [action.prompt, action.name])]);
 
 /** 앱이 만든 요청문이면 화면에 보일 행동 이름. 아니면 undefined. */
-export const displayOf = (question) => (REQUESTS.has(String(question ?? "").trim()) ? EVENT_DISPLAY : undefined);
+export const displayOf = (question) => DISPLAY.get(String(question ?? "").trim());
+
+/** 설명 방식(ADR 0078)을 설명 호출의 지시로. 방식이 없으면 빈 글. 질문 글에는 넣지 않아 기록의 질문은 사용자가 쓴 그대로다. */
+export function styleInstruction(style) {
+	const action = style ? explainStyle(style) : null;
+	return action ? `사용자가 설명 전에 고른 설명 방식: ${action.label}. 이 방식을 이번 답에 적용한다: ${action.prompt}\n` : "";
+}
 
 /** 선택 입력. 없으면 세션 전체에 대한 질문이다. */
 export function parseFocus(value) {

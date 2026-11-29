@@ -117,6 +117,16 @@ export const EXPLAIN_ACTIONS = [
 	{ label: "앞뒤 맥락이랑 같이 설명", name: ["맥락", "context"], prompt: "이 내용 앞에 무슨 일이 있었고 왜 지금 이 이야기가 나왔는지, 다음 단계와 어떻게 이어지는지 쉬운 말로 설명해줘. 현재 전사로 확인한 사실과 추측을 구분해줘.", difficulty: "EASY" },
 ];
 
+/** 설명 방식(ADR 0078): 설명이 나오기 전에 고르는 설정. 값은 `EXPLAIN_ACTIONS` 의 영문 이름(simple, quick, context)이다. 모르는 값이면 undefined. */
+export const explainStyle = (id) => EXPLAIN_ACTIONS.find((action) => action.name[1] === id);
+
+/** 답을 읽은 뒤 덧붙여 묻기(ADR 0078). 방금 답을 바탕으로 같은 스레드에서 묻는다. 설명 방식 설정은 붙이지 않는다. */
+export const FOLLOWUP_ACTIONS = [
+	{ name: "더 쉽게", prompt: "방금 설명이 아직 어려워요. 방금 답을 더 쉬운 단어와 친숙한 비유로 다시 설명해줘. 정확한 의미와 중요한 조건은 유지해줘.", difficulty: "EASY" },
+	{ name: "요약하기", prompt: "방금 설명을 핵심 결론과 이유만 2~3개의 짧은 문장으로 요약해줘.", difficulty: "EASY" },
+	{ name: "앞뒤 맥락도", prompt: "방금 설명한 내용 앞에 무슨 일이 있었고 왜 이 이야기가 나왔는지, 다음 단계와 어떻게 이어지는지 덧붙여 설명해줘. 현재 전사로 확인한 사실과 추측을 구분해줘.", difficulty: "EASY" },
+];
+
 const SOURCE_ROLE = { user: "사용자가 보낸 메시지", assistant: "에이전트가 쓴 메시지", tool: "도구 실행 결과", system: "시스템 기록" };
 const SOURCE_TIME = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 

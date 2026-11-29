@@ -4,7 +4,7 @@
 // CLI:    scripts/transcript-codex.mjs <session.jsonl> [out.md]
 // module: import { codexAdapter } from "./transcript-codex.mjs"
 import { askQuestionLines, errorSummary } from "./event-text.mjs";
-import { jsonLines, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
+import { jsonLines, titleOf, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { sourceWriter } from "./transcript-source.mjs";
 
 const ERROR_LINES = 8;
@@ -147,7 +147,7 @@ function transcriptOf(entries, source) {
 	};
 
 	const first = firstUserText(entries);
-	const title = first ? clip(first.split("\n")[0].replace(/\s+/g, " "), TITLE_MAX).replace("\n…(잘림)", "…") : "(제목 없음)";
+	const title = (first && titleOf(first, TITLE_MAX)) || "(제목 없음)";
 	const out = transcriptHeader({ title, source, cwd: meta.cwd, started: meta.timestamp ?? entries[0]?.timestamp });
 	let lastRole = null;
 	const section = (role) => {
@@ -210,7 +210,7 @@ function sessionMeta(entries) {
 	const first = firstUserText(entries);
 	if (!first) return null;
 	const flat = first.replace(/\s+/g, " ").trim();
-	const title = clip(flat, TITLE_MAX).replace("\n…(잘림)", "…");
+	const title = titleOf(first, TITLE_MAX) ?? clip(flat, TITLE_MAX).replace("\n…(잘림)", "…");
 	return {
 		title,
 		cwd: meta?.cwd ?? null,

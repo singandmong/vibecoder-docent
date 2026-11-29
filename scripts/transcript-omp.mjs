@@ -4,7 +4,7 @@
 // CLI:    scripts/transcript-omp.mjs <session.jsonl> [out.md]   (out 생략 시 stdout)
 // module: import { ompAdapter } from "./transcript-omp.mjs"
 import { askQuestionLines, errorSummary } from "./event-text.mjs";
-import { jsonLines, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
+import { jsonLines, titleOf, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { sourceWriter } from "./transcript-source.mjs";
 
 const ERROR_LINES = 8;
@@ -55,7 +55,12 @@ function transcriptOf(entries, source) {
 		return out;
 	};
 
-	const title = entries.find((e) => e.type === "title")?.title ?? header?.title ?? "(제목 없음)";
+	const firstUser = entries.find((e) => e.type === "message" && e.message?.role === "user" && text(e.message.content).trim());
+	const title =
+		entries.find((e) => e.type === "title")?.title ||
+		header?.title ||
+		titleOf(firstUser ? text(firstUser.message.content) : null) ||
+		"(제목 없음)";
 	const out = transcriptHeader({ title, source, cwd: header?.cwd, started: header?.timestamp });
 	let lastRole = null;
 	const section = (role) => {
@@ -100,21 +105,35 @@ function transcriptOf(entries, source) {
 
 const FIRST_MAX = 140;
 
-/** 세션 파일 머리(title/session 엔트리 + 첫 사용자 발화)만 읽어 목록용 메타를 뽑는다. 셋이 다 차면 더 읽지 않는다. */
+/**
+ * 세션 파일 머리(title/session 엔트리 + 첫 사용자 발화)만 읽어 목록용 메타를 뽑는다. 셋이 다 차면 더 읽지 않는다.
+ * 제목이 비어 있으면 첫 사용자 발화에서 뽑는다(titleOf). `conversation` 은 대화 엔트리(message·custom_message)가 하나라도 있었는지.
+ */
 function sessionMeta(entries) {
 	let title = null;
 	let header = null;
+	let raw = null;
 	let first = null;
+	let conversation = false;
 	for (const e of entries) {
 		if (e.type === "title") title = e.title;
 		else if (e.type === "session") header = e;
-		else if (e.type === "message" && e.message?.role === "user" && !first) {
-			const t = text(e.message.content).replace(/\s+/g, " ").trim();
-			if (t) first = t.length > FIRST_MAX ? `${t.slice(0, FIRST_MAX)}…` : t;
+		else if (e.type === "custom_message") conversation = true;
+		else if (e.type === "message") {
+			conversation = true;
+			if (e.message?.role === "user" && !first) {
+				const r = text(e.message.content);
+				const t = r.replace(/\s+/g, " ").trim();
+				if (t) {
+					raw = r;
+					first = t.length > FIRST_MAX ? `${t.slice(0, FIRST_MAX)}…` : t;
+				}
+			}
 		}
 		if (title && header && first) break;
 	}
-	return { title: title || header?.title || "(제목 없음)", cwd: header?.cwd ?? null, started: header?.timestamp ?? null, first };
+	const meta = { title: title || header?.title || titleOf(raw) || "(제목 없음)", cwd: header?.cwd ?? null, started: header?.timestamp ?? null, first };
+	return { meta, conversation };
 }
 
 const EVENT_HEAD = 600;
@@ -153,17 +172,18 @@ function eventsOf(entries) {
 
 /**
  * omp 모양 엔트리를 쓰는 호스트의 adapter. `adapt` 는 줄 하나를 omp 엔트리 모양으로 바꾸고,
- * `requireUser` 면 사용자 발화가 없는 세션을 목록에서 숨긴다.
+ * 대화 엔트리가 하나도 없는 세션은 목록에서 숨기며, `requireUser` 면 사용자 발화가 없는 세션도 숨긴다.
  */
 export function ompShapedAdapter({ id, dir, adapt, requireUser = false }) {
 	return {
 		id,
 		dir,
 		headBytes: 256 * 1024, // session_init 의 시스템 프롬프트 뒤에 첫 사용자 발화가 온다
-		/** 목록 메타 {title, cwd, started, first}. 숨길 세션이면 null. */
-		meta(head) {
-			const m = sessionMeta(jsonLines(head, adapt));
-			return requireUser && !m.first ? null : m;
+		/** 목록 메타 {title, cwd, started, first}. 숨길 세션이면 null. `headFull` 은 머리가 파일 전체냐(아니면 뒤에 발화가 더 있을 수 있다). */
+		meta(head, path, { headFull = false } = {}) {
+			const { meta, conversation } = sessionMeta(jsonLines(head, adapt));
+			// 머리가 잘렸으면 대화 엔트리가 없는지 모르므로 숨기지 않는다.
+			return (!headFull && !conversation) || (requireUser && !meta.first) ? null : meta;
 		},
 		/** 전사 markdown. `path` 는 헤더의 원본 표시. */
 		transcript(text, path = "") {

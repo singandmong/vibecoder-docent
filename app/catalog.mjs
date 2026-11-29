@@ -100,7 +100,7 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr }) {
 				let m;
 				if (cached && (cached.mtimeMs === st.mtimeMs || (cached.m && cached.full && st.size >= cached.size))) m = cached.m;
 				else {
-					m = await adapter.meta(await readHead(path, headBytes), path);
+					m = await adapter.meta(await readHead(path, headBytes), path, { headFull: st.size >= headBytes });
 					metas.set(path, { mtimeMs: st.mtimeMs, size: st.size, full: st.size >= headBytes, m });
 				}
 				if (!m) continue;

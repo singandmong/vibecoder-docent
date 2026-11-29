@@ -67,6 +67,7 @@ export function createSessionClient({ transport, drafts, cards = () => [], newRe
 			focus: fields.focus?.text ? { label: fields.focus.label, text: fields.focus.text } : null,
 			thread: typeof fields.thread === "string" ? fields.thread : "",
 			difficulty: fields.difficulty || null,
+			style: fields.style || null,
 			profileId: context.profileId,
 			sessionId: context.sessionId,
 			generation: context.generation,
@@ -90,6 +91,7 @@ export function createSessionClient({ transport, drafts, cards = () => [], newRe
 		if (job.auto) body.auto = true;
 		if (job.focus) body.focus = { label: String(job.focus.label ?? "").slice(0, 200), text: excerpt(job.focus.text) };
 		if (job.difficulty) body.difficulty = job.difficulty;
+		if (job.style) body.style = job.style; // 다른 화면(텔레그램)이 연 설명에 다시 붙을 때 같은 요청이어야 한다
 		if (withCards) body.cards = cardsPayload(cards());
 		return body;
 	}
@@ -288,7 +290,7 @@ export function createSessionClient({ transport, drafts, cards = () => [], newRe
 				if (auto.has(entry.requestId) || manual.some((job) => job.requestId === entry.requestId)) continue;
 				const job = makeJob({
 					requestId: entry.requestId, auto: entry.auto === true, question: entry.question, display: entry.display,
-					focus: entry.focus, thread: entry.thread, difficulty: entry.difficulty, stage: entry.stage ?? "queued",
+					focus: entry.focus, thread: entry.thread, difficulty: entry.difficulty, style: entry.style, stage: entry.stage ?? "queued",
 					detached: entry.auto !== true && Boolean(active),
 				});
 				if (job.auto) auto.set(job.requestId, job);

@@ -24,6 +24,48 @@ export function* jsonLines(text, map = (entry) => entry) {
 	}
 }
 
+const TASK_MARK = "=== TASK ===";
+const RULE_LINE = /^[─━═=\-_*~`]{3,}/; // 구분선·코드 울타리·`──── From: … ────`·`=== X ===`
+const HARNESS_LINE = /^\[(Orca|Payload|Reply|For your information)[\s:]/;
+const TAG_ONLY = /^<\/?[A-Za-z][^<>]*>$/;
+
+/**
+ * 첫 사용자 발화에서 목록 제목을 뽑는다. 모델 도구(Orca 등)가 발화 앞에 붙이는 머리글을 건너뛰고 진짜 지시의 첫 줄을 쓴다.
+ * `=== TASK ===` 줄이 있으면 그 뒤만 보고, `<<<`…`>>>` 인용 블록·`[…]` 한 줄 알림·구분선·태그만 있는 줄은 버린다.
+ * `Subject: X` 줄은 X 가 제목이다. `#` 제목 줄은 다른 내용 줄이 없을 때만 쓴다. 공백은 하나로 접고 `max` 자를 넘으면 `…` 로 줄인다.
+ * 쓸 줄이 없으면 null.
+ */
+export function titleOf(text, max = 60) {
+	if (typeof text !== "string") return null;
+	const lines = text.split("\n").map((l) => l.trim());
+	const task = lines.indexOf(TASK_MARK);
+	let heading = null;
+	let quoted = false;
+	let found = null;
+	for (const line of task >= 0 ? lines.slice(task + 1) : lines) {
+		if (quoted) {
+			if (line === ">>>") quoted = false;
+			continue;
+		}
+		if (line === "<<<") {
+			quoted = true;
+			continue;
+		}
+		if (!line || (line.startsWith("[") && line.endsWith("]") && HARNESS_LINE.test(line)) || RULE_LINE.test(line) || TAG_ONLY.test(line)) continue;
+		const subject = /^Subject:\s*(.+)$/.exec(line)?.[1];
+		const head = /^#{1,6}(?:\s+(.*))?$/.exec(line);
+		if (head) {
+			heading ??= head[1]?.trim() || null;
+			continue;
+		}
+		found = subject ?? line;
+		break;
+	}
+	const flat = (found ?? heading)?.replace(/\s+/g, " ").trim();
+	if (!flat) return null;
+	return flat.length > max ? `${flat.slice(0, max)}…` : flat;
+}
+
 /** 전사 맨 앞 머리말 줄들. 모르는 값은 `?` 로 적는다(모델이 읽는 글). */
 export const transcriptHeader = ({ title, source, cwd, started }) => [
 	`# ${title}`,

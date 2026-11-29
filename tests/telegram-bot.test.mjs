@@ -3,7 +3,7 @@ import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
-import { EXPLAIN_ACTIONS } from "../app/conversations.mjs";
+import { FOLLOWUP_ACTIONS } from "../app/conversations.mjs";
 import { EVENT_REQUEST } from "../app/dialogue.mjs";
 import { httpError } from "../app/errors.mjs";
 import { TelegramError } from "../app/telegram-api.mjs";
@@ -237,12 +237,12 @@ const buttonsOf = (call) => (call.params.reply_markup?.inline_keyboard ?? []).fl
 const dataOf = (call, textPart) => buttonsOf(call).find((b) => b.text.includes(textPart))?.callback_data;
 const answerOf = (extra = {}) => ({ raw: RAW, thread: "", citations: [], ...extra });
 
-test("시작하면 getMe 로 이름을 얻고 명령 8개를 영어 소문자 이름으로 등록한다", async (t) => {
+test("시작하면 getMe 로 이름을 얻고 명령 9개를 영어 소문자 이름으로 등록한다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	assert.equal(h.bot.status().username, "docent_bot");
 	const commands = h.api.of("setMyCommands")[0].params.commands;
-	assert.deepEqual(commands.map((c) => c.command), ["start", "session", "cards", "stop", "steer", "status", "help", "update"]);
+	assert.deepEqual(commands.map((c) => c.command), ["start", "session", "cards", "style", "stop", "steer", "status", "help", "update"]);
 	assert.ok(commands.every((c) => /^[a-z]+$/.test(c.command) && c.description));
 });
 
@@ -460,7 +460,7 @@ test("질문은 작업을 열고 초안을 여러 번 보낸 뒤 HTML 최종 메
 	assert.ok(finalCall.params.text.includes("결론이에요"));
 	assert.equal(finalCall.params.reply_parameters.message_id, question.message.message_id);
 	assert.deepEqual(finalCall.params.link_preview_options, { is_disabled: true });
-	assert.deepEqual(buttonsOf(finalCall).map((b) => b.text), EXPLAIN_ACTIONS.map((a) => a.name[0]));
+	assert.deepEqual(buttonsOf(finalCall).map((b) => b.text), FOLLOWUP_ACTIONS.map((a) => a.name));
 	await h.bot.stop();
 	const saved = JSON.parse(await readFile(h.statePath, "utf8"));
 	assert.ok(saved.messages.some(([id, ref]) => id === finalCall.result && ref.sessionId === S1.id && ref.thread === "abcdef0123456789"));
@@ -525,25 +525,59 @@ test("e 버튼은 요청문과 EASY 와 카드 focus 로 open 하고 o 버튼은
 	assert.equal(h.api.of("answerCallbackQuery").length, 2);
 });
 
-test("r 버튼은 evidence 를 불러 원문을 보내고 a 버튼은 EXPLAIN_ACTIONS 로 묻는다", async (t) => {
+test("r 버튼은 evidence 를 불러 원문을 보내고 f 버튼은 방금 답에 이어 묻는다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	h.ports.openImpl = async () => ({ answer: answerOf({ thread: "abcdef0123456789", citations: [{ id: `s_${"a".repeat(40)}` }] }) });
 	await h.send(h.msg("근거가 있는 질문"));
 	const final = await until(() => h.api.of("sendMessage").find((c) => c.params.parse_mode === "HTML"), "최종 메시지");
-	assert.deepEqual(buttonsOf(final).map((b) => b.text), [...EXPLAIN_ACTIONS.map((a) => a.name[0]), "원문"]);
+	assert.deepEqual(buttonsOf(final).map((b) => b.text), [...FOLLOWUP_ACTIONS.map((a) => a.name), "원문"]);
 	await h.send(h.cb(dataOf(final, "원문"), final.result));
 	await h.text("원문 본문");
 	assert.deepEqual(h.ports.evidences[0], [S1.id, `s_${"a".repeat(40)}`, "default"]);
 	// 질문에 focus 가 없어도 thread 가 있는 답은 history 가 없으면 오래된 카드로 안내한다
-	await h.send(h.cb(dataOf(final, "10초"), final.result));
+	await h.send(h.cb(dataOf(final, "요약하기"), final.result));
 	await h.text("오래된 카드라 이어 묻지 못해요");
 	h.ports.rows = [{ thread: "abcdef0123456789", focus: { label: "라벨", text: "본문" } }];
-	await h.send(h.cb(dataOf(final, "맥락"), final.result));
+	await h.send(h.cb(dataOf(final, "앞뒤 맥락도"), final.result));
 	await until(() => h.ports.opens.length === 2, "맥락 open");
-	const context = EXPLAIN_ACTIONS.find((a) => a.name[0] === "맥락");
+	const context = FOLLOWUP_ACTIONS.find((a) => a.name === "앞뒤 맥락도");
 	assert.equal(h.ports.opens[1].question, context.prompt);
 	assert.deepEqual(h.ports.opens[1].focus, { label: "라벨", text: "본문" });
+	assert.equal(h.ports.opens[1].style, undefined);
+});
+
+test("/style 로 고른 설명 방식은 설명 전에 질문과 카드 설명에 붙고 이어 묻기에는 붙지 않는다", async (t) => {
+	const h = await setup(t);
+	await h.startBot();
+	await h.send(h.msg("/방식"));
+	const menu = await until(() => h.api.of("sendMessage").find((c) => c.params.text.startsWith("설명이 나오기 전에")), "방식 메뉴");
+	assert.deepEqual(buttonsOf(menu).map((b) => b.text), ["✓ 기본", "쉽게", "10초", "맥락"]);
+	await h.send(h.cb(dataOf(menu, "10초"), menu.result));
+	await h.text("앞으로 설명은 10초 방식으로 해요");
+	await h.send(h.msg("이게 뭐예요?"));
+	await until(() => h.ports.opens.length === 1, "질문 open");
+	assert.equal(h.ports.opens[0].question, "이게 뭐예요?");
+	assert.equal(h.ports.opens[0].style, "quick");
+	assert.equal(h.ports.opens[0].difficulty, "EASY");
+	h.ports.jobs[0].emit({ type: "answer", answer: answerOf() });
+	const final = await until(() => h.api.of("sendMessage").find((c) => c.params.parse_mode === "HTML" && c.params.text.includes("결론이에요")), "최종 메시지");
+	await h.send(h.cb(dataOf(final, "더 쉽게"), final.result));
+	await until(() => h.ports.opens.length === 2, "더 쉽게 open");
+	assert.equal(h.ports.opens[1].question, FOLLOWUP_ACTIONS[0].prompt);
+	assert.equal(h.ports.opens[1].style, undefined);
+	h.ports.jobs[1].emit({ type: "answer", answer: answerOf() });
+	h.ports.subscribes[0].send(card(1));
+	const call = await until(() => h.cards()[0], "카드");
+	assert.equal(buttonsOf(call)[0].text, "설명해줘 (10초)");
+	await h.send(h.cb(dataOf(call, "설명해줘"), call.result));
+	await until(() => h.ports.opens.length === 3, "카드 open");
+	assert.equal(h.ports.opens[2].question, EVENT_REQUEST.question);
+	assert.equal(h.ports.opens[2].style, "quick");
+	await h.send(h.msg("/status"));
+	await h.text("설명 방식: 10초");
+	await h.bot.stop();
+	assert.equal(JSON.parse(await readFile(h.statePath, "utf8")).style, "quick");
 });
 
 test("오래된 버튼 번호는 안내 문구로만 답한다", async (t) => {
@@ -839,7 +873,7 @@ test("상태 파일: offset 이 재시작 뒤 이어지고 모양이 계획과 �
 	await a.send(a.msg("질문"));
 	await a.bot.stop();
 	const saved = JSON.parse(await readFile(a.statePath, "utf8"));
-	assert.deepEqual(Object.keys(saved).sort(), ["buttons", "focuses", "following", "lastCardAt", "messages", "next", "notifiedVersion", "offset", "update", "version"]);
+	assert.deepEqual(Object.keys(saved).sort(), ["buttons", "focuses", "following", "lastCardAt", "messages", "next", "notifiedVersion", "offset", "style", "update", "version"]);
 	assert.equal(saved.offset, a.lastId + 1);
 	assert.deepEqual(saved.following, { sessionId: S1.id, explicit: false });
 	assert.equal(typeof saved.lastCardAt[S1.id], "string");

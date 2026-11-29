@@ -3,7 +3,7 @@
 // 서버에는 전역 unhandledRejection 처리기가 없다. 따로 도는 promise 는 모두 detach() 로 잡아 로그한다.
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
-import { EXPLAIN_ACTIONS } from "./conversations.mjs";
+import { EXPLAIN_ACTIONS, FOLLOWUP_ACTIONS, explainStyle } from "./conversations.mjs";
 import { EVENT_REQUEST } from "./dialogue.mjs";
 import { writeJsonAtomic } from "./store.mjs";
 import { redactToken } from "./telegram-api.mjs";
@@ -33,27 +33,32 @@ const ALLOWED_UPDATES = ["message", "callback_query", "stopped_message_generatio
  */
 const TIMING = { followMs: 60_000, chunkGapMs: 1100, draftMs: 1500, backoffMs: [1000, 2000, 5000, 10_000, 30_000], conflictMs: 60_000, retryUnitMs: 1000, pollTimeout: 50, requestTimeoutMs: 65_000, updateFirstMs: 60_000, updateMs: 86_400_000 };
 
-const ALIASES = { 시작: "start", 세션: "session", 카드: "cards", 중단: "stop", 바로잡기: "steer", 상태: "status", 도움말: "help", 업데이트: "update" };
+const ALIASES = { 시작: "start", 세션: "session", 카드: "cards", 방식: "style", 중단: "stop", 바로잡기: "steer", 상태: "status", 도움말: "help", 업데이트: "update" };
 const COMMANDS = [
 	{ command: "start", description: "시작하기" },
 	{ command: "session", description: "따라갈 세션 고르기" },
 	{ command: "cards", description: "받은 카드 다시 보기" },
+	{ command: "style", description: "설명 방식 고르기" },
 	{ command: "stop", description: "지금 설명 멈추기" },
 	{ command: "steer", description: "지금 설명 바로잡기" },
 	{ command: "status", description: "지금 상태 보기" },
 	{ command: "help", description: "쓰는 방법 보기" },
 	{ command: "update", description: "새 버전 확인하고 올리기" },
 ];
-const HELP = `도슨트 봇이에요. 글로 물어보면 따라가는 세션을 쉽게 설명해 드려요.
+const HELP = `도슨트 봇이에요. 글로 물어보면 따라가는 세션을 설명해 드려요.
+설명 방식(쉽게, 10초, 맥락)은 /style 로 미리 골라 두면 물어보는 설명에 모두 써요.
+답이 어려우면 답 아래 버튼(더 쉽게, 요약하기, 앞뒤 맥락도)으로 이어서 물어요.
 카드 알림의 답장이나 버튼으로 그 카드에 대해 이어서 물을 수 있어요.
 
 /session 따라갈 세션 고르기
 /cards 받은 카드 다시 보기
+/style 설명 방식 고르기
 /stop 지금 설명 멈추기
 /steer 문장: 지금 설명 바로잡기
 /status 지금 상태 보기
 /help 이 안내
 /update 새 버전 확인하고 올리기`;
+const BUTTON_KINDS = new Set(["s", "e", "f", "o", "r", "u", "c", "y"]);
 
 const clip = (text, max) => {
 	const chars = [...String(text ?? "")];
@@ -66,8 +71,11 @@ const validMs = (value) => {
 const VERSION = { test: (value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value) };
 
 function emptyState() {
-	return { offset: 0, following: null, lastCardAt: {}, messages: [], focuses: {}, buttons: {}, next: 1, version: undefined, notifiedVersion: null, update: null };
+	return { offset: 0, following: null, style: null, lastCardAt: {}, messages: [], focuses: {}, buttons: {}, next: 1, version: undefined, notifiedVersion: null, update: null };
 }
+
+/** 설명 방식의 이름. 고르지 않았으면 기본이다. */
+const styleName = (style) => explainStyle(style)?.name[0] ?? "기본";
 
 function sameCode(a, b) {
 	const x = Buffer.from(String(a));
@@ -171,6 +179,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 				update: raw.update && VERSION.test(raw.update.from) && VERSION.test(raw.update.to) && Number.isFinite(raw.update.at) ? { from: raw.update.from, to: raw.update.to, at: raw.update.at } : null,
 				offset: Number.isSafeInteger(raw.offset) ? raw.offset : 0,
 				following: raw.following && typeof raw.following.sessionId === "string" ? { sessionId: raw.following.sessionId, explicit: raw.following.explicit === true } : null,
+				style: explainStyle(raw.style) ? raw.style : null,
 				lastCardAt: raw.lastCardAt && typeof raw.lastCardAt === "object" && !Array.isArray(raw.lastCardAt) ? raw.lastCardAt : base.lastCardAt,
 				messages: Array.isArray(raw.messages) ? raw.messages.filter((m) => Array.isArray(m) && m[1] && typeof m[1].sessionId === "string") : [],
 				focuses: raw.focuses && typeof raw.focuses === "object" && !Array.isArray(raw.focuses) ? raw.focuses : base.focuses,
@@ -249,9 +258,10 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		if (ctx.epoch !== epoch) return;
 		const thread = typeof answer.thread === "string" ? answer.thread : "";
 		if (thread && ctx.focus) setFocus(thread, ctx.focus);
-		const rows = [EXPLAIN_ACTIONS.map((action, index) => ({ text: action.name[0], callback_data: `a:${addButton({ kind: "a", sessionId: ctx.sessionId, thread, action: index })}` }))];
+		// 답을 읽은 뒤 덧붙여 묻기. 설명 방식은 설명 전에 /style 로 고른다 (ADR 0078).
+		const rows = [FOLLOWUP_ACTIONS.map((action, index) => ({ text: action.name, callback_data: `f:${addButton({ kind: "f", sessionId: ctx.sessionId, thread, action: index })}` }))];
 		const ref = answer.citations?.find?.((citation) => typeof citation?.id === "string")?.id;
-		if (ref) rows[0].push({ text: "원문", callback_data: `r:${addButton({ kind: "r", sessionId: ctx.sessionId, thread, ref })}` });
+		if (ref) rows.push([{ text: "원문", callback_data: `r:${addButton({ kind: "r", sessionId: ctx.sessionId, thread, ref })}` }]);
 		const raw = typeof answer.raw === "string" ? answer.raw : [answer.headline, answer.explain].filter(Boolean).join("\n\n");
 		await sendParts(answerMessages(raw), { replyTo: ctx.replyTo, buttons: rows, sessionId: ctx.sessionId, thread, epoch: ctx.epoch });
 		await save();
@@ -345,6 +355,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 					requestId: run.requestId,
 					...(item.focus ? { focus: item.focus } : {}),
 					...(item.difficulty ? { difficulty: item.difficulty } : {}),
+					...(item.style ? { style: item.style } : {}),
 				});
 			} catch (error) {
 				if (run.epoch === epoch) await sendText(`설명하지 못했어요: ${error?.message ?? error}`);
@@ -390,10 +401,16 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		return { ok: false };
 	}
 
-	async function askAbout({ sessionId, thread, question, difficulty, replyTo }) {
+	async function askAbout({ sessionId, thread, question, difficulty, style, replyTo }) {
 		const target = await focusFor(sessionId, thread);
 		if (!target.ok) return;
-		await ask({ sessionId, question, focus: target.focus, difficulty, replyTo });
+		await ask({ sessionId, question, focus: target.focus, difficulty, style, replyTo });
+	}
+
+	/** 고른 설명 방식을 질문에 붙인다. 방식은 설명이 나오기 전에 정해 둔 설정이다 (ADR 0078). */
+	function styled() {
+		const action = explainStyle(state.style);
+		return action ? { style: action.name[1], difficulty: action.difficulty } : {};
 	}
 
 	// 카드 알림 -------------------------------------------------------------
@@ -402,7 +419,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 	async function notifyCard(s, card, { fresh }) {
 		const { thread, focus } = card;
 		setFocus(thread, focus);
-		const eButton = { text: "쉽게 설명해줘", callback_data: `e:${addButton({ kind: "e", sessionId: s.sessionId, thread, sub: card.sub })}` };
+		const eButton = { text: state.style ? `설명해줘 (${styleName(state.style)})` : "쉽게 설명해줘", callback_data: `e:${addButton({ kind: "e", sessionId: s.sessionId, thread, sub: card.sub })}` };
 		const oButton = { text: "원문 보기", callback_data: `o:${addButton({ kind: "o", sessionId: s.sessionId, thread })}` };
 		const sent = await sendText(cardText(card), { parse_mode: "HTML", ...keyboard([[eButton, oButton]]) });
 		if (sent?.message_id !== undefined) remember(sent.message_id, s.sessionId, thread);
@@ -693,10 +710,20 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		const lines = [
 			sub ? `따라가는 세션: ${sub.title} (${mode})` : "따라가는 세션: 없어요",
 			`프로필: ${profile?.name ?? profileId}, 미리 설명 ${profile?.autoExplain ? "켜짐" : "꺼짐"}`,
+			`설명 방식: ${styleName(state.style)}`,
 			`진행 중 ${active ? 1 : 0}개, 대기 ${queue.length}개`,
 		];
 		const peers = await peerLines(null);
 		await sendText([`버전: v${ports.version}`, ...lines, ...peers].join("\n"));
+	}
+
+	/** 설명 방식 고르기. 고른 방식은 이후 모든 질문에 쓰고, 지금 고른 것에 표시를 붙인다. */
+	async function showStyles() {
+		const choices = [{ id: null, label: "기본" }, ...EXPLAIN_ACTIONS.map((action) => ({ id: action.name[1], label: action.name[0] }))];
+		const row = choices.map(({ id, label }) => ({ text: (state.style ?? null) === id ? `✓ ${label}` : label, callback_data: `y:${addButton({ kind: "y", style: id })}` }));
+		const lines = ["설명이 나오기 전에 쓸 방식을 골라 주세요.", ...EXPLAIN_ACTIONS.map((action) => `${action.name[0]}: ${action.label}`), "기본: 프로필의 설명 깊이 그대로", `지금: ${styleName(state.style)}`];
+		await sendText(lines.join("\n"), keyboard([row]));
+		await save();
 	}
 
 	async function cancelJob(requestId) {
@@ -720,6 +747,8 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 				return showSessions();
 			case "cards":
 				return showCards();
+			case "style":
+				return showStyles();
 			case "stop":
 				if (!(await stopCurrent())) await sendText("지금 진행 중인 설명이 없어요.");
 				return;
@@ -758,9 +787,9 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		const question = message.text.trim();
 		const replied = message.reply_to_message?.message_id;
 		const ref = replied !== undefined ? messageRef(replied) : null;
-		if (ref) return askAbout({ sessionId: ref.sessionId, thread: ref.thread, question, replyTo: message.message_id });
+		if (ref) return askAbout({ sessionId: ref.sessionId, thread: ref.thread, question, ...styled(), replyTo: message.message_id });
 		if (!sub) return void (await sendText("따라가는 세션이 없어요. /session 으로 골라 주세요."));
-		return ask({ sessionId: sub.sessionId, question, focus: null, replyTo: message.message_id });
+		return ask({ sessionId: sub.sessionId, question, focus: null, ...styled(), replyTo: message.message_id });
 	}
 
 	async function pick(button) {
@@ -788,7 +817,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		if (owner === null || !from || from.id !== owner || chat?.type !== "private") return;
 		const match = /^([a-z]):(\d+)$/.exec(String(query.data ?? ""));
 		const button = match ? state.buttons[match[2]] : null;
-		if (!button || button.kind !== match[1]) {
+		if (!button || button.kind !== match[1] || !BUTTON_KINDS.has(button.kind)) {
 			await send("answerCallbackQuery", { callback_query_id: query.id, text: "오래된 버튼이에요. 다시 물어봐 주세요." });
 			return;
 		}
@@ -798,12 +827,16 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 			case "s":
 				return pick(button);
 			case "e":
-				return askAbout({ sessionId: button.sessionId, thread: button.thread, question: EVENT_REQUEST[button.sub] ?? EVENT_REQUEST.question, difficulty: "EASY", replyTo });
-			case "a": {
-				const action = EXPLAIN_ACTIONS[button.action];
+				return askAbout({ sessionId: button.sessionId, thread: button.thread, question: EVENT_REQUEST[button.sub] ?? EVENT_REQUEST.question, difficulty: "EASY", ...styled(), replyTo });
+			case "f": {
+				const action = FOLLOWUP_ACTIONS[button.action];
 				if (!action) return;
 				return askAbout({ sessionId: button.sessionId, thread: button.thread, question: action.prompt, difficulty: action.difficulty, replyTo });
 			}
+			case "y":
+				state.style = explainStyle(button.style) ? button.style : null;
+				await save();
+				return void (await sendText(`앞으로 설명은 ${styleName(state.style)} 방식으로 해요. 답이 어려우면 답 아래 버튼으로 더 쉽게 물어보세요.`));
 			case "o": {
 				const target = await focusFor(button.sessionId, button.thread);
 				if (!target.ok) return;

@@ -69,3 +69,4 @@
 - [0073 릴리스에 macOS 앱 포함](docs/decisions/0073-macos-app-in-release.md)
 - [0076 텔레그램 상주 봇](docs/decisions/0076-telegram-resident-bot.md)
 - [0077 텔레그램에서 새 버전 받기](docs/decisions/0077-update-from-telegram.md)
+- [0078 텔레그램 설명 방식과 이어 묻기](docs/decisions/0078-telegram-style-before-answer.md)

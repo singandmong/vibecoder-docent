@@ -7,7 +7,7 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { askQuestionLines, errorSummary } from "./event-text.mjs";
-import { jsonLines, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
+import { jsonLines, titleOf, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { boundSourceBlocks, sourceWriter } from "./transcript-source.mjs";
 
 const ERROR_LINES = 8;
@@ -52,7 +52,7 @@ const firstUserText = (entries) => {
 function sessionMeta(entries) {
 	const withCwd = entries.find((e) => e.cwd);
 	const first = firstUserText(entries);
-	const title = first ? clip(first.split("\n")[0].replace(/^<command-name>(.*?)<\/command-name>.*/s, "$1"), TITLE_MAX).replace("\n…(잘림)", "…") : "(제목 없음)";
+	const title = (first && titleOf(first.replace(/^<command-name>(.*?)<\/command-name>.*/s, "$1"), TITLE_MAX)) || "(제목 없음)";
 	const flat = first ? first.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
 	return { title, cwd: withCwd?.cwd ?? null, started: withCwd?.timestamp ?? entries[0]?.timestamp ?? null, first: flat ? (flat.length > FIRST_MAX ? `${flat.slice(0, FIRST_MAX)}…` : flat) : null };
 }

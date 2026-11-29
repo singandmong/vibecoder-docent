@@ -155,3 +155,19 @@ test("a failed classification keeps the answer and tells the open page with a wa
 	assert.equal(notices[0].payload.recordId, answer.recordId);
 	assert.match(notices[0].payload.answer.learning.warning, /학습 분류를 실행하지 못했어요/);
 });
+
+test("a chosen explanation style shapes the answer without changing the stored question, and unknown styles are refused", async () => {
+	const runner = scriptedRunner();
+	const { asks } = setup(runner);
+	const { id: profileId } = await createProfile("설명 방식");
+	await assert.rejects(asks.open({ id: "fake:style", profileId, question: "지금 뭐 했어?", style: "long", requestId: "bad" }), { status: 400 });
+	const job = await asks.open({ id: "fake:style", profileId, question: "지금 뭐 했어?", style: "quick", difficulty: "EASY", requestId: "q" });
+	await until(() => runner.turns.length === 1);
+	assert.match(runner.turns[0].message, /설명 방식: 10초 안에 이해가능하게 설명/);
+	assert.deepEqual((await asks.list(profileId, "fake:style")).map((entry) => entry.style), ["quick"]);
+	runner.turns[0].finish();
+	await job.done;
+	assert.deepEqual((await history("fake:style", profileId)).map((row) => row.question), ["지금 뭐 했어?"]);
+	// 다른 화면이 같은 requestId 로 다시 붙을 때 설명 방식이 빠지면 다른 요청이다.
+	await assert.rejects(asks.open({ id: "fake:style", profileId, question: "지금 뭐 했어?", difficulty: "EASY", requestId: "q" }), { status: 409 });
+});

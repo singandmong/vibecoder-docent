@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { ompAdapter } from "../scripts/transcript-omp.mjs";
 import { sessionFixture } from "./session-fixture.mjs";
@@ -31,6 +32,77 @@ test("omp session file through the adapter: whole file and a cut mid-line", asyn
 	const cut = await file.cutAt(3);
 	assert.deepEqual(cut.events, file.events.slice(3));
 	assert.deepEqual(cut.meta, file.meta);
-	// omp 는 발화 전 세션도 목록에 보인다(제목 없음).
-	assert.deepEqual((await file.cutAt(1)).meta, { title: "(제목 없음)", cwd: "/work/omp", started: "2026-09-25T00:00:00Z", first: null });
+	// 발화·답이 아직 없는 세션(title/session 엔트리만)은 목록에서 숨긴다.
+	assert.equal((await file.cutAt(1)).meta, null);
+	// 첫 사용자 발화가 반쪽 줄로 잘려 읽히지 않으면 아직 대화 엔트리가 없는 것과 같다.
+	assert.equal((await file.cutAt(2)).meta, null);
+});
+
+const ompSession = (messages, title = "") => [
+	{ type: "session", id: "t-1", cwd: "/work/t", timestamp: "2026-11-29T00:00:00Z" },
+	{ type: "title", title },
+	...messages.map((text, i) => ({ type: "message", id: `u${i}`, timestamp: "2026-11-29T00:00:01Z", message: { role: "user", content: [{ type: "text", text }] } })),
+];
+
+const titleFor = async (t, text, entryTitle = "") => {
+	const file = await sessionFixture(t, ompAdapter, "--work-t--/t-1.jsonl", ompSession([text], entryTitle));
+	assert.ok(file.transcript.startsWith(`# ${file.meta.title}\n`));
+	return file.meta.title;
+};
+
+test("omp 빈 title 은 첫 사용자 발화의 본문 줄에서 뽑는다(Orca 머리글 건너뜀)", async (t) => {
+	// 핸드오프: 구분선 다음 Subject 값
+	assert.equal(await titleFor(t, "──── From: ORCA_SESSION_ID:abc (handoff) ────\nSubject: 역할 확장 검토\n\n본문 첫 줄"), "역할 확장 검토");
+	// 알림 한 줄 + <<< >>> 인용 블록 뒤의 진짜 지시
+	const notice = [
+		"[Orca: recent chats, last 48 h]",
+		"<<<",
+		"[Orca: nested line]",
+		"chat-1 | 이건 인용된 자료",
+		">>>",
+		"[Orca event: PR opened]",
+		"[Payload: {\"a\":1}]",
+		"모니터 출력이 비면 한 줄로 알리고 조치하지 마라",
+		"둘째 줄",
+	].join("\n");
+	assert.equal(await titleFor(t, notice), "모니터 출력이 비면 한 줄로 알리고 조치하지 마라");
+	// 워커 머리글: === TASK === 뒤, # 제목 줄은 건너뛰고 첫 내용 줄
+	const worker = [
+		"You are working inside Orca, a multi-agent IDE.",
+		"```",
+		"orca --help",
+		"```",
+		"=== CLI COMMANDS ===",
+		"---",
+		"=== TASK ===",
+		"# 목표",
+		"PR 사후 검토. 읽기 전용.",
+	].join("\n");
+	assert.equal(await titleFor(t, worker), "PR 사후 검토. 읽기 전용.");
+	// 내용 줄이 없으면 제목 줄이 대신 쓰인다
+	assert.equal(await titleFor(t, "=== TASK ===\n## 목표만 있음"), "목표만 있음");
+	// 진짜 title 엔트리가 있으면 그대로
+	assert.equal(await titleFor(t, "Subject: 무시됨", "정한 제목"), "정한 제목");
+	// 대괄호 줄이 하네스 모양이 아니면 사용자 말로 보고 제목을 삼는다
+	assert.equal(await titleFor(t, "[이거 뭐예요?]"), "[이거 뭐예요?]");
+});
+
+test("omp 대화 엔트리가 하나도 없는 세션은 목록에서 숨긴다", async (t) => {
+	const file = await sessionFixture(t, ompAdapter, "--work-t--/t-1.jsonl", [
+		{ type: "session", id: "t-1", cwd: "/work/t", timestamp: "2026-11-29T00:00:00Z" },
+		{ type: "title", title: "" },
+		{ type: "model_change", model: "x" },
+	]);
+	assert.equal(file.meta, null);
+});
+
+test("머리가 잘린 파일은 대화 엔트리가 없어 보여도 숨기지 않는다", async (t) => {
+	const file = await sessionFixture(t, ompAdapter, "--work-t--/t-1.jsonl", [
+		{ type: "session", id: "t-1", cwd: "/work/t", timestamp: "2026-11-29T00:00:00Z" },
+		{ type: "title", title: "" },
+	]);
+	const text = await readFile(file.path, "utf8");
+	// 뒤에 발화가 이어질 수 있으므로 제목 없음으로 목록에 남긴다.
+	const again = await ompAdapter.meta(text, file.path, { headFull: true });
+	assert.deepEqual(again, { title: "(제목 없음)", cwd: "/work/t", started: "2026-11-29T00:00:00Z", first: null });
 });

@@ -6,8 +6,8 @@ import { basename } from "node:path";
 import { capacity } from "./capacity.mjs";
 import { conversationPool } from "./conversation.mjs";
 import { checkOverride, depthDecider } from "./depth.mjs";
-import { displayOf, parseCards, parseFocus, questionContext, recentDialogue, steerMessage } from "./dialogue.mjs";
-import { threadRows } from "./conversations.mjs";
+import { displayOf, parseCards, parseFocus, questionContext, recentDialogue, steerMessage, styleInstruction } from "./dialogue.mjs";
+import { explainStyle, threadRows } from "./conversations.mjs";
 import { extractCitations, prepareEvidence } from "./evidence.mjs";
 import { jobRegistry } from "./jobs.mjs";
 import { httpError } from "./errors.mjs";
@@ -166,7 +166,7 @@ export function createAsk({ runner, providerOf, prompts, notify }) {
 	}
 
 	/** 설명 → 근거 검증 → 저장 → (뒤에서) 학습 분류. 설명은 스레드 대화에서 스트림으로 나온다. */
-	async function explain(job, { profileId, current, id, q, focus, difficulty, cards, thread, requestId }) {
+	async function explain(job, { profileId, current, id, q, focus, difficulty, style, cards, thread, requestId }) {
 		const begun = await beginRequest(profileId, requestId, job.signature);
 		if (begun.answer) return begun.answer;
 		if (begun.error) throw begun.error;
@@ -192,7 +192,7 @@ export function createAsk({ runner, providerOf, prompts, notify }) {
 				model,
 				prepared: source.prepared,
 				records: own,
-				instructions: `${explanationHints(context, depth)}\n${questionContext(focus)}`,
+				instructions: `${explanationHints(context, depth)}\n${styleInstruction(style)}${questionContext(focus)}`,
 				question: `${q}${early}`,
 				thinking,
 				signal: job.signal,
@@ -244,7 +244,7 @@ export function createAsk({ runner, providerOf, prompts, notify }) {
 		 * 작업({subscribe, done, ...}) 또는 저장된 결과 {answer} | {error} 를 돌려준다.
 		 */
 		async open(input) {
-			const { id, question, difficulty } = input;
+			const { id, question, difficulty, style } = input;
 			const profileId = input.profileId ?? "default";
 			const requestId = input.requestId ?? randomUUID();
 			if (typeof id !== "string" || !id || id.length > 2048 || typeof question !== "string" || !question.trim() || question.length > 8000) throw httpError(400, "유효한 세션 id 와 8000자 이내의 질문이 필요해요.");
@@ -253,10 +253,12 @@ export function createAsk({ runner, providerOf, prompts, notify }) {
 			const cards = parseCards(input.cards);
 			const current = await profile(profileId);
 			checkOverride(difficulty);
+			if (style !== undefined && style !== null && !explainStyle(style)) throw httpError(400, "설명 방식은 simple, quick, context 중 하나예요.");
 			const q = question.trim();
 			const auto = Boolean(input.auto);
 			const key = requestKey(profileId, requestId);
-			const signature = requestSignature({ id, question: q, ...(focus ? { focus } : {}), auto, difficulty: difficulty ?? null });
+			// 설명 방식이 없는 요청의 서명은 예전과 같다. 저장된 요청을 같은 requestId 로 다시 받을 수 있다.
+			const signature = requestSignature({ id, question: q, ...(focus ? { focus } : {}), auto, difficulty: difficulty ?? null, ...(style ? { style } : {}) });
 			const join = () => {
 				const running = jobs.get(key);
 				if (running && running.signature !== signature) throw httpError(409, "같은 requestId 를 다른 질문에 사용할 수 없어요.");
@@ -274,8 +276,8 @@ export function createAsk({ runner, providerOf, prompts, notify }) {
 			return jobs.start({
 				key,
 				signature,
-				meta: { profileId, sessionId: id, requestId, question: q, focus, thread, auto, difficulty: difficulty ?? null },
-				run: (job) => run(job, { profileId, current, id, q, focus, difficulty, cards, thread, requestId }),
+				meta: { profileId, sessionId: id, requestId, question: q, focus, thread, auto, difficulty: difficulty ?? null, style: style ?? null },
+				run: (job) => run(job, { profileId, current, id, q, focus, difficulty, style, cards, thread, requestId }),
 			});
 		},
 		/** 같은 프로필의 같은 요청이 진행 중인지. */
@@ -299,7 +301,7 @@ export function createAsk({ runner, providerOf, prompts, notify }) {
 			await profile(profileId);
 			return jobs.list((meta) => meta.profileId === profileId && meta.sessionId === sessionId).map((job) => ({
 				requestId: job.meta.requestId, question: job.meta.question, ...(displayOf(job.meta.question) ? { display: displayOf(job.meta.question) } : {}),
-				focus: job.meta.focus, thread: job.meta.thread, auto: job.meta.auto, difficulty: job.meta.difficulty, stage: job.stage, text: job.text,
+				focus: job.meta.focus, thread: job.meta.thread, auto: job.meta.auto, difficulty: job.meta.difficulty, ...(job.meta.style ? { style: job.meta.style } : {}), stage: job.stage, text: job.text,
 			}));
 		},
 		/** 차례를 기다리는 미리 설명 수. */
