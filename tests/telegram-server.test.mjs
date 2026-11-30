@@ -128,7 +128,7 @@ test("(d) 질문 없이 켠 서버가 세션을 따라가다가 새 질문 카�
 	const cards = api.sent().filter((text) => text.includes("AI가 물어봐요"));
 	assert.equal(cards.length, 1);
 	assert.ok(cards[0].includes(question), cards[0]);
-	assert.equal(cards[0].includes("이미 보유"), false);
+	assert.ok(cards[0].split("\n").length <= 3, cards[0]);
 	assert.ok(api.count("sendMessage") >= preReplies + 1);
 });
 

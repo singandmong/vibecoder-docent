@@ -34,6 +34,11 @@
   #flowPane { border:0 }
   .pane-title { min-height:52px; padding:4px 12px }
   #flow { padding:12px }
+  .sess-pin { top:4px; right:4px; width:44px; height:44px }
+  .sess-pin svg { width:18px; height:18px }
+  .sess .t { padding-right:44px }
+  .sess-group > summary { min-height:44px }
+  .sess-tools select { font-size:16px; height:40px }
   #log { padding:0 12px 16px; scrollbar-gutter:auto }
   #log .a, #log .thread-source { resize:none; max-width:100%; width:auto !important; height:auto !important }
   #chatBody > footer { padding:8px 10px }

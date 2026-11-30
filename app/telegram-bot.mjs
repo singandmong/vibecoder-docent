@@ -8,7 +8,7 @@ import { EVENT_REQUEST } from "./dialogue.mjs";
 import { writeJsonAtomic } from "./store.mjs";
 import { redactToken } from "./telegram-api.mjs";
 import { isNewer } from "./update.mjs";
-import { answerMessages, cardText, sourceText } from "./telegram-format.mjs";
+import { answerMessages, answerSummary, cardText, sourceText } from "./telegram-format.mjs";
 
 const MESSAGES_MAX = 300;
 const FOCUSES_MAX = 50;
@@ -58,7 +58,7 @@ const HELP = `도슨트 봇이에요. 글로 물어보면 따라가는 세션을
 /status 지금 상태 보기
 /help 이 안내
 /update 새 버전 확인하고 올리기`;
-const BUTTON_KINDS = new Set(["s", "e", "f", "o", "r", "u", "c", "y"]);
+const BUTTON_KINDS = new Set(["s", "e", "x", "v", "f", "o", "r", "u", "c", "y"]);
 
 const clip = (text, max) => {
 	const chars = [...String(text ?? "")];
@@ -254,8 +254,17 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		}
 	}
 
+	/** 미리 설명한 답은 새 메시지로 보내지 않고 카드 메시지를 그 자리에서 고친다. 고치지 못해도 로그만 한다. */
+	async function editCard(answer, ctx) {
+		if (!Number.isSafeInteger(ctx.cardMessageId)) return;
+		const lines = answerSummary(answer);
+		if (!lines.length) return;
+		await send("editMessageText", { chat_id: owner, message_id: ctx.cardMessageId, text: cardText(ctx.card, lines), parse_mode: "HTML", reply_markup: ctx.markup });
+	}
+
 	async function sendAnswer(answer, ctx) {
 		if (ctx.epoch !== epoch) return;
+		if (ctx.auto) return editCard(answer, ctx);
 		const thread = typeof answer.thread === "string" ? answer.thread : "";
 		if (thread && ctx.focus) setFocus(thread, ctx.focus);
 		// 답을 읽은 뒤 덧붙여 묻기. 설명 방식은 설명 전에 /style 로 고른다 (ADR 0078).
@@ -300,7 +309,10 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 			const handle = async (line) => {
 				if (ctx.epoch !== epoch) return;
 				if (line.type === "answer") await sendAnswer(line.answer, ctx);
-				else if (line.type === "error") await sendText(`설명하지 못했어요: ${line.error}`);
+				else if (line.type === "error") {
+					if (ctx.auto) logError("미리 설명이 실패했어요", line.error);
+					else await sendText(`설명하지 못했어요: ${line.error}`);
+				}
 				else if (line.type === "cancelled") await sendText("멈췄어요.");
 			};
 			const onLine = (line) => {
@@ -407,6 +419,20 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		await ask({ sessionId, question, focus: target.focus, difficulty, style, replyTo });
 	}
 
+	/** "쉽게 정리하기". 서버가 이 카드를 미리 설명해 둔 답이 있으면 모델을 부르지 않고 그대로 보여 주고, 없으면 쉬운 설명을 묻는다. */
+	async function explainEasy(button, replyTo) {
+		const { sessionId, thread } = button;
+		let stored = null;
+		try {
+			const rows = await ports.history(sessionId, profileId);
+			stored = [...(rows ?? [])].reverse().find((row) => row.thread === thread && row.auto && row.answer?.raw) ?? null;
+		} catch (error) {
+			logError("기록에서 미리 설명을 찾지 못했어요", error);
+		}
+		if (stored) return sendAnswer({ ...stored.answer, thread }, { sessionId, focus: state.focuses[thread] ?? null, replyTo, auto: false, epoch });
+		return askAbout({ sessionId, thread, question: EVENT_REQUEST[button.sub] ?? EVENT_REQUEST.question, difficulty: "EASY", replyTo });
+	}
+
 	/** 고른 설명 방식을 질문에 붙인다. 방식은 설명이 나오기 전에 정해 둔 설정이다 (ADR 0078). */
 	function styled() {
 		const action = explainStyle(state.style);
@@ -419,9 +445,9 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 	async function notifyCard(s, card, { fresh }) {
 		const { thread, focus } = card;
 		setFocus(thread, focus);
-		const eButton = { text: state.style ? `설명해줘 (${styleName(state.style)})` : "쉽게 설명해줘", callback_data: `e:${addButton({ kind: "e", sessionId: s.sessionId, thread, sub: card.sub })}` };
-		const oButton = { text: "원문 보기", callback_data: `o:${addButton({ kind: "o", sessionId: s.sessionId, thread })}` };
-		const sent = await sendText(cardText(card), { parse_mode: "HTML", ...keyboard([[eButton, oButton]]) });
+		const button = (text, kind) => ({ text, callback_data: `${kind}:${addButton({ kind, sessionId: s.sessionId, thread, sub: card.sub })}` });
+		const markup = keyboard([[button("쉽게 정리하기", "e"), button("맥락과 함께 보기", "x")], [button("세션 변경하기", "v")]]);
+		const sent = await sendText(cardText(card), { parse_mode: "HTML", ...markup });
 		if (sent?.message_id !== undefined) remember(sent.message_id, s.sessionId, thread);
 		if (fresh) {
 			const ts = validMs(card.ts);
@@ -431,7 +457,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		}
 		await save();
 		const ask = card.ask;
-		if (fresh && ask?.requestId && ask.question) detach(runAuto(s, card, ask, sent?.message_id), "미리 설명");
+		if (fresh && ask?.requestId && ask.question) detach(runAuto(s, card, ask, sent?.message_id, markup.reply_markup), "미리 설명");
 	}
 
 	function register(s, card) {
@@ -439,7 +465,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		if (received.length > 100) received.shift();
 	}
 
-	async function runAuto(s, card, ask, replyTo) {
+	async function runAuto(s, card, ask, cardMessageId, markup) {
 		const bound = epoch;
 		let res;
 		try {
@@ -448,7 +474,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 			logError("미리 설명에 붙지 못했어요", error);
 			return;
 		}
-		await runResult(res, { sessionId: s.sessionId, focus: card.focus, replyTo, draft: false, auto: true, epoch: bound });
+		await runResult(res, { sessionId: s.sessionId, focus: card.focus, card, cardMessageId, markup, draft: false, auto: true, epoch: bound });
 	}
 
 	const enqueue = (s, fn, what) => {
@@ -827,7 +853,11 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 			case "s":
 				return pick(button);
 			case "e":
-				return askAbout({ sessionId: button.sessionId, thread: button.thread, question: EVENT_REQUEST[button.sub] ?? EVENT_REQUEST.question, difficulty: "EASY", ...styled(), replyTo });
+				return explainEasy(button, replyTo);
+			case "x":
+				return askAbout({ sessionId: button.sessionId, thread: button.thread, question: EVENT_REQUEST[button.sub] ?? EVENT_REQUEST.question, difficulty: "EASY", style: "context", replyTo });
+			case "v":
+				return showSessions();
 			case "f": {
 				const action = FOLLOWUP_ACTIONS[button.action];
 				if (!action) return;

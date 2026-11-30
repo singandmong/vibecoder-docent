@@ -1,12 +1,12 @@
 // 답과 카드를 텔레그램 HTML 메시지로 바꾸는 순수 변환 (ADR 0076). 입출력과 node: 모듈을 쓰지 않는다.
 // 텔레그램 HTML 은 이스케이프가 & < > 세 글자뿐이고, 한 메시지는 4096자 이하다.
+import { blockTitle, summarySentences } from "./conversations.mjs";
 import { parseAnswer } from "./slots.mjs";
 
 const STATUS_EMOJI = { done: "✅", running: "⏳", blocked: "⛔" };
 const KIND = { question: "AI가 물어봐요", result: "작업 결과가 나왔어요", plan: "AI가 계획을 세웠어요" };
 const DETAIL_TITLE = "더 자세히";
 const MAX_DEFAULT = 3800;
-const LABEL_MAX = 101;
 
 export const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -184,10 +184,58 @@ export function answerMessages(raw, { max = MAX_DEFAULT } = {}) {
 	return messages;
 }
 
-/** 카드 알림 본문. 사건 종류 문구와 focus.label 뿐이고 원문 전문과 선택지는 넣지 않는다. */
-export function cardText(card) {
-	const label = [...String(card?.focus?.label ?? "")].slice(0, LABEL_MAX).join("");
-	return `${KIND[card?.sub] ?? "새 카드가 왔어요"}\n${escapeHtml(label)}`;
+/** 카드 알림의 요약 한 줄 길이. 넘으면 "…" 로 줄인다. */
+const LINE_MAX = 90;
+const clipLine = (text) => {
+	const chars = [...String(text ?? "").replace(/\s+/g, " ").trim()];
+	return chars.length > LINE_MAX ? `${chars.slice(0, LINE_MAX - 1).join("").trimEnd()}…` : chars.join("");
+};
+
+/** 카드 원문 한 줄을 평문으로. 제목 표시, 인용, 목록, 굵게, 인라인 코드, 링크 표시를 벗긴다. */
+const plainLine = (line) => line.replace(/^\s*(?:[#>*+-]+\s*|\d+[.)]\s+)*/, "").replace(/^[✅⏳⛔]\s*/u, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").trim();
+
+/**
+ * 모델 호출 없이 카드 focus 에서 뽑는 요약 두 줄. 첫 줄은 label, 둘째 줄은 text 에서 label 과 다른 첫 의미 있는 줄이다.
+ * 빈 줄, 코드 울타리와 그 안쪽, 표 줄, "선택지:" 제목은 건너뛴다.
+ */
+export function focusSummary(focus) {
+	const label = clipLine(plainLine(String(focus?.label ?? "")));
+	const bare = label.replace(/…$/, "");
+	let fence = false;
+	let next = "";
+	for (const raw of String(focus?.text ?? "").split("\n")) {
+		if (/^\s*(?:`{3,}|~{3,})/.test(raw)) {
+			fence = !fence;
+			continue;
+		}
+		if (fence || /^\s*\|/.test(raw)) continue;
+		const line = plainLine(raw);
+		if (!line || /^선택지\s*[:：]?$/.test(line)) continue;
+		if (line === label || (bare && line.startsWith(bare) && bare !== label)) continue;
+		next = clipLine(line);
+		break;
+	}
+	return [label, next].filter(Boolean);
+}
+
+/**
+ * 답 하나에서 카드에 쓰는 두 줄. 결론(headline 의 제목)과 설명의 첫 문장이다.
+ * headline 과 explain 이 없으면 raw 를 읽어 나눈다.
+ */
+export function answerSummary(answer) {
+	const fields = answer?.headline || answer?.explain ? answer : parseAnswer(answer?.raw ?? "");
+	const conclusion = blockTitle(fields.headline) || blockTitle(fields.explain);
+	const sentence = summarySentences(fields.explain, 1);
+	return [clipLine(conclusion), sentence && sentence !== conclusion ? clipLine(sentence) : ""].filter(Boolean);
+}
+
+/**
+ * 카드 알림 본문. 사건 종류를 굵게 한 줄, 이어 요약 최대 두 줄로 모두 세 줄 이하다.
+ * lines 가 없으면 카드 focus 에서 뽑고(focusSummary), 있으면 그 줄을 쓴다(답이 도착한 뒤).
+ */
+export function cardText(card, lines) {
+	const summary = (lines ?? focusSummary(card?.focus)).slice(0, 2);
+	return [`<b>${escapeHtml(KIND[card?.sub] ?? "새 카드가 왔어요")}</b>`, ...summary.map((line) => escapeHtml(clipLine(line)))].join("\n");
 }
 
 /** 원문 보기용. 원문을 접힌 인용에 그대로 담고 max 이하 조각으로 나눈다. */

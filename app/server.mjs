@@ -18,7 +18,7 @@ import { glossary } from "./review.mjs";
 import { KEYWORD_PROMPT, extractInput, parseExtract, wiki } from "./wiki.mjs";
 import { parsePeers, peerHealth, peerProvider } from "./peers.mjs";
 import { sshAliasFor } from "./ssh-aliases.mjs";
-import { DOCENT_HOME, config, favorites, history, saveConfig, saveKeywords, setFavorite } from "./store.mjs";
+import { DOCENT_HOME, config, favorites, history, saveConfig, saveKeywords, sessionPrefs, setFavorite, setSessionPref } from "./store.mjs";
 import { createTelegramBot } from "./telegram-bot.mjs";
 import { telegramApi } from "./telegram-api.mjs";
 import { resolveEvidence } from "./evidence.mjs";
@@ -411,6 +411,13 @@ const handler = async (req, res) => {
 			const input = await body(req);
 			if (typeof input.id !== "string" || !input.id || input.id.length > 2048 || typeof input.favorite !== "boolean") throw httpError(400, "세션 id와 즐겨찾기 여부가 필요해요.");
 			return json(res, 200, await setFavorite(input.profileId ?? "default", input.id, parseFocus(input.focus), input.favorite));
+		}
+		if (req.method === "GET" && url.pathname === "/api/session-prefs") return json(res, 200, await sessionPrefs(url.searchParams.get("profileId") ?? "default"));
+		if (req.method === "POST" && url.pathname === "/api/session-prefs") {
+			const input = await body(req);
+			const patch = {};
+			for (const key of ["name", "pinned"]) if (Object.hasOwn(input, key)) patch[key] = input[key];
+			return json(res, 200, await setSessionPref(input.profileId ?? "default", input.id, patch));
 		}
 		if (req.method === "GET" && url.pathname === "/api/wiki") return json(res, 200, wiki(await history(undefined, url.searchParams.get("profileId") ?? "default")));
 		if (req.method === "POST" && url.pathname === "/api/wiki/extract") {

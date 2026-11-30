@@ -257,6 +257,46 @@ export function setFavorite(profileId, sessionId, focus, on) {
 	});
 }
 
+const PREF_NAME_MAX = 80;
+const prefOutput = ({ sessionId, name, pinned }) => ({ sessionId, ...(name ? { name } : {}), ...(pinned ? { pinned: true } : {}) });
+
+/** 프로필의 세션 표시 설정(직접 정한 이름, 고정). 이름과 고정이 모두 없는 세션은 저장하지 않는다. */
+export async function sessionPrefs(profileId) {
+	const state = await readState();
+	profileFrom(state, profileId);
+	return (state.sessionPrefs ?? []).filter((entry) => entry.profileId === profileId).map(prefOutput);
+}
+
+/**
+ * 세션 이름과 고정 여부를 정한다. 주어진 항목만 바꾸고 나머지는 그대로 둔다.
+ * name: 앞뒤 공백을 뗀 80자 이하 문자열, 빈 문자열이나 null 은 직접 정한 이름을 지운다. pinned: boolean.
+ * 둘 다 없어진 항목은 지우고 {sessionId} 만 돌려준다.
+ */
+export async function setSessionPref(profileId, sessionId, patch) {
+	if (typeof sessionId !== "string" || !sessionId || sessionId.length > 2048) throw httpError(400, "세션 id가 필요해요.");
+	const hasName = patch && Object.hasOwn(patch, "name"), hasPinned = patch && Object.hasOwn(patch, "pinned");
+	if (!hasName && !hasPinned) throw httpError(400, "이름이나 고정 여부가 필요해요.");
+	if (hasPinned && typeof patch.pinned !== "boolean") throw httpError(400, "고정 여부는 true 나 false 여야 해요.");
+	let name;
+	if (hasName) {
+		if (patch.name !== null && typeof patch.name !== "string") throw httpError(400, "이름은 문자열이어야 해요.");
+		name = (patch.name ?? "").trim();
+		if (name.length > PREF_NAME_MAX) throw httpError(400, `이름은 ${PREF_NAME_MAX}자 이하여야 해요.`);
+	}
+	return updateState((state) => {
+		profileFrom(state, profileId);
+		const list = (state.sessionPrefs ??= []);
+		const index = list.findIndex((entry) => entry.profileId === profileId && entry.sessionId === sessionId);
+		const next = { ...(index >= 0 ? list[index] : { profileId, sessionId }) };
+		if (hasName) { if (name) next.name = name; else delete next.name; }
+		if (hasPinned) { if (patch.pinned) next.pinned = true; else delete next.pinned; }
+		const keep = Boolean(next.name || next.pinned);
+		if (index >= 0) { if (keep) list[index] = next; else list.splice(index, 1); }
+		else if (keep) list.push(next);
+		return prefOutput(next);
+	});
+}
+
 /** ~/.docent/config.json — {host, peers:{이름: URL}}. 없으면 {}. 비밀값은 여기 두지 않는다. */
 export async function config() {
 	const text = await readFile(join(DOCENT_HOME, "config.json"), "utf8").catch(() => "");

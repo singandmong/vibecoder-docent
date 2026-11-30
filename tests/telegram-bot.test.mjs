@@ -213,7 +213,7 @@ async function setup(t, { owner = OWNER, timing = {}, dir: given, state, pair, b
 		},
 		text: (needle) => until(() => api.texts().find((x) => x.includes(needle)), `메시지 ${needle}`),
 		/** 보낸 카드 알림 메시지(사건 종류 문구가 든 것). */
-		cards: () => api.of("sendMessage").filter((c) => c.params.text.startsWith("AI가 물어봐요")),
+		cards: () => api.of("sendMessage").filter((c) => c.params.text.startsWith("<b>AI가 물어봐요</b>")),
 		async startBot() {
 			await bot.start();
 			return h;
@@ -484,7 +484,7 @@ test("open 이 저장된 답을 주면 초안 없이 최종 메시지, 저장된
 	assert.equal(h.api.of("sendMessageDraft").length, 0);
 });
 
-test("카드 알림은 사건 문구와 라벨만 담고 버튼 둘이 붙으며 같은 thread 는 한 번만 알린다", async (t) => {
+test("카드 알림은 세 줄 이하 요약과 버튼 셋이 붙고 같은 thread 는 한 번만 알린다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	const send = h.ports.subscribes[0].send;
@@ -498,15 +498,19 @@ test("카드 알림은 사건 문구와 라벨만 담고 버튼 둘이 붙으며
 	assert.equal(h.cards().length, 1);
 	assert.equal(h.api.of("sendMessage").length, 1);
 	const call = h.cards()[0];
-	assert.equal(call.params.text, "AI가 물어봐요\n카드 1");
-	assert.ok(!call.params.text.includes("전문"));
 	assert.equal(call.params.parse_mode, "HTML");
-	assert.deepEqual(buttonsOf(call).map((b) => b.text), ["쉽게 설명해줘", "원문 보기"]);
+	const lines = call.params.text.split("\n");
+	assert.ok(lines.length <= 3);
+	assert.equal(lines[0], "<b>AI가 물어봐요</b>");
+	assert.equal(lines[1], "카드 1");
+	const rows = call.params.reply_markup.inline_keyboard;
+	assert.deepEqual(rows.map((row) => row.map((b) => b.text)), [["쉽게 정리하기", "맥락과 함께 보기"], ["세션 변경하기"]]);
 	assert.match(dataOf(call, "쉽게"), /^e:\d+$/);
-	assert.match(dataOf(call, "원문"), /^o:\d+$/);
+	assert.match(dataOf(call, "맥락"), /^x:\d+$/);
+	assert.match(dataOf(call, "세션"), /^v:\d+$/);
 });
 
-test("e 버튼은 요청문과 EASY 와 카드 focus 로 open 하고 o 버튼은 전문을 보낸다", async (t) => {
+test("쉽게 정리하기는 미리 설명한 답이 없으면 요청문과 EASY 와 카드 focus 로 open 한다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	h.ports.subscribes[0].send(card(1));
@@ -517,12 +521,67 @@ test("e 버튼은 요청문과 EASY 와 카드 focus 로 open 하고 o 버튼은
 	const input = h.ports.opens[0];
 	assert.equal(input.question, EVENT_REQUEST.question);
 	assert.equal(input.difficulty, "EASY");
+	assert.equal(input.style, undefined);
 	assert.deepEqual(input.focus, card(1).focus);
 	assert.equal(input.id, S1.id);
-	await h.send(h.cb(dataOf(call, "원문"), call.result));
+});
+
+test("쉽게 정리하기는 미리 설명한 답이 있으면 모델을 부르지 않고 그 답을 카드에 답장으로 보낸다", async (t) => {
+	const h = await setup(t);
+	await h.startBot();
+	h.ports.rows = [
+		{ thread: card(1).thread, auto: true, answer: answerOf({ raw: "✅ 오래된 결론이에요\n\n오래된 설명이에요." }) },
+		{ thread: card(2).thread, auto: true, answer: answerOf({ raw: "✅ 다른 카드 결론이에요\n\n다른 설명이에요." }) },
+		{ thread: card(1).thread, auto: true, answer: answerOf({ raw: "✅ 미리 설명한 결론이에요\n\n미리 설명한 내용이에요." }) },
+		{ thread: card(1).thread, auto: false, answer: answerOf({ raw: "✅ 직접 물은 결론이에요\n\n직접 물은 내용이에요." }) },
+	];
+	h.ports.subscribes[0].send(card(1));
+	const call = await until(() => h.cards()[0], "카드");
+	await h.send(h.cb(dataOf(call, "쉽게"), call.result));
+	const reply = await until(() => h.api.of("sendMessage").find((c) => c.params.text.includes("미리 설명한 결론이에요")), "저장된 답");
+	assert.equal(h.ports.opens.length, 0);
+	assert.equal(reply.params.reply_parameters.message_id, call.result);
+	assert.deepEqual(buttonsOf(reply).map((b) => b.text), FOLLOWUP_ACTIONS.map((a) => a.name));
+	// 보낸 답에 답장하면 같은 카드 focus 로 이어 묻는다
+	await h.send(h.msg("더 알려줘", { reply_to_message: { message_id: reply.result } }));
+	await until(() => h.ports.opens.length === 1, "이어 묻기 open");
+	assert.deepEqual(h.ports.opens[0].focus, card(1).focus);
+});
+
+test("맥락과 함께 보기는 요청문과 EASY 와 context 방식으로 open 한다", async (t) => {
+	const h = await setup(t);
+	await h.startBot();
+	h.ports.subscribes[0].send(card(1, { sub: "result" }));
+	const call = await until(() => h.api.of("sendMessage")[0], "카드");
+	await h.send(h.cb(dataOf(call, "맥락"), call.result));
+	await until(() => h.ports.opens.length === 1, "open");
+	const input = h.ports.opens[0];
+	assert.equal(input.question, EVENT_REQUEST.result);
+	assert.equal(input.difficulty, "EASY");
+	assert.equal(input.style, "context");
+	assert.deepEqual(input.focus, card(1).focus);
+});
+
+test("세션 변경하기는 세션 메뉴를 보여 준다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = [S1, S2];
+	await h.startBot();
+	h.ports.subscribes[0].send(card(1));
+	const call = await until(() => h.cards()[0], "카드");
+	await h.send(h.cb(dataOf(call, "세션"), call.result));
+	const menu = await until(() => h.api.of("sendMessage").find((c) => c.params.text.includes("어떤 세션")), "세션 메뉴");
+	assert.ok(buttonsOf(menu).some((b) => b.text.includes("둘째 세션")));
+	assert.equal(h.ports.opens.length, 0);
+});
+
+test("이미 보낸 카드의 옛 원문 보기 버튼은 계속 전문을 보낸다", async (t) => {
+	const thread = card(1).thread;
+	const state = { offset: 0, following: null, lastCardAt: {}, messages: [], focuses: { [thread]: card(1).focus }, buttons: { 1: { kind: "o", sessionId: S1.id, thread } }, next: 2 };
+	const h = await setup(t, { state });
+	await h.startBot();
+	await h.send(h.cb("o:1"));
 	const source = await h.text("카드 1 전문");
 	assert.ok(source.includes("<blockquote"));
-	assert.equal(h.api.of("answerCallbackQuery").length, 2);
 });
 
 test("r 버튼은 evidence 를 불러 원문을 보내고 f 버튼은 방금 답에 이어 묻는다", async (t) => {
@@ -567,13 +626,6 @@ test("/style 로 고른 설명 방식은 설명 전에 질문과 카드 설명�
 	assert.equal(h.ports.opens[1].question, FOLLOWUP_ACTIONS[0].prompt);
 	assert.equal(h.ports.opens[1].style, undefined);
 	h.ports.jobs[1].emit({ type: "answer", answer: answerOf() });
-	h.ports.subscribes[0].send(card(1));
-	const call = await until(() => h.cards()[0], "카드");
-	assert.equal(buttonsOf(call)[0].text, "설명해줘 (10초)");
-	await h.send(h.cb(dataOf(call, "설명해줘"), call.result));
-	await until(() => h.ports.opens.length === 3, "카드 open");
-	assert.equal(h.ports.opens[2].question, EVENT_REQUEST.question);
-	assert.equal(h.ports.opens[2].style, "quick");
 	await h.send(h.msg("/status"));
 	await h.text("설명 방식: 10초");
 	await h.bot.stop();
@@ -677,7 +729,7 @@ test("/steer 는 진행 중이면 steer 를 부르고 없으면 안내한다", a
 	assert.deepEqual(h.ports.steers, [{ profileId: "default", requestId: h.ports.opens[0].requestId, message: "더 짧게" }]);
 });
 
-test("미리 설명이 없는 카드는 open 을 부르지 않고, ask 가 붙은 카드는 같은 requestId 로 붙어 카드에 답장한다", async (t) => {
+test("미리 설명이 없는 카드는 open 을 부르지 않고, ask 가 붙은 카드는 같은 requestId 로 붙어 답이 오면 카드 메시지를 고친다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	const send = h.ports.subscribes[0].send;
@@ -691,9 +743,38 @@ test("미리 설명이 없는 카드는 open 을 부르지 않고, ask 가 붙�
 	assert.deepEqual(h.ports.opens[0], { id: S1.id, profileId: "default", question: EVENT_REQUEST.question, focus: card(2).focus, auto: true, difficulty: "EASY", requestId: "prefetch-2" });
 	h.ports.jobs[0].emit({ type: "delta", text: "초안 글" });
 	h.ports.jobs[0].emit({ type: "answer", answer: answerOf() });
-	const reply = await until(() => h.api.of("sendMessage").find((c) => c.params.parse_mode === "HTML" && c.params.reply_parameters), "답장");
-	assert.equal(reply.params.reply_parameters.message_id, h.cards()[1].result);
+	const edit = await until(() => h.api.of("editMessageText")[0], "카드 고치기");
+	const cardCall = h.cards()[1];
+	assert.equal(edit.params.message_id, cardCall.result);
+	assert.equal(edit.params.chat_id, OWNER);
+	assert.equal(edit.params.parse_mode, "HTML");
+	assert.deepEqual(edit.params.reply_markup, cardCall.params.reply_markup);
+	const lines = edit.params.text.split("\n");
+	assert.deepEqual(lines, ["<b>AI가 물어봐요</b>", "결론이에요", "쉬운 설명이에요."]);
+	// 미리 설명은 새 메시지로 오지 않는다: 보낸 메시지는 카드 둘뿐
+	await sleep(40);
+	assert.equal(h.api.of("sendMessage").length, 2);
+	assert.equal(h.api.of("editMessageText").length, 1);
 	assert.equal(h.api.of("sendMessageDraft").length, 0);
+});
+
+test("카드 고치기가 실패하거나 미리 설명이 실패해도 로그만 남기고 메시지를 더 보내지 않는다", async (t) => {
+	const h = await setup(t);
+	h.api.handlers.editMessageText = () => { throw new TelegramError("Bad Request: message is not modified", { status: 400, method: "editMessageText" }); };
+	await h.startBot();
+	const send = h.ports.subscribes[0].send;
+	const ask = (n) => ({ ask: { requestId: `prefetch-${n}`, question: EVENT_REQUEST.question, difficulty: "EASY" } });
+	send(card(1, ask(1)));
+	await until(() => h.ports.opens.length === 1, "첫 open");
+	h.ports.jobs[0].emit({ type: "answer", answer: answerOf() });
+	await until(() => h.api.of("editMessageText").length === 1, "고치기 시도");
+	send(card(2, ask(2)));
+	await until(() => h.ports.opens.length === 2, "둘째 open");
+	h.ports.jobs[1].emit({ type: "error", error: "실패했어요" });
+	await sleep(60);
+	assert.equal(h.api.of("sendMessage").length, 2);
+	assert.ok(h.logs.some((x) => x.includes("editMessageText 실패")));
+	assert.ok(h.logs.some((x) => x.includes("미리 설명이 실패했어요")));
 });
 
 test("past 카드: 기준 시각 뒤의 ts 만 알리고 at 은 보지 않으며 ts 없는 카드는 알리지 않는다", async (t) => {
@@ -707,7 +788,7 @@ test("past 카드: 기준 시각 뒤의 ts 만 알리고 at 은 보지 않으며
 	await until(() => h.cards().length === 1, "새 past 카드");
 	await sleep(60);
 	assert.equal(h.cards().length, 1);
-	assert.equal(h.cards()[0].params.text, "AI가 물어봐요\n카드 3");
+	assert.match(h.cards()[0].params.text, /\n카드 3(\n|$)/);
 });
 
 test("past 카드: 자동 이동 직전 60초 안에 새 세션이 낸 카드는 이동 뒤 알린다", async (t) => {
@@ -724,7 +805,7 @@ test("past 카드: 자동 이동 직전 60초 안에 새 세션이 낸 카드는
 	await until(() => h.cards().length === 1, "이동 뒤 알림");
 	await sleep(60);
 	assert.equal(h.cards().length, 1);
-	assert.equal(h.cards()[0].params.text, "AI가 물어봐요\n카드 2");
+	assert.match(h.cards()[0].params.text, /\n카드 2(\n|$)/);
 });
 
 test("past 카드가 5개 몰리면 알림 3개와 더 있어요 한 줄만 보낸다", async (t) => {
@@ -750,7 +831,7 @@ test("재시작 때 explicit 세션을 다시 구독하고 lastCardAt 이 없으
 	await h.startBot();
 	assert.deepEqual(h.ports.subscribes.map((s) => s.sessionId), [S1.id]);
 	await until(() => h.cards().length === 1, "알림");
-	assert.equal(h.cards()[0].params.text, "AI가 물어봐요\n카드 2");
+	assert.match(h.cards()[0].params.text, /\n카드 2(\n|$)/);
 	assert.equal(h.api.of("getUpdates")[0].params.offset, 5);
 	await sleep(120);
 	assert.equal(h.ports.subscribes.length, 1);
@@ -765,7 +846,7 @@ test("lastCardAt 이 있으면 그 시각 뒤 카드만 알린다", async (t) =>
 	};
 	await h.startBot();
 	await until(() => h.cards().length === 1, "알림");
-	assert.equal(h.cards()[0].params.text, "AI가 물어봐요\n카드 2");
+	assert.match(h.cards()[0].params.text, /\n카드 2(\n|$)/);
 });
 
 test("저장된 explicit 세션이 목록에 없으면 안내하고 자동 모드로 간다", async (t) => {
@@ -913,7 +994,7 @@ test("한글 별칭과 글이 아닌 메시지, /status, /cards 가 동작한다
 	assert.deepEqual(buttonsOf(list).map((b) => b.text), ["카드 2", "카드 1"]);
 	await h.send(h.cb(dataOf(list, "카드 1"), list.result));
 	await until(() => h.cards().length === 3, "카드 다시 보기");
-	assert.equal(h.cards()[2].params.text, "AI가 물어봐요\n카드 1");
+	assert.match(h.cards()[2].params.text, /\n카드 1(\n|$)/);
 });
 
 test("봇이 보내는 문구에 가운뎃점과 엠 대시가 없다", async (t) => {
