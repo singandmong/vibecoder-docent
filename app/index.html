@@ -94,7 +94,6 @@
   .sess-group .g-ico { color:var(--mute) } .sess-group .g-ico svg { width:14px; height:14px }
   .sess-group .g-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .sess-group .g-count { margin-left:auto; padding-left:8px; color:var(--mute); font-size:12px; font-variant-numeric:tabular-nums }
-  .sess-group.locked > summary { cursor:default } .sess-group.locked .g-chev { opacity:.35 }
   .sess-group .sess-list > .sess-row:last-child { border-bottom:0 }
   /* 설정창 세션 카드 항목 */
   .card-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; min-width:0; margin:14px 0 0; padding:0; border:0 }
@@ -502,7 +501,6 @@
       <label>묶기<select id="groupMode"><option value="none">나누지 않음</option><option value="provider">에이전트별</option><option value="host">기기별</option><option value="repo">레포별</option></select></label>
     </div>
     <p id="sessionNotice" class="notice" role="status"></p>
-    <p id="sessionLockedHint" hidden>열린 세션이 있어서 접을 수 없어요.</p>
   </div>
   <div id="sessions"></div>
   <footer class="side-foot">
@@ -1464,12 +1462,13 @@ function groupOf(s) {
   return { key: repo, label: repo || "폴더 없음", icon: "" };
 }
 
-/** 묶음 순서: 에이전트는 고정 순서, 기기는 이 컴퓨터가 먼저, 레포는 이름순 정렬이면 이름순 아니면 최근 활동이 앞선 것부터. */
+/** 묶음 순서: 이름순 정렬이면 모든 묶기에서 이름순. 아니면 에이전트는 고정 순서, 기기는 이 컴퓨터가 먼저, 레포는 최근 활동이 앞선 것부터. */
 function groupOrder(a, b) {
   const byLabel = a.label.localeCompare(b.label, "ko");
+  if (sortMode === "name") return byLabel || a.key.localeCompare(b.key);
   if (groupMode === "provider") { const rank = (key) => { const i = AGENT_ORDER.indexOf(key); return i < 0 ? AGENT_ORDER.length : i; }; return rank(a.key) - rank(b.key) || byLabel; }
   if (groupMode === "host") return Number(Boolean(a.key)) - Number(Boolean(b.key)) || byLabel;
-  return sortMode === "name" ? byLabel : b.latest - a.latest || byLabel;
+  return b.latest - a.latest || byLabel;
 }
 
 const groupClosed = () => {
@@ -1557,19 +1556,17 @@ function renderSessions() {
   }
   const closed = groupClosed();
   for (const g of [...groups.values()].sort(groupOrder)) {
-    const stateKey = `${groupMode}:${g.key}`, locked = g.items.some((s) => s.id === current?.id);
-    const details = el("details", `sess-group${locked ? " locked" : ""}`);
-    details.open = Boolean(query) || locked || closed[stateKey] !== false;
+    const stateKey = `${groupMode}:${g.key}`;
+    const details = el("details", "sess-group");
+    details.open = Boolean(query) || closed[stateKey] !== false;
     const summary = el("summary"), chev = el("span", "g-chev");
     chev.innerHTML = CHEVRON_ICON; summary.append(chev);
     if (g.icon) { const icon = el("span", "g-ico"); icon.innerHTML = g.icon; summary.append(icon); }
     const label = el("span", "g-label", g.label); label.title = g.label;
     summary.append(label, el("span", "g-count", String(g.items.length)));
-    if (locked) { summary.title = "열린 세션이 있어서 접을 수 없어요"; summary.setAttribute("aria-describedby", "sessionLockedHint"); }
     // 여는 것과 접는 것은 직접 처리한다. 다시 그릴 때 기억한 상태로만 그려서, 눌러 바꾼 상태만 저장된다.
     summary.onclick = (event) => {
       event.preventDefault();
-      if (locked) return;
       details.open = !details.open;
       if (!query) rememberGroupOpen(stateKey, details.open);
     };
