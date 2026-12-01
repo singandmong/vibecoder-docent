@@ -60,6 +60,10 @@ async function fakeTelegram(t) {
 		push(fromId, text, chat = { id: fromId, type: "private" }) {
 			queue.push({ update_id: nextUpdate++, message: { message_id: nextUpdate + 100, from: { id: fromId, is_bot: false, first_name: "x" }, chat, date: Math.floor(Date.now() / 1000), text } });
 		},
+		/** 버튼 누르기 한 건을 큐에 넣는다. */
+		pushCallback(fromId, data, messageId = 1) {
+			queue.push({ update_id: nextUpdate++, callback_query: { id: `cb${nextUpdate}`, from: { id: fromId }, data, message: { message_id: messageId, chat: { id: fromId, type: "private" } } } });
+		},
 	};
 }
 
@@ -228,4 +232,25 @@ test("/update: 새 버전이 있어도 저장소 실행이면 올릴 수 없다�
 	assert.match(call.body.text, /npm 전역/);
 	assert.equal(call.body.reply_markup?.inline_keyboard, undefined);
 	assert.equal((await f.api("/api/health")).body.version, version, "nothing was installed");
+});
+
+test("/설정: 버튼으로 설정 화면과 컴퓨터 연결 화면을 연다", async (t) => {
+	const api = await fakeTelegram(t);
+	const f = await fixture(t, withBot(api, ownerConfig()));
+	await followingUp(f);
+	api.push(42, "/설정");
+	await until(() => api.sent().some((text) => text.includes("다른 기기에서 열기:")), 15000);
+	const settings = api.calls.filter((call) => call.method === "sendMessage").at(-1).body;
+	const buttons = (settings.reply_markup?.inline_keyboard ?? []).flat();
+	const peers = buttons.find((button) => button.text === "다른 컴퓨터 연결");
+	assert.ok(buttons.some((button) => button.text.includes("다른 기기에서 열기")), "다른 기기에서 열기 버튼이 있어야 해요");
+	assert.ok(peers, "다른 컴퓨터 연결 버튼이 있어야 해요");
+	assert.match(settings.text, /붙인 컴퓨터: 없어요/);
+
+	// 읽기만 하는 화면이라 테일스케일 대기를 실제로 열지 않는다.
+	api.pushCallback(42, peers.callback_data);
+	await until(() => api.sent().some((text) => text.startsWith("다른 컴퓨터 연결")), 15000);
+	const peerScreen = api.calls.filter((call) => call.method === "sendMessage").at(-1).body;
+	assert.match(peerScreen.text, /붙인 컴퓨터가 없어요/);
+	assert.ok((peerScreen.reply_markup?.inline_keyboard ?? []).flat().some((button) => button.text === "Tailscale에서 찾기"));
 });

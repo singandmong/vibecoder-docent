@@ -166,6 +166,23 @@ function fakePorts() {
 			if (p.peersImpl) return p.peersImpl();
 			return p.peers;
 		},
+		host: { tailscale: false, url: null },
+		tailscaleCalls: [],
+		peerStatusRows: [],
+		peerCalls: [],
+		discovered: [],
+		async hostStatus() { return { ...p.host }; },
+		async setTailscale(on) {
+			p.tailscaleCalls.push(on);
+			p.host = { tailscale: Boolean(on), url: on ? "http://100.1.2.3:4747" : null };
+			return { ...p.host };
+		},
+		async peerStatus() { return { editable: true, peers: p.peerStatusRows }; },
+		async setPeer(input) {
+			p.peerCalls.push(input);
+			return { editable: true, peers: p.peerStatusRows };
+		},
+		async discoverPeers() { return p.discovered; },
 	};
 	return p;
 }
@@ -237,12 +254,12 @@ const buttonsOf = (call) => (call.params.reply_markup?.inline_keyboard ?? []).fl
 const dataOf = (call, textPart) => buttonsOf(call).find((b) => b.text.includes(textPart))?.callback_data;
 const answerOf = (extra = {}) => ({ raw: RAW, thread: "", citations: [], ...extra });
 
-test("시작하면 getMe 로 이름을 얻고 명령 9개를 영어 소문자 이름으로 등록한다", async (t) => {
+test("시작하면 getMe 로 이름을 얻고 명령을 영어 소문자 이름으로 등록한다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	assert.equal(h.bot.status().username, "docent_bot");
 	const commands = h.api.of("setMyCommands")[0].params.commands;
-	assert.deepEqual(commands.map((c) => c.command), ["start", "session", "cards", "style", "stop", "steer", "status", "help", "update"]);
+	assert.deepEqual(commands.map((c) => c.command), ["start", "session", "cards", "style", "stop", "steer", "status", "settings", "help", "update"]);
 	assert.ok(commands.every((c) => /^[a-z]+$/.test(c.command) && c.description));
 });
 
@@ -1338,4 +1355,47 @@ test("표식을 쓰지 못해도 이전 표식은 지워지지 않는다", { ski
 	await h.send(h.msg("/status"));
 	await until(async () => (await readState(h)).offset > 0, "상태 저장");
 	assert.deepEqual((await readState(h)).update, previous);
+});
+
+test("/설정은 다른 기기에서 열기와 컴퓨터 연결을 버튼으로 다룬다", async (t) => {
+	const h = await setup(t);
+	await h.startBot();
+	h.ports.peerStatusRows = [{ name: "book", url: "http://q-book.tail:4747", version: "0.36.1", online: true, sessions: 200, error: null, source: "config" }];
+
+	await h.send(h.msg("/설정"));
+	const settings = (await h.api.of("sendMessage")).at(-1);
+	assert.match(settings.params.text, /다른 기기에서 열기: 꺼짐/);
+	assert.match(settings.params.text, /붙인 컴퓨터: 1대 book/);
+
+	await h.send(h.cb(dataOf(settings, "다른 기기에서 열기")));
+	await h.text("다른 기기에서 열기를 켰어요.");
+	assert.deepEqual(h.ports.tailscaleCalls, [true]);
+	const opened = (await h.api.of("sendMessage")).at(-1);
+	assert.match(opened.params.text, /다른 기기에서 열기: 켜짐 \(http:\/\/100\.1\.2\.3:4747\)/);
+
+	await h.send(h.cb(dataOf(opened, "다른 컴퓨터 연결")));
+	const peers = (await h.api.of("sendMessage")).at(-1);
+	assert.match(peers.params.text, /book: 연결됨 v0\.36\.1, 세션 200개/);
+	await h.send(h.cb(dataOf(peers, "book 해제")));
+	await h.text("book 연결을 해제했어요.");
+	assert.deepEqual(h.ports.peerCalls, [{ name: "book", url: null }]);
+
+	h.ports.discovered = [{ host: "q-book", name: "q-book", url: "http://q-book.tail:4747", version: "0.36.1", connected: false, ips: ["100.119.191.83"] }];
+	const peersAgain = (await h.api.of("sendMessage")).at(-1);
+	await h.send(h.cb(dataOf(peersAgain, "Tailscale에서 찾기")));
+	const found = (await h.api.of("sendMessage")).at(-1);
+	assert.match(found.params.text, /q-book: v0\.36\.1/);
+	await h.send(h.cb(dataOf(found, "q-book 연결")));
+	await h.text("q-book 연결했어요.");
+	assert.deepEqual(h.ports.peerCalls.at(-1), { name: "q-book", url: "http://q-book.tail:4747" });
+});
+
+test("옛 서버와 묶인 봇은 /설정 대신 웹앱을 안내한다", async (t) => {
+	const h = await setup(t);
+	delete h.ports.hostStatus;
+	delete h.ports.setTailscale;
+	delete h.ports.peerStatus;
+	await h.startBot();
+	await h.send(h.msg("/설정"));
+	await h.text("웹앱 설정 > 연결을 써 주세요");
 });

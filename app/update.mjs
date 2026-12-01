@@ -37,12 +37,13 @@ const cache = { at: 0, key: "", value: null };
 
 /**
  * 가장 새 정식 릴리스를 확인한다.
- * @param {{ current: string, fetchImpl?: typeof fetch, api?: string, trustAnyUrl?: boolean, fresh?: boolean }} options
- * @returns {Promise<{ current: string, latest: string, available: boolean, installable: boolean, reason?: string, url?: string, sha256?: string, publishedAt?: string }>}
+ * @param {{ current: string, fetchImpl?: typeof fetch, api?: string, trustAnyUrl?: boolean, fresh?: boolean, arch?: string }} options
+ * @returns {Promise<{ current: string, latest: string, available: boolean, installable: boolean, reason?: string, url?: string, sha256?: string, app?: { url: string, sha256: string }, appReason?: string, publishedAt?: string }>}
  * installable 은 받을 곳이 이 저장소의 릴리스이고 sha256 이 있을 때만 참이다.
+ * app 은 이 CPU 용 macOS 앱 파일이다. 같은 검사를 통과하면 서버가 최신이어도 담는다. 앱은 서버보다 오래됐을 수 있다 (ADR 0081).
  */
-export async function checkLatest({ current, fetchImpl = fetch, api = releaseApi(), trustAnyUrl = api !== RELEASE_API, fresh = false }) {
-	const key = `${api}|${current}`;
+export async function checkLatest({ current, fetchImpl = fetch, api = releaseApi(), trustAnyUrl = api !== RELEASE_API, fresh = false, arch = process.arch }) {
+	const key = `${api}|${current}|${arch}`;
 	if (!fresh && cache.key === key && Date.now() - cache.at < CHECK_CACHE_MS) return cache.value;
 	let response;
 	try {
@@ -55,14 +56,26 @@ export async function checkLatest({ current, fetchImpl = fetch, api = releaseApi
 	const latest = parseVersion(release?.tag_name) ? String(release.tag_name).replace(/^v/, "") : null;
 	if (!latest || release.draft || release.prerelease) throw httpError(502, "GitHub 에서 읽을 수 있는 정식 릴리스를 찾지 못했어요.");
 	const available = isNewer(latest, current);
-	const asset = (release.assets ?? []).find((entry) => entry?.name === `vibecoder-docent-${latest}.tgz`);
-	const sha256 = /^sha256:([a-f0-9]{64})$/i.exec(asset?.digest ?? "")?.[1]?.toLowerCase();
-	const url = asset?.browser_download_url;
-	let reason;
-	if (available && !asset) reason = "릴리스에 설치 파일이 없어요.";
-	else if (available && !sha256) reason = "릴리스 파일의 sha256 을 확인할 수 없어 설치하지 않아요.";
-	else if (available && !trustAnyUrl && !String(url).startsWith(DOWNLOAD_PREFIX)) reason = "릴리스 파일 주소가 이 프로젝트의 것이 아니에요.";
-	const value = { current, latest, available, installable: available && !reason, ...(reason ? { reason } : {}), ...(available && !reason ? { url, sha256 } : {}), publishedAt: release.published_at };
+	const checkAsset = (name) => {
+		const asset = (release.assets ?? []).find((entry) => entry?.name === name);
+		const sha256 = /^sha256:([a-f0-9]{64})$/i.exec(asset?.digest ?? "")?.[1]?.toLowerCase();
+		const url = asset?.browser_download_url;
+		if (!asset) return { reason: "릴리스에 설치 파일이 없어요." };
+		if (!sha256) return { reason: "릴리스 파일의 sha256 을 확인할 수 없어 설치하지 않아요." };
+		if (!trustAnyUrl && !String(url).startsWith(DOWNLOAD_PREFIX)) return { reason: "릴리스 파일 주소가 이 프로젝트의 것이 아니에요." };
+		return { file: { url, sha256 } };
+	};
+	const tgz = checkAsset(`vibecoder-docent-${latest}.tgz`);
+	const reason = available ? tgz.reason : undefined;
+	const mac = ["arm64", "x64"].includes(arch) ? checkAsset(`Vibecoder-Docent-${latest}-macos-${arch}.zip`) : { reason: "이 CPU 용 macOS 앱이 없어요." };
+	const value = {
+		current, latest, available, installable: available && !reason,
+		...(reason ? { reason } : {}),
+		...(available && !reason ? tgz.file : {}),
+		...(mac.file ? { app: mac.file } : {}),
+		...(available && mac.reason ? { appReason: mac.reason } : {}),
+		publishedAt: release.published_at,
+	};
 	Object.assign(cache, { at: Date.now(), key, value });
 	return value;
 }

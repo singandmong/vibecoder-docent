@@ -10,7 +10,7 @@
 //   transcript(sessionId)   정규화 전사 markdown
 //   watch(sessionId, send)  라이브 사건을 send 로 흘리고 stop 을 돌려준다
 //   idOf(path)              이 컴퓨터의 파일 경로가 이 제공자 목록의 세션이면 그 id, 아니면 null
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { httpError } from "./errors.mjs";
 import { watchSession } from "./live.mjs";
@@ -32,7 +32,7 @@ const RECENT_TAIL_BYTES = [256 * 1024, 2 * 1024 * 1024];
  * 제공자들은 전사 캐시(최근 8개)와 작업 폴더별 git 위치 기억을 함께 쓴다.
  * `herdr`(herdr-workspaces.mjs 의 `herdrWorkspaces()`)를 주면 Herdr 창에 열린 세션 항목에 `herdr: {workspace, label, number, pane}` 을 붙인다 (ADR 0060). 없으면 붙이지 않는다.
  */
-export function localProviders(adapters, { home, herdr = null }) {
+export function localProviders(adapters, { home, herdr = null, open = null }) {
 	const transcripts = new Map();
 	const places = new Map();
 	/** 작업 폴더의 git 위치(저장소, 워크트리, gitdir). 폴더 구조는 잘 바뀌지 않아 폴더별로 기억한다. */
@@ -41,10 +41,10 @@ export function localProviders(adapters, { home, herdr = null }) {
 		if (!places.has(cwd)) places.set(cwd, await gitLocationOf(cwd));
 		return places.get(cwd);
 	};
-	return adapters.map((adapter) => localProvider(adapter, { home, transcripts, placeOf, herdr }));
+	return adapters.map((adapter) => localProvider(adapter, { home, transcripts, placeOf, herdr, open }));
 }
 
-function localProvider(adapter, { home, transcripts, placeOf, herdr }) {
+function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null }) {
 	const { id, depth = 1, match = /\.jsonl$/, headBytes } = adapter;
 	const root = join(home, adapter.dir);
 	const metas = new Map();
@@ -92,7 +92,7 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr }) {
 		/** 머리 읽기는 파일이 바뀐 것만. 이어 쓰는 세션은 머리가 한 번 다 찼으면 다시 읽지 않는다. */
 		async list() {
 			const out = [];
-			const open = (await herdr?.sessions()) ?? new Map();
+			const openList = (await herdr?.sessions()) ?? new Map();
 			for (const path of await walk(root, 0)) {
 				const st = await stat(path).catch(() => null);
 				if (!st?.size) continue;
@@ -105,7 +105,7 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr }) {
 				}
 				if (!m) continue;
 				const rel = relOf(path);
-				const place = herdrEntryFor(open, path);
+				const place = herdrEntryFor(openList, path);
 				out.push({
 					id: `${id}:${rel}`,
 					provider: id,
@@ -124,14 +124,28 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr }) {
 			return out;
 		},
 		/** 브랜치는 바뀌므로 매번 HEAD 를 읽는다. 같은 gitdir 은 한 번만 읽는다. */
-		describe(sessions) {
-			const heads = new Map();
+		async describe(sessions) {
+			const heads = new Map(), gone = new Map(), opens = new Map();
+			// 세션 파일을 열어 두는 제공자만 "지금 열림"을 판정한다. lsof 결과는 이 목록(최대 200개)에만 쓴다.
+			const openNow = adapter.holdsSessionFileOpen && open ? await open().catch(() => null) : null;
+			const openSet = openNow ? new Set(await Promise.all([...openNow].map((file) => realpath(file).catch(() => file)))) : null;
+			const missing = async (cwd) => {
+				if (!cwd || !isAbsolute(cwd)) return false;
+				if (!gone.has(cwd)) {
+					const error = await stat(cwd).then(() => null, (e) => e);
+					gone.set(cwd, error?.code === "ENOENT" || error?.code === "ENOTDIR");
+				}
+				return gone.get(cwd);
+			};
 			return Promise.all(sessions.map(async (session) => {
 				const place = await placeOf(session.cwd);
 				if (place?.gitdir && !heads.has(place.gitdir)) heads.set(place.gitdir, headOf(place.gitdir));
 				const head = place?.gitdir ? await heads.get(place.gitdir) : null;
 				const line = await recent(session.id).catch(() => "");
-				return { ...session, ...(place?.worktree ? { worktree: place.worktree } : {}), ...head, ...(line ? { recent: line } : {}) };
+				const closed = await missing(session.cwd);
+				if (openSet && !opens.has(session.id)) opens.set(session.id, await realpath(pathOf(session.id)).catch(() => null));
+				const open = openSet ? openSet.has(opens.get(session.id)) : null;
+				return { ...session, ...(place?.worktree ? { worktree: place.worktree } : {}), ...head, ...(line ? { recent: line } : {}), ...(closed ? { closed: true } : {}), ...(openSet ? { open } : {}) };
 			}));
 		},
 		/** 같은 파일(크기·수정 시각·stamp)이면 정규화 결과를 다시 쓴다. 질문·원문 보기·전사 보기가 함께 쓴다. */

@@ -177,7 +177,10 @@ async function main() {
 		const tab = await connect(page.webSocketDebuggerUrl);
 		try {
 			await tab.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
+			// 표본은 오래된 세션 하나뿐이라 기본 필터(기간 30일, 끝난 세션 숨기기)에 걸려 목록이 비어 버린다. 처음 한 번 모두 보이게 저장하고 다시 연다.
 			await tab.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
+			await delay(1_000);
+			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); location.reload(); } catch {}`);
 			await until(() => tab.evaluate(`!!document.querySelector(".sess")`), "세션 목록");
 			await tab.evaluate(`document.querySelector(".sess").click()`);
 			await until(() => tab.evaluate(`!!document.querySelector("#sessionThreadBtn") && !document.querySelector("#sessionThreadBtn").closest("[hidden]")`), "세션 열기");

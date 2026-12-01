@@ -196,6 +196,7 @@ export function ompShapedAdapter({ id, dir, adapt, requireUser = false }) {
 	};
 }
 
-export const ompAdapter = ompShapedAdapter({ id: "omp", dir: ".omp/agent/sessions" });
+// omp 는 세션이 살아 있는 동안 세션 파일을 열어 둔다(lsof 로 확인). 목록은 이 표시가 있는 제공자만 "지금 열림"을 판정한다 (ADR 0082).
+export const ompAdapter = { ...ompShapedAdapter({ id: "omp", dir: ".omp/agent/sessions" }), holdsSessionFileOpen: true };
 
 await transcriptCli(import.meta.url, ompAdapter);

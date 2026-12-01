@@ -13,6 +13,7 @@ import { geminiAdapter } from "../scripts/transcript-gemini.mjs";
 import { piAdapter } from "../scripts/transcript-pi.mjs";
 import { jevEnabled } from "./jev.mjs";
 import { localProviders, sessionCatalog } from "./catalog.mjs";
+import { openSessionFiles } from "./session-open.mjs";
 import { herdrWorkspaces } from "./herdr-workspaces.mjs";
 import { glossary } from "./review.mjs";
 import { KEYWORD_PROMPT, extractInput, parseExtract, wiki } from "./wiki.mjs";
@@ -83,7 +84,7 @@ const TAILSCALE_RETRY_MS = [5_000, 10_000, 30_000, 60_000];
 // 주소가 그대로인 컴퓨터는 있던 제공자를 다시 써서 연결 상태(마지막 목록 결과)를 잃지 않는다.
 const peerProviders = (existing = []) => Object.entries(peersNow()).map(([name, base]) => existing.find((p) => p.host === name && p.url === base) ?? peerProvider(name, base, { ssh: sshAliasFor }));
 const catalog = sessionCatalog([
-	...localProviders([ompAdapter, claudeAdapter, codexAdapter, geminiAdapter, piAdapter], { home: HOME, herdr: herdrWorkspaces() }),
+	...localProviders([ompAdapter, claudeAdapter, codexAdapter, geminiAdapter, piAdapter], { home: HOME, herdr: herdrWorkspaces(), open: openSessionFiles }),
 	...peerProviders(),
 ]);
 
@@ -246,6 +247,18 @@ const bot = process.env.DOCENT_TELEGRAM_TOKEN
 			},
 			installUpdate: ({ expect }) => performUpdate({ expect }),
 			peerVersions: () => Promise.all(Object.entries(peersNow()).map(([name, base]) => peerHealth(name, base))),
+			// 텔레그램 /설정: 서버를 켠 컴퓨터 안에서, 주인만 부르는 화면이라 붙이기·떼기도 허용한다 (ADR 0084).
+			hostStatus: () => hostStatus(),
+			setTailscale: (on) => setTailscaleShare(Boolean(on)),
+			peerStatus: () => peerStatus(true),
+			setPeer: (input) => setPeerInOrder({ name: input?.name, url: input?.url ?? null }),
+			discoverPeers: async () => {
+				const status = await tailscaleStatus();
+				if (!status) throw httpError(503, "이 컴퓨터에서 Tailscale을 찾지 못했어요.");
+				const saved = Object.entries(peersNow()).map(([name, url]) => [name, hostOf(url)]);
+				const found = await discoverPeers(status);
+				return found.map((peer) => ({ ...peer, connected: saved.some(([name, host]) => name === peer.name || (host && (host === peer.host || host === hostOf(peer.url) || peer.ips.includes(host)))) }));
+			},
 		},
 	})
 	: null;
@@ -291,7 +304,7 @@ function localRequest(req) {
 }
 const latestRelease = (fresh) => checkLatest({ current: VERSION, fresh });
 const LOOPBACK_ONLY = "업데이트는 서버를 켠 컴퓨터에서 이 컴퓨터의 주소로 연 화면에서만 할 수 있어요.";
-const NPM_GLOBAL_ONLY = "npm 전역으로 설치한 도슨트만 업데이트할 수 있어요. 저장소에서 실행 중이면 git pull 로, macOS 앱은 앱을 다시 설치하세요.";
+const NPM_GLOBAL_ONLY = "npm 전역으로 설치한 도슨트만 여기서 업데이트할 수 있어요. 저장소에서 실행 중이면 git pull 로, macOS 앱은 앱 메뉴의 '업데이트 확인'으로 올려 주세요.";
 const installBlock = async (req) => {
 	if (!localRequest(req)) return LOOPBACK_ONLY;
 	if (!(await installPrefix())) return NPM_GLOBAL_ONLY;
@@ -370,17 +383,20 @@ const handler = async (req, res) => {
 			if (typeof input.tailscale !== "boolean") throw httpError(400, "tailscale 는 참/거짓이어야 해요.");
 			return json(res, 200, await setTailscaleShare(input.tailscale));
 		}
-		if (req.method === "GET" && url.pathname === "/api/peers") return json(res, 200, await peerStatus(req));
+		if (req.method === "GET" && url.pathname === "/api/peers") return json(res, 200, await peerStatus(localRequest(req)));
 		if (req.method === "POST" && url.pathname === "/api/peers") {
 			if (!localRequest(req)) throw httpError(403, PEERS_LOCAL_ONLY);
 			const input = await body(req);
-			return json(res, 200, await setPeerInOrder(req, input));
+			return json(res, 200, await setPeerInOrder(input));
 		}
 		if (req.method === "GET" && url.pathname === "/api/peers/discover") {
 			if (!localRequest(req)) throw httpError(403, PEERS_LOCAL_ONLY);
 			const status = await tailscaleStatus();
-			if (!status) throw httpError(503, "이 컴퓨터에서 테일스케일을 찾지 못했어요. 이름과 주소를 직접 적어 주세요.");
-			return json(res, 200, await discoverPeers(status));
+			if (!status) throw httpError(503, "이 컴퓨터에서 Tailscale을 찾지 못했어요. 이름과 주소를 직접 적어 주세요.");
+			const found = await discoverPeers(status);
+			// 이름, 전체 이름, IP 중 무엇으로 붙였어도 같은 컴퓨터면 연결된 것으로 본다. 같은 컴퓨터가 찾기 목록에 다시 붙이도록 나오지 않게 한다 (ADR 0082).
+			const saved = Object.entries(peersNow()).map(([name, url]) => [name, hostOf(url)]);
+			return json(res, 200, found.map((peer) => ({ ...peer, connected: saved.some(([name, host]) => name === peer.name || (host && (host === peer.host || host === hostOf(peer.url) || peer.ips.includes(host)))) })));
 		}
 		if (req.method === "GET" && url.pathname === "/api/update") return json(res, 200, await updateStatus(req, url.searchParams.get("fresh") === "1"));
 		if (req.method === "POST" && url.pathname === "/api/update") {
@@ -573,33 +589,41 @@ async function tailscaleStatus() {
 	return null;
 }
 
-/** 설정창의 다른 컴퓨터 목록. 버전은 지금 묻고, 세션 수와 오류는 마지막 세션 목록 결과를 붙인다. */
-async function peerStatus(req) {
+/** 주소의 호스트 이름. 읽을 수 없으면 null. */
+function hostOf(url) {
+	try { return new URL(url).hostname.toLowerCase(); } catch { return null; }
+}
+
+/**
+ * 설정창과 텔레그램 봇의 다른 컴퓨터 목록. 버전은 지금 묻고, 세션 수와 오류는 마지막 세션 목록 결과를 붙인다.
+ * `editable` 은 이 화면에서 바꿀 수 있는지다. 봇은 서버를 켠 컴퓨터 안에서 돌고 주인만 부르므로 참이다.
+ */
+async function peerStatus(editable) {
 	const providers = new Map(catalog.peers().map((p) => [p.host, p]));
 	const peers = await Promise.all(Object.entries(peersNow()).map(async ([name, url]) => {
 		const { version } = await peerHealth(name, url);
 		const state = providers.get(name)?.state?.() ?? { error: null, sessions: null };
 		return { name, url, version, online: Boolean(version), sessions: state.sessions, error: state.error, source: name in ENV_PEERS ? "env" : "config" };
 	}));
-	return { editable: localRequest(req), peers };
+	return { editable: Boolean(editable), peers };
 }
 
 /** 동시에 두 번 바꿔도 앞의 변경을 잃지 않도록 하나씩 처리한다. */
 let peerWrites = Promise.resolve();
-function setPeerInOrder(req, input) {
-	const run = peerWrites.then(() => setPeer(req, input));
+function setPeerInOrder(input) {
+	const run = peerWrites.then(() => setPeer(input));
 	peerWrites = run.catch(() => {});
 	return run;
 }
 
 /** 다른 컴퓨터를 붙이거나(url 문자열) 뗀다(url null). 붙이기 전에 그쪽 도슨트가 답하는지 확인한다. */
-async function setPeer(req, input) {
+async function setPeer(input) {
 	// 떼기는 저장된 이름 그대로도 받는다. 옛 설정에는 지금 규칙에 맞지 않는 이름(대문자, 점)이 있을 수 있다.
 	if (input.url === null && typeof input.name === "string" && Object.hasOwn(configPeers, input.name)) {
 		const next = { ...configPeers };
 		delete next[input.name];
 		await applyPeers(next);
-		return peerStatus(req);
+		return peerStatus(true);
 	}
 	let name;
 	try { name = cleanPeerName(input.name); } catch (error) { throw httpError(400, error.message); }
@@ -609,7 +633,7 @@ async function setPeer(req, input) {
 		const next = { ...configPeers };
 		delete next[name];
 		await applyPeers(next);
-		return peerStatus(req);
+		return peerStatus(true);
 	}
 	if (typeof input.url !== "string") throw httpError(400, "url 은 문자열이나 null 이어야 해요.");
 	const status = await tailscaleStatus();
@@ -620,7 +644,7 @@ async function setPeer(req, input) {
 	const { version } = await peerHealth(name, url);
 	if (!version) throw httpError(502, `${url} 에서 도슨트가 답하지 않아요. 그 컴퓨터에서 도슨트가 켜져 있고 설정의 '다른 기기에서 열기'가 켜져 있는지 확인해 주세요.`);
 	await applyPeers({ ...configPeers, [name]: url });
-	return peerStatus(req);
+	return peerStatus(true);
 }
 
 /** 저장한 뒤에 메모리와 세션 목록 제공자를 바꾼다. 저장이 실패하면 아무것도 바뀌지 않는다. */

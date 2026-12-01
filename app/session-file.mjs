@@ -50,7 +50,7 @@ export async function pickFromTail(path, widths, pick, size) {
 
 /**
  * 이어 읽기. 감시 하나에 하나.
- * - `start(bytes)`: 지금 파일 끝을 기준점으로 삼고 꼬리 bytes 를 돌려준다. 파일이 없으면 null.
+ * - `start(bytes)`: 지금 파일 끝을 기준점으로 삼고 {tail, size} 를 돌려준다(재생은 size 로 같은 끝을 다시 읽는다). 파일이 없으면 null.
  * - `next()`: 기준점 뒤에 새로 끝난 줄들. 아직 끝나지 않은 줄은 남겨 두었다가 다음 읽기와 합친다
  *   (여러 바이트 글자가 읽기 사이에서 잘려도 깨지지 않는다). 새 줄이 없으면 "". 파일이 없으면 null.
  *   파일이 기준점보다 작아졌으면 새로 쓰인 것으로 보고 처음부터 다시 읽는다.
@@ -65,7 +65,7 @@ export function followFile(path) {
 			const tail = await readTail(path, bytes, st.size);
 			offset = st.size;
 			remainder = Buffer.alloc(0);
-			return tail;
+			return { tail, size: st.size };
 		},
 		async next() {
 			if (offset < 0) throw new Error("followFile: start() 를 먼저 불러야 해요");

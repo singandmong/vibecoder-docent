@@ -17,6 +17,7 @@ export function cleanPeerSession(value) {
 	for (const key of SESSION_TEXT_FIELDS) if (typeof value[key] === "string") out[key] = value[key];
 	if (Number.isFinite(value.bytes)) out.bytes = value.bytes;
 	if (value.detached === true) out.detached = true;
+	if (value.closed === true) out.closed = true;
 	const herdr = value.herdr;
 	if (herdr && typeof herdr === "object") {
 		const entry = {};
@@ -189,9 +190,9 @@ export function cleanPeerUrl(value, { shortName = () => null } = {}) {
 	let host = url.hostname.toLowerCase();
 	const known = IPV4.test(host) || host.endsWith(".ts.net") || host.endsWith(".local") || host === "localhost";
 	if (!known) {
-		if (host.includes(".")) throw new Error("테일스케일 주소(100.x.x.x 나 이름.ts.net)를 적어 주세요.");
+		if (host.includes(".")) throw new Error("Tailscale 주소(100.x.x.x 나 이름.ts.net)를 적어 주세요.");
 		const full = shortName(host);
-		if (!full) throw new Error(`테일스케일에서 '${host}' 기기를 찾지 못했어요. 테일스케일 기기 이름이나 100.x.x.x 주소를 적어 주세요.`);
+		if (!full) throw new Error(`Tailscale에서 '${host}' 기기를 찾지 못했어요. Tailscale 기기 이름이나 100.x.x.x 주소를 적어 주세요.`);
 		host = full;
 	}
 	return `${url.protocol}//${host}:${url.port || DEFAULT_PORT}`;
@@ -200,7 +201,7 @@ export function cleanPeerUrl(value, { shortName = () => null } = {}) {
 /**
  * 테일스케일 기기 중 도슨트가 켜진 컴퓨터를 찾는다. `status` 는 `tailscale status --json` 결과다.
  * 온라인인 컴퓨터(macOS, Linux, Windows)의 4747 포트에만 /api/health 를 묻고, 자기 자신은 뺀다.
- * @returns {Promise<Array<{ name: string, host: string, url: string, version: string }>>}
+ * @returns {Promise<Array<{ name: string, host: string, url: string, version: string, ips: string[] }>>}
  */
 export async function discoverPeers(status, { fetch = globalThis.fetch, timeoutMs = 2500, max = 24 } = {}) {
 	const OS = new Set(["macOS", "linux", "windows"]);
@@ -212,7 +213,10 @@ export async function discoverPeers(status, { fetch = globalThis.fetch, timeoutM
 		const url = `http://${host}:${DEFAULT_PORT}`;
 		const label = host.split(".")[0];
 		const { version } = await peerHealth(label, url, { fetch, timeoutMs });
-		return version ? { name: suggestName(label), host: label, url, version } : null;
+		if (!version) return null;
+		// IP로 붙여 둔 컴퓨터도 같은 컴퓨터로 알아보도록 테일스케일 주소를 함께 돌려준다.
+		const ips = (Array.isArray(peer.TailscaleIPs) ? peer.TailscaleIPs : []).filter((ip) => typeof ip === "string").map((ip) => ip.toLowerCase());
+		return { name: suggestName(label), host: label, url, version, ips };
 	}));
 	return found.filter(Boolean);
 }

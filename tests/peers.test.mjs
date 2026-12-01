@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { cleanPeerName, cleanPeerUrl, discoverPeers, peerHealth, peerProvider, selfAddress, tailnetName } from "../app/peers.mjs";
+import { cleanPeerName, cleanPeerSession, cleanPeerUrl, discoverPeers, peerHealth, peerProvider, selfAddress, tailnetName } from "../app/peers.mjs";
 
 test("peer 목록 항목은 이 컴퓨터가 쓰는 필드만, 맞는 형식일 때만 남긴다", async () => {
 	const remote = [
@@ -109,7 +109,7 @@ test("주소는 테일스케일에서 받는 모양으로 고치고, 받는 쪽�
 	assert.equal(cleanPeerUrl("http://Q-Book.tail79fba7.ts.net:4800/"), "http://q-book.tail79fba7.ts.net:4800");
 	assert.equal(cleanPeerUrl("https://mini.local"), "https://mini.local:4747");
 	assert.throws(() => cleanPeerUrl("mac-book", { shortName }), /찾지 못했어요/, "테일스케일에 없는 짧은 이름");
-	assert.throws(() => cleanPeerUrl("evil.example"), /테일스케일 주소/, "받는 쪽 도슨트가 거절할 도메인");
+	assert.throws(() => cleanPeerUrl("evil.example"), /Tailscale 주소/, "받는 쪽 도슨트가 거절할 도메인");
 	assert.throws(() => cleanPeerUrl("http://me:pw@100.1.2.3"), /아이디나 비밀번호/);
 	assert.throws(() => cleanPeerUrl("100.1.2.3:4747/api/sessions"), /이름과 포트까지만/);
 	assert.throws(() => cleanPeerUrl("ftp://100.1.2.3"), /http 나 https/);
@@ -126,7 +126,7 @@ test("테일스케일 짧은 이름을 전체 이름으로 찾는다", () => {
 
 test("도슨트 찾기는 온라인인 컴퓨터에만 묻고, 도슨트가 답한 컴퓨터만 돌려준다", async () => {
 	const status = { Peer: {
-		book: { Online: true, OS: "macOS", DNSName: "q-book.tail79fba7.ts.net." },
+		book: { Online: true, OS: "macOS", DNSName: "q-book.tail79fba7.ts.net.", TailscaleIPs: ["100.119.191.83"] },
 		nas: { Online: true, OS: "linux", DNSName: "nas.tail79fba7.ts.net." },
 		pc: { Online: false, OS: "windows", DNSName: "pc.tail79fba7.ts.net." },
 		phone: { Online: true, OS: "iOS", DNSName: "iphone.tail79fba7.ts.net." },
@@ -136,7 +136,7 @@ test("도슨트 찾기는 온라인인 컴퓨터에만 묻고, 도슨트가 답�
 		asked.push(url);
 		return url.includes("q-book") ? new Response(JSON.stringify({ app: "vibecoder-docent", version: "0.35.1" })) : new Response("no", { status: 404 });
 	};
-	assert.deepEqual(await discoverPeers(status, { fetch }), [{ name: "q-book", host: "q-book", url: "http://q-book.tail79fba7.ts.net:4747", version: "0.35.1" }]);
+	assert.deepEqual(await discoverPeers(status, { fetch }), [{ name: "q-book", host: "q-book", url: "http://q-book.tail79fba7.ts.net:4747", version: "0.35.1", ips: ["100.119.191.83"] }]);
 	assert.deepEqual(asked.sort(), ["http://nas.tail79fba7.ts.net:4747/api/health", "http://q-book.tail79fba7.ts.net:4747/api/health"], "꺼진 컴퓨터와 휴대폰에는 묻지 않는다");
 	assert.deepEqual(await discoverPeers(null, { fetch }), []);
 });
@@ -165,4 +165,9 @@ test("peer 는 마지막 목록 결과를 기억해 연결 상태로 보여 준�
 	await provider.list();
 	assert.equal(provider.state().error, null);
 	assert.equal(provider.state().sessions, 1);
+});
+
+test("다른 컴퓨터가 알린 closed 는 그대로 받는다", () => {
+	assert.deepEqual(cleanPeerSession({ id: "claude:a", closed: true }), { id: "claude:a", closed: true });
+	assert.deepEqual(cleanPeerSession({ id: "claude:b", closed: "yes" }), { id: "claude:b" });
 });

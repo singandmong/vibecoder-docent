@@ -1,11 +1,14 @@
 // 세션 파일을 폴링해 새 줄만 읽고 사건 카드로 바꾼다. SSE 연결 하나당 watcher 하나.
 // 바이트 읽기는 session-file.mjs, 줄 해석은 호스트 adapter 의 events 가 맡는다.
 import { EVENT_QUESTIONS, jevEnabled, judge } from "./jev.mjs";
-import { followFile } from "./session-file.mjs";
+import { followFile, readTail } from "./session-file.mjs";
 
 const POLL_MS = 1000;
-const REPLAY_BYTES = 512 * 1024; // 구독 시 꼬리에서 다시 보여 줄 범위. 도구 결과가 커서 64KB 로는 이벤트가 거의 안 잡힌다
+// 구독할 때 꼬리에서 다시 보여 줄 범위. 도구 결과가 커서 좁으면 사건이 거의 안 잡히므로, 후보가 모자라면 넓혀 가며 다시 읽는다.
+const REPLAY_WINDOWS = [512 * 1024, 2 * 1024 * 1024, 8 * 1024 * 1024];
 const REPLAY_MAX = 5;
+// 한 번에 의미를 물어볼 후보 수 상한. 긴 꼬리에 사건 후보가 많아도 분류 API 호출이 늘지 않게 하고, 한꺼번에 물어 기다리는 시간을 줄인다.
+const REPLAY_JUDGE_MAX = 8;
 const EVENT_STATE_MAX = 12_000;
 const OMITTED = "\n\n[중간 기록 생략]\n\n";
 const EVENT_EDGE = Math.floor((EVENT_STATE_MAX - OMITTED.length) / 2);
@@ -26,15 +29,37 @@ async function filterEvent(ev, warnReduced) {
 	return { ...ev, sub: category, by: "jev", p: probability };
 }
 
-/** 파일 꼬리의 최근 사건 카드를 past 표시로 먼저 보낸다 (ADR 0012). */
-async function replay(tail, adapter, send, warnReduced) {
-	const kept = [];
-	for (const ev of adapter.events(tail)) {
-		const selected = await filterEvent(ev, warnReduced);
-		if (selected) kept.push(selected);
+/** 사건 카드 후보인가. 원격 판정은 사람이 답해야 하는 질문과 AI 글에만 한다. */
+const candidate = (ev) => ev.kind === "question" || ev.kind === "assistant";
+
+/**
+ * 파일 꼬리의 최근 사건 카드를 past 표시로 먼저 보낸다 (ADR 0012).
+ * 꼬리가 도구 출력뿐이면(긴 세션) 창을 넓혀 가며 다시 찾고, 최신 후보를 한꺼번에 물어 REPLAY_MAX 장까지만 남긴다 (ADR 0083).
+ * `size` 는 감시 시작점이다. 그 뒤에 붙은 줄은 다음 폴링에서 새 사건으로 한 번만 보낸다.
+ */
+async function replay(path, firstTail, size, adapter, send, warnReduced) {
+	let events = adapter.events(firstTail).filter(candidate);
+	// 좁은 창이 파일 처음까지 닿았으면 더 넓혀도 같은 내용이라 멈춘다.
+	let reachedStart = REPLAY_WINDOWS[0] >= size;
+	for (const bytes of REPLAY_WINDOWS.slice(1)) {
+		if (events.length >= REPLAY_MAX || reachedStart) break;
+		// 넓히다 읽지 못하면 좁은 창에서 찾은 후보를 버리지 않는다.
+		const wider = await readTail(path, bytes, size).catch(() => null);
+		if (wider === null) break;
+		events = adapter.events(wider).filter(candidate);
+		reachedStart = bytes >= size;
 	}
+	// 질문은 분류를 묻지 않으므로 판정 상한에 넣지 않는다. AI 글만 최신 8개까지 묻고, 원래 순서로 다시 늘어놓는다.
+	// 질문은 분류 비용이 없어 더 넓게 본다. AI 글만 8개로 제한한다.
+	const window = events.slice(-(REPLAY_JUDGE_MAX * 4));
+	const order = new Map(window.map((ev, index) => [ev, index]));
+	const assistants = window.filter((ev) => ev.kind === "assistant").slice(-REPLAY_JUDGE_MAX);
+	const judged = await Promise.all(assistants.map((ev) => filterEvent(ev, warnReduced).catch(() => null)));
+	const kept = window.filter((ev) => ev.kind === "question").map((ev) => ({ index: order.get(ev), event: { ...ev, sub: "question" } }));
+	judged.forEach((event, i) => { if (event) kept.push({ index: order.get(assistants[i]), event }); });
+	kept.sort((a, b) => a.index - b.index);
 	const at = new Date().toISOString();
-	for (const ev of kept.slice(-REPLAY_MAX)) send({ ...ev, past: true, at });
+	for (const { event } of kept.slice(-REPLAY_MAX)) send({ ...event, past: true, at });
 }
 
 /**
@@ -66,10 +91,10 @@ export function watchSession(path, adapter, send) {
 		if (!jevEnabled) warnReduced();
 		try {
 			if (!started) {
-				const tail = await file.start(REPLAY_BYTES);
-				if (tail === null) return;
+				const opened = await file.start(REPLAY_WINDOWS[0]);
+				if (opened === null) return;
 				started = true;
-				await replay(tail, adapter, send, warnReduced);
+				await replay(path, opened.tail, opened.size, adapter, send, warnReduced);
 				send({ kind: "hello", text: "이 세션을 지켜보고 있어요", at: new Date().toISOString() });
 				return;
 			}

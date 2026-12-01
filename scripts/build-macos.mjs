@@ -87,10 +87,12 @@ async function copyRuntime(sourceRoot) {
   }
   await cp(join(sourceApp, "assets"), join(runtimeApp, "assets"), { recursive: true });
 
-  const desktopSource = join(sourceApp, "desktop", "main.cjs");
-  await requireFile(desktopSource);
   await mkdir(join(sourceRoot, "desktop"), { recursive: true });
-  await copyFile(desktopSource, join(sourceRoot, "desktop", "main.cjs"));
+  for (const name of ["main.cjs", "updater.cjs"]) {
+    const source = join(sourceApp, "desktop", name);
+    await requireFile(source);
+    await copyFile(source, join(sourceRoot, "desktop", name));
+  }
 
   const scriptsSource = join(ROOT, "scripts");
   const scriptsTarget = join(sourceRoot, "scripts");

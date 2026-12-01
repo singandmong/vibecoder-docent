@@ -234,3 +234,23 @@ test("sessions open in Herdr come first by workspace and pane, even past the 200
 	assert.deepEqual(none, without);
 	assert.deepEqual(without, ["@book/claude:p/r1.jsonl", "@book/claude:p/r2.jsonl", "claude:p/a.jsonl", "claude:p/b.jsonl", "claude:p/c.jsonl", "claude:p/d.jsonl", "claude:p/e.jsonl"]);
 });
+
+test("a session whose folder is gone is closed, and only files an agent holds open are open", async (t) => {
+	const dir = await home(t, {
+		".claude/projects/a/live.jsonl": [claudeSession("/w/gone", "폴더가 사라진 작업"), "2026-10-03T00:00:00Z"],
+		".claude/projects/a/other.jsonl": [claudeSession("/", "닫힌 작업"), "2026-10-02T00:00:00Z"],
+	});
+	const livePath = join(dir, ".claude/projects/a/live.jsonl");
+	// 세션 파일을 열어 두는 제공자만 열림을 판정한다. 시험에서는 claude 를 그런 제공자로 표시한다.
+	const opening = adapters.map((adapter) => adapter.id === "claude" ? { ...adapter, holdsSessionFileOpen: true } : adapter);
+	const catalog = sessionCatalog(localProviders(opening, { home: dir, open: async () => new Set([livePath]) }));
+	const list = await catalog.list();
+	const byId = new Map(list.map((s) => [s.id.split("/").pop(), s]));
+	assert.equal(byId.get("live.jsonl").open, true);
+	assert.equal(byId.get("other.jsonl").open, false);
+	assert.equal(byId.get("live.jsonl").closed, true, "작업 폴더가 없으면 닫힌 세션이다");
+	assert.ok(!byId.get("other.jsonl").closed);
+	// 열린 파일을 못 알아보면 open 을 붙이지 않는다(모름과 끝남을 구분한다).
+	const unknown = sessionCatalog(localProviders(opening, { home: dir, open: async () => null }));
+	assert.ok((await unknown.list()).every((s) => !("open" in s)));
+});

@@ -72,3 +72,7 @@
 - [0078 텔레그램 설명 방식과 이어 묻기](docs/decisions/0078-telegram-style-before-answer.md)
 - [0079 텔레그램 요약과 세션 목록](docs/decisions/0079-telegram-digest-and-session-list.md)
 - [0080 다른 컴퓨터 연결](docs/decisions/0080-peers-in-settings.md)
+- [0081 macOS 앱 안에서 업데이트](docs/decisions/0081-macos-app-update.md)
+- [0082 끝난 세션 숨기기](docs/decisions/0082-hide-finished-sessions.md)
+- [0083 꼬리 너머의 최근 사건](docs/decisions/0083-replay-beyond-tail.md)
+- [0084 텔레그램 설정](docs/decisions/0084-telegram-settings.md)

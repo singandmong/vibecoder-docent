@@ -33,7 +33,7 @@ const ALLOWED_UPDATES = ["message", "callback_query", "stopped_message_generatio
  */
 const TIMING = { followMs: 60_000, chunkGapMs: 1100, draftMs: 1500, backoffMs: [1000, 2000, 5000, 10_000, 30_000], conflictMs: 60_000, retryUnitMs: 1000, pollTimeout: 50, requestTimeoutMs: 65_000, updateFirstMs: 60_000, updateMs: 86_400_000 };
 
-const ALIASES = { 시작: "start", 세션: "session", 카드: "cards", 방식: "style", 중단: "stop", 바로잡기: "steer", 상태: "status", 도움말: "help", 업데이트: "update" };
+const ALIASES = { 시작: "start", 세션: "session", 카드: "cards", 방식: "style", 중단: "stop", 바로잡기: "steer", 상태: "status", 도움말: "help", 업데이트: "update", 설정: "settings", 컴퓨터: "settings" };
 const COMMANDS = [
 	{ command: "start", description: "시작하기" },
 	{ command: "session", description: "따라갈 세션 고르기" },
@@ -42,6 +42,7 @@ const COMMANDS = [
 	{ command: "stop", description: "지금 설명 멈추기" },
 	{ command: "steer", description: "지금 설명 바로잡기" },
 	{ command: "status", description: "지금 상태 보기" },
+	{ command: "settings", description: "설정, 다른 기기에서 열기, 컴퓨터 연결" },
 	{ command: "help", description: "쓰는 방법 보기" },
 	{ command: "update", description: "새 버전 확인하고 올리기" },
 ];
@@ -56,9 +57,10 @@ const HELP = `도슨트 봇이에요. 글로 물어보면 따라가는 세션을
 /stop 지금 설명 멈추기
 /steer 문장: 지금 설명 바로잡기
 /status 지금 상태 보기
+/settings 설정: 다른 기기에서 열기, 다른 컴퓨터 연결, 세션, 설명 방식
 /help 이 안내
 /update 새 버전 확인하고 올리기`;
-const BUTTON_KINDS = new Set(["s", "e", "x", "v", "f", "o", "r", "u", "c", "y"]);
+const BUTTON_KINDS = new Set(["s", "e", "x", "v", "f", "o", "r", "u", "c", "y", "t", "p", "g", "a", "d", "w"]);
 
 const clip = (text, max) => {
 	const chars = [...String(text ?? "")];
@@ -725,6 +727,69 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		await save();
 	}
 
+	// 설정 (ADR 0084) --------------------------------------------------------
+	/** 이 서버가 설정 화면을 지원하는가. 옛 서버와 묶인 봇이면 웹앱을 안내한다. */
+	const canSettings = () => typeof ports.hostStatus === "function" && typeof ports.setTailscale === "function" && typeof ports.peerStatus === "function";
+	const needSettings = async () => {
+		if (canSettings()) return true;
+		await sendText("이 서버 버전에서는 아직 봇에서 설정을 바꿀 수 없어요. 웹앱 설정 > 연결을 써 주세요.");
+		return false;
+	};
+	async function settingsInfo() {
+		try { return await ports.hostStatus(); } catch (error) { logError("다른 기기에서 열기 상태를 읽지 못했어요", error); return { tailscale: false, url: null }; }
+	}
+	async function peerList() {
+		try {
+			const info = await ports.peerStatus();
+			return Array.isArray(info?.peers) ? info.peers : [];
+		} catch (error) {
+			logError("다른 컴퓨터 목록을 읽지 못했어요", error);
+			return [];
+		}
+	}
+	function peerLine(peer) {
+		if (!peer.online) return `${peer.name}: 응답 없음${peer.error ? ` (${clip(peer.error, 40)})` : ""}`;
+		return `${peer.name}: 연결됨 v${peer.version}${peer.sessions != null ? `, 세션 ${peer.sessions}개` : ""}${peer.source === "env" ? ", 환경변수로 정함" : ""}`;
+	}
+	/** 설정 첫 화면. 버튼으로 다른 기기에서 열기, 컴퓨터 연결, 세션, 설명 방식을 고른다. */
+	async function showSettings(note) {
+		if (!(await needSettings())) return;
+		const info = await settingsInfo(), peers = await peerList();
+		const lines = [
+			...note ? [note, ""] : [],
+			"설정",
+			`다른 기기에서 열기: ${info.tailscale ? `켜짐${info.url ? ` (${info.url})` : ""}` : "꺼짐"}`,
+			`붙인 컴퓨터: ${peers.length ? `${peers.length}대 ${peers.map((peer) => peer.name).join(", ")}` : "없어요"}`,
+			`따라가는 세션: ${sub ? clip(sub.title, 60) : "없어요"}`,
+		];
+		const rows = [
+			[{ text: `다른 기기에서 열기 ${info.tailscale ? "끄기" : "켜기"}`, callback_data: `t:${addButton({ kind: "t" })}` }],
+			[{ text: "다른 컴퓨터 연결", callback_data: `p:${addButton({ kind: "p" })}` }, { text: "세션 고르기", callback_data: `v:${addButton({ kind: "v" })}` }],
+			[{ text: "설명 방식", callback_data: `w:${addButton({ kind: "w" })}` }],
+		];
+		await sendText(lines.join("\n"), keyboard(rows));
+	}
+	/** 붙인 컴퓨터 목록. 컴퓨터마다 해제 버튼, 아래에 Tailscale에서 찾기. */
+	async function showPeers(note) {
+		if (!(await needSettings())) return;
+		const peers = await peerList();
+		const lines = [...note ? [note, ""] : [], "다른 컴퓨터 연결", ...(peers.length ? peers.map(peerLine) : ["붙인 컴퓨터가 없어요."])];
+		const rows = peers.filter((peer) => peer.source !== "env").map((peer) => [{ text: `${peer.name} 해제`, callback_data: `d:${addButton({ kind: "d", name: peer.name })}` }]);
+		rows.push([{ text: "Tailscale에서 찾기", callback_data: `g:${addButton({ kind: "g" })}` }]);
+		await sendText(lines.join("\n"), keyboard(rows));
+	}
+	/** Tailscale에서 도슨트가 켜진 컴퓨터를 찾아 연결 버튼으로 보여 준다. */
+	async function showFound() {
+		if (!(await needSettings()) || typeof ports.discoverPeers !== "function") return;
+		let found = [];
+		let failure = null;
+		try { found = await ports.discoverPeers(); } catch (error) { failure = error?.message ?? String(error); }
+		if (failure) return void (await sendText(`찾지 못했어요: ${failure}\n그 컴퓨터에서 도슨트를 켜고 설정의 '다른 기기에서 열기'를 켜 두세요.`));
+		if (!Array.isArray(found) || !found.length) return void (await sendText("도슨트가 켜진 Tailscale 기기를 찾지 못했어요. 그 컴퓨터에서 '다른 기기에서 열기'를 켜 두세요."));
+		const lines = ["Tailscale에서 찾은 도슨트", ...found.map((peer) => `${peer.host}: v${peer.version}${peer.connected ? ", 연결됨" : ""}`)];
+		const rows = found.filter((peer) => !peer.connected).map((peer) => [{ text: `${peer.host} 연결`, callback_data: `a:${addButton({ kind: "a", name: peer.name, url: peer.url })}` }]);
+		await sendText(lines.join("\n"), rows.length ? keyboard(rows) : {});
+	}
 	async function showStatus() {
 		let profile = null;
 		try {
@@ -793,6 +858,8 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 				return updateCommand();
 			case "status":
 				return showStatus();
+			case "settings":
+				return showSettings();
 			default:
 				return void (await sendText(HELP));
 		}
@@ -867,6 +934,25 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 				state.style = explainStyle(button.style) ? button.style : null;
 				await save();
 				return void (await sendText(`앞으로 설명은 ${styleName(state.style)} 방식으로 해요. 답이 어려우면 답 아래 버튼으로 더 쉽게 물어보세요.`));
+			case "w":
+				return showStyles();
+			case "p":
+				return showPeers();
+			case "g":
+				return showFound();
+			case "t": {
+				const info = await settingsInfo();
+				try { await ports.setTailscale(!info.tailscale); } catch (error) { return void (await sendText(`바꾸지 못했어요: ${error?.message ?? error}`)); }
+				return showSettings(`다른 기기에서 열기를 ${info.tailscale ? "껐어요" : "켰어요"}.`);
+			}
+			case "a": {
+				try { await ports.setPeer({ name: button.name, url: button.url }); } catch (error) { return void (await sendText(`연결하지 못했어요: ${error?.message ?? error}`)); }
+				return showPeers(`${button.name} 연결했어요.`);
+			}
+			case "d": {
+				try { await ports.setPeer({ name: button.name, url: null }); } catch (error) { return void (await sendText(`해제하지 못했어요: ${error?.message ?? error}`)); }
+				return showPeers(`${button.name} 연결을 해제했어요.`);
+			}
 			case "o": {
 				const target = await focusFor(button.sessionId, button.thread);
 				if (!target.ok) return;

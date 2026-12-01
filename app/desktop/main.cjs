@@ -1,8 +1,9 @@
 "use strict";
 
 const { execFile } = require("node:child_process");
-const { access, readFile } = require("node:fs/promises");
+const { access, mkdtemp, readFile, rm } = require("node:fs/promises");
 const { constants } = require("node:fs");
+const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { promisify } = require("node:util");
 const {
@@ -13,6 +14,7 @@ const {
   shell,
   utilityProcess,
 } = require("electron");
+const updater = require("./updater.cjs");
 
 const execFileAsync = promisify(execFile);
 const APP_TITLE = "바이브코더 도슨트";
@@ -26,6 +28,7 @@ let serverChild = null;
 let isQuitting = false;
 let errorShown = false;
 let secondLaunchRequested = false;
+let updating = false;
 
 app.setName(APP_TITLE);
 
@@ -314,6 +317,107 @@ function showFatalError(message, detail) {
   app.quit();
 }
 
+function showUpdateDialog(options) {
+  const message = { type: "info", title: APP_TITLE, ...options };
+  return appWindow ? dialog.showMessageBox(appWindow, message) : dialog.showMessageBox(message);
+}
+
+async function offerReleasePage(message, detail) {
+  const { response } = await showUpdateDialog({
+    message,
+    detail,
+    buttons: ["릴리스 페이지 열기", "닫기"],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0) openExternal(updater.RELEASE_PAGE);
+}
+
+async function fetchUpdateInfo() {
+  const response = await fetch(new URL("api/update?fresh=1", appUrl), {
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body) throw new Error(body?.error || `새 버전을 확인하지 못했어요 (HTTP ${response.status}).`);
+  return body;
+}
+
+async function updateApp() {
+  if (!appUrl) {
+    await showUpdateDialog({ message: "도슨트를 준비하고 있어요. 잠시 뒤 다시 시도하세요." });
+    return;
+  }
+  const info = await fetchUpdateInfo();
+  const current = app.getVersion();
+  // 이미 켜진 서버를 쓰면 서버 버전과 앱 버전이 다를 수 있어 앱 버전으로 비교한다.
+  if (!updater.isNewer(info.latest, current)) {
+    await showUpdateDialog({ message: `지금이 가장 새 버전이에요 (v${current}).` });
+    return;
+  }
+  const asset = updater.pickAsset(info, process.arch, { trustAnyUrl: Boolean(process.env.DOCENT_UPDATE_API) });
+  if (asset.reason) {
+    await offerReleasePage(asset.reason, `새 버전 v${info.latest}`);
+    return;
+  }
+  const target = app.isPackaged
+    ? updater.installTarget(process.execPath)
+    : { reason: "개발 중에 실행한 앱은 앱 안에서 업데이트할 수 없어요." };
+  if (target.reason) {
+    await offerReleasePage("이 앱은 스스로 업데이트할 수 없어요.", target.reason);
+    return;
+  }
+  const choice = await showUpdateDialog({
+    message: `새 버전 v${info.latest}이 있어요.`,
+    detail: `지금 버전은 v${current}이에요. 내려받는 데 잠시 걸릴 수 있어요.`,
+    buttons: ["새 버전 받기", "나중에"],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (choice.response !== 0) return;
+
+  const workDir = await mkdtemp(path.join(tmpdir(), "docent-app-update-"));
+  let handedOff = false;
+  try {
+    const zip = path.join(workDir, "app.zip");
+    await updater.downloadVerified({ ...asset, dest: zip });
+    const newBundle = await updater.unzipAndVerify({ zip, dir: path.join(workDir, "unzipped"), version: info.latest });
+    const confirm = await showUpdateDialog({
+      message: `v${info.latest} 설치 준비가 끝났어요.`,
+      detail: "앱을 종료하고 새 버전으로 바꾼 뒤 다시 열어요.",
+      buttons: ["지금 바꾸기", "취소"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (confirm.response !== 0) return;
+    const script = updater.installerScript({
+      pid: process.pid,
+      bundle: target.bundle,
+      newBundle,
+      workDir,
+      logFile: path.join(app.getPath("home"), "Library", "Logs", "Vibecoder Docent", "update.log"),
+    });
+    await updater.runInstaller({ script, workDir });
+    handedOff = true;
+    app.quit();
+  } finally {
+    // 설치 스크립트에 넘긴 뒤에는 스크립트가 임시 폴더를 지운다.
+    if (!handedOff) await rm(workDir, { recursive: true, force: true });
+  }
+}
+
+async function checkForUpdates() {
+  if (updating) return;
+  updating = true;
+  try {
+    await updateApp();
+  } catch (error) {
+    await offerReleasePage("업데이트하지 못했어요.", error.message || String(error));
+  } finally {
+    updating = false;
+  }
+}
+
 function installMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {
@@ -324,6 +428,8 @@ function installMenu() {
         { role: "hide" },
         { role: "hideOthers" },
         { role: "unhide" },
+        { type: "separator" },
+        { label: "업데이트 확인…", click: () => void checkForUpdates() },
         { type: "separator" },
         { role: "quit" },
       ],

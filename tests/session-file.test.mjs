@@ -40,7 +40,7 @@ test("a tail that holds nothing widens until something is found or the file is r
 test("following returns only completed lines, joins a character split across writes, and restarts on a shrunk file", async (t) => {
 	const path = await tempFile(t, "옛 줄 1\n옛 줄 2\n");
 	const file = followFile(path);
-	assert.equal(await file.start(1024), "옛 줄 1\n옛 줄 2\n");
+	assert.deepEqual(await file.start(1024), { tail: "옛 줄 1\n옛 줄 2\n", size: 20 });
 	assert.equal(await file.next(), "");
 
 	const line = Buffer.from("새 줄 한글\n");

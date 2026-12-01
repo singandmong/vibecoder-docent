@@ -107,3 +107,14 @@ test("an absent Jev credential reports no classification instead of using a fabr
 	assert.equal(await jev.judge("긴 진행 보고 ".repeat(100), jev.EVENT_QUESTIONS), null);
 	assert.equal(fetch.mock.callCount(), 0);
 });
+
+test("a tail of tool noise does not hide the session's last real work", async (t) => {
+	t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => ({ answers: { notable: { noul: 0.97 }, kind: { choice: "result" } } }) }));
+	// 512KB 재생 창 밖에 결과가 있고, 그 뒤는 도구 오류 줄뿐인 긴 세션을 만든다.
+	const noise = Array.from({ length: 14_000 }, (_, i) => ({ kind: "error", text: `tool error ${i} ${"x".repeat(20)}` }));
+	const input = [{ kind: "user", text: "정리해줘" }, { kind: "assistant", text: "정리를 마쳤어요." }, ...noise];
+	const { sent } = await startSession(t, input);
+	const past = messages(sent);
+	assert.deepEqual(past.map((event) => [event.kind, event.sub, event.text]), [["assistant", "result", "정리를 마쳤어요."]]);
+	assert.equal(past[0].past, true);
+});
