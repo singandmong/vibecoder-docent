@@ -54,11 +54,11 @@
   .explain-menu summary { min-height:36px }
   .explain-menu .chips { left:0; right:auto; max-width:calc(100vw - 40px) }
   input, select, textarea { font-size:16px }
-  #settings { --fs-title:20px; --fs-h:18px; --fs-body:16px; --fs-sub:14px; width:calc(100% - 16px); max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 24px); padding:0 }
+  #settings { width:calc(100% - 16px); max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 24px); padding:0 }
   #settings .profile-box { padding:12px 12px 4px }
-  #settings .settings-tabs { height:44px; margin:4px 12px 0 }
+  #settings .settings-tabs { margin:4px 12px 0 }
   #settings .settings-cards { padding:12px }
-  #settings input:not([type=checkbox]), #settings select, #settings .profile-row .control { height:40px }
+  .peer-form input { flex-basis:100% }
   #settings .profile-row, #settings .depth-row { flex-wrap:wrap }
   #settings .depth-row select { min-width:0; max-width:100% }
   #settings .profile-row select { min-width:0 }

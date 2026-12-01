@@ -36,6 +36,10 @@
   .logo { display:block; flex:none; width:32px; height:32px; border-radius:7px }
   .brand { position:relative; display:flex; align-items:center; gap:9px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   .brand-name { font-size:14px; font-weight:500; letter-spacing:-.02em; white-space:nowrap }
+  /* 사이드바 폭에 맞춰 머리줄과 목록 도구를 바꾼다. 288px 아래는 아이콘 버튼 28px, 272px 아래는 이름을 감추고 로고만 둔다(이름은 버튼 aria-label 에 있다). */
+  aside { container:side / inline-size }
+  @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .filter-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:4px } }
+  @container side (max-width:271.98px) { body:not(.side-collapsed) .brand-name { display:none } }
   .brand:hover .brand-name { color:var(--accent-ink) }
   .brand[data-tip]:hover::after, .brand[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); left:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
@@ -48,7 +52,7 @@
   .icon-btn svg, .session-info summary svg, .explain-menu summary svg { stroke-width:2 }
   .cat svg { stroke-width:2.4 }
   .icon-btn[data-tip]:hover::after, .icon-btn[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); right:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
-  .filter-row { padding:12px var(--side-pad); border-bottom:1px solid var(--line) }
+  .filter-row { container:filters / inline-size; padding:12px var(--side-pad); border-bottom:1px solid var(--line) }
   .side-title small { color:var(--mute); font-weight:400; margin-left:6px; font-variant-numeric:tabular-nums }
   #filter { display:block; width:100%; height:36px; padding:0 12px; margin:0; box-shadow:var(--shadow-xs) }
   /* 세션 카드: 행(.sess-row)은 본문 버튼(.sess)과 고정 버튼(.sess-pin)을 나란히 둔다. 버튼 안에 버튼을 넣지 않는다. */
@@ -88,6 +92,8 @@
      버튼은 누를 때마다 접기와 펴기가 바뀌고, 아이콘은 beUI Action Swap 처럼 흐려졌다 선명해지며 바뀐다. */
   .sess-tools { display:grid; gap:8px; margin-top:8px }
   .sess-filters { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr); gap:6px }
+  /* 세 칸에 글이 다 들어가지 않는 폭(250px 미만)이면 정렬과 묶기를 한 줄, 기간을 다음 줄 전체 폭으로 둔다. */
+  @container filters (max-width:249.98px) { .sess-filters { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) } .sess-filter:last-child { grid-column:1 / -1 } }
   .sess-filter { min-width:0; display:flex }
   .sess-filter select { width:100%; min-width:0; height:32px; font-size:12px; padding:0 22px 0 8px; background-position:right 6px center; background-size:14px 14px }
   .sess-actions { display:flex; align-items:center; justify-content:space-between; gap:8px }
@@ -264,9 +270,11 @@
   .profile-box { padding:16px 20px 4px }
   .profile-row, .depth-row, .card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
   .profile-row select { flex:1; min-width:0 }
-  .profile-row .control { height:36px; padding:0 14px }
+  .profile-row .control { height:var(--control-h); padding:0 14px }
   #profileCreate { flex-direction:column; margin-top:10px }
   #profileCreate input { min-width:0; width:100% }
+  /* 입력칸 위에 따로 선 라벨(shadcn Label): 본문보다 한 단계 작고 굵게 */
+  #settings :is(#profileCreate, #modelForm) > label { margin-top:4px; font-size:var(--fs-label); font-weight:500 }
   #preferences > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; cursor:pointer }
   #preferences > summary::-webkit-details-marker { display:none }
   #preferences > summary::after { content:""; width:8px; height:8px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg); margin:0 4px 4px 0; transition:transform .15s }
@@ -288,15 +296,16 @@
   #modelForm input, #modelForm select { width:100%; min-width:0 }
   #modelForm .notice { margin:0 }
   #modelCurrent { overflow-wrap:anywhere }
-  #modelPrices { display:flex; flex-wrap:wrap; gap:8px 24px; margin:0 }
+  #modelPrices { display:flex; flex-wrap:wrap; gap:8px 24px; margin:0; font-size:var(--fs-sub) }
   #modelPrices div { display:flex; gap:8px }
   #modelPrices dt { color:var(--mute) }
   #modelPrices dd { margin:0; font-variant-numeric:tabular-nums }
   #modelScopeBox > summary { cursor:pointer; color:var(--accent-ink); padding:4px 0 }
   #modelScopeList { display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto; margin:8px 0; padding:8px 10px; border:1px solid var(--line); border-radius:8px }
+  #modelScopeList:empty { display:none }
   #modelScopeList label { display:flex; align-items:flex-start; gap:8px; margin:0; overflow-wrap:anywhere }
   #modelForm #modelScopeList input { width:auto; flex:none; margin:4px 0 0 }
-  #modelScopeList .scope-group { margin-top:4px; font-size:12px; color:var(--mute) }
+  #modelScopeList .scope-group { margin-top:4px; font-size:var(--fs-sub); color:var(--mute) }
   #modelScopeActions { display:flex; flex-wrap:wrap; gap:8px }
   .notice { font-size:12px; color:var(--mute); white-space:pre-wrap; overflow-wrap:anywhere }
   .depth-row { margin-bottom:8px; font-size:13px }
@@ -374,11 +383,16 @@
   body.side-collapsed .side-foot { display:none }
   aside > h1, .side-title, .filter-row { flex:0 0 auto }
   #sessions { flex:1; min-height:0; overflow:auto }
-  /* 설정창 글자 위계: 창 제목 > 카드 제목 > 본문(라벨, 선택창 안 글, 버튼) > 보조(작은 제목, 안내). 선택창 안 글은 본문과 같은 크기. */
-  #settings { --fs-title:20px; --fs-h:16px; --fs-body:14px; --fs-sub:13px; font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
+  /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
+     입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글. 태블릿과 모바일(1024px 이하나 터치 화면)은 아래 미디어 규칙에서 한 단계씩 키운다. */
+  #settings { --fs-title:20px; --fs-h:16px; --fs-body:14px; --fs-sub:13px; --fs-label:13px; --control-h:36px; font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
+  @media (max-width:1024px), (pointer:coarse) { #settings { --fs-h:18px; --fs-body:16px; --fs-sub:14px; --fs-label:14px; --control-h:40px } #settings .settings-tabs { height:44px } }
   #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label { font-size:var(--fs-body) }
   #settings .notice, #settings .set-list { font-size:var(--fs-sub) }
-  #settings input:not([type=checkbox]) { height:36px; padding:0 12px; box-shadow:var(--shadow-xs) }
+  /* 세로로 쌓인 폼(flex 세로)에서 입력칸이 줄어들지 않게 최소 높이도 같이 둔다. */
+  #settings input:not([type=checkbox]), #settings select { height:var(--control-h); min-height:var(--control-h) }
+  #settings input:not([type=checkbox]) { padding:0 12px; box-shadow:var(--shadow-xs) }
+  #settings .notice .control { display:flex; width:max-content; margin-top:8px }
   #settings::backdrop { background:#0006 }
   #settings > header { position:sticky; top:0; z-index:1 }
   #settings h2 { margin:0; font-size:var(--fs-title) }
@@ -390,8 +404,8 @@
   .settings-tabs [role=tab]:hover { color:var(--ink) }
   .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink) }
   .size-row { margin:0; gap:10px }
-  .size-row input { width:90px; height:36px; padding:0 12px }
-  .size-unit { color:var(--mute); font-size:13px }
+  .size-row input { flex:none; width:90px; padding:0 12px }
+  .size-unit { color:var(--mute); font-size:var(--fs-sub) }
   .set-card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:var(--panel); box-shadow:var(--shadow-xs) }
   .set-card.key { border:2px solid var(--accent) }
   /* 설정 연결 탭: 다른 컴퓨터 연결 */
@@ -399,12 +413,12 @@
   .peer-list:empty { display:none }
   .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px }
   .peer-main { flex:1; min-width:0; display:grid; gap:2px }
-  .peer-name { font-size:14px; font-weight:550 }
-  .peer-sub { font-size:12px; color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .peer-name { font-size:var(--fs-body); font-weight:550 }
+  .peer-sub { font-size:var(--fs-sub); color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .peer-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--blk) }
   .peer-dot.on { background:var(--done) }
-  .peer-tag { flex:none; font-size:12px; color:var(--mute) }
-  .peer-empty { font-size:13px; color:var(--mute) }
+  .peer-tag { flex:none; font-size:var(--fs-sub); color:var(--mute) }
+  .peer-empty { font-size:var(--fs-sub); color:var(--mute) }
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .peer-form input { flex:1 1 140px; min-width:0 }
   #peerDiscover { margin-top:10px }
