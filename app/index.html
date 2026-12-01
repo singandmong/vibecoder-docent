@@ -17,6 +17,11 @@
     html:not([data-theme="light"]) { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --btn-hover:#302b16; --on-accent:#141414; --on-status:#141414; }
   }
   :root { --platform:light-dark(#2456a6,#93b8f5); --project:light-dark(#725095,#c3a6e2); --host:light-dark(#286a6a,#85c9c6); --activity:light-dark(#876014,#e4be72); --branch:light-dark(#2c7339,#8fd19e); --workspace:light-dark(#a0395a,#f0a3bb); }
+  /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 shadcn 이 쓰는 lucide.
+     움직임은 beUI 의 Action Swap(흐림 전환), Switch(튀는 손잡이), Tabs(미끄러지는 표시)를 CSS 로 옮겼다. */
+  :root { --radius:8px; --shadow-xs:0 1px 2px 0 rgb(0 0 0 / .05); --shadow-sm:0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); --muted:light-dark(#ecebe6,#262626); --spring:cubic-bezier(.3,1.35,.5,1) }
+  /* 사이드바 안쪽 여백, 오른쪽 아이콘 버튼 크기, 세션 고정 버튼 크기. 오른쪽 아이콘은 모두 한 세로줄에 선다. */
+  :root { --side-pad:16px; --tool:32px; --pin:28px; --star:32px }
   * { box-sizing:border-box }
   [hidden] { display:none !important }
   /* 닫힌 details 의 내용은 레이아웃 상자조차 남기지 않는다. 절대 위치 팝업이 창 밖으로 넘치는 걸 막는다. */
@@ -34,24 +39,25 @@
   .brand:hover .brand-name { color:var(--accent-ink) }
   .brand[data-tip]:hover::after, .brand[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); left:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
-  .icon-btn { position:relative; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid var(--line); border-radius:50%; background:var(--btn); color:var(--ink); cursor:pointer }
-  .icon-btn svg { width:17px; height:17px }
-  .icon-btn:hover { border-color:var(--accent); color:var(--accent-ink) }
+  .icon-btn { position:relative; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid var(--line); border-radius:var(--radius); background:var(--btn); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
+  .icon-btn svg { width:16px; height:16px }
+  .icon-btn:hover { background:var(--hover); color:var(--accent-ink) }
+  .icon-btn:active:not(:disabled), .control:active:not(:disabled) { transform:scale(.96) }
   .icon-btn.on { background:var(--accent); border-color:var(--accent); color:var(--on-accent) }
   /* 1x 모니터(1080p)에서 가는 아이콘 선이 지글거리지 않게 선을 살짝 굵게 유지한다 */
   .icon-btn svg, .session-info summary svg, .explain-menu summary svg { stroke-width:2 }
   .cat svg { stroke-width:2.4 }
   .icon-btn[data-tip]:hover::after, .icon-btn[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); right:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
-  .filter-row { padding:12px 16px; border-bottom:1px solid var(--line) }
+  .filter-row { padding:12px var(--side-pad); border-bottom:1px solid var(--line) }
   .side-title small { color:var(--mute); font-weight:400; margin-left:6px; font-variant-numeric:tabular-nums }
-  #filter { display:block; width:100%; padding:7px 12px; margin:0 }
+  #filter { display:block; width:100%; height:36px; padding:0 12px; margin:0; box-shadow:var(--shadow-xs) }
   /* 세션 카드: 행(.sess-row)은 본문 버튼(.sess)과 고정 버튼(.sess-pin)을 나란히 둔다. 버튼 안에 버튼을 넣지 않는다. */
   .sess-row { position:relative; border-bottom:1px solid var(--line) }
   .sess-row.pinned { box-shadow:inset 3px 0 0 var(--accent) }
-  .sess { display:block; width:100%; text-align:left; border:0; background:none; padding:16px; cursor:pointer; font:inherit }
+  .sess { display:block; width:100%; text-align:left; border:0; background:none; padding:16px var(--side-pad); cursor:pointer; font:inherit }
   .sess-row:hover .sess { background:var(--hover) } .sess-row.on .sess { background:var(--soft) }
   .sess:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-3px }
-  .sess .t { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-right:28px; font-size:14px; line-height:1.45; font-weight:400; letter-spacing:-.02em }
+  .sess .t { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-right:calc((var(--tool) + var(--pin)) / 2 + 4px); font-size:14px; line-height:1.45; font-weight:400; letter-spacing:-.02em }
   .sess .r { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; line-height:1.6; margin-top:6px; color:var(--mute) }
   .sess .m { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; margin-top:10px; line-height:1.6 }
   .sess .sess-chips + .m { margin-top:6px }
@@ -60,7 +66,8 @@
   .chip svg { flex:none; width:13px; height:13px; stroke-width:2 }
   .chip span { min-width:0; overflow:hidden; text-overflow:ellipsis }
   .chip.agent { color:var(--platform) } .chip.machine { color:var(--host) }
-  .sess-pin { position:absolute; top:10px; right:10px; display:grid; place-items:center; width:28px; height:28px; padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer; opacity:0 }
+  /* 고정 버튼은 첫 줄 제목의 세로 중심에, 가로는 위쪽 도구 버튼과 같은 중심에 둔다. */
+  .sess-pin { position:absolute; top:calc(16px + 10.15px - var(--pin) / 2); right:calc(var(--side-pad) + (var(--tool) - var(--pin)) / 2); display:grid; place-items:center; width:var(--pin); height:var(--pin); padding:0; border:0; border-radius:var(--radius); background:none; color:var(--mute); cursor:pointer; opacity:0 }
   .sess-pin svg { width:15px; height:15px }
   .sess-pin:hover { color:var(--accent-ink); background:var(--btn) }
   .sess-pin:focus-visible { outline:2px solid var(--accent-ink); outline-offset:1px }
@@ -77,23 +84,21 @@
   .session-meta.workspace { color:var(--workspace) }
   .session-meta.activity { color:var(--activity) }
   .session-meta.time { color:var(--mute); font-variant-numeric:tabular-nums }
-  /* 목록 도구 (shadcn/ui 의 ToggleGroup·Select, beUI 의 알약형 컨트롤을 참고).
-     첫 줄은 정렬·묶기·기간 세 칸, 둘째 줄은 양 끝에 모두 접기·모두 펴기, 가운데에 끝난 세션 숨기기. */
+  /* 목록 도구. 첫 줄은 정렬, 묶기, 기간 세 칸(shadcn Select sm). 둘째 줄은 끝난 세션 숨기기 스위치와 모두 접기·펴기 버튼 하나.
+     버튼은 누를 때마다 접기와 펴기가 바뀌고, 아이콘은 beUI Action Swap 처럼 흐려졌다 선명해지며 바뀐다. */
   .sess-tools { display:grid; gap:8px; margin-top:8px }
-  .sess-filters { display:flex; gap:6px }
-  .sess-filter { flex:1 1 0; min-width:0; display:flex }
-  .sess-filter select { width:100%; min-width:0; height:32px; font-size:12px; padding:0 22px 0 9px; border-radius:8px; background-position:right 7px center }
-  .sess-actions { display:flex; align-items:center; gap:8px }
-  .control.sess-fold { display:grid; place-items:center; inline-size:32px; block-size:32px; padding:0; line-height:0; flex:none }
-  .control.sess-fold > svg { display:block; inline-size:16px; block-size:16px }
-  .control.sess-fold:disabled { opacity:.4; cursor:default }
-  .sess-hide { flex:1; min-width:0; display:flex; align-items:center; gap:8px; min-height:32px; font-size:12px; color:var(--mute); white-space:nowrap }
-  .sess-hide input { flex:none; margin:0 }
+  .sess-filters { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr); gap:6px }
+  .sess-filter { min-width:0; display:flex }
+  .sess-filter select { width:100%; min-width:0; height:32px; font-size:12px; padding:0 22px 0 8px; background-position:right 6px center; background-size:14px 14px }
+  .sess-actions { display:flex; align-items:center; justify-content:space-between; gap:8px }
+  .sess-hide { flex:1; min-width:0; display:flex; align-items:center; gap:8px; min-height:var(--tool); font-size:12px; color:var(--mute); white-space:nowrap; cursor:pointer }
+  .fold-toggle > svg { grid-area:1 / 1; transition:opacity .2s ease, filter .2s ease, transform .25s var(--spring) }
+  .fold-toggle[data-state="expanded"] .ico-expand, .fold-toggle[data-state="collapsed"] .ico-collapse { opacity:0; filter:blur(3px); transform:scale(.6) }
   .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
   #sessionNotice:not(:empty) { margin-top:8px }
   #sessionNotice:empty { display:none }
   .sess-group { border-bottom:1px solid var(--line) }
-  .sess-group > summary { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:8px; min-height:40px; padding:8px 16px; box-sizing:border-box; list-style:none; cursor:pointer; user-select:none; font-size:13px; font-weight:500; color:var(--ink); background:var(--bg); border-bottom:1px solid var(--line) }
+  .sess-group > summary { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:8px; min-height:40px; padding:8px var(--side-pad); box-sizing:border-box; list-style:none; cursor:pointer; user-select:none; font-size:13px; font-weight:500; color:var(--ink); background:var(--bg); border-bottom:1px solid var(--line) }
   .sess-group > summary::-webkit-details-marker { display:none }
   .sess-group > summary:hover { background:var(--hover) }
   .sess-group > summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px }
@@ -107,7 +112,7 @@
   .sess-group .sess-list > .sess-row:last-child { border-bottom:0 }
   /* 설정창 세션 카드 항목 */
   .card-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; min-width:0; margin:14px 0 0; padding:0; border:0 }
-  .card-fields legend { padding:0; margin-bottom:8px; font-size:12px; font-weight:500; color:var(--mute) }
+  .card-fields legend { padding:0; margin-bottom:8px; font-size:var(--fs-sub); font-weight:500; color:var(--mute) }
   /* 세션 정보 팝업의 이름 바꾸기와 고정 */
   .info-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px }
   .rename-form { display:flex; flex:1 1 100%; gap:6px; min-width:0 }
@@ -116,7 +121,7 @@
   header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:var(--panel) }
   header .t { font-weight:400; font-size:20px; letter-spacing:-.025em } header .m { color:var(--mute); font-size:12px; margin-top:4px }
   header a { color:var(--accent-ink); font-size:13px }
-  #mainHeader { justify-content:flex-start; box-sizing:border-box; height:var(--bar-top); padding-top:0; padding-bottom:0 }
+  #mainHeader { justify-content:flex-start; box-sizing:border-box; height:var(--bar-top); padding:0 16px }
   #mainHeader > .t { flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:16px; font-weight:400 }
   .header-status { flex:1 1 auto; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; color:var(--mute); font-size:13px }
   #sub { overflow-wrap:anywhere }
@@ -249,17 +254,17 @@
   .wiki-answer { margin:6px 0 10px; display:flex; flex-direction:column; gap:8px; align-items:flex-start }
   select, textarea { font:inherit; color:var(--ink); background-color:var(--btn); border:1px solid var(--line); border-radius:8px; max-width:100% }
   textarea { padding:7px 9px }
-  select { appearance:none; -webkit-appearance:none; height:38px; min-width:140px; font-size:14px; line-height:1.2; padding:0 40px 0 14px; cursor:pointer; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%238a8984' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; background-size:12px 8px }
+  select { appearance:none; -webkit-appearance:none; height:36px; min-width:140px; font-size:14px; line-height:1.2; padding:0 34px 0 12px; cursor:pointer; box-shadow:var(--shadow-xs); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8984' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:16px 16px }
   select:hover:not(:disabled) { border-color:var(--accent) }
   select:disabled { cursor:default; opacity:.6 }
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3px }
   button:disabled { opacity:.5; cursor:default }
-  .control { font:inherit; font-size:13px; color:var(--ink); background:var(--btn); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer }
-  .control:hover { border-color:var(--accent) }
+  .control { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; font:inherit; font-size:13px; font-weight:500; line-height:1.2; color:var(--ink); background:var(--btn); border:1px solid var(--line); border-radius:var(--radius); padding:0 12px; box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s var(--spring) }
+  .control:hover { background:var(--hover); border-color:var(--accent) }
   .profile-box { padding:16px 20px 4px }
   .profile-row, .depth-row, .card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
   .profile-row select { flex:1; min-width:0 }
-  .profile-row .control { height:38px; padding:0 14px }
+  .profile-row .control { height:36px; padding:0 14px }
   #profileCreate { flex-direction:column; margin-top:10px }
   #profileCreate input { min-width:0; width:100% }
   #preferences > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; cursor:pointer }
@@ -269,17 +274,17 @@
   #preferences > summary h3 { margin:0 }
   #preferences[open] > summary { margin-bottom:12px }
   .a details summary { cursor:pointer; color:var(--accent-ink) }
-  .mode-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:10px }
+  .mode-table { width:100%; border-collapse:collapse; font-size:var(--fs-body); margin-bottom:10px }
   .mode-table th, .mode-table td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line) }
-  .mode-table thead th { color:var(--mute); font-weight:500 }
+  .mode-table thead th { color:var(--mute); font-weight:500; font-size:var(--fs-sub) }
   .mode-table tbody th { width:90px; font-weight:550 }
-  #preferencesForm { display:flex; flex-direction:column; gap:8px; margin-top:12px; font-size:13px }
-  #preferencesForm h4 { margin:8px 0 0; font-size:13px; color:var(--mute); font-weight:500 }
+  #preferencesForm { display:flex; flex-direction:column; gap:8px; margin-top:12px }
+  #preferencesForm h4 { margin:8px 0 0; font-size:var(--fs-sub); color:var(--mute); font-weight:500 }
   .preference { display:flex; align-items:center; justify-content:space-between; gap:8px }
   .preference select { width:190px }
   #preferencesSave { margin-top:8px }
   #domainPreferences { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px 24px }
-  #modelForm { display:flex; flex-direction:column; gap:8px; font-size:13px }
+  #modelForm { display:flex; flex-direction:column; gap:8px }
   #modelForm input, #modelForm select { width:100%; min-width:0 }
   #modelForm .notice { margin:0 }
   #modelCurrent { overflow-wrap:anywhere }
@@ -369,20 +374,25 @@
   body.side-collapsed .side-foot { display:none }
   aside > h1, .side-title, .filter-row { flex:0 0 auto }
   #sessions { flex:1; min-height:0; overflow:auto }
-  #settings { width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto }
+  /* 설정창 글자 위계: 창 제목 > 카드 제목 > 본문(라벨, 선택창 안 글, 버튼) > 보조(작은 제목, 안내). 선택창 안 글은 본문과 같은 크기. */
+  #settings { --fs-title:20px; --fs-h:16px; --fs-body:14px; --fs-sub:13px; font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
+  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label { font-size:var(--fs-body) }
+  #settings .notice, #settings .set-list { font-size:var(--fs-sub) }
+  #settings input:not([type=checkbox]) { height:36px; padding:0 12px; box-shadow:var(--shadow-xs) }
   #settings::backdrop { background:#0006 }
   #settings > header { position:sticky; top:0; z-index:1 }
-  #settings h2 { margin:0; font-size:20px }
-  .settings-cards { display:flex; flex-direction:column; gap:14px; padding:12px 20px 20px }
-  /* 설정창 탭: 모양(글자 크기·테마), 설명, 모델, 연결 */
-  .settings-tabs { flex:none; display:flex; gap:2px; padding:6px 20px 0; border-bottom:1px solid var(--line) }
-  .settings-tabs [role=tab] { font:inherit; font-size:13px; color:var(--mute); background:none; border:0; border-bottom:2px solid transparent; border-radius:0; padding:8px 10px; margin-bottom:-1px; cursor:pointer }
+  #settings h2 { margin:0; font-size:var(--fs-title) }
+  .settings-cards { display:flex; flex-direction:column; gap:14px; padding:14px 20px 20px }
+  /* 설정창 탭: shadcn Tabs 의 칸 모양에 beUI Tabs 의 미끄러지는 표시. --tab-i 는 고른 탭 순서(스크립트가 넣는다). */
+  .settings-tabs { --tabs:4; position:relative; flex:none; display:flex; height:36px; margin:4px 20px 0; padding:3px; border-radius:10px; background:var(--muted) }
+  .settings-tabs::before { content:""; position:absolute; top:3px; bottom:3px; left:calc(3px + var(--tab-i, 0) * (100% - 6px) / var(--tabs)); width:calc((100% - 6px) / var(--tabs)); border-radius:var(--radius); background:light-dark(var(--panel), #3a3a3a); box-shadow:var(--shadow-sm); transition:left .3s var(--spring) }
+  .settings-tabs [role=tab] { position:relative; flex:1 1 0; min-width:0; font:inherit; font-size:var(--fs-body); font-weight:500; color:var(--mute); background:none; border:0; border-radius:var(--radius); padding:0 8px; cursor:pointer; transition:color .15s }
   .settings-tabs [role=tab]:hover { color:var(--ink) }
-  .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink); font-weight:600; border-bottom-color:var(--accent) }
+  .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink) }
   .size-row { margin:0; gap:10px }
-  .size-row input { width:90px; height:38px; padding:0 12px }
+  .size-row input { width:90px; height:36px; padding:0 12px }
   .size-unit { color:var(--mute); font-size:13px }
-  .set-card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:var(--panel) }
+  .set-card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:var(--panel); box-shadow:var(--shadow-xs) }
   .set-card.key { border:2px solid var(--accent) }
   /* 설정 연결 탭: 다른 컴퓨터 연결 */
   .peer-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px }
@@ -398,20 +408,28 @@
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .peer-form input { flex:1 1 140px; min-width:0 }
   #peerDiscover { margin-top:10px }
-  #settings h3 { font-size:15px; margin:0 0 12px }
-  #settings .auto { white-space:normal; font-size:14px; color:var(--ink) }
+  #settings h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
+  #settings .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
   #settings .depth-row { margin:0; gap:12px }
   #settings .depth-row > :first-child { min-width:96px }
   #settings .depth-row select { min-width:190px }
-  .set-group { margin:8px 2px -4px; font-size:12px; font-weight:500; color:var(--mute) }
-  .set-list { margin:10px 0 8px; padding-left:18px; font-size:13px; color:var(--mute) }
+  .set-group { margin:8px 2px -4px; font-size:var(--fs-sub); font-weight:500; color:var(--mute) }
+  .set-list { margin:10px 0 8px; padding-left:18px; color:var(--mute) }
   .set-list li { margin:2px 0 }
-  input[type=checkbox] { accent-color:var(--accent) }
+  /* shadcn Checkbox: 16px, 둥근 4px, 고르면 노란 바탕에 lucide check */
+  input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; display:inline-grid; place-content:center; inline-size:16px; block-size:16px; margin:0; padding:0; border:1px solid color-mix(in srgb, var(--mute) 60%, transparent); border-radius:4px; background:var(--btn); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s }
+  input[type=checkbox]:checked { border-color:var(--accent); background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px 12px no-repeat }
+  /* shadcn Switch(32x18.4, 손잡이 16px)에 beUI Switch 처럼 튀는 손잡이 */
+  input[type=checkbox].switch { position:relative; inline-size:32px; block-size:18.4px; border:1px solid transparent; border-radius:999px; background:var(--line); transition:background-color .2s }
+  input[type=checkbox].switch::before { content:""; position:absolute; top:50%; left:0; inline-size:16px; block-size:16px; border-radius:50%; background:light-dark(#fff, #ececea); box-shadow:0 1px 2px rgb(0 0 0 / .25); transform:translate(0, -50%); transition:transform .3s var(--spring) }
+  input[type=checkbox].switch:checked { border-color:transparent; background:var(--accent) }
+  input[type=checkbox].switch:checked::before { background:#fff; transform:translate(14px, -50%) }
+  input[type=checkbox]:disabled { cursor:default; opacity:.5 }
   #workspace { flex:1; min-height:0; display:grid }
   #flowPane, #chatPane { display:flex; flex-direction:column; min-height:0; min-width:0 }
   .pane-title { flex:none; box-sizing:border-box; height:var(--bar-sub); display:flex; align-items:center; margin:0; padding:0 16px; font-size:13px; font-weight:500; color:var(--mute); border-bottom:1px solid var(--line) }
   .pane-notice { padding:8px 16px 0 } .pane-notice:empty { display:none }
-  #flow { flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:10px }
+  #flow { flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:10px }
   #flow .ev { max-width:none }
   .q-focus { display:block; font-size:12px; color:var(--mute); margin-bottom:2px }
   .composer { display:flex; align-items:flex-end; gap:6px; padding:5px 5px 5px 4px; border:1px solid var(--line); border-radius:24px; background:var(--btn) }
@@ -426,7 +444,7 @@
   .send svg { width:18px; height:18px }
   .explain-menu { position:relative }
   .composer .explain-menu { flex:none; margin-bottom:3px }
-  .composer .steer-btn { height:28px; padding:0 12px; margin-bottom:3px; display:inline-flex; align-items:center }
+  .composer .steer-btn { height:28px; min-height:0; padding:0 12px; margin-bottom:3px; display:inline-flex; align-items:center }
   .explain-menu summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; height:28px; line-height:1; box-sizing:border-box; cursor:pointer; font-size:13px; white-space:nowrap; border:1px solid var(--line); background:var(--btn); border-radius:999px; padding:0 11px }
   .explain-menu summary::-webkit-details-marker { display:none }
   .explain-menu .chips { position:absolute; z-index:5; bottom:calc(100% + 10px); right:-40px; flex-direction:column; align-items:stretch; min-width:240px; margin:0; padding:8px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 24px #0002 }
@@ -438,10 +456,10 @@
   .queue-list:empty { display:none }
   .queue-item { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:10px; padding:6px 10px; background:var(--btn); font-size:13px }
   .queue-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .queue-item .control { flex:none; padding:4px 8px; font-size:12px }
+  .queue-item .control { flex:none; min-height:26px; padding:0 8px; font-size:12px }
   .draft-notice { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--mute); margin-bottom:8px }
   .draft-notice:empty { display:none }
-  .draft-notice .control { padding:3px 8px; font-size:12px }
+  .draft-notice .control { min-height:24px; padding:0 8px; font-size:12px }
   .steer-btn { flex:none; white-space:nowrap }
   /* 카테고리 색과 아이콘 */
   :root { --cat-question:light-dark(#b45309,#f3a64d); --cat-result:light-dark(#15803d,#6fd08f); --cat-plan:light-dark(#4f46e5,#a9a6f8); --pane-work:light-dark(#efeee9,#111111) }
@@ -449,13 +467,18 @@
   .cat svg { display:block }
   .cat svg { width:14px; height:14px; flex:none }
   .cat.question { --cat:var(--cat-question) } .cat.result { --cat:var(--cat-result) } .cat.plan { --cat:var(--cat-plan) }
-  /* 즐겨찾기 */
+  /* 즐겨찾기. 작업 내용 칸의 즐겨찾기 버튼과 카드의 별은 같은 세로줄에 선다(칸 오른쪽 여백 16px = 목록 여백 12px + 카드 테두리 1px + 3px).
+     카드의 별은 배경 없는 버튼(shadcn ghost)이라 제목 글을 가리지 않고, 머리줄(22px)의 세로 중심에 선다. */
   .icon-btn.small { width:28px; height:28px } .icon-btn.small svg { width:15px; height:15px }
-  .star svg { fill:none }
-  .star[aria-pressed="true"] { border-color:var(--accent); color:var(--accent-ink) }
+  .pane-title .icon-btn.small { width:var(--tool); height:var(--tool) } .pane-title .icon-btn.small svg { width:16px; height:16px }
+  .star svg { fill:none; transition:fill .15s }
+  .star[aria-pressed="true"] { color:var(--accent-ink) }
   .star[aria-pressed="true"] svg { fill:var(--accent) }
-  .ev .card-star { position:absolute; top:10px; right:10px; z-index:2 }
-  .ev .event-heading { padding-right:34px }
+  .ev .card-star { position:absolute; top:calc(14px + 11px - var(--star) / 2); right:3px; z-index:2; width:var(--star); height:var(--star); border-color:transparent; background:transparent; box-shadow:none; color:var(--mute) }
+  .ev .card-star svg { width:16px; height:16px }
+  .ev .card-star:hover { background:var(--hover); color:var(--accent-ink) }
+  .ev .card-star[aria-pressed="true"] { color:var(--accent-ink) }
+  .ev .event-heading { padding-right:calc(var(--star) - 7px) }
   #flow.fav-only .ev:not(.fav) { display:none }
   /* 세션, 작업 내용, 대화 세 공간: 세션은 그림자, 작업 내용은 옅은 배경, 대화는 흰 바탕 */
   body { transition:grid-template-columns .3s ease }
@@ -497,6 +520,13 @@
     .resizer { display:none }
     #flowPane { border-right:0; border-bottom:2px solid var(--line) }
   }
+  /* 태블릿과 좁은 창: 머리줄은 제목과 버튼 한 줄, 그 아래 상태 줄. 위아래 여백을 둬 창 위쪽과 아래 칸에 붙지 않게 한다. */
+  @media (max-width:1000px) {
+    #mainHeader { height:auto; min-height:var(--bar-top); flex-wrap:wrap; gap:6px 12px; padding:12px 16px }
+    #mainHeader > .t { flex:1 1 0 }
+    .header-status { flex-basis:100%; order:2 }
+  }
+  @media (max-width:760px) { :root { --side-pad:12px } }
 </style>
 <link rel="stylesheet" href="/assets/docent-markdown.css" />
 <link rel="stylesheet" href="/mobile.css" />
@@ -527,9 +557,8 @@
         <label class="sess-filter"><span class="visually-hidden">기간</span><select id="period" title="기간" aria-label="기간"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></label>
       </div>
       <div class="sess-actions">
-        <button id="foldAll" class="control sess-fold" type="button" title="모두 접기" aria-label="모두 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3"/></svg></button>
-        <label class="sess-hide"><input type="checkbox" id="hideEnded"> 끝난 세션 숨기기</label>
-        <button id="unfoldAll" class="control sess-fold" type="button" title="모두 펴기" aria-label="모두 펴기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9V3M9 6l3-3 3 3M12 15v6M9 18l3 3 3-3"/></svg></button>
+        <label class="sess-hide"><input type="checkbox" class="switch" id="hideEnded"> 끝난 세션 숨기기</label>
+        <button id="foldToggle" class="icon-btn fold-toggle" type="button" data-state="expanded" aria-label="모두 접기" data-tip="모두 접기"><svg class="ico-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg><svg class="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
       </div>
     </div>
     <p id="sessionNotice" class="notice" role="status"></p>
@@ -553,7 +582,7 @@
     </div>
     <div class="header-actions">
       <button id="pipBtn" class="icon-btn" type="button" aria-describedby="pipNotice" aria-label="작은 창" data-tip="작은 창"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
-      <button id="refreshBtn" class="icon-btn" type="button" aria-label="새로고침" data-tip="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+      <button id="refreshBtn" class="icon-btn" type="button" aria-label="새로고침" data-tip="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
     </div>
   </header>
   <div id="workspace">
@@ -658,7 +687,7 @@
     </details>
     <section class="set-card">
       <h3>자동 설명</h3>
-      <label class="auto"><input type="checkbox" id="auto"> 새 주요 내용 자동 설명</label>
+      <label class="auto"><input type="checkbox" class="switch" id="auto"> 새 주요 내용 자동 설명</label>
       <ul class="set-list">
         <li>새 질문, 작업 결과, 계획만 EASY 모드로 미리 설명함.</li>
         <li>지난 기록은 자동 요청하지 않음.</li>
@@ -696,7 +725,7 @@
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
     <section class="set-card">
       <h3>다른 기기에서 열기</h3>
-      <label class="auto"><input type="checkbox" id="tailscaleShare"> Tailscale 주소에도 열기</label>
+      <label class="auto"><input type="checkbox" class="switch" id="tailscaleShare"> Tailscale 주소에도 열기</label>
       <ul class="set-list">
         <li>같은 Tailscale 네트워크의 기기에서 이 컴퓨터의 Tailscale 주소로 접속함.</li>
         <li>지금 창의 주소는 그대로 유지됨.</li>
@@ -1436,7 +1465,7 @@ for (const box of document.querySelectorAll("[data-card-field]")) {
 }
 $("#sortMode").value = sortMode; $("#groupMode").value = groupMode;
 $("#sortMode").onchange = () => { sortMode = oneOf($("#sortMode").value, SORT_MODES, "recent"); remember("sessionSort", sortMode); renderSessions(); };
-$("#groupMode").onchange = () => { groupMode = oneOf($("#groupMode").value, GROUP_MODES, "none"); remember("sessionGroup", groupMode); groupLimits.clear(); syncFoldButtons(); renderSessions(); };
+$("#groupMode").onchange = () => { groupMode = oneOf($("#groupMode").value, GROUP_MODES, "none"); remember("sessionGroup", groupMode); groupLimits.clear(); renderSessions(); };
 /** 끝난 세션 숨기기(기본 켬). 저장소를 못 읽어도 이번 실행에서는 고른 값을 쓴다. */
 let hideEndedValue = saved("sessionHideEnded") !== "0";
 const hideEnded = () => hideEndedValue;
@@ -1446,11 +1475,13 @@ $("#period").onchange = () => { period = oneOf($("#period").value, PERIODS, "30"
 $("#hideEnded").checked = hideEnded();
 $("#hideEnded").onchange = () => { hideEndedValue = $("#hideEnded").checked; remember("sessionHideEnded", hideEndedValue ? "1" : "0"); renderSessions(); };
 
-/** 모두 접기/펴기는 묶기를 골랐고 검색어가 없을 때만 쓴다(검색 중에는 묶음이 모두 열린다). 접힘 상태는 묶음마다 기억한 값 위에 덮어쓴다. */
+/** 모두 접기·펴기 버튼 하나. 열린 묶음이 하나라도 있으면 누를 때 모두 접고, 모두 접혀 있으면 모두 편다. 아이콘과 이름도 그때마다 바뀐다.
+    묶기를 골랐고 검색어가 없을 때만 쓴다(검색 중에는 묶음이 모두 열린다). 접힘 상태는 묶음마다 기억한 값 위에 덮어쓴다. */
+const sessionGroups = () => [...document.querySelectorAll("#sessions details.sess-group")];
 function foldAll(open) {
   if (groupMode === "none") return;
   const closed = groupClosed();
-  for (const details of document.querySelectorAll("#sessions details.sess-group")) {
+  for (const details of sessionGroups()) {
     const key = details.dataset.groupKey;
     if (!key) continue;
     if (open) delete closed[key]; else closed[key] = false;
@@ -1458,10 +1489,14 @@ function foldAll(open) {
   remember("sessionGroupOpen", JSON.stringify(closed));
   renderSessions();
 }
-function syncFoldButtons() { $("#foldAll").disabled = $("#unfoldAll").disabled = groupMode === "none" || Boolean($("#filter").value.trim()); }
-$("#foldAll").onclick = () => foldAll(false);
-$("#unfoldAll").onclick = () => foldAll(true);
-syncFoldButtons();
+function syncFoldToggle() {
+  const toggle = $("#foldToggle"), groups = sessionGroups();
+  const expanded = !groups.length || groups.some((details) => details.open), label = expanded ? "모두 접기" : "모두 펴기";
+  toggle.disabled = groupMode === "none" || Boolean($("#filter").value.trim()) || !groups.length;
+  toggle.dataset.state = expanded ? "expanded" : "collapsed";
+  toggle.setAttribute("aria-label", label); toggle.dataset.tip = label;
+}
+$("#foldToggle").onclick = () => foldAll(!sessionGroups().some((details) => details.open));
 
 /** 목록 도구 아래 알림. 고정과 이름 저장이 실패했을 때 잠시 보여 준다. */
 function sessionNotice(text) {
@@ -1628,8 +1663,10 @@ function isFinished(s) {
   return !s.open && Date.now() - time(s.updated) > FINISHED_QUIET_MS;
 }
 
+function renderSessions() { renderSessionList(); syncFoldToggle(); }
+
 /** 검색어, 기간, 끝난 세션 숨기기에 맞는 세션을 고른 정렬로, 고른 기준의 아코디언 묶음으로 보여 준다. */
-function renderSessions() {
+function renderSessionList() {
   const query = $("#filter").value.trim().toLowerCase();
   const box = $("#sessions"); box.textContent = "";
   const cutoff = periodCutoff(), hideDone = hideEnded();
@@ -1661,6 +1698,7 @@ function renderSessions() {
       event.preventDefault();
       details.open = !details.open;
       if (!query) rememberGroupOpen(stateKey, details.open);
+      syncFoldToggle();
     };
     details.append(summary, sessionList(g.items, stateKey, show, first));
     box.append(details);
@@ -1747,7 +1785,7 @@ const EVENT_ICON = {
   result: '<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8 5.2-5.6"/>',
   plan: '<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><circle cx="5" cy="6.5" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="17.5" r="1" fill="currentColor"/>',
 };
-const STAR_SVG = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg>';
+const STAR_SVG = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>';
 const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v6"/><path d="M8.5 3h7l-1.2 6.2 3.2 3.3a1 1 0 0 1-.7 1.7H7.2a1 1 0 0 1-.7-1.7l3.2-3.3L8.5 3Z"/></svg>';
 const FOLD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>';
 
@@ -2239,6 +2277,7 @@ async function checkServerVersion() {
 /** 설정창 탭: 모양(글자 크기·테마), 설명, 모델, 연결. 방향 키로도 옮겨 간다. */
 const SETTINGS_TAB_IDS = ["tabLook", "tabExplain", "tabModel", "tabLink"];
 function showSettingsTab(id) {
+  $(".settings-tabs").style.setProperty("--tab-i", String(SETTINGS_TAB_IDS.indexOf(id)));
   for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
     const on = tab.id === id;
     tab.setAttribute("aria-selected", String(on));
@@ -2896,7 +2935,7 @@ $("#preferencesForm").onsubmit = async (e) => {
 };
 $("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
 $("#reviewBack").onclick = showChat;
-$("#filter").oninput = () => { groupLimits.clear(); syncFoldButtons(); renderSessions(); };
+$("#filter").oninput = () => { groupLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
 $("#refreshBtn").onclick = async () => {
   const c = capture();

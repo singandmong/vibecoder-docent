@@ -19,32 +19,30 @@
   #sideToggle, #pipBtn, .resizer { display:none }
   aside h1 { flex-wrap:nowrap; gap:6px }
   .brand-name { font-size:14px }
-  .icon-btn, .icon-btn.small { width:44px; height:44px; flex:none }
-  .ev .event-heading { padding-right:48px }
+  /* 버튼은 36px로 보이고 손가락이 닿는 영역은 44px. 오른쪽 아이콘(새로고침, 즐겨찾기만 보기, 카드 별)은 한 세로줄에 선다. */
+  :root { --tool:36px; --pin:36px; --star:36px; --side-pad:12px }
+  .icon-btn, .icon-btn.small { width:36px; height:36px; flex:none }
+  .icon-btn::before { content:""; position:absolute; inset:-4px }
   .thread-source-head .icon-btn { width:36px; height:36px }
-  #mainHeader { height:auto; min-height:52px; padding:6px 12px; gap:4px 8px; flex-wrap:wrap }
-  #mainHeader > .t { flex:1; font-size:14px }
-  .header-actions { margin-left:auto }
-  .header-status { flex-basis:100%; order:2; font-size:12px }
+  #mainHeader { min-height:56px; padding:10px 16px }
+  #mainHeader > .t { font-size:14px }
+  .header-status { font-size:12px }
   #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) }
   #workspace > section { grid-row:1; grid-column:1 }
   body[data-mobile-view="work"] #chatPane { display:none }
   body[data-mobile-view="chat"] #flowPane { display:none }
   body[data-mobile-view="work"] #workspace[data-stage="none"] #flowPane { display:flex }
   #flowPane { border:0 }
-  .pane-title { min-height:52px; padding:4px 12px }
-  #flow { padding:12px }
-  .sess-pin { top:4px; right:4px; width:44px; height:44px }
+  .pane-title { min-height:52px; padding:4px 16px }
+  .sess-pin { top:calc(14px + 10.15px - var(--pin) / 2) }
   .sess-pin svg { width:18px; height:18px }
-  .sess .t { padding-right:44px }
   .sess-group > summary { min-height:44px }
-  .control.sess-fold { inline-size:44px; block-size:44px }
-  /* 손가락 크기 44px 로 맞추고, 사이드바 안쪽 여백을 12px 하나로 통일한다. */
-  .sess-filter select { font-size:16px; height:44px }
-  .sess-hide { min-height:44px; font-size:14px }
-  .filter-row { padding:10px 12px }
-  .sess { padding:14px 12px }
-  .sess-group > summary { padding:8px 12px }
+  /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나 */
+  #filter, .sess-filter select { height:40px }
+  .sess-filter select { font-size:16px }
+  .sess-hide { font-size:14px }
+  .filter-row { padding:10px var(--side-pad) }
+  .sess { padding:14px var(--side-pad) }
   #log { padding:0 12px 16px; scrollbar-gutter:auto }
   #log .a, #log .thread-source { resize:none; max-width:100%; width:auto !important; height:auto !important }
   #chatBody > footer { padding:8px 10px }
@@ -56,13 +54,14 @@
   .explain-menu summary { min-height:36px }
   .explain-menu .chips { left:0; right:auto; max-width:calc(100vw - 40px) }
   input, select, textarea { font-size:16px }
-  #settings { width:calc(100% - 16px); max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 24px); padding:0 }
-  #settings .settings-tabs { overflow:auto }
-  #settings .settings-tabs button { min-height:44px; padding:8px }
+  #settings { --fs-title:20px; --fs-h:18px; --fs-body:16px; --fs-sub:14px; width:calc(100% - 16px); max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 24px); padding:0 }
+  #settings .profile-box { padding:12px 12px 4px }
+  #settings .settings-tabs { height:44px; margin:4px 12px 0 }
+  #settings .settings-cards { padding:12px }
+  #settings input:not([type=checkbox]), #settings select, #settings .profile-row .control { height:40px }
   #settings .profile-row, #settings .depth-row { flex-wrap:wrap }
   #settings .depth-row select { min-width:0; max-width:100% }
   #settings .profile-row select { min-width:0 }
-  .mode-table { font-size:12px }
   .session-pop { position:fixed; left:12px; right:12px; top:130px; width:auto; max-height:60dvh; overflow:auto }
   #evidencePanel { left:0; right:0; top:0; bottom:0; width:100%; max-width:none; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px) }
   #review { min-height:0 }
