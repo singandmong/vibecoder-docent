@@ -33,20 +33,24 @@ function lsofOpenFiles(run) {
 	});
 }
 
-const cache = { at: 0, value: null, pending: null };
+// `at` 이 null 이면 아직 기억이 없다. 실패(value null)도 같은 시간 동안 기억해 느린 lsof 를 목록마다 다시 부르지 않는다.
+const cache = { at: null, value: null, pending: null };
 
 /**
  * 지금 열려 있는 세션 파일 경로 집합. 못 알아보면 null.
+ * `run` 은 lsof 출력을 바로 주며 기억을 쓰지 않는다. `lsof` 는 기억을 거치는 조회 자리다(시험이 가짜를 넘긴다).
  * @returns {Promise<Set<string>|null>}
  */
-export async function openSessionFiles({ now = Date.now(), run = null } = {}) {
+export async function openSessionFiles({ now = Date.now(), run = null, lsof = lsofOpenFiles } = {}) {
 	if (!run && cache.pending) return cache.pending;
-	if (!run && cache.value && now - cache.at < TTL_MS) return cache.value;
+	if (!run && cache.at !== null && now - cache.at < TTL_MS) return cache.value;
+	const started = Date.now();
 	const pending = (async () => {
 		let output;
-		try { output = await lsofOpenFiles(run); } catch { output = null; }
+		try { output = await lsof(run); } catch { output = null; }
 		const files = output == null ? null : new Set(output.split("\n").filter((line) => line.startsWith("n")).map((line) => line.slice(1)).filter((path) => SESSION_PATH.test(path)));
-		if (!run) { cache.value = files; cache.at = now; cache.pending = null; }
+		// 기억 시간은 조회가 끝난 때부터 센다. 시간 초과로 실패한 조회도 TTL 을 다 쓴다.
+		if (!run) { cache.value = files; cache.at = now + (Date.now() - started); cache.pending = null; }
 		return files;
 	})();
 	if (!run) cache.pending = pending;
@@ -55,7 +59,7 @@ export async function openSessionFiles({ now = Date.now(), run = null } = {}) {
 
 /** 시험에서 기억을 비운다. */
 export function resetOpenSessionCache() {
-	cache.at = 0;
+	cache.at = null;
 	cache.value = null;
 	cache.pending = null;
 }

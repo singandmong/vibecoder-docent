@@ -1,10 +1,11 @@
 // 답과 카드를 텔레그램 HTML 메시지로 바꾸는 순수 변환 (ADR 0076). 입출력과 node: 모듈을 쓰지 않는다.
 // 텔레그램 HTML 은 이스케이프가 & < > 세 글자뿐이고, 한 메시지는 4096자 이하다.
 import { blockTitle, summarySentences } from "./conversations.mjs";
+import { sessionPlace } from "./session-view.mjs";
 import { parseAnswer } from "./slots.mjs";
 
 const STATUS_EMOJI = { done: "✅", running: "⏳", blocked: "⛔" };
-const KIND = { question: "AI가 물어봐요", result: "작업 결과가 나왔어요", plan: "AI가 계획을 세웠어요" };
+const KIND = { question: "질문", result: "결과", plan: "계획" };
 const DETAIL_TITLE = "더 자세히";
 const MAX_DEFAULT = 3800;
 
@@ -194,28 +195,80 @@ const clipLine = (text) => {
 /** 카드 원문 한 줄을 평문으로. 제목 표시, 인용, 목록, 굵게, 인라인 코드, 링크 표시를 벗긴다. */
 const plainLine = (line) => line.replace(/^\s*(?:[#>*+-]+\s*|\d+[.)]\s+)*/, "").replace(/^[✅⏳⛔]\s*/u, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").trim();
 
-/**
- * 모델 호출 없이 카드 focus 에서 뽑는 요약 두 줄. 첫 줄은 label, 둘째 줄은 text 에서 label 과 다른 첫 의미 있는 줄이다.
- * 빈 줄, 코드 울타리와 그 안쪽, 표 줄, "선택지:" 제목은 건너뛴다.
- */
-export function focusSummary(focus) {
-	const label = clipLine(plainLine(String(focus?.label ?? "")));
-	const bare = label.replace(/…$/, "");
+/** text 에서 요약에 쓸 수 있는 줄(평문). 빈 줄, 코드 울타리와 그 안쪽, 표 줄, "선택지:" 제목은 건너뛴다. */
+function meaningfulLines(text) {
+	const out = [];
 	let fence = false;
-	let next = "";
-	for (const raw of String(focus?.text ?? "").split("\n")) {
+	for (const raw of String(text ?? "").split("\n")) {
 		if (/^\s*(?:`{3,}|~{3,})/.test(raw)) {
 			fence = !fence;
 			continue;
 		}
 		if (fence || /^\s*\|/.test(raw)) continue;
 		const line = plainLine(raw);
-		if (!line || /^선택지\s*[:：]?$/.test(line)) continue;
-		if (line === label || (bare && line.startsWith(bare) && bare !== label)) continue;
-		next = clipLine(line);
-		break;
+		if (line && !/^선택지\s*[:：]?$/.test(line)) out.push(line);
 	}
-	return [label, next].filter(Boolean);
+	return out;
+}
+
+/** 질문 카드의 선택지 최대 개수. */
+const OPTIONS_MAX = 3;
+/** 질문 대상 본문과 선택지의 경계 (app/dialogue.mjs 의 focusOfEvent 가 만든다). */
+const OPTIONS_MARK = /(?:^|\n)선택지:\n/g;
+
+/** 선택지 한 글. 마크다운 표시를 벗기고, 빈 레이블 뒤에 남는 줄표와 모든 엠 대시를 정리한다. */
+const optionText = (text) => plainLine(String(text ?? ""))
+	.replace(/\s*—\s*/g, ": ")
+	.replace(/^:\s*/, "")
+	.replace(/\s+/g, " ")
+	.trim();
+
+/** 선택지 한 줄(최대 LINE_MAX). 설명 앞의 엠 대시는 쌍점으로 보인다. 원문과 스레드 키는 바꾸지 않는다. */
+const optionLine = (line, suffix = "") => {
+	const chars = [...`- ${optionText(line)}`];
+	const room = LINE_MAX - [...suffix].length;
+	return `${chars.length > room ? `${chars.slice(0, room - 1).join("").trimEnd()}…` : chars.join("")}${suffix}`;
+};
+
+/**
+ * 선택지 블록을 선택지별 글로 나눈다. 줄머리 "- " 같은 목록 표시가 있으면 그 줄만 새 선택지이고,
+ * 설명이 줄바꿈된 줄은 앞 선택지에 이어 붙인다. 목록 표시가 없으면 줄마다 선택지다.
+ */
+function optionGroups(block) {
+	const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+	const bullet = /^[-*+•]\s+/;
+	if (!lines.some((line) => bullet.test(line))) return lines;
+	const groups = [];
+	for (const line of lines) {
+		if (bullet.test(line) || !groups.length) groups.push(line);
+		else groups[groups.length - 1] += ` ${line}`;
+	}
+	return groups;
+}
+
+/**
+ * 모델 호출 없이 카드 focus 에서 뽑는 요약.
+ * 질문(sub 가 question)이고 선택지가 있으면 물음 문장 한 줄과 선택지 최대 3개("외 N개"), 최대 4줄이다.
+ * 그 밖에는 제목(label)과 text 에서 label 과 다른 첫 의미 있는 줄의 첫 문장이다.
+ */
+export function focusSummary(focus, sub) {
+	const label = clipLine(plainLine(String(focus?.label ?? "")));
+	const text = String(focus?.text ?? "");
+	const mark = sub === "question" ? [...text.matchAll(OPTIONS_MARK)].at(-1) : undefined;
+	if (mark) {
+		const options = optionGroups(text.slice(mark.index + mark[0].length)).map(optionText).filter(Boolean);
+		if (options.length) {
+			const sentences = meaningfulLines(text.slice(0, mark.index)).flatMap((line) => line.split(/(?<=[.!?。？])\s+/));
+			const question = clipLine(sentences.find((entry) => /[?？]$/.test(entry)) ?? label);
+			const rest = options.length - OPTIONS_MAX;
+			const shown = options.slice(0, OPTIONS_MAX).map((line, i) => optionLine(line, rest > 0 && i === OPTIONS_MAX - 1 ? ` 외 ${rest}개` : ""));
+			return [question, ...shown].filter(Boolean);
+		}
+	}
+	const bare = label.replace(/…$/, "");
+	const next = meaningfulLines(text).find((line) => line !== label && !(bare && bare !== label && line.startsWith(bare)));
+	const sentence = next ? summarySentences(next, 1) || next : "";
+	return [label, sentence === label ? "" : clipLine(sentence)].filter(Boolean);
 }
 
 /**
@@ -229,13 +282,28 @@ export function answerSummary(answer) {
 	return [clipLine(conclusion), sentence && sentence !== conclusion ? clipLine(sentence) : ""].filter(Boolean);
 }
 
+/** 카드 시각(이 컴퓨터 시간의 HH:MM). 읽을 수 없으면 빈 글. */
+function clockOf(value) {
+	const date = new Date(value ?? Number.NaN);
+	if (!Number.isFinite(date.getTime())) return "";
+	return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 /**
- * 카드 알림 본문. 사건 종류를 굵게 한 줄, 이어 요약 최대 두 줄로 모두 세 줄 이하다.
- * lines 가 없으면 카드 focus 에서 뽑고(focusSummary), 있으면 그 줄을 쓴다(답이 도착한 뒤).
+ * 카드 알림 본문 (ADR 0085). 1줄 세션명(굵게), 2줄 기기 / 구동환경 / 프로젝트 / 브랜치, 3줄 종류와 시각, 이어 요약 최대 4줄.
+ * 세션 정보가 없으면 있는 줄만 그린다. lines 가 있으면(답이 도착한 뒤) 요약 자리에 그 두 줄을 쓰고 1~3줄은 같다.
+ * @param {{sub?: string, focus?: {label?: string, text?: string}, ts?: string|number, at?: string|number}} card
+ * @param {string[]} [lines]
+ * @param {{title?: string, host?: string|null, provider?: string, repo?: string, branch?: string}} [session]
+ * @param {{showHost?: boolean}} [options] showHost 는 다른 컴퓨터가 있을 때만 참이다.
  */
-export function cardText(card, lines) {
-	const summary = (lines ?? focusSummary(card?.focus)).slice(0, 2);
-	return [`<b>${escapeHtml(KIND[card?.sub] ?? "새 카드가 왔어요")}</b>`, ...summary.map((line) => escapeHtml(clipLine(line)))].join("\n");
+export function cardText(card, lines, session, { showHost = false } = {}) {
+	const summary = lines ? lines.slice(0, 2) : focusSummary(card?.focus, card?.sub).slice(0, 4);
+	const title = clipLine(session?.title);
+	const place = session?.provider || session?.repo || session?.branch || (showHost && session?.host !== undefined) ? clipLine(sessionPlace(session, { showHost }).join(" / ")) : "";
+	const kind = [KIND[card?.sub] ?? "새 카드", clockOf(card?.ts ?? card?.at)].filter(Boolean).join(" ");
+	const head = [title ? `<b>${escapeHtml(title)}</b>` : "", escapeHtml(place), kind].filter(Boolean);
+	return [...head, ...summary.map((line) => escapeHtml(clipLine(line)))].join("\n");
 }
 
 /** 원문 보기용. 원문을 접힌 인용에 그대로 담고 max 이하 조각으로 나눈다. */

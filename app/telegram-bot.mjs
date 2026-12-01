@@ -8,6 +8,7 @@ import { EVENT_REQUEST } from "./dialogue.mjs";
 import { writeJsonAtomic } from "./store.mjs";
 import { redactToken } from "./telegram-api.mjs";
 import { isNewer } from "./update.mjs";
+import { AUTO_LABEL, LEVEL_LABEL, drill, hasOtherHosts, isAuto, isWorking, sessionPlace } from "./session-view.mjs";
 import { answerMessages, answerSummary, cardText, sourceText } from "./telegram-format.mjs";
 
 const MESSAGES_MAX = 300;
@@ -15,7 +16,8 @@ const FOCUSES_MAX = 50;
 const BUTTONS_MAX = 300;
 const QUEUE_MAX = 5;
 const PAST_MAX = 3;
-const SESSION_BUTTONS = 8;
+const MENU_PAGE = 8;
+const MENUS_MAX = 10;
 const CARD_BUTTONS = 8;
 const ALLOWED_UPDATES = ["message", "callback_query", "stopped_message_generation"];
 
@@ -33,7 +35,7 @@ const ALLOWED_UPDATES = ["message", "callback_query", "stopped_message_generatio
  */
 const TIMING = { followMs: 60_000, chunkGapMs: 1100, draftMs: 1500, backoffMs: [1000, 2000, 5000, 10_000, 30_000], conflictMs: 60_000, retryUnitMs: 1000, pollTimeout: 50, requestTimeoutMs: 65_000, updateFirstMs: 60_000, updateMs: 86_400_000 };
 
-const ALIASES = { 시작: "start", 세션: "session", 카드: "cards", 방식: "style", 중단: "stop", 바로잡기: "steer", 상태: "status", 도움말: "help", 업데이트: "update", 설정: "settings", 컴퓨터: "settings" };
+const ALIASES = { 시작: "start", 세션: "session", 카드: "cards", 방식: "style", 중단: "stop", 바로잡기: "steer", 상태: "status", 지금: "status", 도움말: "help", 업데이트: "update", 설정: "settings", 컴퓨터: "settings" };
 const COMMANDS = [
 	{ command: "start", description: "시작하기" },
 	{ command: "session", description: "따라갈 세션 고르기" },
@@ -111,7 +113,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 	let stopped = false;
 	let startedAt = 0;
 	let lastCheckAt = 0;
-	let sub = null; // 지금 구독 중인 세션 {sessionId, title, host, alive, stop, ...}
+	let sub = null; // 지금 구독 중인 세션 {sessionId, title, host, provider, repo, branch, alive, stop, ...}
 	let active = null; // 진행 중인 사용자 질문
 	let queue = [];
 	let draftSeq = 0;
@@ -121,6 +123,8 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 	let followLock = Promise.resolve();
 	const seen = new Set(); // 이미 알린 thread
 	const received = []; // 이번 실행에서 받은 카드
+	const menus = new Map(); // 열린 세션 고르기 메뉴(토큰 → 상태). 카드 버튼(state.buttons)과 따로 센다.
+	let multiHost = false; // 마지막 세션 목록에 다른 컴퓨터가 있었는가
 	const failedAuto = new Set();
 	const inflight = new Set();
 	const loops = [];
@@ -261,7 +265,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		if (!Number.isSafeInteger(ctx.cardMessageId)) return;
 		const lines = answerSummary(answer);
 		if (!lines.length) return;
-		await send("editMessageText", { chat_id: owner, message_id: ctx.cardMessageId, text: cardText(ctx.card, lines), parse_mode: "HTML", reply_markup: ctx.markup });
+		await send("editMessageText", { chat_id: owner, message_id: ctx.cardMessageId, text: cardText(ctx.card, lines, ctx.session, { showHost: ctx.showHost }), parse_mode: "HTML", reply_markup: ctx.markup });
 	}
 
 	async function sendAnswer(answer, ctx) {
@@ -449,7 +453,9 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		setFocus(thread, focus);
 		const button = (text, kind) => ({ text, callback_data: `${kind}:${addButton({ kind, sessionId: s.sessionId, thread, sub: card.sub })}` });
 		const markup = keyboard([[button("쉽게 정리하기", "e"), button("맥락과 함께 보기", "x")], [button("세션 변경하기", "v")]]);
-		const sent = await sendText(cardText(card), { parse_mode: "HTML", ...markup });
+		const session = infoOf(s);
+		const showHost = multiHost;
+		const sent = await sendText(cardText(card, undefined, session, { showHost }), { parse_mode: "HTML", ...markup });
 		if (sent?.message_id !== undefined) remember(sent.message_id, s.sessionId, thread);
 		if (fresh) {
 			const ts = validMs(card.ts);
@@ -459,24 +465,24 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		}
 		await save();
 		const ask = card.ask;
-		if (fresh && ask?.requestId && ask.question) detach(runAuto(s, card, ask, sent?.message_id, markup.reply_markup), "미리 설명");
+		if (fresh && ask?.requestId && ask.question) detach(runAuto(card, ask, sent?.message_id, markup.reply_markup, session, showHost), "미리 설명");
 	}
 
 	function register(s, card) {
-		received.push({ sessionId: s.sessionId, sub: card.sub, thread: card.thread, focus: card.focus });
+		received.push({ sessionId: s.sessionId, sub: card.sub, thread: card.thread, focus: card.focus, ts: card.ts, at: card.at, session: infoOf(s) });
 		if (received.length > 100) received.shift();
 	}
 
-	async function runAuto(s, card, ask, cardMessageId, markup) {
+	async function runAuto(card, ask, cardMessageId, markup, session, showHost) {
 		const bound = epoch;
 		let res;
 		try {
-			res = await ports.open({ id: s.sessionId, profileId, question: ask.question, focus: card.focus, auto: true, difficulty: ask.difficulty, requestId: ask.requestId });
+			res = await ports.open({ id: session.sessionId, profileId, question: ask.question, focus: card.focus, auto: true, difficulty: ask.difficulty, requestId: ask.requestId });
 		} catch (error) {
 			logError("미리 설명에 붙지 못했어요", error);
 			return;
 		}
-		await runResult(res, { sessionId: s.sessionId, focus: card.focus, card, cardMessageId, markup, draft: false, auto: true, epoch: bound });
+		await runResult(res, { sessionId: session.sessionId, focus: card.focus, card, cardMessageId, markup, session, showHost, draft: false, auto: true, epoch: bound });
 	}
 
 	const enqueue = (s, fn, what) => {
@@ -543,9 +549,37 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		}
 	}
 
-	async function attach(session, baselineMs) {
-		const s = { sessionId: session.id, title: session.title || session.id, host: session.host ?? null, baselineMs, alive: true, stop: null, pending: [], flushing: false, chain: Promise.resolve() };
-		s.stop = await ports.subscribe({ sessionId: session.id, profileId, send: (ev) => onEvent(s, ev) });
+	/** 세션 정보 스냅샷. 카드의 1~3줄을 같은 값으로 그리려고 구독, 카드 기록, 미리 설명에 함께 둔다. */
+	function infoOf(value) {
+		const { host, provider, repo, branch } = value;
+		return { sessionId: value.sessionId ?? value.id, title: value.title || value.id, host, provider, repo, branch };
+	}
+
+	/** 세션 목록. 읽지 못하면 null. 다른 컴퓨터가 있는지와 따라가는 세션의 정보를 함께 새로 담는다. */
+	async function readSessions() {
+		let list;
+		try {
+			list = await ports.listSessions();
+		} catch (error) {
+			logError("세션 목록을 읽지 못했어요", error);
+			return null;
+		}
+		if (!Array.isArray(list)) return [];
+		multiHost = hasOtherHosts(list);
+		const current = sub && list.find((entry) => entry.id === sub.sessionId);
+		if (current) Object.assign(sub, infoOf(current));
+		return list;
+	}
+
+	/** 따라가는 세션의 기기, 구동환경, 프로젝트, 브랜치 줄. 없으면 빈 배열. */
+	function placeLine() {
+		const parts = sub ? sessionPlace(sub, { showHost: multiHost }) : [];
+		return parts.length ? [`세션 정보: ${parts.join(" / ")}`] : [];
+	}
+
+	async function attach(info, baselineMs) {
+		const s = { ...info, baselineMs, alive: true, stop: null, pending: [], flushing: false, chain: Promise.resolve() };
+		s.stop = await ports.subscribe({ sessionId: s.sessionId, profileId, send: (ev) => onEvent(s, ev) });
 		if (stopped) {
 			release(s);
 			return null;
@@ -556,16 +590,16 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 	/** 이전 구독을 끝내고 새 세션을 구독한다. 실패하면 이전 세션을 되살리고 거짓을 돌려준다. */
 	async function switchTo(session, { explicit, baselineMs }) {
 		const previous = sub;
-		const keep = previous && state.following ? { session: { id: previous.sessionId, title: previous.title, host: previous.host } } : null;
+		const keep = previous && state.following ? infoOf(previous) : null;
 		release(previous);
 		sub = null;
 		try {
-			sub = await attach(session, baselineMs);
+			sub = await attach(infoOf(session), baselineMs);
 		} catch (error) {
 			logError("세션을 구독하지 못했어요", error);
 			if (keep) {
 				try {
-					sub = await attach(keep.session, now());
+					sub = await attach(keep, now());
 				} catch (again) {
 					logError("이전 세션을 다시 구독하지 못했어요", again);
 				}
@@ -580,22 +614,25 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 
 	const unfollowable = "이 세션을 지금 따라갈 수 없어요. 잠시 뒤 다시 골라 주세요.";
 
-	/** 목록 첫 항목으로 자동 따라가기. initial 이면 봇 시작 시각이, 아니면 직전 확인 시각이 지난 카드의 기준이다. */
+	/** 사람이 연 첫 세션(자동 실행 제외)을 따라간다. initial 이면 봇 시작 시각이, 아니면 직전 확인 시각이 지난 카드의 기준이다. */
 	async function autoFollow({ initial, announce, list: given }) {
-		let list = given;
-		if (!list) {
-			try {
-				list = await ports.listSessions();
-			} catch (error) {
-				logError("세션 목록을 읽지 못했어요", error);
-				return null;
-			}
-		}
+		const list = given ?? (await readSessions());
+		if (!list) return null;
 		const checkedAt = now();
 		const baseline = initial ? startedAt : lastCheckAt;
-		const top = Array.isArray(list) ? list[0] : null;
+		const top = list.find((s) => !isAuto(s)) ?? null;
 		lastCheckAt = checkedAt;
-		if (!top || stopped) return top ?? null;
+		if (stopped) return top;
+		if (!top) {
+			// 직접 골랐던 자동 실행 세션은 자동 모드에서 계속 붙들지 않는다.
+			if (sub && list.some((s) => s.id === sub.sessionId && isAuto(s))) {
+				release(sub);
+				sub = null;
+				state.following = null;
+				await save();
+			}
+			return null;
+		}
 		if (sub?.alive && sub.sessionId === top.id) {
 			if (!state.following) {
 				state.following = { sessionId: top.id, explicit: false };
@@ -618,13 +655,8 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		if (owner === null || stopped) return;
 		const saved = state.following;
 		if (saved?.explicit) {
-			let list = [];
-			try {
-				list = await ports.listSessions();
-			} catch (error) {
-				logError("세션 목록을 읽지 못했어요", error);
-			}
-			const session = Array.isArray(list) ? list.find((entry) => entry.id === saved.sessionId) : null;
+			const list = (await readSessions()) ?? [];
+			const session = list.find((entry) => entry.id === saved.sessionId);
 			if (session && (await switchTo(session, { explicit: true, baselineMs: startedAt }))) return;
 			state.following = null;
 			await sendText("이 세션을 찾지 못했어요. /session 으로 다시 골라 주세요.");
@@ -675,6 +707,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 			active = null;
 			queue = [];
 			received.length = 0;
+			menus.clear();
 			state.messages = [];
 			state.buttons = {};
 			state.focuses = {};
@@ -686,43 +719,141 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		}
 		owner = id;
 		state.following = null;
-		let list = [];
-		try {
-			list = await ports.listSessions();
-		} catch (error) {
-			logError("세션 목록을 읽지 못했어요", error);
-		}
-		const top = Array.isArray(list) ? list[0] : null;
+		const list = (await readSessions()) ?? [];
+		const top = list.find((s) => !isAuto(s));
 		await sendText(top ? `연결했어요. 지금 ${top.title || top.id} 세션을 따라가요. /session 으로 바꿀 수 있어요.` : "연결했어요. 아직 따라갈 세션이 없어요. 세션이 생기면 자동으로 따라가요. /session 으로 바꿀 수 있어요.", {}, message.chat.id);
 		await locked(() => autoFollow({ initial: true, announce: false, list }));
 		await save();
 		return true;
 	}
 
-	async function showSessions() {
-		let list = [];
-		try {
-			list = await ports.listSessions();
-		} catch (error) {
-			logError("세션 목록을 읽지 못했어요", error);
-		}
-		const top = (Array.isArray(list) ? list : []).slice(0, SESSION_BUTTONS);
-		if (!top.length) return void (await sendText("열려 있는 세션이 없어요."));
-		const rows = top.map((session) => {
-			const minutes = Math.max(0, Math.round((now() - (validMs(session.updated) ?? now())) / 60_000));
-			const host = session.host ? ` (${session.host})` : "";
-			return [{ text: `${clip(session.title || session.id, 40)} (${minutes}분 전)${host}`, callback_data: `s:${addButton({ kind: "s", sessionId: session.id })}` }];
+	// 세션 고르기 (ADR 0085) --------------------------------------------------
+	const minutesAgo = (session) => Math.max(0, Math.round((now() - (validMs(session.updated) ?? now())) / 60_000));
+
+	/** 메뉴 상태로 지금 화면(글, 버튼)을 만든다. 그린 선택지 열쇠와 세션 id 는 menu 에 남긴다. */
+	function renderMenu(menu, list, note) {
+		// 범위(고른 단계) 안의 자동 실행 수. 화면에 그릴 목록은 자동 실행 보기에 따라 거른다.
+		const autos = drill(list, { scope: menu.scope, now: now() }).sessions.filter(isAuto).length;
+		const visible = menu.showAuto ? list : list.filter((s) => !isAuto(s));
+		const view = drill(visible, { scope: menu.scope, now: now() });
+		menu.scope = view.scope;
+		menu.level = view.level;
+		menu.back = view.steps.findLast((step) => !step.skipped)?.level ?? null;
+		const entries = view.level ? view.choices : [...view.sessions].sort((a, b) => Number(isAuto(a)) - Number(isAuto(b)));
+		const pages = Math.max(1, Math.ceil(entries.length / MENU_PAGE));
+		menu.page = Math.min(Math.max(menu.page, 0), pages - 1);
+		const shown = entries.slice(menu.page * MENU_PAGE, (menu.page + 1) * MENU_PAGE);
+		menu.items = shown.map((entry) => (view.level ? entry.key : entry.id));
+		const data = (action, n = 0) => `m:${menu.token}:${action}:${n}`;
+		const rows = shown.map((entry, i) => {
+			if (view.level) {
+				const working = entry.working ? ` ●${entry.working}` : "";
+				return [{ text: `${clip(entry.label, 30)} (${entry.count}개${working})`, callback_data: data("c", i) }];
+			}
+			const info = [isAuto(entry) ? AUTO_LABEL[entry.auto] ?? "자동 실행" : "", `${minutesAgo(entry)}분 전`].filter(Boolean).join(", ");
+			return [{ text: `${isWorking(entry, now()) ? "● " : ""}${clip(entry.title || entry.id, 40)} (${info})`, callback_data: data("s", i) }];
 		});
-		rows.push([{ text: "자동으로 따라가기", callback_data: `s:${addButton({ kind: "s", action: "auto" })}` }]);
-		await sendText("어떤 세션을 따라갈까요?", keyboard(rows));
+		const turn = [];
+		if (menu.page > 0) turn.push({ text: "이전", callback_data: data("p", menu.page - 1) });
+		if (menu.page < pages - 1) turn.push({ text: "다음", callback_data: data("p", menu.page + 1) });
+		if (turn.length) rows.push(turn);
+		if (menu.back) rows.push([{ text: "뒤로", callback_data: data("b") }]);
+		if (menu.showAuto || view.steps.length === 0 || autos) rows.push([{ text: menu.showAuto ? "자동 실행 숨기기" : `자동 실행 보기 (${autos}개)`, callback_data: data("a") }]);
+		rows.push([{ text: "자동으로 따라가기", callback_data: data("f") }]);
+		const path = view.steps.map((step) => step.label).join(" / ");
+		const lines = [
+			...(note ? [note] : []),
+			"어떤 세션을 따라갈까요?",
+			...(path ? [path] : []),
+			...(!entries.length ? [menu.showAuto ? "열려 있는 세션이 없어요." : "사람이 연 세션이 없어요."] : view.level ? [`${LEVEL_LABEL[view.level]}부터 골라 주세요.`] : []),
+			...(pages > 1 ? [`${menu.page + 1}/${pages}쪽`] : []),
+		];
+		return { text: lines.join("\n"), markup: keyboard(rows) };
+	}
+
+	async function showSessions() {
+		const list = (await readSessions()) ?? [];
+		if (!list.length) return void (await sendText("열려 있는 세션이 없어요."));
+		// 토큰은 보내기 전에 정해야 버튼에 넣을 수 있다. 저장되는 번호라 재시작 전 메뉴와 겹치지 않는다.
+		const menu = { token: state.next++, messageId: null, scope: {}, page: 0, showAuto: false, level: null, back: null, items: [] };
+		const { text, markup } = renderMenu(menu, list);
+		menus.set(menu.token, menu);
+		for (const token of [...menus.keys()].slice(0, Math.max(0, menus.size - MENUS_MAX))) menus.delete(token);
+		const sent = await sendText(text, markup);
+		menu.messageId = sent?.message_id ?? null;
 		await save();
+	}
+
+	/** 메뉴 메시지를 제자리에서 고친다. 같은 내용이면 넘기고, 고칠 수 없는 메시지(지움, 너무 오래됨)면 새로 보낸다. */
+	async function editMenu(menu, messageId, text, markup = {}) {
+		for (let attempt = 0; attempt < 2; attempt++) {
+			if (stopped) return;
+			try {
+				await api.call("editMessageText", { chat_id: owner, message_id: messageId, text, ...markup }, { signal });
+				return;
+			} catch (error) {
+				if (error?.status === 429 && attempt === 0 && !stopped) {
+					await sleep((Number.isFinite(error.retryAfter) ? error.retryAfter : 1) * T.retryUnitMs);
+					continue;
+				}
+				if (stopped || /not modified/i.test(error?.message ?? "")) return;
+				if (error?.status !== 400) return void logError("editMessageText 실패", error);
+				const sent = await sendText(text, markup);
+				menu.messageId = sent?.message_id ?? null;
+				return;
+			}
+		}
+	}
+
+	/** `m:<토큰>:<동작>:<번호>`. 번호는 그 화면에 그려 둔 항목의 자리다. */
+	async function handleMenu(query, data) {
+		const match = /^m:(\d+):([abcfps]):(\d+)$/.exec(data);
+		const menu = match ? menus.get(Number(match[1])) : null;
+		const messageId = query.message?.message_id;
+		if (!menu || (menu.messageId !== null && menu.messageId !== messageId)) {
+			await send("answerCallbackQuery", { callback_query_id: query.id, text: "오래된 메뉴예요. /세션 으로 다시 열어 주세요." });
+			return;
+		}
+		await send("answerCallbackQuery", { callback_query_id: query.id });
+		const action = match[2];
+		const n = Number(match[3]);
+		if (action === "f") {
+			menus.delete(menu.token);
+			return editMenu(menu, messageId, await followAutomatically());
+		}
+		const list = await readSessions();
+		if (!list) return void (await sendText("세션 목록을 읽지 못했어요. 잠시 뒤 다시 열어 주세요."));
+		let note;
+		if (action === "s") {
+			if (menu.level !== null || menu.items[n] === undefined) return;
+			const session = list.find((entry) => entry.id === menu.items[n]);
+			if (session) {
+				menus.delete(menu.token);
+				const ok = await locked(() => switchTo(session, { explicit: true, baselineMs: now() }));
+				return editMenu(menu, messageId, ok ? `${sub.title} 세션을 따라가요.` : unfollowable);
+			}
+			note = "이 세션을 찾지 못했어요. 다시 골라 주세요.";
+		} else if (action === "c") {
+			if (menu.level === null || menu.items[n] === undefined) return;
+			menu.scope = { ...menu.scope, [menu.level]: menu.items[n] };
+			menu.page = 0;
+		} else if (action === "b") {
+			if (menu.back) menu.scope = { ...menu.scope, [menu.back]: null };
+			menu.page = 0;
+		} else if (action === "p") menu.page = n;
+		else if (action === "a") {
+			menu.showAuto = !menu.showAuto;
+			menu.page = 0;
+		}
+		const { text, markup } = renderMenu(menu, list, note);
+		await editMenu(menu, messageId, text, markup);
 	}
 
 	async function showCards() {
 		if (!sub) return void (await sendText("따라가는 세션이 없어요. /session 으로 골라 주세요."));
 		const mine = received.filter((card) => card.sessionId === sub.sessionId).slice(-CARD_BUTTONS);
 		if (!mine.length) return void (await sendText("아직 받은 카드가 없어요."));
-		const rows = mine.reverse().map((card) => [{ text: clip(card.focus.label, 40), callback_data: `c:${addButton({ kind: "c", sessionId: card.sessionId, thread: card.thread, sub: card.sub })}` }]);
+		const rows = mine.reverse().map((card) => [{ text: clip(card.focus.label, 40), callback_data: `c:${addButton({ kind: "c", sessionId: card.sessionId, thread: card.thread, sub: card.sub, session: card.session, ts: card.ts, at: card.at })}` }]);
 		await sendText("받은 카드예요. 누르면 다시 보여 드려요.", keyboard(rows));
 		await save();
 	}
@@ -754,6 +885,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 	/** 설정 첫 화면. 버튼으로 다른 기기에서 열기, 컴퓨터 연결, 세션, 설명 방식을 고른다. */
 	async function showSettings(note) {
 		if (!(await needSettings())) return;
+		await readSessions();
 		const info = await settingsInfo(), peers = await peerList();
 		const lines = [
 			...note ? [note, ""] : [],
@@ -761,6 +893,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 			`다른 기기에서 열기: ${info.tailscale ? `켜짐${info.url ? ` (${info.url})` : ""}` : "꺼짐"}`,
 			`붙인 컴퓨터: ${peers.length ? `${peers.length}대 ${peers.map((peer) => peer.name).join(", ")}` : "없어요"}`,
 			`따라가는 세션: ${sub ? clip(sub.title, 60) : "없어요"}`,
+			...placeLine(),
 		];
 		const rows = [
 			[{ text: `다른 기기에서 열기 ${info.tailscale ? "끄기" : "켜기"}`, callback_data: `t:${addButton({ kind: "t" })}` }],
@@ -797,9 +930,11 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		} catch (error) {
 			logError("프로필을 읽지 못했어요", error);
 		}
+		await readSessions();
 		const mode = state.following?.explicit ? "직접 고름" : "자동";
 		const lines = [
 			sub ? `따라가는 세션: ${sub.title} (${mode})` : "따라가는 세션: 없어요",
+			...placeLine(),
 			`프로필: ${profile?.name ?? profileId}, 미리 설명 ${profile?.autoExplain ? "켜짐" : "꺼짐"}`,
 			`설명 방식: ${styleName(state.style)}`,
 			`진행 중 ${active ? 1 : 0}개, 대기 ${queue.length}개`,
@@ -885,20 +1020,19 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		return ask({ sessionId: sub.sessionId, question, focus: null, ...styled(), replyTo: message.message_id });
 	}
 
+	/** 자동 따라가기로 돌아가고 안내할 문구를 돌려준다. */
+	async function followAutomatically() {
+		state.following = state.following ? { ...state.following, explicit: false } : null;
+		await locked(() => autoFollow({ initial: false, announce: false }));
+		await save();
+		return sub ? `자동으로 따라가요. 지금은 ${sub.title} 세션이에요.` : "자동으로 따라가요. 세션이 생기면 알려 드릴게요.";
+	}
+
+	/** 이미 보낸 옛 `s:` 버튼. */
 	async function pick(button) {
-		let list = [];
-		try {
-			list = await ports.listSessions();
-		} catch (error) {
-			logError("세션 목록을 읽지 못했어요", error);
-		}
-		if (button.action === "auto") {
-			state.following = state.following ? { ...state.following, explicit: false } : null;
-			await locked(() => autoFollow({ initial: false, announce: false, list }));
-			await sendText(sub ? `자동으로 따라가요. 지금은 ${sub.title} 세션이에요.` : "자동으로 따라가요. 세션이 생기면 알려 드릴게요.");
-			return;
-		}
-		const session = Array.isArray(list) ? list.find((entry) => entry.id === button.sessionId) : null;
+		if (button.action === "auto") return void (await sendText(await followAutomatically()));
+		const list = (await readSessions()) ?? [];
+		const session = list.find((entry) => entry.id === button.sessionId);
 		if (!session) return void (await sendText("이 세션을 찾지 못했어요. /session 으로 다시 골라 주세요."));
 		const ok = await locked(() => switchTo(session, { explicit: true, baselineMs: now() }));
 		await sendText(ok ? `${sub.title} 세션을 따라가요.` : unfollowable);
@@ -908,7 +1042,9 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		const from = query?.from;
 		const chat = query?.message?.chat;
 		if (owner === null || !from || from.id !== owner || chat?.type !== "private") return;
-		const match = /^([a-z]):(\d+)$/.exec(String(query.data ?? ""));
+		const data = String(query.data ?? "");
+		if (data.startsWith("m:")) return handleMenu(query, data);
+		const match = /^([a-z]):(\d+)$/.exec(data);
 		const button = match ? state.buttons[match[2]] : null;
 		if (!button || button.kind !== match[1] || !BUTTON_KINDS.has(button.kind)) {
 			await send("answerCallbackQuery", { callback_query_id: query.id, text: "오래된 버튼이에요. 다시 물어봐 주세요." });
@@ -975,8 +1111,9 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 			case "c": {
 				const focus = state.focuses[button.thread];
 				if (!focus) return void (await sendText("오래된 카드라 다시 보여 드리지 못해요."));
-				const target = { sessionId: button.sessionId };
-				return notifyCard(target, { sub: button.sub, thread: button.thread, focus }, { fresh: false });
+				// 재시작 전에 만든 버튼에 세션 정보가 없으면 있는 줄만 그린다.
+				const target = { ...button.session, sessionId: button.sessionId };
+				return notifyCard(target, { sub: button.sub, thread: button.thread, focus, ts: button.ts, at: button.at }, { fresh: false });
 			}
 			default:
 		}

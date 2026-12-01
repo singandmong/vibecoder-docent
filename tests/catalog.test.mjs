@@ -118,7 +118,9 @@ test("local sessions get repo, branch and worktree from this computer; peer sess
 	await writeFile(join(dir, ".claude/projects/a/w.jsonl"), claudeSession(worktree, "워크트리 작업"));
 	// 원격 세션의 작업 폴더가 우연히 이 컴퓨터의 저장소 경로와 같아도 여기서 브랜치를 찾지 않는다.
 	const peer = fakePeer({ "/api/sessions": [{ id: "claude:p/r.jsonl", provider: "claude", title: "원격", cwd, updated: "2026-10-01T00:00:00Z", host: null, recent: "원격 최근 작업" }] });
-	const catalog = sessionCatalog([...localProviders(adapters, { home: dir }), peerProvider("book", "http://book.test", { fetch: peer.fetch })]);
+	// 임시 HOME 은 /var/folders 아래라 기본 규칙으로는 워커다. 사용자 규칙으로 사람 세션으로 둔다.
+	const sessionRules = [{ path: `${dir}/**`, auto: null }];
+	const catalog = sessionCatalog([...localProviders(adapters, { home: dir, sessionRules }), peerProvider("book", "http://book.test", { fetch: peer.fetch })]);
 	const byId = Object.fromEntries((await catalog.list()).map((s) => [s.id, s]));
 	assert.deepEqual([byId["claude:a/s.jsonl"].repo, byId["claude:a/s.jsonl"].branch, byId["claude:a/s.jsonl"].recent], ["repo", "feat/list", "이 저장소 고쳐줘"]);
 	assert.deepEqual([byId["claude:a/w.jsonl"].repo, byId["claude:a/w.jsonl"].worktree, byId["claude:a/w.jsonl"].branch], ["repo", "side", "side-branch"]);
@@ -253,4 +255,81 @@ test("a session whose folder is gone is closed, and only files an agent holds op
 	// 열린 파일을 못 알아보면 open 을 붙이지 않는다(모름과 끝남을 구분한다).
 	const unknown = sessionCatalog(localProviders(opening, { home: dir, open: async () => null }));
 	assert.ok((await unknown.list()).every((s) => !("open" in s)));
+});
+
+/** 목록 항목을 그대로 내는 가짜 제공자. describe 가 받은 세션 id 를 남긴다. */
+function fakeProvider(id, host, sessions) {
+	const described = [];
+	return { id, host, described, owns: (sid) => sid.startsWith(id), list: async () => sessions, describe: async (list) => { described.push(...list.map((s) => s.id)); return list; } };
+}
+const many = (prefix, count, from, extra = {}) => Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i}`, updated: new Date(from + i * 1000).toISOString(), ...extra }));
+
+test("automatic sessions never push people out: 200 people then the 30 newest automatic ones, counted per computer", async () => {
+	const oldTime = Date.UTC(2026, 0, 1), newTime = Date.UTC(2026, 9, 1);
+	const local = fakeProvider("l", null, [...many("l:auto", 250, newTime, { auto: "bot" }), ...many("l:me", 50, oldTime)]);
+	const book = fakeProvider("@b", "book", [...many("@b:auto", 40, newTime, { auto: "worker" }), ...many("@b:me", 210, oldTime)]);
+	const list = await sessionCatalog([local, book]).list();
+	const of = (prefix) => list.filter((s) => s.id.startsWith(prefix));
+	assert.equal(of("l:me").length, 50);
+	assert.equal(of("l:auto").length, 30);
+	assert.equal(of("@b:me").length, 200);
+	assert.equal(of("@b:auto").length, 30);
+	assert.equal(list.findIndex((s) => s.auto), 250, "every person's session comes before any automatic one");
+	assert.ok(list.slice(250).every((s) => s.auto));
+	assert.ok(of("l:auto").every((s) => Number(s.id.slice(6)) >= 220), "the newest automatic sessions stay");
+	assert.equal(local.described.length, 80, "only listed sessions are described");
+	assert.equal((await sessionCatalog([local, book]).list({ localOnly: true })).length, 80);
+});
+
+test("local sessions carry home and auto; automatic ones get a repo but no recent line, and a provider's own auto is kept", async (t) => {
+	const dir = await home(t, { "work/.git/HEAD": ["ref: refs/heads/main\n"], ".hermes/.git/HEAD": ["ref: refs/heads/bot\n"] });
+	const files = { me: join(dir, "work"), bot: join(dir, ".hermes"), own: join(dir, "work") };
+	await mkdir(join(dir, ".claude/projects/a"), { recursive: true });
+	for (const [name, cwd] of Object.entries(files)) await writeFile(join(dir, `.claude/projects/a/${name}.jsonl`), claudeSession(cwd, `작업 ${name}`));
+	const marked = { ...claudeAdapter, meta: async (...args) => ({ ...await claudeAdapter.meta(...args), ...(args[1].endsWith("own.jsonl") ? { auto: "orchestration" } : {}) }) };
+	const sessionRules = [{ path: `${dir}/work`, auto: null }];
+	const catalog = sessionCatalog(localProviders([marked], { home: dir, sessionRules }));
+	const list = await catalog.list();
+	const byName = Object.fromEntries(list.map((s) => [s.id.slice("claude:a/".length, -".jsonl".length), s]));
+	assert.ok(list.every((s) => s.home === dir));
+	assert.equal(list[0], byName.me);
+	assert.ok(!("auto" in byName.me));
+	assert.deepEqual([byName.me.repo, byName.me.recent], ["work", "작업 me"]);
+	assert.deepEqual([byName.bot.auto, byName.bot.repo, byName.bot.branch, byName.bot.recent], ["bot", ".hermes", "bot", undefined]);
+	assert.equal(byName.own.auto, "orchestration");
+	// 사라진 파일은 다음 목록에서 빠진다.
+	await rm(join(dir, ".claude/projects/a/bot.jsonl"));
+	assert.equal((await catalog.list()).length, 2);
+});
+
+test("a session with no working folder gets no repo key, and only listed sessions are described for git", async (t) => {
+	const dir = await home(t, { "work/.git/HEAD": ["ref: refs/heads/main\n"] });
+	const rules = [{ path: `${dir}/auto/**`, auto: "bot" }, { path: `${dir}/**`, auto: null }];
+	const files = {
+		".gemini/tmp/demo/chats/session-1.jsonl": geminiSession("폴더 없음"),
+		".claude/projects/a/work.jsonl": claudeSession(join(dir, "work"), "작업"),
+	};
+	// 자동 실행 31개. a0 이 가장 오래돼 목록 한도(30) 밖으로 밀린다.
+	for (let i = 0; i < 31; i++) files[`.claude/projects/a/auto-${i}.jsonl`] = [claudeSession(join(dir, "auto", `a${i}`), `자동 ${i}`), new Date(Date.UTC(2026, 9, 1, 0, 0, i)).toISOString()];
+	for (const [name, value] of Object.entries(files)) {
+		const [content, updated] = Array.isArray(value) ? value : [value];
+		const path = join(dir, name);
+		await mkdir(dirname(path), { recursive: true });
+		await writeFile(path, content);
+		if (updated) await utimes(path, new Date(updated), new Date(updated));
+	}
+	// 자동 실행 판정과 git 위치는 claude 제공자에서 본다. cwd 가 없는 gemini 세션도 목록에 함께 둔다.
+	const claude = localProviders([claudeAdapter], { home: dir, sessionRules: rules })[0];
+	let described = [];
+	const claudeSpy = { ...claude, describe: async (list) => { described = described.concat(list.map((s) => s.id)); return claude.describe(list); } };
+	const catalog = sessionCatalog([claudeSpy, ...localProviders([geminiAdapter], { home: dir })]);
+	const list = await catalog.list();
+	const byId = Object.fromEntries(list.map((s) => [s.id, s]));
+	const gemini = list.find((s) => s.id.startsWith("gemini:"));
+	assert.ok(gemini, "the gemini session is listed");
+	assert.ok(!("repo" in gemini), "no cwd, no repo key");
+	assert.deepEqual([byId["claude:a/work.jsonl"].repo, byId["claude:a/work.jsonl"].branch], ["work", "main"]);
+	assert.equal(byId["claude:a/auto-30.jsonl"].auto, "bot");
+	assert.equal(byId["claude:a/auto-0.jsonl"], undefined, "the oldest automatic session is past the 30 limit");
+	assert.deepEqual(described.sort(), list.filter((s) => s.id.startsWith("claude:")).map((s) => s.id).sort(), "describe sees exactly the listed claude sessions");
 });

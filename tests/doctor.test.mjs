@@ -89,3 +89,19 @@ test("doctor shows the telegram bot state without affecting ok", async (t) => {
 	assert.match(startingOut, /봇이 아직 시작 중이에요\. 잠시 뒤 다시 확인하세요\./);
 	assert.equal(startingOut.includes("DOCENT_TELEGRAM_TOKEN"), false);
 });
+
+test("doctor counts automatic sessions apart from people's sessions", async (t) => {
+	const server = createServer((request, response) => {
+		if (request.url === "/api/health") return response.end(JSON.stringify({ app: "vibecoder-docent", version: "0.0.0" }));
+		if (request.url === "/api/sessions") return response.end(JSON.stringify([{ provider: "omp" }, { provider: "omp", auto: "bot" }, { provider: "claude", auto: "worker" }]));
+		response.statusCode = 404;
+		response.end("{}");
+	});
+	await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+	t.after(() => server.close());
+	const args = ["--port", String(server.address().port)];
+	const env = { OMP_BIN: "/nonexistent/omp" };
+	const report = JSON.parse((await doctor(["--json", ...args], env)).stdout);
+	assert.deepEqual([report.server.sessions, report.server.autoSessions], [{ omp: 1 }, 2]);
+	assert.match((await doctor(args, env)).stdout, /세션 omp 1, 자동 실행 2개/);
+});

@@ -16,7 +16,7 @@ export const shellWord = (value) => `'${String(value).replaceAll("'", `'\\''`)}'
 
 const getJson = (url, ms = 3000) => fetch(url, { signal: AbortSignal.timeout(ms) }).then((response) => (response.ok ? response.json() : null)).catch(() => null);
 
-/** 세션 파일 경로 > 명시한 id > 이 폴더의 가장 최근 세션 순으로 고른다. 못 고르면 null (목록에서 고른다). */
+/** 세션 파일 경로 > 명시한 id > 이 폴더의 가장 최근 세션(사람 세션 먼저) 순으로 고른다. 못 고르면 null (목록에서 고른다). */
 async function pickSession(base, { session, sessionFile, cwd }) {
 	if (sessionFile) {
 		const found = await getJson(`${base}/api/sessions/resolve?path=${encodeURIComponent(resolve(sessionFile))}`);
@@ -25,7 +25,8 @@ async function pickSession(base, { session, sessionFile, cwd }) {
 	if (session) return session;
 	const list = await getJson(`${base}/api/sessions`, 15_000);
 	const dir = resolve(cwd);
-	return (Array.isArray(list) ? list : []).find((entry) => !entry.host && entry.cwd && resolve(entry.cwd) === dir)?.id ?? null;
+	const here = (Array.isArray(list) ? list : []).filter((entry) => !entry.host && entry.cwd && resolve(entry.cwd) === dir);
+	return (here.find((entry) => !entry.auto) ?? here[0])?.id ?? null;
 }
 
 /**

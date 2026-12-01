@@ -616,7 +616,9 @@ test("sessions idle for over three days are kept out of the list, shown by the l
 				const [first] = JSON.parse(body);
 				const old = { ...first, id: `${first.id}#old`, title: "오래전에 끝난 작업", updated: new Date(Date.now() - 10 * 86_400_000).toISOString() };
 				res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-				res.end(JSON.stringify([{ ...first, title: "방금 한 작업" }, old]));
+				const bot = { ...first, id: `${first.id}#bot`, title: "봇이 돌린 작업", auto: "bot" };
+				const oldBot = { ...old, id: `${first.id}#oldbot`, title: "지난 워커 작업", auto: "worker" };
+				res.end(JSON.stringify([{ ...first, title: "방금 한 작업" }, old, bot, oldBot]));
 			});
 		});
 		upstream.on("error", () => res.destroy());
@@ -629,6 +631,12 @@ test("sessions idle for over three days are kept out of the list, shown by the l
 	assert.ok(ui.screen.includes("방금 한 작업"));
 	assert.equal(ui.screen.includes("오래전에 끝난 작업"), false, "the old session is not in the active list");
 	assert.match(ui.screen, /종료된 세션 보기 \(1개\)/);
+	assert.match(ui.screen, /진행 중인 세션 1개/);
+	assert.match(ui.screen, /Claude Code/);
+	assert.equal(ui.screen.includes("봇이 돌린 작업"), false, "automatic sessions are not in the default list");
+	await ui.key("돌린");
+	assert.ok(ui.screen.includes("봇이 돌린 작업"), "search reaches automatic sessions");
+	await ui.key("\u0015");
 	await ui.key("오래전");
 	assert.ok(ui.screen.includes("오래전에 끝난 작업"), "search reaches ended sessions");
 	await ui.key("\u0015");
@@ -636,6 +644,7 @@ test("sessions idle for over three days are kept out of the list, shown by the l
 	await ui.key("\r");
 	await until(() => ui.screen.includes("오래전에 끝난 작업") && ui.screen.includes("진행 중인 세션으로 돌아가기"));
 	assert.equal(ui.screen.includes("방금 한 작업"), false, "the ended view lists only ended sessions");
+	assert.equal(ui.screen.includes("지난 워커 작업"), false);
 });
 /** 목록 응답을 30개 세션으로 부풀리는 중계. 첫 세션만 진짜다. */
 async function manySessions(t, f) {

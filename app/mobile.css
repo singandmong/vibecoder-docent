@@ -36,11 +36,16 @@
   .pane-title { min-height:52px; padding:4px 16px }
   .sess-pin { top:calc(14px + 10.15px - var(--pin) / 2) }
   .sess-pin svg { width:18px; height:18px }
-  .sess-group > summary { min-height:44px }
+  .choice { min-height:56px; padding:12px var(--side-pad) }
+  .crumb, button.chip.working { min-height:36px }
+  .sess-auto { min-height:44px; font-size:14px }
   /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나 */
   #filter, .sess-filter select { height:40px }
   .sess-filter select { font-size:16px }
-  .sess-hide { font-size:14px }
+  .sess-switch { font-size:14px }
+  /* 낮은 화면(390x420 등)에서는 목록 아래와 꼬리줄까지 닿게 사이드바 전체가 세로로 스크롤된다. */
+  body > aside, body.side-collapsed aside { overflow-y:auto; overflow-x:hidden }
+  #sessions { min-height:200px }
   .filter-row { padding:10px var(--side-pad) }
   .sess { padding:14px var(--side-pad) }
   #log { padding:0 12px 16px; scrollbar-gutter:auto }

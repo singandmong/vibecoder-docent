@@ -76,3 +76,4 @@
 - [0082 끝난 세션 숨기기](docs/decisions/0082-hide-finished-sessions.md)
 - [0083 꼬리 너머의 최근 사건](docs/decisions/0083-replay-beyond-tail.md)
 - [0084 텔레그램 설정](docs/decisions/0084-telegram-settings.md)
+- [0085 세션 위계와 자동 실행](docs/decisions/0085-session-hierarchy.md)

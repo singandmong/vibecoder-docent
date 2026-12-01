@@ -230,7 +230,7 @@ async function setup(t, { owner = OWNER, timing = {}, dir: given, state, pair, b
 		},
 		text: (needle) => until(() => api.texts().find((x) => x.includes(needle)), `메시지 ${needle}`),
 		/** 보낸 카드 알림 메시지(사건 종류 문구가 든 것). */
-		cards: () => api.of("sendMessage").filter((c) => c.params.text.startsWith("<b>AI가 물어봐요</b>")),
+		cards: () => api.of("sendMessage").filter((c) => buttonsOf(c).some((b) => b.text === "쉽게 정리하기")),
 		async startBot() {
 			await bot.start();
 			return h;
@@ -406,26 +406,208 @@ test("자동 따라가기: 시작하면 첫 세션을 구독하고 첫 항목이
 	assert.equal(h.api.texts().filter((x) => x.includes("옮겨 따라가요")).length, 1);
 });
 
-test("/session 버튼: 제목과 몇 분 전과 peer 표시, 직접 고르면 고정되어 옮기지 않는다", async (t) => {
-	const h = await setup(t);
-	h.ports.sessions = [S2, S1, S3];
+test("옛 s: 버튼은 계속 동작하고, 직접 고르면 고정되어 옮기지 않는다", async (t) => {
+	const state = { offset: 0, following: null, lastCardAt: {}, messages: [], focuses: {}, buttons: { 1: { kind: "s", sessionId: S1.id } }, next: 2 };
+	const h = await setup(t, { state });
+	h.ports.sessions = [S2, S1];
 	await h.startBot();
-	await h.send(h.msg("/session"));
-	const menu = await until(() => h.api.of("sendMessage").find((c) => c.params.text.includes("어떤 세션")), "세션 목록");
-	const labels = buttonsOf(menu).map((b) => b.text);
-	assert.ok(labels.some((x) => x.includes("셋째 세션") && x.includes("(0분 전)") && x.includes("(book)")));
-	assert.equal(labels.at(-1), "자동으로 따라가기");
-	assert.ok(buttonsOf(menu).every((b) => /^s:\d+$/.test(b.callback_data)));
-	await h.send(h.cb(dataOf(menu, "첫 세션")));
+	await h.send(h.cb("s:1"));
 	await h.subscribed(2);
 	assert.equal(h.ports.subscribes[1].sessionId, S1.id);
-	assert.equal(h.api.of("answerCallbackQuery").length, 1);
+	await h.text("첫 세션 세션을 따라가요.");
 	h.ports.sessions = [S3, S2, S1];
 	await sleep(200);
 	assert.equal(h.ports.subscribes.length, 2);
 	assert.equal(h.ports.stops, 1);
 	const saved = JSON.parse(await readFile(h.statePath, "utf8"));
 	assert.deepEqual(saved.following, { sessionId: S1.id, explicit: true });
+});
+
+// 세션 위계와 자동 실행 (ADR 0085) ----------------------------------------------
+const human = (id, extra = {}) => ({ id, title: `세션 ${id}`, updated: new Date(T0).toISOString(), host: null, provider: "omp", repo: "shop", branch: "main", ...extra });
+const BOT = human("bot", { auto: "bot", title: "봇 세션" });
+
+test("자동 따라가기와 첫 연결은 자동 실행 세션을 건너뛴다", async (t) => {
+	const h = await setup(t, { owner: null, pair: { code: CODE, expiresAt: T0 + 600_000 } });
+	h.ports.sessions = [BOT, human("a")];
+	await h.startBot();
+	await h.send(h.msg(`/start ${CODE}`, {}, 99));
+	assert.ok(h.api.texts()[0].includes("세션 a") && !h.api.texts()[0].includes("봇 세션"));
+	await h.subscribed();
+	h.ports.sessions = [BOT, human("b"), human("a")];
+	await h.subscribed(2);
+	h.ports.sessions = [BOT];
+	await sleep(150);
+	assert.deepEqual(h.ports.subscribes.map((s) => s.sessionId), ["a", "b"]);
+});
+
+const lastEdit = (h) => h.api.of("editMessageText").at(-1);
+async function openMenu(h, text = "/세션") {
+	const before = h.api.of("sendMessage").length;
+	await h.send(h.msg(text));
+	return h.api.of("sendMessage")[before];
+}
+/** 메뉴 메시지(id)의 지금 화면에서 글이 든 버튼을 누른다. */
+async function press(h, menu, label) {
+	const screen = lastEdit(h)?.params.message_id === menu.result ? lastEdit(h) : menu;
+	const data = dataOf(screen, label);
+	assert.ok(data, `버튼 ${label}: ${buttonsOf(screen).map((b) => b.text).join(", ")}`);
+	await h.send(h.cb(data, menu.result));
+	return lastEdit(h);
+}
+
+test("메뉴: 단계를 내려가고 뒤로, 자동 실행 보기, 제자리 갱신, 고르면 키보드를 없앤다", async (t) => {
+	const h = await setup(t);
+	const recent = new Date(T0).toISOString();
+	h.ports.sessions = [
+		human("a", { updated: recent }),
+		human("b", { provider: "claude", repo: "blog" }),
+		human("c", { provider: "claude", repo: "shop" }),
+		human("r", { host: "book" }),
+		BOT,
+	];
+	await h.startBot();
+	const menu = await openMenu(h);
+	assert.match(menu.params.text, /기기부터 골라 주세요/);
+	assert.ok(buttonsOf(menu).every((b) => /^m:\d+:[abcfps]:\d+$/.test(b.callback_data)));
+	assert.ok(dataOf(menu, "이 컴퓨터 (3개 ●3)"));
+	assert.ok(!dataOf(menu, "뒤로"));
+	const agents = await press(h, menu, "이 컴퓨터");
+	assert.match(agents.params.text, /구동환경부터/);
+	assert.ok(dataOf(agents, "OMP (1개 ●1)") && dataOf(agents, "Claude Code (2개 ●2)"));
+	const projects = await press(h, menu, "Claude Code");
+	assert.match(projects.params.text, /프로젝트부터/);
+	const leaf = await press(h, menu, "blog");
+	assert.ok(dataOf(leaf, "세션 b (0분 전)"));
+	assert.match((await press(h, menu, "뒤로")).params.text, /프로젝트부터/);
+	assert.match((await press(h, menu, "뒤로")).params.text, /구동환경부터/);
+	// 선택지가 하나뿐인 단계(OMP 의 프로젝트)는 건너뛴다.
+	assert.ok(dataOf(await press(h, menu, "OMP"), "세션 a"));
+	const withAuto = await press(h, menu, "자동 실행 보기");
+	assert.ok(dataOf(withAuto, "봇 세션 (봇, 0분 전)"));
+	assert.ok(dataOf(withAuto, "자동 실행 숨기기"));
+	// 목록이 바뀌어도 화면에 그린 세션이 골라진다.
+	h.ports.sessions = [human("new"), ...h.ports.sessions];
+	const done = await press(h, menu, "세션 a");
+	assert.equal(done.params.text, "세션 a 세션을 따라가요.");
+	assert.equal(done.params.reply_markup, undefined);
+	assert.equal(h.ports.subscribes.at(-1).sessionId, "a");
+	assert.equal(h.api.of("sendMessage").length, 1);
+	assert.ok(h.api.of("editMessageText").every((c) => c.params.message_id === menu.result));
+});
+
+test("메뉴: 8개씩 쪽을 넘기고, 기기가 하나면 단계를 생략하며, 카드 버튼은 만료되지 않는다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = Array.from({ length: 11 }, (_, i) => human(`n${i}`));
+	await h.startBot();
+	h.ports.subscribes[0].send(card(1));
+	const first = await until(() => h.cards()[0], "카드");
+	const menu = await openMenu(h);
+	assert.match(menu.params.text, /1\/2쪽/);
+	assert.equal(buttonsOf(menu).filter((b) => b.text.includes("세션 n")).length, 8);
+	for (let i = 0; i < 20; i++) {
+		const next = await press(h, menu, "다음");
+		assert.equal(buttonsOf(next).filter((b) => b.text.includes("세션 n")).length, 3);
+		await press(h, menu, "이전");
+	}
+	const saved = JSON.parse(await readFile(h.statePath, "utf8"));
+	assert.equal(Object.keys(saved.buttons).length, 3);
+	await h.send(h.cb(dataOf(first, "쉽게"), first.result));
+	await until(() => h.ports.opens.length === 1, "카드 버튼");
+});
+
+test("메뉴: 상태가 없는 옛 메뉴는 안내하고, 같은 내용은 넘기며, 고칠 수 없으면 새로 보낸다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = [human("a"), BOT];
+	await h.startBot();
+	await h.send(h.cb("m:999:a:0", 5));
+	assert.equal(h.api.of("answerCallbackQuery").at(-1).params.text, "오래된 메뉴예요. /세션 으로 다시 열어 주세요.");
+	const menu = await openMenu(h);
+	h.api.handlers.editMessageText = () => { throw new TelegramError("Bad Request: message is not modified", { status: 400, method: "editMessageText" }); };
+	await h.send(h.cb(dataOf(menu, "자동 실행 보기"), menu.result));
+	assert.equal(h.api.of("sendMessage").length, 1);
+	h.api.handlers.editMessageText = () => { throw new TelegramError("Bad Request: message to edit not found", { status: 400, method: "editMessageText" }); };
+	await h.send(h.cb(dataOf(menu, "자동 실행 보기"), menu.result));
+	const resent = h.api.of("sendMessage")[1];
+	assert.match(resent.params.text, /어떤 세션/);
+	delete h.api.handlers.editMessageText;
+	await h.send(h.cb(dataOf(resent, "자동으로 따라가기"), resent.result));
+	assert.match(lastEdit(h).params.text, /자동으로 따라가요/);
+});
+
+test("메뉴: 자동 실행 개수는 지금 범위 기준이고, 범위 안에 없으면 토글을 숨긴다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = [human("a"), human("b", { provider: "claude", repo: "blog" }), human("c", { provider: "claude", repo: "shop" }), BOT];
+	await h.startBot();
+	const menu = await openMenu(h);
+	assert.ok(dataOf(menu, "자동 실행 보기 (1개)"));
+	const projects = await press(h, menu, "Claude Code");
+	assert.match(projects.params.text, /프로젝트부터/);
+	assert.ok(!dataOf(projects, "자동 실행"));
+});
+
+test("메뉴: 사람 세션이 없으면 안내하고, 그사이 목록이 비면 열려 있는 세션이 없다고 한다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = [BOT];
+	await h.startBot();
+	const menu = await openMenu(h);
+	assert.match(menu.params.text, /사람이 연 세션이 없어요/);
+	h.ports.sessions = [];
+	const empty = await press(h, menu, "자동 실행 보기 (1개)");
+	assert.match(empty.params.text, /열려 있는 세션이 없어요/);
+});
+
+test("메뉴: 목록을 읽지 못하면 짧게 안내하고, 열 개를 넘게 열면 가장 오래된 메뉴는 만료된다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = [human("a"), human("b")];
+	await h.startBot();
+	const first = await openMenu(h);
+	h.ports.listSessions = async () => { throw httpError(503, "목록 실패"); };
+	await h.send(h.cb(dataOf(first, "세션 a"), first.result));
+	await h.text("세션 목록을 읽지 못했어요");
+	h.ports.listSessions = async () => [human("a"), human("b")];
+	for (let i = 0; i < 10; i++) await openMenu(h);
+	const calls = h.api.of("answerCallbackQuery").length;
+	await h.send(h.cb(dataOf(first, "세션 a"), first.result));
+	assert.equal(h.api.of("answerCallbackQuery")[calls].params.text, "오래된 메뉴예요. /세션 으로 다시 열어 주세요.");
+});
+
+test("카드의 세션 정보 세 줄은 미리 설명 뒤와 /cards 다시 보기에도 같고, /지금 과 /설정이 세션 정보를 보인다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = [human("a"), human("r", { host: "book" })];
+	await h.startBot();
+	const ts = new Date(T0).toISOString();
+	h.ports.subscribes[0].send(card(1, { ts, ask: { requestId: "p1", question: EVENT_REQUEST.question, difficulty: "EASY" } }));
+	await until(() => h.ports.opens.length === 1, "open");
+	const first = h.cards()[0].params.text.split("\n");
+	assert.deepEqual(first.slice(0, 2), ["<b>세션 a</b>", "이 컴퓨터 / OMP / shop / main"]);
+	assert.match(first[2], /^질문 \d\d:\d\d$/);
+	h.ports.jobs[0].emit({ type: "answer", answer: answerOf() });
+	const edit = await until(() => h.api.of("editMessageText")[0], "카드 고치기");
+	assert.deepEqual(edit.params.text.split("\n"), [...first.slice(0, 3), "결론이에요", "쉬운 설명이에요."]);
+	await h.send(h.msg("/cards"));
+	const list = h.api.of("sendMessage").at(-1);
+	await h.send(h.cb(dataOf(list, "카드 1"), list.result));
+	await until(() => h.cards().length === 2, "다시 보기");
+	assert.deepEqual(h.cards()[1].params.text.split("\n").slice(0, 3), first.slice(0, 3));
+	for (const command of ["/지금", "/설정"]) {
+		await h.send(h.msg(command));
+		assert.ok(h.api.texts().at(-1).includes("세션 정보: 이 컴퓨터 / OMP / shop / main"), command);
+	}
+});
+
+test("모든 메뉴와 카드 출력에 가운뎃점과 엠 대시가 없다", async (t) => {
+	const h = await setup(t);
+	h.ports.sessions = [human("a"), human("b", { provider: "claude", repo: null }), human("r", { host: "book" }), BOT];
+	await h.startBot();
+	h.ports.subscribes[0].send(card(1, { focus: { label: "고를까요?", text: "고를까요?\n\n선택지:\nA — 가\nB — 나" } }));
+	await until(() => h.cards().length === 1, "카드");
+	const menu = await openMenu(h);
+	for (const label of ["자동 실행 보기", "이 컴퓨터", "뒤로", "자동으로 따라가기"]) await press(h, menu, label);
+	await h.send(h.msg("/지금"));
+	const calls = h.api.calls.filter((c) => ["sendMessage", "editMessageText"].includes(c.method));
+	const all = calls.flatMap((c) => [c.params.text, ...buttonsOf(c).map((b) => b.text)]);
+	assert.ok(all.every((x) => !x.includes("·") && !x.includes("—")));
 });
 
 test("subscribe 가 던지면 안내 하나만 보내고 예외 없이 계속한다", async (t) => {
@@ -501,7 +683,7 @@ test("open 이 저장된 답을 주면 초안 없이 최종 메시지, 저장된
 	assert.equal(h.api.of("sendMessageDraft").length, 0);
 });
 
-test("카드 알림은 세 줄 이하 요약과 버튼 셋이 붙고 같은 thread 는 한 번만 알린다", async (t) => {
+test("카드 알림은 세션명과 종류, 요약과 버튼 셋이 붙고 같은 thread 는 한 번만 알린다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	const send = h.ports.subscribes[0].send;
@@ -516,10 +698,7 @@ test("카드 알림은 세 줄 이하 요약과 버튼 셋이 붙고 같은 thre
 	assert.equal(h.api.of("sendMessage").length, 1);
 	const call = h.cards()[0];
 	assert.equal(call.params.parse_mode, "HTML");
-	const lines = call.params.text.split("\n");
-	assert.ok(lines.length <= 3);
-	assert.equal(lines[0], "<b>AI가 물어봐요</b>");
-	assert.equal(lines[1], "카드 1");
+	assert.deepEqual(call.params.text.split("\n"), ["<b>첫 세션</b>", "질문", "카드 1", "카드 1 전문"]);
 	const rows = call.params.reply_markup.inline_keyboard;
 	assert.deepEqual(rows.map((row) => row.map((b) => b.text)), [["쉽게 정리하기", "맥락과 함께 보기"], ["세션 변경하기"]]);
 	assert.match(dataOf(call, "쉽게"), /^e:\d+$/);
@@ -767,7 +946,7 @@ test("미리 설명이 없는 카드는 open 을 부르지 않고, ask 가 붙�
 	assert.equal(edit.params.parse_mode, "HTML");
 	assert.deepEqual(edit.params.reply_markup, cardCall.params.reply_markup);
 	const lines = edit.params.text.split("\n");
-	assert.deepEqual(lines, ["<b>AI가 물어봐요</b>", "결론이에요", "쉬운 설명이에요."]);
+	assert.deepEqual(lines, ["<b>첫 세션</b>", "질문", "결론이에요", "쉬운 설명이에요."]);
 	// 미리 설명은 새 메시지로 오지 않는다: 보낸 메시지는 카드 둘뿐
 	await sleep(40);
 	assert.equal(h.api.of("sendMessage").length, 2);

@@ -171,3 +171,13 @@ test("다른 컴퓨터가 알린 closed 는 그대로 받는다", () => {
 	assert.deepEqual(cleanPeerSession({ id: "claude:a", closed: true }), { id: "claude:a", closed: true });
 	assert.deepEqual(cleanPeerSession({ id: "claude:b", closed: "yes" }), { id: "claude:b" });
 });
+
+test("다른 컴퓨터의 open 은 참과 거짓 모두 남기고, auto 는 아는 종류만, home 은 문자열만 받는다", () => {
+	assert.deepEqual(cleanPeerSession({ id: "a", open: true, auto: "bot", home: "/Users/me" }), { id: "a", home: "/Users/me", open: true, auto: "bot" });
+	assert.deepEqual(cleanPeerSession({ id: "b", open: false, auto: "probe" }), { id: "b", open: false, auto: "probe" });
+	for (const auto of ["robot", true, null, "toString", 1]) assert.deepEqual(cleanPeerSession({ id: "c", auto }), { id: "c" }, String(auto));
+	assert.deepEqual(cleanPeerSession({ id: "d", open: "yes", home: 3 }), { id: "d" });
+	assert.deepEqual(cleanPeerSession({ id: "e", open: null }), { id: "e" });
+	// 옛 서버 항목에는 새 필드가 생기지 않는다.
+	assert.deepEqual(cleanPeerSession({ id: "old", provider: "omp", repo: "r" }), { id: "old", provider: "omp", repo: "r" });
+});

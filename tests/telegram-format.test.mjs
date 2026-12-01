@@ -93,18 +93,52 @@ test("javascript: and http: links keep only their text", () => {
 	assert.ok(message.includes("클릭") && message.includes("옛 주소") && message.includes("데이터"));
 });
 
-test("cardText is a bold kind line plus at most two summary lines from the focus", () => {
-	const text = "전문이 아주 길게 이어져요 ".repeat(40);
-	const html = cardText({ sub: "question", focus: { label: "질문 제목", text: `질문 제목\n${text}\n세 번째 줄` } });
-	const lines = html.split("\n");
-	assert.equal(lines.length, 3);
-	assert.equal(lines[0], "<b>AI가 물어봐요</b>");
-	assert.equal(lines[1], "질문 제목");
-	assert.ok(lines[2].endsWith("…") && [...lines[2]].length <= 90);
-	assert.ok(!html.includes("세 번째"));
-	assert.equal(cardText({ sub: "result", focus: { label: "결과", text: "x" } }).split("\n")[0], "<b>작업 결과가 나왔어요</b>");
-	assert.equal(cardText({ sub: "plan", focus: { label: "계획" } }), "<b>AI가 계획을 세웠어요</b>\n계획");
+const SESSION = { sessionId: "claude:x", title: "로그인 고치기", host: "book", provider: "claude", repo: "shop", branch: "fix/login" };
+const TS = new Date(2026, 11, 2, 9, 5).toISOString();
+const askFocus = (options) => ({ label: "어떤 DB 를 쓸까요?", text: `어떤 DB 를 쓸까요?${options.length ? `\n\n선택지:\n${options.join("\n")}` : ""}` });
+
+test("질문 카드: 선택지 0, 2, 5개와 긴 줄표 치환, 세션 정보 세 줄", () => {
+	const head = ["<b>로그인 고치기</b>", "book / Claude Code / shop / fix/login", "질문 09:05"];
+	const lines = (options) => cardText({ sub: "question", ts: TS, focus: askFocus(options) }, undefined, SESSION, { showHost: true }).split("\n");
+	assert.deepEqual(lines([]), [...head, "어떤 DB 를 쓸까요?"]);
+	assert.deepEqual(lines(["SQLite — 파일 하나", "Postgres"]), [...head, "어떤 DB 를 쓸까요?", "- SQLite: 파일 하나", "- Postgres"]);
+	assert.deepEqual(lines(["A — 가", "B — 나", "C — 다", "D", "E"]), [...head, "어떤 DB 를 쓸까요?", "- A: 가", "- B: 나", "- C: 다 외 2개"]);
+	const long = lines(["A", "B", `C — ${"긴 설명 ".repeat(60)}`, "D"]).at(-1);
+	assert.ok(long.endsWith("… 외 1개") && [...long].length <= 90, long);
+	const sentence = cardText({ sub: "question", focus: { label: "설명이 먼저예요", text: "설명이 먼저예요. 진행할까요?\n\n선택지:\n네" } }).split("\n");
+	assert.deepEqual(sentence, ["질문", "진행할까요?", "- 네"]);
+});
+
+test("선택지 정리: 빈 레이블, 마크다운, 공백 없는 엠 대시, 줄바꿈 설명", () => {
+	const lines = (block) => focusSummary({ label: "고를까요?", text: `고를까요?\n\n선택지:\n${block}` }, "question");
+	assert.deepEqual(lines(" — 설명만 있어요"), ["고를까요?", "- 설명만 있어요"]);
+	assert.deepEqual(lines("**추천** `npm` — 빠름"), ["고를까요?", "- 추천 npm: 빠름"]);
+	assert.deepEqual(lines("A—B"), ["고를까요?", "- A: B"]);
+	// 목록 표시가 있는 블록은 설명이 줄바꿈되어도 한 선택지로 본다.
+	assert.deepEqual(lines("- A — 첫 줄\n둘째 줄\n- B"), ["고를까요?", "- A: 첫 줄 둘째 줄", "- B"]);
+	const html = cardText({ sub: "question", focus: { label: "x", text: "x?\n\n선택지:\n— 설명" } });
+	assert.ok(!html.includes("—") && html.includes("- 설명"));
+});
+
+test("결과와 계획 카드는 제목과 첫 문장이고, 기기는 다른 컴퓨터가 있을 때만 보인다", () => {
+	const focus = { label: "로그인 오류를 고쳤어요", text: "로그인 오류를 고쳤어요\n쿠키 만료를 늘렸어요. 시험도 더했어요." };
+	assert.equal(cardText({ sub: "result", at: TS, focus }, undefined, SESSION), "<b>로그인 고치기</b>\nClaude Code / shop / fix/login\n결과 09:05\n로그인 오류를 고쳤어요\n쿠키 만료를 늘렸어요.");
+	assert.equal(cardText({ sub: "plan", focus: { label: "계획" } }, undefined, SESSION).split("\n")[2], "계획");
 	assert.ok(cardText({ sub: "plan", focus: { label: "가".repeat(500), text: "x" } }).split("\n").every((line) => [...line].length <= 100));
+});
+
+test("ts 와 세션 정보가 없거나 옛 서버라 필드가 없으면 있는 줄만 그린다", () => {
+	const card = { sub: "result", focus: { label: "결과" } };
+	assert.equal(cardText(card), "결과\n결과");
+	assert.equal(cardText(card, undefined, { sessionId: "x" }, { showHost: true }), "결과\n결과");
+	assert.equal(cardText(card, undefined, { sessionId: "x", title: "옛 세션" }), "<b>옛 세션</b>\n결과\n결과");
+});
+
+test("cardText 의 위치 줄은 제목이 아니라 위치 정보로 정하고, 기기만 있어도 showHost 면 보인다", () => {
+	const card = { sub: "result", focus: { label: "결과" } };
+	assert.equal(cardText(card, undefined, { sessionId: "x", title: "옛 세션" }, { showHost: true }), "<b>옛 세션</b>\n결과\n결과");
+	assert.equal(cardText(card, undefined, { sessionId: "x", host: "book" }, { showHost: true }), "book\n결과\n결과");
+	assert.equal(cardText(card, undefined, { sessionId: "x", host: "book" }), "결과\n결과");
 });
 
 test("focusSummary takes the label and the next line that differs, skipping markers and fences", () => {
@@ -119,10 +153,12 @@ test("focusSummary takes the label and the next line that differs, skipping mark
 	for (const line of long) assert.ok([...line].length <= 90 && line.endsWith("…"));
 });
 
-test("cardText escapes HTML in the summary and takes given lines after an answer", () => {
-	assert.equal(cardText({ sub: "result", focus: { label: "a<b", text: "x & y > z" } }), "<b>작업 결과가 나왔어요</b>\na&lt;b\nx &amp; y &gt; z");
-	assert.equal(cardText({ sub: "question", focus: { label: "무시" } }, ["결론 <b>", "설명 &"]), "<b>AI가 물어봐요</b>\n결론 &lt;b&gt;\n설명 &amp;");
-	assert.equal(cardText({ sub: "question" }, ["하나", "둘", "셋"]).split("\n").length, 3);
+test("cardText 는 HTML 을 이스케이프하고, 답이 오면 1~3줄은 두고 요약 자리만 바꾼다", () => {
+	assert.equal(cardText({ sub: "result", focus: { label: "a<b", text: "x & y > z" } }), "결과\na&lt;b\nx &amp; y &gt; z");
+	const card = { sub: "question", ts: TS, focus: askFocus(["A", "B"]) };
+	const first = cardText(card, undefined, SESSION).split("\n");
+	const edited = cardText(card, ["결론 <b>", "설명 &", "셋째"], SESSION).split("\n");
+	assert.deepEqual(edited, [...first.slice(0, 3), "결론 &lt;b&gt;", "설명 &amp;"]);
 });
 
 test("answerSummary gives the conclusion and the first explanation sentence", () => {
@@ -148,6 +184,6 @@ test("sourceText wraps the raw text in expandable quotes within max", () => {
 });
 
 test("no output uses the middle dot or em dash", () => {
-	const all = [...answerMessages("✅ 예요\n\n설명\n\n더 자세히:\n세부"), cardText({ sub: "question", focus: { label: "x" } })].join("");
+	const all = [...answerMessages("✅ 예요\n\n설명\n\n더 자세히:\n세부"), cardText({ sub: "question", focus: askFocus(["A — 가", "B", "C", "D"]) }, undefined, SESSION, { showHost: true })].join("");
 	assert.ok(!all.includes("·") && !all.includes("—"));
 });

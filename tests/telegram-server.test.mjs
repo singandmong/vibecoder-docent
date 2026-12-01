@@ -128,11 +128,13 @@ test("(d) 질문 없이 켠 서버가 세션을 따라가다가 새 질문 카�
 	// 켜기 전부터 있던 미리 설명 답은 카드 알림과 따로 센다.
 	const preReplies = api.count("sendMessage");
 	await f.appendSession({ type: "assistant", uuid: "a-card", timestamp: new Date().toISOString(), message: { role: "assistant", content: [{ type: "tool_use", id: "tool-card", name: "AskUserQuestion", input: { questions: [{ question, options: [{ label: "Supabase Realtime", description: "이미 보유" }] }] } }] } });
-	await until(() => api.sent().some((text) => text.includes("AI가 물어봐요")), 15000);
-	const cards = api.sent().filter((text) => text.includes("AI가 물어봐요"));
+	const isCard = (text) => /(^|\n)질문( \d\d:\d\d)?\n/.test(text);
+	await until(() => api.sent().some(isCard), 15000);
+	const cards = api.sent().filter(isCard);
 	assert.equal(cards.length, 1);
 	assert.ok(cards[0].includes(question), cards[0]);
-	assert.ok(cards[0].split("\n").length <= 3, cards[0]);
+	assert.ok(cards[0].includes("- Supabase Realtime: 이미 보유") && !cards[0].includes("—"), cards[0]);
+	assert.ok(cards[0].split("\n").length <= 7, cards[0]);
 	assert.ok(api.count("sendMessage") >= preReplies + 1);
 });
 

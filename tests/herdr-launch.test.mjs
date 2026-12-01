@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventEmitter } from "node:events";
+import { EventEmitter, once } from "node:events";
+import { createServer } from "node:http";
 import baseTest from "node:test";
 import { launchInHerdr, launchInPlace, shellWord, shouldOpenInPlace } from "../app/herdr-launch.mjs";
 import { fixture } from "./omp-fixture.mjs";
@@ -93,4 +94,22 @@ test("in place spawns docent-tui with inherited stdio and returns its exit code"
 	assert.equal(calls.length, 1);
 	assert.equal(calls[0].options.stdio, "inherit");
 	assert.deepEqual(calls[0].args.slice(1), ["--url", `http://127.0.0.1:${port}`, "--session", f.sessionId]);
+});
+
+test("in the same folder a person's session wins over an automatic one listed earlier", async (t) => {
+	let list = [];
+	const server = createServer((req, res) => res.end(JSON.stringify(req.url === "/api/health" ? { app: "vibecoder-docent" } : list)));
+	server.listen(0, "127.0.0.1");
+	await once(server, "listening");
+	t.after(() => { server.closeAllConnections(); server.close(); });
+	const spawn = () => {
+		const child = new EventEmitter();
+		setImmediate(() => child.emit("exit", 0, null));
+		return child;
+	};
+	const pick = async () => (await launchInPlace({ env: {}, port: server.address().port, cwd: "/project", spawn })).session;
+	list = [{ id: "auto", cwd: "/project", auto: "bot" }, { id: "mine", cwd: "/project" }];
+	assert.equal(await pick(), "mine");
+	list = [{ id: "auto", cwd: "/project", auto: "bot" }];
+	assert.equal(await pick(), "auto", "an automatic session is still used when it is the only one");
 });

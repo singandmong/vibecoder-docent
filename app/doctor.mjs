@@ -33,9 +33,14 @@ async function server(port) {
 	const list = await fetch(`${url}api/sessions`, { signal: AbortSignal.timeout(15000) }).then((response) => (response.ok ? response.json() : null)).catch(() => null);
 	// 0.17 이전 서버에는 /api/health 가 없다. docent 명령과 같은 기준(/api/sessions 응답)으로 켜져 있음을 판단한다.
 	if (health?.app !== "vibecoder-docent" && !Array.isArray(list)) return { running: false, url };
+	// 자동 실행(봇, 워커 등)은 사람 세션과 따로 센다 (ADR 0085).
 	const sessions = {};
-	for (const session of Array.isArray(list) ? list : []) sessions[session.provider || "unknown"] = (sessions[session.provider || "unknown"] ?? 0) + 1;
-	return { running: true, url, version: health?.app === "vibecoder-docent" ? health.version : null, sessions };
+	let autoSessions = 0;
+	for (const session of Array.isArray(list) ? list : []) {
+		if (session.auto) autoSessions++;
+		else sessions[session.provider || "unknown"] = (sessions[session.provider || "unknown"] ?? 0) + 1;
+	}
+	return { running: true, url, version: health?.app === "vibecoder-docent" ? health.version : null, sessions, autoSessions };
 }
 
 // 0.17 이전처럼 /api/bot 이 없는 서버는 봇이 꺼진 것으로 본다.
@@ -91,7 +96,7 @@ export async function diagnose({ port, probe: wantProbe = false, env = process.e
 	if (!report.server.running) next.push(`도슨트 서버가 꺼져 있어요. docent --no-open 으로 켜세요 (주소 ${report.server.url}).`);
 	else {
 		if (report.server.version !== report.docent.version) next.push(`켜져 있는 서버가 설치한 도슨트와 다른 버전(${report.server.version ?? "0.17 이전"})이에요. 켜 둔 docent를 끄고 docent --no-open 으로 다시 켜세요.`);
-		if (!Object.keys(report.server.sessions).length) next.push("읽을 수 있는 세션이 아직 없어요. omp, Claude Code, Codex, Gemini CLI, pi 중 하나로 작업을 한 번 시작하세요.");
+		if (!Object.keys(report.server.sessions).length && !report.server.autoSessions) next.push("읽을 수 있는 세션이 아직 없어요. omp, Claude Code, Codex, Gemini CLI, pi 중 하나로 작업을 한 번 시작하세요.");
 	}
 	const botBroken = Boolean(report.telegram?.enabled && (report.telegram.lastError || !report.telegram.username));
 	if (botBroken) {
@@ -117,8 +122,9 @@ export function formatReport(report) {
 	if (report.probe) lines.push(`${mark(report.probe.ok)} 모델 호출 ${report.probe.ok ? `성공 (${Math.round(report.probe.ms / 100) / 10}초)` : "실패"}`);
 	else lines.push("[--] 모델 호출은 확인하지 않았어요. docent doctor --probe 로 한 번 확인할 수 있어요.");
 	const sessions = Object.entries(report.server.sessions ?? {}).map(([provider, count]) => `${provider} ${count}`).join(", ");
+	const automatic = report.server.autoSessions ? `, 자동 실행 ${report.server.autoSessions}개` : "";
 	lines.push(report.server.running
-		? `[ok] 서버 ${report.server.url} (${report.server.version ? `v${report.server.version}` : "0.17 이전 버전"}), 세션 ${sessions || "없음"}`
+		? `[ok] 서버 ${report.server.url} (${report.server.version ? `v${report.server.version}` : "0.17 이전 버전"}), 세션 ${sessions || "없음"}${automatic}`
 		: `[--] 서버 꺼짐 (${report.server.url})`);
 	if (report.telegram) {
 		const bot = report.telegram;

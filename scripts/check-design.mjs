@@ -178,6 +178,7 @@ async function main() {
 		try {
 			await tab.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
 			// 표본은 오래된 세션 하나뿐이라 기본 필터(기간 30일, 끝난 세션 숨기기)에 걸려 목록이 비어 버린다. 처음 한 번 모두 보이게 저장하고 다시 연다.
+			// 세션이 하나면 드릴다운의 모든 단계가 선택지 하나라 저절로 지나가 세션 카드(.sess)가 바로 보인다(ADR 0085).
 			await tab.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
 			await delay(1_000);
 			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); location.reload(); } catch {}`);

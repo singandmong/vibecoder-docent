@@ -1,6 +1,8 @@
 // 다른 컴퓨터의 docent 를 세션 제공자로 (ADR 0011, interface 는 catalog.mjs, ADR 0056). 세션 목록·전사·라이브만 그쪽 API 에서 받아 온다.
 // 답은 여기 omp 가 만든다. 원격 세션 id 는 `@<이름>/<원래 id>`.
 // 원격 프로필 ID는 로컬 사용자와 동일인임을 보장하지 않으므로 문답 역사는 가져오지 않는다 (ADR 0014).
+import { AUTO_KINDS } from "./session-view.mjs";
+
 const LIST_TIMEOUT_MS = 5000;
 const FETCH_TIMEOUT_MS = 30_000;
 // 그쪽 서버 응답 크기 상한. 전사 상한은 이 컴퓨터의 세션 파일 상한(catalog.mjs MAX_SESSION_BYTES)과 같게 둔다.
@@ -10,7 +12,7 @@ const MAX_TRANSCRIPT_BYTES = 80 * 1024 * 1024;
 const MAX_FRAME_BYTES = 1024 * 1024;
 
 /** 목록 항목에서 이 컴퓨터의 화면·정렬이 쓰는 필드만, 맞는 형식일 때만 남긴다. 모르는 필드와 다른 형식은 버린다. */
-const SESSION_TEXT_FIELDS = ["id", "provider", "title", "project", "repo", "cwd", "started", "updated", "first", "worktree", "branch", "recent"];
+const SESSION_TEXT_FIELDS = ["id", "provider", "title", "project", "repo", "cwd", "home", "started", "updated", "first", "worktree", "branch", "recent"];
 export function cleanPeerSession(value) {
 	if (!value || typeof value !== "object" || typeof value.id !== "string" || !value.id) return null;
 	const out = {};
@@ -18,6 +20,9 @@ export function cleanPeerSession(value) {
 	if (Number.isFinite(value.bytes)) out.bytes = value.bytes;
 	if (value.detached === true) out.detached = true;
 	if (value.closed === true) out.closed = true;
+	// open 은 false 도 뜻이 있다(열려 있지 않음). 값이 없으면 모름이다.
+	if (typeof value.open === "boolean") out.open = value.open;
+	if (AUTO_KINDS.includes(value.auto)) out.auto = value.auto;
 	const herdr = value.herdr;
 	if (herdr && typeof herdr === "object") {
 		const entry = {};

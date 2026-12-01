@@ -37,3 +37,16 @@ test("같은 순간에는 한 번만 묻고, 기억이 지나면 다시 묻는�
 	assert.equal((await openSessionFiles({ run })).size, 2);
 	assert.equal((await openSessionFiles({ run })).size, 2);
 });
+
+test("lsof 실패도 TTL 동안 기억한다", async () => {
+	resetOpenSessionCache();
+	let calls = 0;
+	const lsof = async () => { calls++; return null; };
+	const now = 1_000_000;
+	assert.equal(await openSessionFiles({ now, lsof }), null);
+	assert.equal(await openSessionFiles({ now: now + 4_000, lsof }), null);
+	assert.equal(calls, 1);
+	assert.equal(await openSessionFiles({ now: now + 7_000, lsof }), null);
+	assert.equal(calls, 2);
+	resetOpenSessionCache();
+});

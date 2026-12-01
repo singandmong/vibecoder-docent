@@ -47,6 +47,7 @@ const STATIC_ASSETS = new Map([
 	["/conversations.mjs", ["conversations.mjs", "text/javascript; charset=utf-8"]],
 	["/transport.mjs", ["transport.mjs", "text/javascript; charset=utf-8"]],
 	["/session-client.mjs", ["session-client.mjs", "text/javascript; charset=utf-8"]],
+	["/session-view.mjs", ["session-view.mjs", "text/javascript; charset=utf-8"]],
 	["/manifest.webmanifest", ["manifest.webmanifest", "application/manifest+json; charset=utf-8"]],
 	["/sw.js", ["sw.js", "text/javascript; charset=utf-8"]],
 	["/offline.html", ["offline.html", "text/html; charset=utf-8"]],
@@ -84,7 +85,7 @@ const TAILSCALE_RETRY_MS = [5_000, 10_000, 30_000, 60_000];
 // 주소가 그대로인 컴퓨터는 있던 제공자를 다시 써서 연결 상태(마지막 목록 결과)를 잃지 않는다.
 const peerProviders = (existing = []) => Object.entries(peersNow()).map(([name, base]) => existing.find((p) => p.host === name && p.url === base) ?? peerProvider(name, base, { ssh: sshAliasFor }));
 const catalog = sessionCatalog([
-	...localProviders([ompAdapter, claudeAdapter, codexAdapter, geminiAdapter, piAdapter], { home: HOME, herdr: herdrWorkspaces(), open: openSessionFiles }),
+	...localProviders([ompAdapter, claudeAdapter, codexAdapter, geminiAdapter, piAdapter], { home: HOME, herdr: herdrWorkspaces(), open: openSessionFiles, sessionRules: CONFIG.sessionRules }),
 	...peerProviders(),
 ]);
 

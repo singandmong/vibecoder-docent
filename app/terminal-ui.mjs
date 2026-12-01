@@ -5,6 +5,7 @@ import { TerminalInput, editLine, graphemes, layoutDraft, terminalSafeText, wrap
 import { createTerminalTheme } from "./terminal-theme.mjs";
 import { createTerminalMarkdown } from "./terminal-markdown.mjs";
 import { renderStatusRow, statusMetrics, statusSegments, statusSymbols } from "./terminal-status.mjs";
+import { AUTO_LABEL, agentLabel, isAuto } from "./session-view.mjs";
 import { createHerdrReporter } from "./terminal-herdr.mjs";
 import { filterItems, renderSelector, withCaret } from "./terminal-select.mjs";
 import { stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
@@ -253,7 +254,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 			current && theme.span("success", icons.current),
 		].filter(Boolean).join("  ");
 		const head = `${selected ? theme.span("title", " → ") : "   "}${place}`;
-		const meta = theme.span("dim", [session.provider || "제공자 미상", session.host, agoLabel(session.updated)].filter(Boolean).join(" • "));
+		const meta = theme.span("dim", [agentLabel(session.provider) || "제공자 미상", AUTO_LABEL[session.auto], session.host, agoLabel(session.updated)].filter(Boolean).join(" • "));
 		const lines = [
 			visibleWidth(head) + visibleWidth(meta) + 2 <= columns ? `${head}  ${meta}` : truncateToWidth(head, columns),
 			`     ${theme.span(selected ? "title" : "text", clipLine(session.title || "제목 없음", columns - 6))}`,
@@ -300,10 +301,14 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 		return Number.isFinite(time) && Date.now() - time > ENDED_AFTER_MS;
 	};
 
+	/** 기본 목록과 개수에서 자동 실행 세션은 뺀다(ADR 0085). 지금 보는 세션은 남고, 검색하면 모두 찾는다. */
+	const listedSessions = () => state.sessions.filter((session) => !isAuto(session) || session.id === state.session?.id);
+
 	function sessionItems() {
 		const searching = Boolean(state.picker?.kind === "sessions" && state.picker.query.text);
-		const ended = state.sessions.filter(isEnded);
-		const shown = searching ? state.sessions : state.sessions.filter((session) => state.endedView === isEnded(session));
+		const listed = listedSessions();
+		const ended = listed.filter(isEnded);
+		const shown = searching ? state.sessions : listed.filter((session) => state.endedView === isEnded(session));
 		const toggle = {
 			tag: state.endedView ? "진행 중" : "종료됨", keepOpen: true, search: "ended finished 종료 지난 진행",
 			label: state.endedView ? "진행 중인 세션으로 돌아가기" : `종료된 세션 보기 (${ended.length}개)`,
@@ -314,7 +319,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 			const current = session.id === state.session?.id;
 			return {
 				label: session.title || "제목 없음",
-				search: [session.repo, session.project, session.worktree, session.branch, session.provider, session.host, session.herdr?.label, session.recent, session.cwd, session.first].filter(Boolean).join(" "),
+				search: [session.repo, session.project, session.worktree, session.branch, session.provider, agentLabel(session.provider), AUTO_LABEL[session.auto], session.host, session.herdr?.label, session.recent, session.cwd, session.first].filter(Boolean).join(" "),
 				current,
 				session,
 				rows: (selected) => [...sessionCard(session, selected, current), ""],
@@ -872,7 +877,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 	}
 
 	function pickerDetail(kind) {
-		if (kind === "sessions") return state.endedView ? "종료된 세션: 3일 넘게 움직임 없음" : `진행 중인 세션 ${state.sessions.filter((s) => !isEnded(s)).length}개 • 오래된 세션은 맨 위 항목으로 따로 봐요`;
+		if (kind === "sessions") return state.endedView ? "종료된 세션: 3일 넘게 움직임 없음" : `진행 중인 세션 ${listedSessions().filter((s) => !isEnded(s)).length}개 • 오래된 세션은 맨 위 항목으로 따로 봐요`;
 		if (kind === "conversations") return `카드 ${state.cards.length} • 저장 ${conversationOptions().filter((option) => option.kind === "saved").length}`;
 		if (kind === "answers") return "모델을 다시 부르지 않아요";
 		if (kind === "evidence") return `인용 ${evidenceItems().length}개, 원문은 선택해서 확인`;
@@ -1390,7 +1395,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 			const list = await api.sessions();
 			if (!state.running || !Array.isArray(list)) return;
 			state.sessions = list;
-			inform(`세션 목록을 새로 불러왔어요. ${list.length}개`);
+			inform(`세션 목록을 새로 불러왔어요. ${listedSessions().length}개`);
 		} catch (error) { failNotice(`세션 목록을 불러오지 못했어요: ${reason(error)}`); }
 	}
 

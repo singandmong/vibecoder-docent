@@ -88,34 +88,43 @@
   .session-meta.workspace { color:var(--workspace) }
   .session-meta.activity { color:var(--activity) }
   .session-meta.time { color:var(--mute); font-variant-numeric:tabular-nums }
-  /* 목록 도구. 첫 줄은 정렬, 묶기, 기간 세 칸(shadcn Select sm). 둘째 줄은 끝난 세션 숨기기 스위치와 모두 접기·펴기 버튼 하나.
-     버튼은 누를 때마다 접기와 펴기가 바뀌고, 아이콘은 beUI Action Swap 처럼 흐려졌다 선명해지며 바뀐다. */
+  /* 목록 도구. 첫 줄은 정렬과 기간 두 칸(shadcn Select sm), 둘째 줄은 스위치 둘. 좁으면 스위치가 두 줄로 넘어간다. */
   .sess-tools { display:grid; gap:8px; margin-top:8px }
-  .sess-filters { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr); gap:6px }
-  /* 세 칸에 글이 다 들어가지 않는 폭(250px 미만)이면 정렬과 묶기를 한 줄, 기간을 다음 줄 전체 폭으로 둔다. */
-  @container filters (max-width:249.98px) { .sess-filters { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) } .sess-filter:last-child { grid-column:1 / -1 } }
+  .sess-filters { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, .62fr); gap:6px }
   .sess-filter { min-width:0; display:flex }
   .sess-filter select { width:100%; min-width:0; height:32px; font-size:12px; padding:0 22px 0 8px; background-position:right 6px center; background-size:14px 14px }
-  .sess-actions { display:flex; align-items:center; justify-content:space-between; gap:8px }
-  .sess-hide { flex:1; min-width:0; display:flex; align-items:center; gap:8px; min-height:var(--tool); font-size:12px; color:var(--mute); white-space:nowrap; cursor:pointer }
-  .fold-toggle > svg { grid-area:1 / 1; transition:opacity .2s ease, filter .2s ease, transform .25s var(--spring) }
-  .fold-toggle[data-state="expanded"] .ico-expand, .fold-toggle[data-state="collapsed"] .ico-collapse { opacity:0; filter:blur(3px); transform:scale(.6) }
+  .sess-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0 16px }
+  .sess-switch { display:flex; align-items:center; gap:8px; min-height:var(--tool); font-size:12px; color:var(--mute); white-space:nowrap; cursor:pointer }
   .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
   #sessionNotice:not(:empty) { margin-top:8px }
   #sessionNotice:empty { display:none }
-  .sess-group { border-bottom:1px solid var(--line) }
-  .sess-group > summary { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:8px; min-height:40px; padding:8px var(--side-pad); box-sizing:border-box; list-style:none; cursor:pointer; user-select:none; font-size:13px; font-weight:500; color:var(--ink); background:var(--bg); border-bottom:1px solid var(--line) }
-  .sess-group > summary::-webkit-details-marker { display:none }
-  .sess-group > summary:hover { background:var(--hover) }
-  .sess-group > summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px }
-  .sess-group:not([open]) > summary { border-bottom:0 }
-  .sess-group .g-chev, .sess-group .g-ico { display:grid; flex:none }
-  .sess-group .g-chev svg { width:14px; height:14px; transform:rotate(-90deg); transition:transform .15s }
-  .sess-group[open] .g-chev svg { transform:none }
-  .sess-group .g-ico { color:var(--mute) } .sess-group .g-ico svg { width:14px; height:14px }
-  .sess-group .g-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .sess-group .g-count { margin-left:auto; padding-left:8px; color:var(--mute); font-size:12px; font-variant-numeric:tabular-nums }
-  .sess-group .sess-list > .sess-row:last-child { border-bottom:0 }
+  /* 드릴다운: 위에 작업 중 칩과 경로 줄(기기 ▸ 구동환경 ▸ 프로젝트), 아래에 선택지 카드나 세션 카드. 글은 자르지 않고 줄을 바꾼다. */
+  .drill-bar { position:sticky; top:0; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:8px var(--side-pad); background:var(--panel); border-bottom:1px solid var(--line) }
+  button.chip.working { height:auto; min-height:26px; padding:2px 10px; font-family:inherit; color:var(--activity); cursor:pointer }
+  button.chip.working[aria-pressed="true"] { background:var(--activity); border-color:var(--activity); color:var(--panel) }
+  button.chip.working:disabled { cursor:default; color:var(--mute) }
+  .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:2px 4px; max-width:100%; font-size:12px }
+  .crumb { min-width:0; max-width:100%; min-height:26px; padding:2px 6px; border:0; border-radius:var(--radius); background:none; font:inherit; text-align:left; overflow-wrap:anywhere; cursor:pointer }
+  .crumb:not(:disabled):hover { background:var(--hover); color:var(--accent-ink) }
+  .crumb:disabled { cursor:default; color:var(--mute) }
+  .crumb[aria-current] { color:var(--ink); font-weight:500 }
+  .crumb-sep { color:var(--mute); font-size:10px }
+  .drill-search { font-size:12px; color:var(--mute) }
+  .list-head { margin:0; padding:10px var(--side-pad) 4px; font-size:12px; font-weight:500; color:var(--mute) }
+  .choice { display:block; width:100%; padding:12px var(--side-pad); border:0; border-bottom:1px solid var(--line); background:none; font:inherit; text-align:left; cursor:pointer }
+  .choice:hover { background:var(--hover) }
+  .choice:focus-visible, .sess-auto:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-3px }
+  .choice-name { display:flex; align-items:center; gap:8px; font-size:14px; line-height:1.45; overflow-wrap:anywhere }
+  .choice-name svg { flex:none; width:15px; height:15px; color:var(--mute) }
+  .choice-name span { min-width:0 }
+  .choice-meta { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:4px; font-size:12px; line-height:1.6; color:var(--mute); font-variant-numeric:tabular-nums }
+  .choice-meta .activity { color:var(--activity) }
+  .sess-auto { display:flex; align-items:center; gap:8px; width:100%; min-height:36px; padding:6px var(--side-pad); border:0; border-bottom:1px solid var(--line); background:none; font:inherit; font-size:12px; text-align:left; cursor:pointer }
+  .sess-auto:hover { background:var(--hover) } .sess-auto.on { background:var(--soft) }
+  .sess-auto .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .sess-auto .k, .sess-auto .w { flex:none; color:var(--mute) }
+  /* 목록 칩은 긴 기기 이름도 자르지 않고 줄을 바꾼다. */
+  .sess-chips .chip { height:auto; min-height:22px; padding-block:2px; line-height:1.35; white-space:normal; overflow-wrap:anywhere }
   /* 설정창 세션 카드 항목 */
   .card-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; min-width:0; margin:14px 0 0; padding:0; border:0 }
   .card-fields legend { padding:0; margin-bottom:8px; font-size:var(--fs-sub); font-weight:500; color:var(--mute) }
@@ -567,12 +576,11 @@
     <div class="sess-tools">
       <div class="sess-filters">
         <label class="sess-filter"><span class="visually-hidden">정렬</span><select id="sortMode" title="정렬" aria-label="정렬"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></label>
-        <label class="sess-filter"><span class="visually-hidden">묶기</span><select id="groupMode" title="묶기" aria-label="묶기"><option value="none">나누지 않음</option><option value="provider">에이전트별</option><option value="host">기기별</option><option value="repo">레포별</option></select></label>
         <label class="sess-filter"><span class="visually-hidden">기간</span><select id="period" title="기간" aria-label="기간"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></label>
       </div>
       <div class="sess-actions">
-        <label class="sess-hide"><input type="checkbox" class="switch" id="hideEnded"> 끝난 세션 숨기기</label>
-        <button id="foldToggle" class="icon-btn fold-toggle" type="button" data-state="expanded" aria-label="모두 접기" data-tip="모두 접기"><svg class="ico-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg><svg class="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+        <label class="sess-switch"><input type="checkbox" class="switch" id="hideEnded"> 끝난 세션 숨기기</label>
+        <label class="sess-switch"><input type="checkbox" class="switch" id="showAuto"> 자동 실행 보기</label>
       </div>
     </div>
     <p id="sessionNotice" class="notice" role="status"></p>
@@ -668,15 +676,25 @@
       <fieldset class="card-fields">
         <legend>보여 줄 항목</legend>
         <label class="auto"><input type="checkbox" data-card-field="recent"> 둘째 줄</label>
-        <label class="auto"><input type="checkbox" data-card-field="folder"> 폴더</label>
+        <label class="auto"><input type="checkbox" data-card-field="folder"> 경로</label>
         <label class="auto"><input type="checkbox" data-card-field="repo"> 레포</label>
         <label class="auto"><input type="checkbox" data-card-field="branch"> 브랜치</label>
         <label class="auto"><input type="checkbox" data-card-field="host"> 기기</label>
-        <label class="auto"><input type="checkbox" data-card-field="provider"> 에이전트</label>
+        <label class="auto"><input type="checkbox" data-card-field="provider"> 구동환경</label>
         <label class="auto"><input type="checkbox" data-card-field="workspace"> 작업 공간(Herdr)</label>
         <label class="auto"><input type="checkbox" data-card-field="time"> 활동 시간</label>
       </fieldset>
       <p class="notice">첫 줄이 세션 이름이면 둘째 줄에 최근 작업을, 최근 작업이면 세션 이름을 보여 줘요. 이 기기에만 적용돼요.</p>
+    </section>
+    <section class="set-card">
+      <h3>세션 목록 단계</h3>
+      <fieldset class="card-fields">
+        <legend>골라 들어갈 단계</legend>
+        <label class="auto"><input type="checkbox" data-level="host"> 기기</label>
+        <label class="auto"><input type="checkbox" data-level="agent"> 구동환경</label>
+        <label class="auto"><input type="checkbox" data-level="project"> 프로젝트</label>
+      </fieldset>
+      <p class="notice">끈 단계는 건너뛰어요. 모두 끄면 세션이 한 목록으로 보여요. 이 기기에만 적용돼요.</p>
     </section>
   </section>
   <section id="paneExplain" class="settings-cards" role="tabpanel" aria-labelledby="tabExplain" hidden>
@@ -783,6 +801,7 @@ import { mobileView } from "/mobile.mjs";
 import { DOMAINS, EXPLAIN_ACTIONS, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel } from "/conversations.mjs";
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
+import { AUTO_LABEL, LEVELS, LEVEL_LABEL, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, shortPath } from "/session-view.mjs";
 const $ = (s) => document.querySelector(s);
 $("#settingsBtn").onclick = () => {
   $("#settings").showModal();
@@ -1429,36 +1448,42 @@ async function loadSessions() {
     if (request !== sessionsRequest) return;
     sessions = entries.map((s) => ({ ...s, title: webTitle(s.title) })); renderSessions();
     const fresh = current && sessions.find((s) => s.id === current.id);
-    if (fresh) renderSessionInfo(fresh, { keepOpen: true });
+    if (fresh) { renderSessionInfo(fresh, { keepOpen: true }); syncHeaderSub(fresh); }
     refreshedAt = new Date().toISOString(); refreshFailed = false;
   } catch { if (request === sessionsRequest) refreshFailed = true; }
   renderRefreshed();
 }
 
 const SESSION_PAGE = 10;
-const AGENT_ORDER = ["omp", "claude", "codex", "gemini", "pi"];
-const LOCAL_HOST = "이 컴퓨터";
-const GROUP_MODES = ["none", "provider", "host", "repo"], SORT_MODES = ["recent", "started", "name"], PERIODS = ["all", "7", "30", "90"];
+const SORT_MODES = ["recent", "started", "name"], PERIODS = ["all", "7", "30", "90"];
 const oneOf = (value, list, fallback) => (list.includes(value) ? value : fallback);
-let sortMode = oneOf(saved("sessionSort"), SORT_MODES, "recent"), groupMode = oneOf(saved("sessionGroup"), GROUP_MODES, "none"), period = oneOf(saved("sessionPeriod"), PERIODS, "30");
-// 묶음마다 보이는 개수. 키는 묶음 상태 키(`모드:값`), 묶지 않으면 "none".
-const groupLimits = new Map();
+let sortMode = oneOf(saved("sessionSort"), SORT_MODES, "recent"), period = oneOf(saved("sessionPeriod"), PERIODS, "30");
+// 목록마다 보이는 개수. 키는 보는 범위(검색, 작업 중, 고른 단계).
+const pageLimits = new Map();
+const savedObject = (key) => {
+  try { const value = JSON.parse(saved(key) ?? "{}"); return value && typeof value === "object" && !Array.isArray(value) ? value : {}; } catch { return {}; }
+};
+// 드릴다운에서 고른 범위와 켠 단계(이 기기에 저장). 자동 실행 보기는 기본 끔.
+let scope = Object.fromEntries(LEVELS.map((level) => { const value = savedObject("sessionScope")[level]; return [level, typeof value === "string" ? value : null]; }));
+const levelsOn = Object.fromEntries(LEVELS.map((level) => [level, savedObject("sessionLevels")[level] !== false]));
+let showAuto = saved("sessionShowAuto") === "1", workingOnly = false;
 // 세션마다 직접 정한 이름과 고정 여부(프로필별, 서버 저장). 키는 세션 id.
 let sessionPrefMap = new Map(), prefsRequest = 0, prefsWrites = 0, prefsWriteSeq = 0, sessionNoticeTimer = 0;
 
 // 에이전트와 기기 칩 아이콘: 외부 요청 없이 쓰는 단색(currentColor) 선 그림. 에이전트마다 알아볼 수 있는 단순한 표식.
 const svgIcon = (inner, fill = "none") => `<svg viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-const AGENTS = {
-  omp: { label: "OMP", icon: svgIcon('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 9h8M10.5 9v6.5M13.5 9v4.5c0 1.2.7 2 2 2"/>') },
-  claude: { label: "Claude Code", icon: svgIcon('<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>') },
-  codex: { label: "Codex", icon: svgIcon('<path d="M7.5 18.5a4 4 0 0 1-.7-7.9 5.5 5.5 0 0 1 10.6-1.3 4.6 4.6 0 0 1-.4 9.2Z"/><path d="m9.5 11.5 2 1.5-2 1.5M13 15h2.5"/>') },
-  gemini: { label: "Gemini", icon: svgIcon('<path d="M12 3c.6 5 3.9 8.4 9 9-5.1.6-8.4 4-9 9-.6-5-3.9-8.4-9-9 5.1-.6 8.4-4 9-9Z"/>', "currentColor") },
-  pi: { label: "pi", icon: svgIcon('<path d="M5 7h14M9.5 7v11M15 7v8.5c0 1.5.9 2.5 2.5 2.5"/>') },
+const AGENT_ICONS = {
+  omp: svgIcon('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 9h8M10.5 9v6.5M13.5 9v4.5c0 1.2.7 2 2 2"/>'),
+  claude: svgIcon('<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>'),
+  codex: svgIcon('<path d="M7.5 18.5a4 4 0 0 1-.7-7.9 5.5 5.5 0 0 1 10.6-1.3 4.6 4.6 0 0 1-.4 9.2Z"/><path d="m9.5 11.5 2 1.5-2 1.5M13 15h2.5"/>'),
+  antigravity: svgIcon('<path d="M4 20c2.5-1 3.6-16 8-16s5.5 15 8 16c-2.8-.4-4.6-6-8-6s-5.2 5.6-8 6Z"/>'),
+  gemini: svgIcon('<path d="M12 3c.6 5 3.9 8.4 9 9-5.1.6-8.4 4-9 9-.6-5-3.9-8.4-9-9 5.1-.6 8.4-4 9-9Z"/>', "currentColor"),
+  pi: svgIcon('<path d="M5 7h14M9.5 7v11M15 7v8.5c0 1.5.9 2.5 2.5 2.5"/>'),
 };
 const AGENT_FALLBACK = svgIcon('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m8 10 3 2-3 2M13 14.5h3.5"/>');
 const MACHINE_ICON = svgIcon('<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>');
-const CHEVRON_ICON = svgIcon('<path d="m6 9 6 6 6-6"/>');
-const agentInfo = (provider) => AGENTS[provider] ?? { label: String(provider ?? "에이전트"), icon: AGENT_FALLBACK };
+const agentIcon = (provider) => AGENT_ICONS[provider] ?? AGENT_FALLBACK;
+const autoLabel = (s) => AUTO_LABEL[s.auto] ?? "자동 실행";
 
 /** 세션 카드에 보여 줄 항목(이 기기에 저장, ADR 0035 처럼 서버에는 쓰지 않는다). 기본은 예전 카드와 같은 정보 전부. */
 const CARD_FIELDS = ["recent", "folder", "repo", "branch", "host", "provider", "workspace", "time"];
@@ -1472,14 +1497,17 @@ function syncCardSettings() {
   $("#cardFirst").value = cardFirst();
   const show = cardShow();
   for (const box of document.querySelectorAll("[data-card-field]")) box.checked = show[box.dataset.cardField];
+  for (const box of document.querySelectorAll("[data-level]")) box.checked = levelsOn[box.dataset.level];
 }
 $("#cardFirst").onchange = () => { remember("cardFirst", $("#cardFirst").value); renderSessions(); };
 for (const box of document.querySelectorAll("[data-card-field]")) {
   box.onchange = () => { const show = cardShow(); show[box.dataset.cardField] = box.checked; remember("cardShow", JSON.stringify(show)); renderSessions(); };
 }
-$("#sortMode").value = sortMode; $("#groupMode").value = groupMode;
+for (const box of document.querySelectorAll("[data-level]")) {
+  box.onchange = () => { levelsOn[box.dataset.level] = box.checked; remember("sessionLevels", JSON.stringify(levelsOn)); workingOnly = false; renderSessions(); };
+}
+$("#sortMode").value = sortMode;
 $("#sortMode").onchange = () => { sortMode = oneOf($("#sortMode").value, SORT_MODES, "recent"); remember("sessionSort", sortMode); renderSessions(); };
-$("#groupMode").onchange = () => { groupMode = oneOf($("#groupMode").value, GROUP_MODES, "none"); remember("sessionGroup", groupMode); groupLimits.clear(); renderSessions(); };
 /** 끝난 세션 숨기기(기본 켬). 저장소를 못 읽어도 이번 실행에서는 고른 값을 쓴다. */
 let hideEndedValue = saved("sessionHideEnded") !== "0";
 const hideEnded = () => hideEndedValue;
@@ -1488,29 +1516,8 @@ $("#period").value = period;
 $("#period").onchange = () => { period = oneOf($("#period").value, PERIODS, "30"); remember("sessionPeriod", period); renderSessions(); };
 $("#hideEnded").checked = hideEnded();
 $("#hideEnded").onchange = () => { hideEndedValue = $("#hideEnded").checked; remember("sessionHideEnded", hideEndedValue ? "1" : "0"); renderSessions(); };
-
-/** 모두 접기·펴기 버튼 하나. 열린 묶음이 하나라도 있으면 누를 때 모두 접고, 모두 접혀 있으면 모두 편다. 아이콘과 이름도 그때마다 바뀐다.
-    묶기를 골랐고 검색어가 없을 때만 쓴다(검색 중에는 묶음이 모두 열린다). 접힘 상태는 묶음마다 기억한 값 위에 덮어쓴다. */
-const sessionGroups = () => [...document.querySelectorAll("#sessions details.sess-group")];
-function foldAll(open) {
-  if (groupMode === "none") return;
-  const closed = groupClosed();
-  for (const details of sessionGroups()) {
-    const key = details.dataset.groupKey;
-    if (!key) continue;
-    if (open) delete closed[key]; else closed[key] = false;
-  }
-  remember("sessionGroupOpen", JSON.stringify(closed));
-  renderSessions();
-}
-function syncFoldToggle() {
-  const toggle = $("#foldToggle"), groups = sessionGroups();
-  const expanded = !groups.length || groups.some((details) => details.open), label = expanded ? "모두 접기" : "모두 펴기";
-  toggle.disabled = groupMode === "none" || Boolean($("#filter").value.trim()) || !groups.length;
-  toggle.dataset.state = expanded ? "expanded" : "collapsed";
-  toggle.setAttribute("aria-label", label); toggle.dataset.tip = label;
-}
-$("#foldToggle").onclick = () => foldAll(!sessionGroups().some((details) => details.open));
+$("#showAuto").checked = showAuto;
+$("#showAuto").onchange = () => { showAuto = $("#showAuto").checked; remember("sessionShowAuto", showAuto ? "1" : "0"); renderSessions(); };
 
 /** 목록 도구 아래 알림. 고정과 이름 저장이 실패했을 때 잠시 보여 준다. */
 function sessionNotice(text) {
@@ -1535,6 +1542,11 @@ function syncHeaderTitle() {
   const name = sessionName(current);
   $("#title").textContent = name; $("#title").title = name;
   syncPip();
+}
+
+/** 머리글 보조 줄: 폴더, 구동환경, 기기, 워크트리, 브랜치, 자동 실행이면 그 종류. */
+function syncHeaderSub(s) {
+  $("#sub").textContent = [s.project, agentLabel(s.provider), s.host, s.worktree && `워크트리 ${s.worktree}`, s.branch && `브랜치 ${s.branch}`, isAuto(s) && `자동 실행: ${autoLabel(s)}`].filter(Boolean).join(", ");
 }
 
 /** 선택한 프로필의 세션 이름과 고정을 받는다. 프로필이 바뀌었거나 그 사이 설정을 썼으면 받은 값을 버린다. */
@@ -1575,31 +1587,6 @@ function sessionOrder(a, b) {
   return by || time(b.updated) - time(a.updated) || a.id.localeCompare(b.id);
 }
 
-function groupOf(s) {
-  if (groupMode === "provider") { const info = agentInfo(s.provider); return { key: s.provider, label: info.label, icon: info.icon }; }
-  if (groupMode === "host") return { key: s.host || "", label: s.host || LOCAL_HOST, icon: MACHINE_ICON };
-  const repo = s.repo || s.project || "";
-  return { key: repo, label: repo || "폴더 없음", icon: "" };
-}
-
-/** 묶음 순서: 이름순 정렬이면 모든 묶기에서 이름순. 아니면 에이전트는 고정 순서, 기기는 이 컴퓨터가 먼저, 레포는 최근 활동이 앞선 것부터. */
-function groupOrder(a, b) {
-  const byLabel = a.label.localeCompare(b.label, "ko");
-  if (sortMode === "name") return byLabel || a.key.localeCompare(b.key);
-  if (groupMode === "provider") { const rank = (key) => { const i = AGENT_ORDER.indexOf(key); return i < 0 ? AGENT_ORDER.length : i; }; return rank(a.key) - rank(b.key) || byLabel; }
-  if (groupMode === "host") return Number(Boolean(a.key)) - Number(Boolean(b.key)) || byLabel;
-  return b.latest - a.latest || byLabel;
-}
-
-const groupClosed = () => {
-  try { const value = JSON.parse(saved("sessionGroupOpen") ?? "{}"); return value && typeof value === "object" && !Array.isArray(value) ? value : {}; } catch { return {}; }
-};
-/** 접은 묶음만 기억한다. 기본은 모두 열림. */
-function rememberGroupOpen(key, open) {
-  const closed = groupClosed();
-  if (open) delete closed[key]; else closed[key] = false;
-  remember("sessionGroupOpen", JSON.stringify(closed));
-}
 
 function chip(kind, icon, text, title) {
   const node = el("span", `chip ${kind}`);
@@ -1608,35 +1595,37 @@ function chip(kind, icon, text, title) {
   return node;
 }
 
-/** 세션 한 줄. 본문 버튼과 고정 버튼은 형제라서 버튼 안에 버튼이 들어가지 않는다. */
-function sessionRow(s, show, first) {
+/** 세션 한 줄. 본문 버튼과 고정 버튼은 형제라서 버튼 안에 버튼이 들어가지 않는다. chips 는 이미 고른 단계가 아니라서 보여 줄 칩. */
+function sessionRow(s, show, first, chipsOn) {
   const name = sessionName(s), pinned = isPinned(s);
   const row = el("div", `sess-row${current?.id === s.id ? " on" : ""}${pinned ? " pinned" : ""}`);
   row.dataset.id = s.id;
   const b = button("", () => select(s), "sess");
-  b.disabled = !profilesReady; b.title = name;
+  b.disabled = !profilesReady; b.title = name; b.dataset.focus = `s:${s.id}`;
   const lead = first === "recent" && s.recent ? s.recent : name;
   const second = !show.recent ? "" : first === "recent" ? (s.recent ? name : "") : (s.recent ?? "");
   b.append(el("span", "t", lead));
   if (second) { const line = el("span", "r", second); line.title = `${first === "recent" ? "세션 이름" : "최근 작업"}: ${second}`; b.append(line); }
   const chips = el("span", "sess-chips");
-  if (show.provider) { const info = agentInfo(s.provider); chips.append(chip("agent", info.icon, info.label, `에이전트: ${info.label}`)); }
-  if (show.host) chips.append(chip("machine", MACHINE_ICON, s.host || LOCAL_HOST, `기기: ${s.host || LOCAL_HOST}`));
+  if (show.provider && chipsOn.agent) { const label = agentLabel(s.provider); chips.append(chip("agent", agentIcon(s.provider), label, `구동환경: ${label}`)); }
+  if (show.host && chipsOn.host) chips.append(chip("machine", MACHINE_ICON, hostLabel(s.host), `기기: ${hostLabel(s.host)}`));
   if (chips.childElementCount) b.append(chips);
-  const live = Date.now() - new Date(s.updated) < 10 * 60 * 1000;
   const meta = el("span", "m");
   if (show.workspace && s.herdr) { const space = el("span", "session-meta workspace", s.herdr.label || `작업 공간 ${s.herdr.number}`); space.title = `Herdr 작업 공간 ${s.herdr.number}, 창 ${s.herdr.pane}`; meta.append(space); }
   if (show.repo && s.repo) meta.append(el("span", "session-meta repo", s.repo));
   if (show.repo && s.worktree) { const tree = el("span", "session-meta worktree", s.worktree); tree.title = "워크트리"; meta.append(tree); }
-  const sameAsRepo = show.repo && s.repo && (s.project === s.repo || s.project === s.worktree);
-  if (show.folder && s.project && !sameAsRepo) meta.append(el("span", "session-meta project", s.project));
+  const path = show.folder ? shortPath(s) || s.project : "";
+  if (path) { const folder = el("span", "session-meta project", path); folder.title = s.cwd || path; meta.append(folder); }
   if (show.branch && s.branch) meta.append(branchChip(s));
-  if (show.time) meta.append(el("span", `session-meta ${live ? "activity" : "time"}`, `${live ? "최근 활동, " : ""}${rel(s.updated)}`));
+  if (show.time) {
+    if (time(s.started)) meta.append(el("span", "session-meta time", `시작 ${rel(s.started)}`));
+    meta.append(isWorking(s) ? el("span", "session-meta activity", "작업 중") : el("span", "session-meta time", `마지막 출력 ${rel(s.updated)}`));
+  }
   if (meta.childElementCount) b.append(meta);
   const pin = el("button", "sess-pin"); pin.type = "button"; pin.innerHTML = PIN_SVG;
   const label = pinned ? "고정 해제" : "고정";
   pin.setAttribute("aria-pressed", String(pinned)); pin.setAttribute("aria-label", `${label}: ${name}`); pin.title = label;
-  pin.disabled = !profilesReady;
+  pin.disabled = !profilesReady; pin.dataset.focus = `p:${s.id}`;
   pin.onclick = () => {
     void updateSessionPref(s, { pinned: !pinned });
     // 고정하면 행이 옮겨 가므로 같은 세션의 고정 버튼으로 초점을 돌려 준다.
@@ -1646,19 +1635,37 @@ function sessionRow(s, show, first) {
   return row;
 }
 
-/** 한 묶음(묶지 않으면 전체)의 행. 열린 세션은 목록 밖으로 밀려나지 않는다. */
-function sessionList(items, key, show, first) {
-  const list = el("div", "sess-list");
-  list.dataset.group = key;
-  const shown = Math.max(groupLimits.get(key) ?? SESSION_PAGE, items.findIndex((s) => s.id === current?.id) + 1);
-  for (const s of items.slice(0, shown)) list.append(sessionRow(s, show, first));
-  if (items.length > shown) list.append(button(`더 보기 (${items.length - shown}개 남음)`, () => {
-    groupLimits.set(key, shown + SESSION_PAGE); renderSessions();
-    for (const next of document.querySelectorAll("#sessions .sess-list")) if (next.dataset.group === key) { next.querySelectorAll(".sess")[shown]?.focus(); break; }
-  }, "pill more-sessions"));
-  return list;
+/** 자동 실행 세션의 한 줄 짧은 카드: 제목, 종류, 시각. */
+function autoRow(s) {
+  const name = sessionName(s);
+  const b = button("", () => select(s), `sess-auto${current?.id === s.id ? " on" : ""}`);
+  b.disabled = !profilesReady; b.title = name; b.dataset.focus = `s:${s.id}`; b.dataset.id = s.id;
+  b.append(el("span", "t", name), el("span", "k", autoLabel(s)), el("span", "w", rel(s.updated)));
+  return b;
 }
 
+/** 사람 세션 카드 목록(10개씩, 열린 세션은 밀려나지 않는다)과 그 아래 따로 둔 자동 실행 구역. */
+function sessionList(items, key, show, first, chipsOn) {
+  const box = el("div"), people = items.filter((s) => !isAuto(s)), autos = items.filter(isAuto);
+  const list = el("div", "sess-list");
+  const shown = Math.max(pageLimits.get(key) ?? SESSION_PAGE, people.findIndex((s) => s.id === current?.id) + 1);
+  for (const s of people.slice(0, shown)) list.append(sessionRow(s, show, first, chipsOn));
+  box.append(list);
+  if (people.length > shown) {
+    const more = button(`더 보기 (${people.length - shown}개 남음)`, () => {
+      pageLimits.set(key, shown + SESSION_PAGE); renderSessions();
+      document.querySelectorAll("#sessions .sess-list .sess")[shown]?.focus();
+    }, "pill more-sessions");
+    more.dataset.focus = "more"; box.append(more);
+  }
+  if (autos.length) {
+    const section = el("section", "auto-list");
+    section.append(el("h3", "list-head", `자동 실행 ${autos.length}개`));
+    for (const s of autos) section.append(autoRow(s));
+    box.append(section);
+  }
+  return box;
+}
 
 /** 기간 안이거나, 고정했거나, 지금 열린 세션만 목록에 남긴다. 열린 세션이 빠지면 스레드를 이어 볼 수 없어서 항상 남긴다. */
 function periodCutoff() {
@@ -1667,61 +1674,132 @@ function periodCutoff() {
 const inPeriod = (s, cutoff) => !cutoff || time(s.updated) >= cutoff || isPinned(s) || s.id === current?.id;
 const FINISHED_QUIET_MS = 30 * 60 * 1000;
 /**
- * 더 볼 일이 없는 세션인가. 작업 폴더가 사라졌으면 끝난 것이고, 이 컴퓨터 세션은 에이전트가 열어 두지 않았고
- * 30분 넘게 조용하면 끝난 것으로 본다. 다른 컴퓨터 세션은 열림 여부를 알 수 없어 폴더가 사라진 것만 본다.
+ * 더 볼 일이 없는 세션인가. 작업 폴더가 사라졌으면 끝난 것이고, 에이전트가 열어 두지 않았다고 알려 온 세션(다른 컴퓨터 포함)은
+ * 30분 넘게 조용하면 끝난 것으로 본다. 열림 여부를 모르면 폴더가 사라진 것만 본다.
  */
 function isFinished(s) {
   if (s.open === true || s.herdr) return false;
   if (s.closed === true) return true;
-  if (s.host != null || typeof s.open !== "boolean") return false;
+  if (typeof s.open !== "boolean") return false;
   return !s.open && Date.now() - time(s.updated) > FINISHED_QUIET_MS;
 }
 
-function renderSessions() { renderSessionList(); syncFoldToggle(); }
+/** 마지막 렌더에 실제로 반영된 범위. 저장은 하지 않고, 사용자가 이동할 때의 바탕으로만 쓴다. */
+let resolvedScope = scope;
 
-/** 검색어, 기간, 끝난 세션 숨기기에 맞는 세션을 고른 정렬로, 고른 기준의 아코디언 묶음으로 보여 준다. */
-function renderSessionList() {
+/** 드릴다운 이동. 고른 단계 아래의 범위는 비우고 목록 맨 위부터 보인다. 저장은 여기서만 한다. */
+function goTo(level, key) {
+  const at = LEVELS.indexOf(level);
+  scope = Object.fromEntries(LEVELS.map((name, i) => [name, i < at ? resolvedScope[name] : i === at ? key : null]));
+  remember("sessionScope", JSON.stringify(scope));
+  workingOnly = false;
+  const box = $("#sessions"), focused = box.contains(document.activeElement);
+  renderSessions();
+  box.scrollTop = 0;
+  if (focused) box.querySelector(".choice, .sess, .sess-auto")?.focus({ preventScroll: true });
+}
+
+function drillBar(view, pool) {
+  const bar = el("div", "drill-bar");
+  const working = view.sessions.filter((s) => isWorking(s)).length;
+  const toggle = button(`● 작업 중 ${working}`, () => { workingOnly = !workingOnly; renderSessions(); $("#sessions").scrollTop = 0; }, "chip working");
+  toggle.setAttribute("aria-pressed", String(workingOnly)); toggle.disabled = !working && !workingOnly; toggle.dataset.focus = "working";
+  bar.append(toggle);
+  const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || hasOtherHosts(pool)));
+  if (!levels.length) return bar;
+  const crumbs = el("nav", "crumbs"); crumbs.setAttribute("aria-label", "세션 위치");
+  for (const [i, level] of levels.entries()) {
+    if (i) { const sep = el("span", "crumb-sep", "▸"); sep.setAttribute("aria-hidden", "true"); crumbs.append(sep); }
+    const step = view.steps.find((entry) => entry.level === level);
+    // 고르지 않은 단계는 단계 이름(기기, 구동환경, 프로젝트)을 흐리게 보인다. 고른 단계를 누르면 그 단계부터 다시 고른다.
+    const node = button(step ? step.label : LEVEL_LABEL[level], () => goTo(level, null), "crumb");
+    node.title = step ? `${LEVEL_LABEL[level]}: ${step.label}, 다시 고르기` : `${LEVEL_LABEL[level]}: 아직 고르지 않음`; node.setAttribute("aria-label", node.title);
+    node.disabled = !step || step.skipped; node.dataset.focus = `l:${level}`;
+    if (view.level === level) node.setAttribute("aria-current", "step");
+    crumbs.append(node);
+  }
+  bar.append(crumbs);
+  return bar;
+}
+
+function choiceCard(level, choice) {
+  const b = button("", () => goTo(level, choice.key), "choice");
+  b.dataset.focus = `c:${level}:${choice.key}`;
+  const name = el("span", "choice-name");
+  if (level !== "project") name.innerHTML = level === "agent" ? agentIcon(choice.key) : MACHINE_ICON;
+  name.append(el("span", "", choice.label));
+  const meta = el("span", "choice-meta");
+  meta.append(el("span", "", `세션 ${choice.count}개`));
+  if (choice.working) meta.append(el("span", "activity", `● 작업 중 ${choice.working}`));
+  if (choice.latest) meta.append(el("span", "", `최근 ${rel(new Date(choice.latest).toISOString())}`));
+  b.append(name, meta);
+  return b;
+}
+
+/** 목록 영역만 다시 그린다. 15초 새로 그리기에도 지금 단계, 스크롤, 초점이 그대로다. */
+function renderSessions() {
+  const box = $("#sessions"), top = box.scrollTop;
+  const focus = box.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+  renderSessionList(box);
+  box.scrollTop = top;
+  if (focus) box.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+
+/** 검색어, 기간, 끝난 세션 숨기기, 자동 실행 보기에 맞는 세션을 드릴다운(session-view.mjs)으로 보여 준다. */
+function renderSessionList(box) {
   const query = $("#filter").value.trim().toLowerCase();
-  const box = $("#sessions"); box.textContent = "";
+  box.textContent = "";
   const cutoff = periodCutoff(), hideDone = hideEnded();
-  const pool = sessions.filter((s) => inPeriod(s, cutoff) && !(hideDone && isFinished(s) && !isPinned(s) && s.id !== current?.id));
-  const matches = (query ? pool.filter((s) => [sessionName(s), s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))) : pool.slice()).sort(sessionOrder);
-  $("#count").textContent = matches.length === sessions.length ? String(matches.length) : `${matches.length}/${sessions.length}`;
-  if (!matches.length) { box.append(el("p", "side-empty", query ? "찾는 세션이 없어요." : sessions.length ? "조건에 맞는 세션이 없어요. 기간을 넓히거나 끝난 세션을 보이게 해 보세요." : "아직 세션이 없어요.")); return; }
-  const show = cardShow(), first = cardFirst();
-  if (groupMode === "none") { box.append(sessionList(matches, "none", show, first)); return; }
-  const groups = new Map();
-  for (const s of matches) {
-    const g = groupOf(s), entry = groups.get(g.key) ?? { ...g, items: [], latest: 0 };
-    entry.items.push(s); entry.latest = Math.max(entry.latest, time(sortMode === "started" ? s.started : s.updated));
-    groups.set(g.key, entry);
+  const kept = (s) => isPinned(s) || s.id === current?.id;
+  const all = sessions.filter((s) => showAuto || !isAuto(s));
+  const pool = all.filter((s) => inPeriod(s, cutoff) && !(hideDone && isFinished(s) && !kept(s)));
+  const show = cardShow(), first = cardFirst(), multiHost = hasOtherHosts(pool), poolSet = new Set(pool);
+  const allChips = { agent: true, host: multiHost };
+  const count = (n) => { const den = Math.max(all.length, n); $("#count").textContent = n === den ? String(n) : `${n}/${den}`; };
+  const empty = (text) => box.append(el("p", "side-empty", text));
+  const emptyAll = sessions.length ? "조건에 맞는 세션이 없어요. 기간을 넓히거나 끝난 세션이나 자동 실행을 보이게 해 보세요." : "아직 세션이 없어요.";
+  if (query) {
+    // 검색은 단계를 건너뛰고 전체에서 찾는다. 고정했거나 열린 자동 실행 세션도 찾는다.
+    const matches = sessions.filter((s) => (poolSet.has(s) || kept(s)) && [sessionName(s), s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, agentLabel(s.provider), isAuto(s) ? autoLabel(s) : "", s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))).sort(sessionOrder);
+    count(matches.length);
+    const bar = el("div", "drill-bar"); bar.append(el("span", "drill-search", "전체에서 찾음")); box.append(bar);
+    if (!matches.length) empty("찾는 세션이 없어요.");
+    else box.append(sessionList(matches, `q:${query}`, show, first, allChips));
+    return;
   }
-  const closed = groupClosed();
-  for (const g of [...groups.values()].sort(groupOrder)) {
-    const stateKey = `${groupMode}:${g.key}`;
-    const details = el("details", "sess-group");
-    details.dataset.groupKey = stateKey;
-    details.open = Boolean(query) || closed[stateKey] !== false;
-    const summary = el("summary"), chev = el("span", "g-chev");
-    chev.innerHTML = CHEVRON_ICON; summary.append(chev);
-    if (g.icon) { const icon = el("span", "g-ico"); icon.innerHTML = g.icon; summary.append(icon); }
-    const label = el("span", "g-label", g.label); label.title = g.label;
-    summary.append(label, el("span", "g-count", String(g.items.length)));
-    // 여는 것과 접는 것은 직접 처리한다. 다시 그릴 때 기억한 상태로만 그려서, 눌러 바꾼 상태만 저장된다.
-    summary.onclick = (event) => {
-      event.preventDefault();
-      details.open = !details.open;
-      if (!query) rememberGroupOpen(stateKey, details.open);
-      syncFoldToggle();
-    };
-    details.append(summary, sessionList(g.items, stateKey, show, first));
-    box.append(details);
+  const view = drill(pool, { scope, enabled: levelsOn });
+  // 화면에 반영된 범위만 기억한다. 저장(localStorage)은 사용자가 이동할 때(goTo)만 하므로, 15초 새로고침에 peer 가 잠깐 빠지거나
+  // 필터를 잠깐 바꿔도 저장된 범위는 남아 있다가 돌아오면 원래 자리로 돌아온다.
+  if (pool.length) resolvedScope = view.scope;
+  const choosing = !workingOnly && view.level !== null;
+  const items = (workingOnly ? view.sessions.filter((s) => isWorking(s)) : choosing ? [] : view.sessions.slice()).sort(sessionOrder);
+  count(workingOnly ? items.length : view.sessions.length);
+  if (pool.length) box.append(drillBar(view, pool));
+  // 고정한 세션과 지금 연 세션이 아래 목록에 없으면 어느 단계에서든 위에 남긴다.
+  const outside = sessions.filter((s) => kept(s) && !items.includes(s)).sort(sessionOrder);
+  if (outside.length) {
+    const section = el("section", "pinned-list");
+    section.append(el("h3", "list-head", outside.some(isPinned) ? "고정" : "지금 연 세션"));
+    for (const s of outside) section.append(isAuto(s) && !isPinned(s) ? autoRow(s) : sessionRow(s, show, first, allChips));
+    box.append(section);
   }
+  if (!pool.length) { empty(emptyAll); return; }
+  if (choosing) {
+    const section = el("section", "choice-list");
+    section.append(el("h3", "list-head", `${LEVEL_LABEL[view.level]} 고르기`));
+    for (const choice of view.choices) section.append(choiceCard(view.level, choice));
+    box.append(section);
+    return;
+  }
+  if (!items.length) { empty(workingOnly ? "작업 중인 세션이 없어요." : emptyAll); return; }
+  if (outside.length) box.append(el("h3", "list-head", workingOnly ? "작업 중" : "이 범위의 세션"));
+  const passed = new Set(view.steps.map((step) => step.level));
+  box.append(sessionList(items, `${workingOnly ? "w" : "s"}:${JSON.stringify(view.steps.map((step) => step.key))}`, show, first, { agent: !passed.has("agent"), host: multiHost && !passed.has("host") }));
 }
 
 /** 세션 정보 팝업. 목록을 다시 받을 때마다 새 값(Herdr 작업 공간 이름 등)으로 다시 그린다. 그때 열려 있었으면 연 채로 둔다. 이름을 고치는 중에는 다시 그리지 않는다. */
 function renderSessionInfo(s, { keepOpen = false } = {}) {
-  const key = JSON.stringify([s.id, s.cwd, s.repo, s.host, s.ssh, s.herdr, s.started, s.updated, s.first, s.title, sessionPrefMap.get(s.id) ?? null, profilesReady]);
+  const key = JSON.stringify([s.id, s.cwd, s.repo, s.provider, s.worktree, s.branch, s.auto, s.host, s.ssh, s.herdr, s.started, s.updated, s.first, s.title, sessionPrefMap.get(s.id) ?? null, profilesReady]);
   const shown = $("#sessionInfo details");
   if (keepOpen && (shown?.dataset.key === key || shown?.querySelector(".rename-form"))) return;
   const info = el("details", "session-info");
@@ -1733,7 +1811,7 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   const fields = el("dl");
   const date = (value) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString("ko-KR") : "확인되지 않음";
   const customName = sessionPrefMap.get(s.id)?.name;
-  for (const [label, value] of [["원래 제목", customName && s.title], ["작업 폴더", s.cwd], ["레포지토리", s.repo], ["기기", s.host || "로컬"], ["SSH 접속", s.ssh && `ssh ${s.ssh}`], ["Herdr 작업 공간", s.herdr && (s.herdr.label || `작업 공간 ${s.herdr.number}`)], ["시작", date(s.started)], ["최근 활동", date(s.updated)], ["첫 요청", s.first]]) {
+  for (const [label, value] of [["원래 제목", customName && s.title], ["구동환경", agentLabel(s.provider)], ["작업 폴더", s.cwd], ["레포지토리", s.repo], ["워크트리", s.worktree], ["브랜치", s.branch], ["자동 실행", isAuto(s) && autoLabel(s)], ["기기", s.host || "로컬"], ["SSH 접속", s.ssh && `ssh ${s.ssh}`], ["Herdr 작업 공간", s.herdr && (s.herdr.label || `작업 공간 ${s.herdr.number}`)], ["시작", date(s.started)], ["최근 활동", date(s.updated)], ["첫 요청", s.first]]) {
     if (value) fields.append(el("dt", null, label), el("dd", null, value));
   }
   const actions = el("div", "info-actions"), pinned = isPinned(s);
@@ -1769,7 +1847,7 @@ async function select(s) {
   client.open({ profileId, sessionId: s.id });
   const c = capture(); remember("session", s.id); renderSessions();
   syncHeaderTitle();
-  $("#sub").textContent = `${s.project}, ${s.provider}${s.host ? `, ${s.host}` : ""}`;
+  syncHeaderSub(s);
   renderSessionInfo(s);
   const log = $("#log"), flow = $("#flow"); clearSurface(log); clearSurface(flow);
   flow.append(el("p", "empty flow-empty", "AI의 질문, 결과, 계획이 도착하면 여기에 쌓여요."));
@@ -2851,10 +2929,10 @@ $("#sideResizer").addEventListener("keydown", (event) => {
 });
 $("#sideResizer").addEventListener("dblclick", () => setSideWidth(SIDE_DEFAULT));
 setSideWidth(Number(saved("sideWidth")) || SIDE_DEFAULT, false);
-/** 로고: 다시보기와 열린 대화를 닫고 가장 최근에 활동한 세션(지금 작업 중일 가능성이 가장 큰 것)으로 간다. */
+/** 로고: 다시보기와 열린 대화를 닫고 가장 최근에 활동한 사람 세션(지금 작업 중일 가능성이 가장 큰 것)으로 간다. */
 $("#homeBtn").onclick = () => {
   if (view === "review") showChat();
-  const latest = sessions[0];
+  const latest = sessions.find((s) => !isAuto(s));
   if (latest && latest.id !== current?.id) { select(latest); return; }
   if (chatOpen) closeThread();
 };
@@ -2949,7 +3027,7 @@ $("#preferencesForm").onsubmit = async (e) => {
 };
 $("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
 $("#reviewBack").onclick = showChat;
-$("#filter").oninput = () => { groupLimits.clear(); renderSessions(); };
+$("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
 $("#refreshBtn").onclick = async () => {
   const c = capture();

@@ -5,7 +5,7 @@
 //   host                    null 이면 이 컴퓨터, 아니면 다른 컴퓨터 이름
 //   owns(sessionId)         이 제공자의 세션 id 인가(앞부분만 본다)
 //   check(sessionId)        이 제공자가 가질 수 없는 모양의 id 면 400 을 던진다
-//   list()                  세션 목록 항목들(정렬 전, 꾸미기 전)
+//   list()                  세션 목록 항목들(정렬 전, 꾸미기 전). 자동 실행이면 `auto` 가 붙는다(ADR 0085)
 //   describe(sessions)      목록에 보일 세션에 붙일 정보(저장소, 브랜치, 워크트리, 최근 작업)를 붙여 같은 순서로 돌려준다
 //   transcript(sessionId)   정규화 전사 markdown
 //   watch(sessionId, send)  라이브 사건을 send 로 흘리고 stop 을 돌려준다
@@ -17,34 +17,64 @@ import { watchSession } from "./live.mjs";
 import { compareSessions, herdrEntryFor } from "./herdr-workspaces.mjs";
 import { gitLocationOf, headOf } from "./repo.mjs";
 import { recentLine } from "./session-recent.mjs";
+import { autoKindOf, cleanSessionRules } from "./session-place.mjs";
+import { isAuto } from "./session-view.mjs";
 import { pickFromTail, readHead } from "./session-file.mjs";
 
+// 컴퓨터마다 사람 세션과 자동 실행 세션의 목록 한도 (ADR 0085).
 const LIST_MAX = 200;
+const AUTO_LIST_MAX = 30;
+const STAT_CONCURRENCY = 16;
+const PLACES_MAX = 2000;
 const MAX_SESSION_BYTES = 80 * 1024 * 1024;
 const TRANSCRIPT_CACHE = 8;
 // 최근 작업 한 줄은 꼬리부터 읽는다. 끝부분이 도구 결과뿐이면 한 번 더 넓게 읽는다.
 const RECENT_TAIL_BYTES = [256 * 1024, 2 * 1024 * 1024];
 
+/** 순서를 지키며 `limit` 개씩 동시에 처리한다. */
+async function mapLimit(items, limit, fn) {
+	const out = new Array(items.length);
+	let next = 0;
+	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+		while (next < items.length) {
+			const i = next++;
+			out[i] = await fn(items[i]);
+		}
+	}));
+	return out;
+}
+
 /**
  * 이 컴퓨터의 호스트 adapter 들을 세션 제공자로. 파일은 `<home>/<adapter.dir>` 아래 `depth` 단계 폴더 안에 있고 이름이 `match` 와 맞아야 한다.
  * 파일을 읽는 일은 session-file.mjs, 읽은 글의 해석(목록 메타·숨김, 전사, 사건 카드)은 adapter 가 한다 (ADR 0054).
  * `adapter.stamp(path)` 는 본 파일 밖에서 전사에 들어가는 것(예: 서브에이전트 파일)의 변경 표시다.
- * 제공자들은 전사 캐시(최근 8개)와 작업 폴더별 git 위치 기억을 함께 쓴다.
+ * 제공자들은 전사 캐시(최근 8개)와 작업 폴더별 git 위치 기억(최근 2,000개)을 함께 쓴다.
  * `herdr`(herdr-workspaces.mjs 의 `herdrWorkspaces()`)를 주면 Herdr 창에 열린 세션 항목에 `herdr: {workspace, label, number, pane}` 을 붙인다 (ADR 0060). 없으면 붙이지 않는다.
+ * `sessionRules` 는 config.json 의 같은 이름 값이다. 자동 실행 판정(session-place.mjs)에서 기본 규칙보다 먼저 본다 (ADR 0085).
  */
-export function localProviders(adapters, { home, herdr = null, open = null }) {
+export function localProviders(adapters, { home, herdr = null, open = null, sessionRules }) {
 	const transcripts = new Map();
 	const places = new Map();
-	/** 작업 폴더의 git 위치(저장소, 워크트리, gitdir). 폴더 구조는 잘 바뀌지 않아 폴더별로 기억한다. */
-	const placeOf = async (cwd) => {
+	const rules = cleanSessionRules(sessionRules);
+	/** 작업 폴더의 git 위치(저장소, 워크트리, gitdir). 폴더 구조는 잘 바뀌지 않아 폴더별로 기억한다. 넘치면 오래된 것부터 지운다. */
+	const placeOf = (cwd) => {
 		if (!cwd) return null;
-		if (!places.has(cwd)) places.set(cwd, await gitLocationOf(cwd));
-		return places.get(cwd);
+		let place = places.get(cwd);
+		if (place === undefined) {
+			place = gitLocationOf(cwd);
+			places.set(cwd, place);
+			if (places.size > PLACES_MAX) places.delete(places.keys().next().value);
+		} else {
+			// 쓰인 순서를 새로 매겨 자주 쓰는 폴더가 먼저 빠지지 않게 한다.
+			places.delete(cwd);
+			places.set(cwd, place);
+		}
+		return place;
 	};
-	return adapters.map((adapter) => localProvider(adapter, { home, transcripts, placeOf, herdr, open }));
+	return adapters.map((adapter) => localProvider(adapter, { home, transcripts, placeOf, herdr, open, rules }));
 }
 
-function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null }) {
+function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null, rules }) {
 	const { id, depth = 1, match = /\.jsonl$/, headBytes } = adapter;
 	const root = join(home, adapter.dir);
 	const metas = new Map();
@@ -93,8 +123,14 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null
 		async list() {
 			const out = [];
 			const openList = (await herdr?.sessions()) ?? new Map();
-			for (const path of await walk(root, 0)) {
-				const st = await stat(path).catch(() => null);
+			const paths = await walk(root, 0);
+			// 사라진 파일의 기억은 지운다.
+			const seen = new Set(paths);
+			for (const cache of [metas, recents]) for (const path of cache.keys()) if (!seen.has(path)) cache.delete(path);
+			const stats = await mapLimit(paths, STAT_CONCURRENCY, (path) => stat(path).catch(() => null));
+			const now = Date.now();
+			for (const [i, path] of paths.entries()) {
+				const st = stats[i];
 				if (!st?.size) continue;
 				const cached = metas.get(path);
 				let m;
@@ -106,27 +142,29 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null
 				if (!m) continue;
 				const rel = relOf(path);
 				const place = herdrEntryFor(openList, path);
-				out.push({
+				const session = {
 					id: `${id}:${rel}`,
 					provider: id,
 					title: m.title,
 					project: m.cwd ? basename(m.cwd) : rel.split("/")[0],
-					...(m.cwd ? { repo: (await placeOf(m.cwd))?.repo ?? null } : {}),
 					cwd: m.cwd,
 					started: m.started,
 					updated: st.mtime.toISOString(),
 					bytes: st.size,
 					first: m.first ?? null,
 					host: null,
+					home,
 					...(place ? { herdr: place } : {}),
-				});
+				};
+				const auto = autoKindOf({ ...session, auto: m.auto }, { home, rules, now });
+				out.push(auto ? { ...session, auto } : session);
 			}
 			return out;
 		},
 		/** 브랜치는 바뀌므로 매번 HEAD 를 읽는다. 같은 gitdir 은 한 번만 읽는다. */
 		async describe(sessions) {
 			const heads = new Map(), gone = new Map(), opens = new Map();
-			// 세션 파일을 열어 두는 제공자만 "지금 열림"을 판정한다. lsof 결과는 이 목록(최대 200개)에만 쓴다.
+			// 세션 파일을 열어 두는 제공자만 "지금 열림"을 판정한다. lsof 결과는 이 목록(사람 200개와 자동 실행 30개)에만 쓴다.
 			const openNow = adapter.holdsSessionFileOpen && open ? await open().catch(() => null) : null;
 			const openSet = openNow ? new Set(await Promise.all([...openNow].map((file) => realpath(file).catch(() => file)))) : null;
 			const missing = async (cwd) => {
@@ -141,11 +179,12 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null
 				const place = await placeOf(session.cwd);
 				if (place?.gitdir && !heads.has(place.gitdir)) heads.set(place.gitdir, headOf(place.gitdir));
 				const head = place?.gitdir ? await heads.get(place.gitdir) : null;
-				const line = await recent(session.id).catch(() => "");
+				// 자동 실행 세션은 짧은 카드로만 보여 최근 작업 꼬리를 읽지 않는다.
+				const line = isAuto(session) ? "" : await recent(session.id).catch(() => "");
 				const closed = await missing(session.cwd);
 				if (openSet && !opens.has(session.id)) opens.set(session.id, await realpath(pathOf(session.id)).catch(() => null));
 				const open = openSet ? openSet.has(opens.get(session.id)) : null;
-				return { ...session, ...(place?.worktree ? { worktree: place.worktree } : {}), ...head, ...(line ? { recent: line } : {}), ...(closed ? { closed: true } : {}), ...(openSet ? { open } : {}) };
+				return { ...session, ...(session.cwd ? { repo: place?.repo ?? null } : {}), ...(place?.worktree ? { worktree: place.worktree } : {}), ...head, ...(line ? { recent: line } : {}), ...(closed ? { closed: true } : {}), ...(openSet ? { open } : {}) };
 			}));
 		},
 		/** 같은 파일(크기·수정 시각·stamp)이면 정규화 결과를 다시 쓴다. 질문·원문 보기·전사 보기가 함께 쓴다. */
@@ -175,8 +214,8 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null
 }
 
 /**
- * 제공자들 위의 세션 목록. 세션 id 로 제공자 찾기, 합친 목록(Herdr 에 열린 세션 먼저, 그다음 최근 활동 순 200개, 꾸미기는 그 세션을 가진 제공자가),
- * 이 컴퓨터의 파일 경로 → 세션 id 를 맡는다.
+ * 제공자들 위의 세션 목록. 세션 id 로 제공자 찾기, 합친 목록(사람 세션은 Herdr 에 열린 것 먼저, 그다음 최근 활동 순으로 컴퓨터마다 200개.
+ * 그 뒤에 자동 실행 세션을 최근 순으로 컴퓨터마다 30개. 꾸미기는 그 세션을 가진 제공자가), 이 컴퓨터의 파일 경로 → 세션 id 를 맡는다.
  */
 export function sessionCatalog(input) {
 	// replacePeers 가 바꾸므로 받은 배열을 그대로 쓰지 않는다.
@@ -243,17 +282,26 @@ export function sessionCatalog(input) {
 			const active = localOnly ? providers.filter((p) => p.host == null) : [...providers];
 			const listed = await Promise.all(active.map(async (provider) => (await provider.list()).map((session) => ({ provider, session }))));
 			const all = listed.flat();
-			// Herdr 에 열린 세션이 먼저(ADR 0060), 나머지는 최근 활동 순. 자르기 전에 정렬해 Herdr 세션이 200개 밖으로 밀리지 않는다.
 			const hostOrder = (host) => active.findIndex((p) => p.host === host);
-			all.sort((a, b) => compareSessions(a.session, b.session, hostOrder));
-			// 컴퓨터마다 최근 200개씩. 세션이 많은 컴퓨터가 다른 컴퓨터 몫을 가져가지 않는다. 컴퓨터 하나면 예전처럼 200개다 (ADR 0080).
-			const perHost = new Map();
-			const top = all.filter((entry) => {
-				const host = entry.provider.host ?? null, count = perHost.get(host) ?? 0;
-				if (count >= LIST_MAX) return false;
-				perHost.set(host, count + 1);
-				return true;
+			// 사람 세션: Herdr 에 열린 것이 먼저(ADR 0060), 나머지는 최근 활동 순. 자르기 전에 정렬해 Herdr 세션이 한도 밖으로 밀리지 않는다.
+			const people = all.filter((entry) => !isAuto(entry.session)).sort((a, b) => compareSessions(a.session, b.session, hostOrder));
+			// 자동 실행: 최근 활동 순. updated 는 ISO UTC 문자열이라 < > 비교로 충분하다.
+			const automatic = all.filter((entry) => isAuto(entry.session)).sort((a, b) => {
+				const ua = a.session.updated ?? "", ub = b.session.updated ?? "";
+				return ua < ub ? 1 : ua > ub ? -1 : 0;
 			});
+			// 컴퓨터마다 따로 센다. 세션이 많은 컴퓨터가 다른 컴퓨터 몫을, 자동 실행이 사람 세션 몫을 가져가지 않는다 (ADR 0080, 0085).
+			const capped = (entries, max) => {
+				const perHost = new Map();
+				return entries.filter((entry) => {
+					const host = entry.provider.host ?? null, count = perHost.get(host) ?? 0;
+					if (count >= max) return false;
+					perHost.set(host, count + 1);
+					return true;
+				});
+			};
+			// 사람 세션이 늘 앞이라 앞부분만 읽는 옛 소비자도 사람 세션을 받는다.
+			const top = [...capped(people, LIST_MAX), ...capped(automatic, AUTO_LIST_MAX)];
 			const described = new Map();
 			await Promise.all(active.map(async (provider) => {
 				const own = top.filter((entry) => entry.provider === provider).map((entry) => entry.session);
