@@ -37,7 +37,7 @@ const candidate = (ev) => ev.kind === "question" || ev.kind === "assistant";
  * 꼬리가 도구 출력뿐이면(긴 세션) 창을 넓혀 가며 다시 찾고, 최신 후보를 한꺼번에 물어 REPLAY_MAX 장까지만 남긴다 (ADR 0083).
  * `size` 는 감시 시작점이다. 그 뒤에 붙은 줄은 다음 폴링에서 새 사건으로 한 번만 보낸다.
  */
-async function replay(path, firstTail, size, adapter, send, warnReduced) {
+async function replayEvents(path, firstTail, size, adapter) {
 	let events = adapter.events(firstTail).filter(candidate);
 	// 좁은 창이 파일 처음까지 닿았으면 더 넓혀도 같은 내용이라 멈춘다.
 	let reachedStart = REPLAY_WINDOWS[0] >= size;
@@ -49,9 +49,13 @@ async function replay(path, firstTail, size, adapter, send, warnReduced) {
 		events = adapter.events(wider).filter(candidate);
 		reachedStart = bytes >= size;
 	}
-	// 질문은 분류를 묻지 않으므로 판정 상한에 넣지 않는다. AI 글만 최신 8개까지 묻고, 원래 순서로 다시 늘어놓는다.
-	// 질문은 분류 비용이 없어 더 넓게 본다. AI 글만 8개로 제한한다.
-	const window = events.slice(-(REPLAY_JUDGE_MAX * 4));
+	return events;
+}
+
+/** 재생 후보 중 질문은 모두, AI 글은 최신 8개만 분류해 REPLAY_MAX 장까지 past 표시로 보낸다. */
+async function sendReplay(events, send, warnReduced) {
+	// 질문은 분류 비용이 없어 더 넓게 본다. AI 글만 8개로 제한하고, 원래 순서로 다시 늘어놓는다.
+	const window = events.filter(candidate).slice(-(REPLAY_JUDGE_MAX * 4));
 	const order = new Map(window.map((ev, index) => [ev, index]));
 	const assistants = window.filter((ev) => ev.kind === "assistant").slice(-REPLAY_JUDGE_MAX);
 	const judged = await Promise.all(assistants.map((ev) => filterEvent(ev, warnReduced).catch(() => null)));
@@ -63,14 +67,14 @@ async function replay(path, firstTail, size, adapter, send, warnReduced) {
 }
 
 /**
- * @param {string} path 세션 jsonl
- * @param {{events:(chunk:string)=>object[]}} adapter 새로 끝난 줄들 → 사건 카드 후보
+ * 사건 출처 하나를 SSE 로 흘린다. 재생 판정, 의미 필터, hello, warn 은 파일 꼬리와 같은 규칙이다.
+ * @param {{start:()=>Promise<{events:object[]}|null>, next:()=>Promise<object[]>}} source
+ *   `start()` 는 재생용 최근 사건 후보(없는 출처면 null: 다음 폴링에 다시 시도), `next()` 는 그 뒤 새 사건들.
  * @param {(ev:object)=>void} send
  * @returns {() => void} stop
  */
-export function watchSession(path, adapter, send) {
-	const file = followFile(path);
-	let started = false; // 첫 읽기에서 꼬리를 재생하고 파일 끝부터 이어 읽는다
+export function watchSource(source, send) {
+	let started = false; // 첫 읽기에서 최근 사건을 재생하고 그 뒤부터 이어 읽는다
 	let stopped = false;
 	let busy = false;
 	let reducedReported = false;
@@ -91,16 +95,14 @@ export function watchSession(path, adapter, send) {
 		if (!jevEnabled) warnReduced();
 		try {
 			if (!started) {
-				const opened = await file.start(REPLAY_WINDOWS[0]);
+				const opened = await source.start();
 				if (opened === null) return;
 				started = true;
-				await replay(path, opened.tail, opened.size, adapter, send, warnReduced);
+				await sendReplay(opened.events, send, warnReduced);
 				send({ kind: "hello", text: "이 세션을 지켜보고 있어요", at: new Date().toISOString() });
 				return;
 			}
-			const complete = await file.next();
-			if (!complete) return;
-			for (const ev of adapter.events(complete)) {
+			for (const ev of await source.next()) {
 				const selected = await filterEvent(ev, warnReduced);
 				if (selected) send({ ...selected, at: new Date().toISOString() });
 			}
@@ -117,4 +119,25 @@ export function watchSession(path, adapter, send) {
 		stopped = true;
 		clearInterval(timer);
 	};
+}
+
+/**
+ * @param {string} path 세션 jsonl
+ * @param {{events:(chunk:string)=>object[]}} adapter 새로 끝난 줄들 → 사건 카드 후보
+ * @param {(ev:object)=>void} send
+ * @returns {() => void} stop
+ */
+export function watchSession(path, adapter, send) {
+	const file = followFile(path);
+	return watchSource({
+		async start() {
+			const opened = await file.start(REPLAY_WINDOWS[0]);
+			if (opened === null) return null;
+			return { events: await replayEvents(path, opened.tail, opened.size, adapter) };
+		},
+		async next() {
+			const complete = await file.next();
+			return complete ? adapter.events(complete) : [];
+		},
+	}, send);
 }

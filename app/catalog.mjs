@@ -51,8 +51,9 @@ async function mapLimit(items, limit, fn) {
  * 제공자들은 전사 캐시(최근 8개)와 작업 폴더별 git 위치 기억(최근 2,000개)을 함께 쓴다.
  * `herdr`(herdr-workspaces.mjs 의 `herdrWorkspaces()`)를 주면 Herdr 창에 열린 세션 항목에 `herdr: {workspace, label, number, pane}` 을 붙인다 (ADR 0060). 없으면 붙이지 않는다.
  * `sessionRules` 는 config.json 의 같은 이름 값이다. 자동 실행 판정(session-place.mjs)에서 기본 규칙보다 먼저 본다 (ADR 0085).
+ * `sources` 는 파일 꼬리가 아닌 출처의 제공자 만들기 함수들이다: `make({ home, placeOf, rules, herdr })` → 제공자 또는 null. adapter 제공자 뒤에 붙고 placeOf, rules 를 함께 쓴다.
  */
-export function localProviders(adapters, { home, herdr = null, open = null, sessionRules }) {
+export function localProviders(adapters, { home, herdr = null, open = null, sessionRules, sources = [] }) {
 	const transcripts = new Map();
 	const places = new Map();
 	const rules = cleanSessionRules(sessionRules);
@@ -71,7 +72,11 @@ export function localProviders(adapters, { home, herdr = null, open = null, sess
 		}
 		return place;
 	};
-	return adapters.map((adapter) => localProvider(adapter, { home, transcripts, placeOf, herdr, open, rules }));
+	return [
+		...adapters.map((adapter) => localProvider(adapter, { home, transcripts, placeOf, herdr, open, rules })),
+		// 파일 꼬리가 아닌 출처(Antigravity 의 SQLite 등)는 제공자를 직접 만든다. 만들 수 없는 환경이면 null 이라 뺀다.
+		...sources.map((make) => make({ home, placeOf, rules, herdr })).filter(Boolean),
+	];
 }
 
 function localProvider(adapter, { home, transcripts, placeOf, herdr, open = null, rules }) {

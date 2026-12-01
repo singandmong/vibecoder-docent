@@ -118,3 +118,20 @@ test("a tail of tool noise does not hide the session's last real work", async (t
 	assert.deepEqual(past.map((event) => [event.kind, event.sub, event.text]), [["assistant", "result", "정리를 마쳤어요."]]);
 	assert.equal(past[0].past, true);
 });
+
+test("watchSource replays the source's questions as past, then sends only new events once, filtering non-question users", async (t) => {
+	const { watchSource } = await import("../app/live.mjs");
+	const batches = [[{ kind: "question", text: "새 질문?", options: [] }, { kind: "user", text: "무시" }], [], [{ kind: "question", text: "다음 질문?" }]];
+	let started = 0;
+	const source = {
+		async start() { return started++ ? null : { events: [{ kind: "user", text: "예전 사용자 글" }, { kind: "question", text: "예전 질문?" }] }; },
+		async next() { return batches.shift() ?? []; },
+	};
+	const sent = [];
+	const stop = watchSource(source, (event) => sent.push(event));
+	t.after(stop);
+	await waitUntil(() => messages(sent).length >= 3);
+	assert.deepEqual(messages(sent).map((event) => [event.text, Boolean(event.past)]), [["예전 질문?", true], ["새 질문?", false], ["다음 질문?", false]]);
+	assert.equal(sent.filter((event) => event.kind === "hello").length, 1);
+	assert.equal(started, 1);
+});

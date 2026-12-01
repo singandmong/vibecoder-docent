@@ -2,6 +2,11 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/). 버전은 [SemVer](https://semver.org/lang/ko/). 0.x 동안은 minor 가 새 기능, patch 가 고침.
 
+## [0.38.1] — 2026-12-02
+
+### 추가
+- Antigravity(IDE와 CLI `agy`) 대화를 세션 목록, 전사, 라이브 사건으로 읽는다. 구동환경 단계에 Antigravity 가 나온다. Herdr 창에 연 agy 대화는 열림으로, 서브에이전트 대화는 워커(자동 실행)로 본다. 본문 파일이 없는 옛 대화는 목록에만 보이고 열면 읽을 수 없다고 알린다 (ADR 0086).
+
 ## [0.38.0] — 2026-12-02
 
 ### 추가

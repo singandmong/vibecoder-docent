@@ -333,3 +333,20 @@ test("a session with no working folder gets no repo key, and only listed session
 	assert.equal(byId["claude:a/auto-0.jsonl"], undefined, "the oldest automatic session is past the 30 limit");
 	assert.deepEqual(described.sort(), list.filter((s) => s.id.startsWith("claude:")).map((s) => s.id).sort(), "describe sees exactly the listed claude sessions");
 });
+
+test("sources make extra providers after the adapter ones from the shared home, placeOf, rules and herdr; a null source is dropped", async (t) => {
+	const dir = await home(t, { ".claude/projects/a/s.jsonl": [""] });
+	await writeFile(join(dir, ".claude/projects/a/s.jsonl"), claudeSession(dir, "안녕"));
+	const herdr = { sessions: async () => new Map() };
+	const calls = [];
+	const extra = { id: "extra", host: null, owns: (sid) => sid.startsWith("extra:"), check: () => {}, describe: async (sessions) => sessions, list: async () => [{ id: "extra:1", provider: "extra", title: "추가", updated: "2026-10-01T00:00:00Z", host: null }] };
+	const providers = localProviders(adapters, { home: dir, herdr, sources: [(input) => { calls.push(input); return extra; }, () => null] });
+	assert.deepEqual(providers.map((p) => p.id), ["claude", "codex", "gemini", "extra"]);
+	assert.equal(calls.length, 1);
+	assert.equal(calls[0].home, dir);
+	assert.equal(calls[0].herdr, herdr);
+	assert.deepEqual(calls[0].rules.length >= 0 && typeof calls[0].placeOf, "function");
+	const catalog = sessionCatalog(providers);
+	assert.ok((await catalog.list()).some((s) => s.id === "extra:1"));
+	assert.equal(catalog.providerOf("extra:1"), extra);
+});

@@ -89,6 +89,11 @@ export function herdrEntryFor(open, path) {
 	return null;
 }
 
+/** 세션 id 로 알린 창의 Herdr 자리(`id:<id>` 열쇠). 세션이 파일 이름이 아닌 id 로만 식별되는 출처(Antigravity)가 쓴다. 없으면 null. */
+export function herdrEntryForId(open, id) {
+	return open.get(`${ID_PREFIX}${id}`) ?? null;
+}
+
 /**
  * `sessions()` → Promise<Map<세션 파일 절대 경로 또는 `id:<세션 id>`, {workspace, label, number, pane}>>. 실패하면 빈 Map. 찾기는 `herdrEntryFor`.
  * 결과(실패 포함)는 `ttlMs` 동안 기억하고, 그 사이 동시에 부른 쪽은 같은 조회를 기다린다.

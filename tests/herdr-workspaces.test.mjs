@@ -3,7 +3,7 @@ import test from "node:test";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { compareSessions, defaultHerdrExec, herdrEntryFor, herdrWorkspaces, mapSessions } from "../app/herdr-workspaces.mjs";
+import { compareSessions, defaultHerdrExec, herdrEntryFor, herdrEntryForId, herdrWorkspaces, mapSessions } from "../app/herdr-workspaces.mjs";
 
 /** 세션 파일 경로. 서버는 키를 resolve 한 절대 경로로 쓰므로 시험도 같은 모양으로 둔다. */
 const P = (name) => resolve("/s", name);
@@ -121,4 +121,16 @@ test("the default runner falls back to ~/.local/bin/herdr when herdr is not on P
 	assert.equal((await exec(["workspace", "list"])).trim(), "workspace list");
 	assert.equal((await exec(["agent", "list"])).trim(), "agent list");
 	await assert.rejects(defaultHerdrExec({ home: join(home, "nowhere") })(["agent", "list"]), { code: "ENOENT" });
+});
+
+test("an agent that reports a session id is found by exactly that id, never by a similar one", () => {
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b";
+	const entry = { workspace: "w4B", label: "도슨트", number: 4, pane: "w4B:p3" };
+	const found = mapSessions(
+		JSON.parse(agentsJson({ agent: "agy", agent_session: { agent: "agy", kind: "id", value: id }, pane_id: "w4B:p3" })),
+		JSON.parse(workspacesJson(space("w4B", 4, "도슨트"))),
+	);
+	assert.deepEqual(herdrEntryForId(found, id), entry);
+	assert.equal(herdrEntryForId(found, `x-${id}`), null);
+	assert.equal(herdrEntryForId(found, id.slice(0, 20)), null);
 });
