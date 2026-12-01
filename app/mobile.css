@@ -39,8 +39,12 @@
   .sess .t { padding-right:44px }
   .sess-group > summary { min-height:44px }
   .control.sess-fold { inline-size:44px; block-size:44px }
-
-  .sess-tools select { font-size:16px; height:40px }
+  /* 손가락 크기 44px 로 맞추고, 사이드바 안쪽 여백을 12px 하나로 통일한다. */
+  .sess-filter select { font-size:16px; height:44px }
+  .sess-hide { min-height:44px; font-size:14px }
+  .filter-row { padding:10px 12px }
+  .sess { padding:14px 12px }
+  .sess-group > summary { padding:8px 12px }
   #log { padding:0 12px 16px; scrollbar-gutter:auto }
   #log .a, #log .thread-source { resize:none; max-width:100%; width:auto !important; height:auto !important }
   #chatBody > footer { padding:8px 10px }

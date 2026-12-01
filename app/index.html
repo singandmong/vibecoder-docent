@@ -77,18 +77,21 @@
   .session-meta.workspace { color:var(--workspace) }
   .session-meta.activity { color:var(--activity) }
   .session-meta.time { color:var(--mute); font-variant-numeric:tabular-nums }
-  /* 목록 도구: 정렬, 묶기, 기간. 묶음은 아코디언이고 접고 펴는 상태를 이 기기에 기억한다. */
-  .sess-fold-row { flex:none; display:flex; align-items:center; gap:4px }
-  .control.sess-fold { display:grid; place-items:center; inline-size:32px; block-size:32px; padding:0; line-height:0 }
+  /* 목록 도구 (shadcn/ui 의 ToggleGroup·Select, beUI 의 알약형 컨트롤을 참고).
+     첫 줄은 정렬·묶기·기간 세 칸, 둘째 줄은 양 끝에 모두 접기·모두 펴기, 가운데에 끝난 세션 숨기기. */
+  .sess-tools { display:grid; gap:8px; margin-top:8px }
+  .sess-filters { display:flex; gap:6px }
+  .sess-filter { flex:1 1 0; min-width:0; display:flex }
+  .sess-filter select { width:100%; min-width:0; height:32px; font-size:12px; padding:0 22px 0 9px; border-radius:8px; background-position:right 7px center }
+  .sess-actions { display:flex; align-items:center; gap:8px }
+  .control.sess-fold { display:grid; place-items:center; inline-size:32px; block-size:32px; padding:0; line-height:0; flex:none }
   .control.sess-fold > svg { display:block; inline-size:16px; block-size:16px }
   .control.sess-fold:disabled { opacity:.4; cursor:default }
-  .sess-tools label.sess-hide { flex:1 1 100%; gap:8px }
+  .sess-hide { flex:1; min-width:0; display:flex; align-items:center; gap:8px; min-height:32px; font-size:12px; color:var(--mute); white-space:nowrap }
   .sess-hide input { flex:none; margin:0 }
-
-  .sess-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
-  .sess-tools label { flex:1 1 120px; min-width:0; display:flex; align-items:center; gap:6px; font-size:12px; color:var(--mute); white-space:nowrap }
-  .sess-tools select { flex:1; width:auto; min-width:0; height:32px; font-size:13px; padding:0 26px 0 10px; background-position:right 9px center }
+  .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
   #sessionNotice:not(:empty) { margin-top:8px }
+  #sessionNotice:empty { display:none }
   .sess-group { border-bottom:1px solid var(--line) }
   .sess-group > summary { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:8px; min-height:40px; padding:8px 16px; box-sizing:border-box; list-style:none; cursor:pointer; user-select:none; font-size:13px; font-weight:500; color:var(--ink); background:var(--bg); border-bottom:1px solid var(--line) }
   .sess-group > summary::-webkit-details-marker { display:none }
@@ -518,11 +521,16 @@
   <div class="filter-row">
     <input id="filter" type="search" placeholder="세션 검색하기" aria-label="세션 검색하기" />
     <div class="sess-tools">
-      <label>정렬<select id="sortMode"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></label>
-      <label>묶기<select id="groupMode"><option value="none">나누지 않음</option><option value="provider">에이전트별</option><option value="host">기기별</option><option value="repo">레포별</option></select></label>
-      <label>기간<select id="period"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></label>
-      <div class="sess-fold-row"><button id="foldAll" class="control sess-fold" type="button" title="모두 접기" aria-label="모두 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3"/></svg></button><button id="unfoldAll" class="control sess-fold" type="button" title="모두 펴기" aria-label="모두 펴기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9V3M9 6l3-3 3 3M12 15v6M9 18l3 3 3-3"/></svg></button></div>
-      <label class="sess-hide"><input type="checkbox" id="hideEnded"> 끝난 세션 숨기기</label>
+      <div class="sess-filters">
+        <label class="sess-filter"><span class="visually-hidden">정렬</span><select id="sortMode" title="정렬" aria-label="정렬"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></label>
+        <label class="sess-filter"><span class="visually-hidden">묶기</span><select id="groupMode" title="묶기" aria-label="묶기"><option value="none">나누지 않음</option><option value="provider">에이전트별</option><option value="host">기기별</option><option value="repo">레포별</option></select></label>
+        <label class="sess-filter"><span class="visually-hidden">기간</span><select id="period" title="기간" aria-label="기간"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></label>
+      </div>
+      <div class="sess-actions">
+        <button id="foldAll" class="control sess-fold" type="button" title="모두 접기" aria-label="모두 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3"/></svg></button>
+        <label class="sess-hide"><input type="checkbox" id="hideEnded"> 끝난 세션 숨기기</label>
+        <button id="unfoldAll" class="control sess-fold" type="button" title="모두 펴기" aria-label="모두 펴기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9V3M9 6l3-3 3 3M12 15v6M9 18l3 3 3-3"/></svg></button>
+      </div>
     </div>
     <p id="sessionNotice" class="notice" role="status"></p>
   </div>

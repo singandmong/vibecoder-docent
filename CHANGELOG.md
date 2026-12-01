@@ -2,6 +2,12 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/). 버전은 [SemVer](https://semver.org/lang/ko/). 0.x 동안은 minor 가 새 기능, patch 가 고침.
 
+## [0.37.2] — 2026-12-01
+
+### 바뀜
+- 세션 사이드바 도구 줄 재구성. 정렬·묶기·기간을 같은 너비 한 줄로 두고, 모두 접기와 모두 펴기를 사이드바 양쪽 끝에, 끝난 세션 숨기기를 가운데에 놓았다. 라벨은 화면에서 빼고 `aria-label`과 `title`로 남겼다 (shadcn/ui Select·ToggleGroup 배치와 beUI 알약형 컨트롤 참고).
+- 좁은 화면 여백 정리. 세션 목록 안쪽 여백을 12px 하나로 맞추고(제목, 검색, 카드, 묶음 머리), select와 접기 버튼을 모두 44px로 맞췄다. 빈 알림 줄이 만든 13px 틈도 없앴다.
+
 ## [0.37.1] — 2026-12-01
 
 ### 고침
