@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { peerHealth, peerProvider } from "../app/peers.mjs";
+import { cleanPeerName, cleanPeerUrl, discoverPeers, peerHealth, peerProvider, selfAddress, tailnetName } from "../app/peers.mjs";
 
 test("peer 목록 항목은 이 컴퓨터가 쓰는 필드만, 맞는 형식일 때만 남긴다", async () => {
 	const remote = [
@@ -94,4 +94,75 @@ test("peerHealth 는 응답이 없으면 제한 시간 안에 null 로 끝난다
 	const started = Date.now();
 	assert.deepEqual(await peerHealth("book", `http://127.0.0.1:${server.address().port}`, { timeoutMs: 200 }), { name: "book", version: null });
 	assert.ok(Date.now() - started < 2000);
+});
+
+test("설정창에서 적은 이름은 세션 id 앞부분에 쓸 수 있는 글자만 받는다", () => {
+	assert.equal(cleanPeerName(" Book "), "book");
+	assert.equal(cleanPeerName("mac-mini_2"), "mac-mini_2");
+	for (const bad of ["", "a b", "@book", "-book", "책", "x".repeat(33)]) assert.throws(() => cleanPeerName(bad), Error, bad);
+});
+
+test("주소는 테일스케일에서 받는 모양으로 고치고, 받는 쪽이 거절할 주소는 미리 막는다", () => {
+	const shortName = (name) => (name === "q-book" ? "q-book.tail79fba7.ts.net" : null);
+	assert.equal(cleanPeerUrl("100.119.191.83"), "http://100.119.191.83:4747");
+	assert.equal(cleanPeerUrl("q-book", { shortName }), "http://q-book.tail79fba7.ts.net:4747", "짧은 이름은 테일스케일 전체 이름으로 바꾼다");
+	assert.equal(cleanPeerUrl("http://Q-Book.tail79fba7.ts.net:4800/"), "http://q-book.tail79fba7.ts.net:4800");
+	assert.equal(cleanPeerUrl("https://mini.local"), "https://mini.local:4747");
+	assert.throws(() => cleanPeerUrl("mac-book", { shortName }), /찾지 못했어요/, "테일스케일에 없는 짧은 이름");
+	assert.throws(() => cleanPeerUrl("evil.example"), /테일스케일 주소/, "받는 쪽 도슨트가 거절할 도메인");
+	assert.throws(() => cleanPeerUrl("http://me:pw@100.1.2.3"), /아이디나 비밀번호/);
+	assert.throws(() => cleanPeerUrl("100.1.2.3:4747/api/sessions"), /이름과 포트까지만/);
+	assert.throws(() => cleanPeerUrl("ftp://100.1.2.3"), /http 나 https/);
+	assert.throws(() => cleanPeerUrl("  "), /주소를 적어/);
+});
+
+test("테일스케일 짧은 이름을 전체 이름으로 찾는다", () => {
+	const status = { Peer: { a: { HostName: "Q-Book", DNSName: "q-book.tail79fba7.ts.net." }, b: { HostName: "nas", DNSName: "nas.tail79fba7.ts.net." } } };
+	assert.equal(tailnetName(status, "q-book"), "q-book.tail79fba7.ts.net");
+	assert.equal(tailnetName(status, "nas"), "nas.tail79fba7.ts.net");
+	assert.equal(tailnetName(status, "mac-book"), null);
+	assert.equal(tailnetName(null, "q-book"), null);
+});
+
+test("도슨트 찾기는 온라인인 컴퓨터에만 묻고, 도슨트가 답한 컴퓨터만 돌려준다", async () => {
+	const status = { Peer: {
+		book: { Online: true, OS: "macOS", DNSName: "q-book.tail79fba7.ts.net." },
+		nas: { Online: true, OS: "linux", DNSName: "nas.tail79fba7.ts.net." },
+		pc: { Online: false, OS: "windows", DNSName: "pc.tail79fba7.ts.net." },
+		phone: { Online: true, OS: "iOS", DNSName: "iphone.tail79fba7.ts.net." },
+	} };
+	const asked = [];
+	const fetch = async (url) => {
+		asked.push(url);
+		return url.includes("q-book") ? new Response(JSON.stringify({ app: "vibecoder-docent", version: "0.35.1" })) : new Response("no", { status: 404 });
+	};
+	assert.deepEqual(await discoverPeers(status, { fetch }), [{ name: "q-book", host: "q-book", url: "http://q-book.tail79fba7.ts.net:4747", version: "0.35.1" }]);
+	assert.deepEqual(asked.sort(), ["http://nas.tail79fba7.ts.net:4747/api/health", "http://q-book.tail79fba7.ts.net:4747/api/health"], "꺼진 컴퓨터와 휴대폰에는 묻지 않는다");
+	assert.deepEqual(await discoverPeers(null, { fetch }), []);
+});
+
+test("이 도슨트 자신을 가리키는 주소는 막고, 같은 컴퓨터의 다른 포트는 붙일 수 있다", () => {
+	const status = { Self: { TailscaleIPs: ["100.112.68.113"], DNSName: "q-mini.tail79fba7.ts.net." } };
+	const self = (url) => selfAddress(url, { port: 4747, status, localName: "q-mini.local" });
+	assert.equal(self("http://127.0.0.1:4747"), true);
+	assert.equal(self("http://localhost:4747"), true);
+	assert.equal(self("http://100.112.68.113:4747"), true);
+	assert.equal(self("http://q-mini.tail79fba7.ts.net:4747"), true);
+	assert.equal(self("http://q-mini.local:4747"), true);
+	assert.equal(self("http://127.0.0.1:4793"), false, "같은 컴퓨터의 다른 도슨트");
+	assert.equal(self("http://100.119.191.83:4747"), false);
+});
+
+test("peer 는 마지막 목록 결과를 기억해 연결 상태로 보여 준다", async () => {
+	let up = false;
+	const fetch = async () => (up ? new Response(JSON.stringify([{ id: "claude:a", provider: "claude" }])) : new Response("down", { status: 503 }));
+	const provider = peerProvider("book", "http://b", { fetch });
+	assert.deepEqual(provider.state(), { error: null, sessions: null, at: null });
+	await provider.list();
+	assert.equal(provider.state().error, "book: 503");
+	assert.equal(provider.state().sessions, null);
+	up = true;
+	await provider.list();
+	assert.equal(provider.state().error, null);
+	assert.equal(provider.state().sessions, 1);
 });

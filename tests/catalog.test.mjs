@@ -53,22 +53,53 @@ function fakePeer(routes) {
 
 const adapters = [claudeAdapter, codexAdapter, geminiAdapter];
 
-test("the list merges local and peer sessions by last activity and keeps the 200 most recent", async (t) => {
+test("the list merges local and peer sessions by last activity, with a 200 budget per computer", async (t) => {
 	const dir = await home(t, {
 		".claude/projects/a/new.jsonl": [claudeSession("/w/a", "가장 최근"), "2026-10-03T00:00:00Z"],
 		".codex/sessions/2026/10/01/rollout-old.jsonl": [codexSession("/w/b", "오래됨"), "2026-01-01T00:00:00Z"],
 	});
-	// 원격은 2026-10-02 하루 안의 세션 250개를 보낸다. 로컬 최근 세션은 그보다 늦고 오래된 세션은 200개 밖이다.
-	const remote = Array.from({ length: 250 }, (_, i) => ({ id: `claude:p/${i}.jsonl`, provider: "claude", title: `원격 ${i}`, updated: new Date(Date.UTC(2026, 9, 2, 0, 0, i)).toISOString(), host: null }));
+	// 원격은 2026-10-02 하루 안의 세션 450개를 보낸다. 컴퓨터 둘이라 상한은 400이다. 로컬 최근 세션은 그보다 늦고 오래된 세션은 400개 밖이다.
+	const remote = Array.from({ length: 450 }, (_, i) => ({ id: `claude:p/${i}.jsonl`, provider: "claude", title: `원격 ${i}`, updated: new Date(Date.UTC(2026, 9, 2, 0, 0, i)).toISOString(), host: null }));
 	const peer = fakePeer({ "/api/sessions": remote });
 	const catalog = sessionCatalog([...localProviders(adapters, { home: dir }), peerProvider("book", "http://book.test:4747", { fetch: peer.fetch })]);
 	const list = await catalog.list();
-	assert.equal(list.length, 200);
+	assert.equal(list.length, 400);
 	assert.equal(list[0].id, "claude:a/new.jsonl");
-	assert.deepEqual(list.slice(1, 3).map((s) => s.id), ["@book/claude:p/249.jsonl", "@book/claude:p/248.jsonl"]);
+	assert.deepEqual(list.slice(1, 3).map((s) => s.id), ["@book/claude:p/449.jsonl", "@book/claude:p/448.jsonl"]);
 	assert.equal(list[1].host, "book");
 	assert.ok(list.every((s, i) => i === 0 || s.updated <= list[i - 1].updated), "newest first");
 	assert.ok(!list.some((s) => s.id.startsWith("codex:")), "the oldest session is past the cap");
+});
+
+test("replacing peers swaps only the other computers and keeps local sessions first", async (t) => {
+	const dir = await home(t, { ".claude/projects/a/new.jsonl": [claudeSession("/w/a", "로컬"), "2026-10-03T00:00:00Z"] });
+	const remote = (name) => fakePeer({ "/api/sessions": [{ id: `claude:${name}.jsonl`, provider: "claude", title: name, updated: "2026-10-01T00:00:00Z", host: null }] });
+	const input = [...localProviders(adapters, { home: dir }), peerProvider("old", "http://old.test", { fetch: remote("old").fetch })];
+	const catalog = sessionCatalog(input);
+	assert.deepEqual((await catalog.list()).map((s) => s.id), ["claude:a/new.jsonl", "@old/claude:old.jsonl"]);
+	catalog.replacePeers([peerProvider("book", "http://book.test", { fetch: remote("book").fetch })]);
+	assert.deepEqual((await catalog.list()).map((s) => s.id), ["claude:a/new.jsonl", "@book/claude:book.jsonl"]);
+	assert.deepEqual(catalog.peers().map((p) => p.host), ["book"]);
+	assert.equal(input.length, adapters.length + 1, "the array passed in is not changed");
+	assert.throws(() => catalog.providerOf("@old/claude:old.jsonl"), /unknown provider/);
+	catalog.replacePeers([]);
+	assert.deepEqual((await catalog.list()).map((s) => s.id), ["claude:a/new.jsonl"]);
+});
+
+test("two computers that add each other list only each other's own sessions and do not ask back", async (t) => {
+	const dirA = await home(t, { ".claude/projects/a/a.jsonl": [claudeSession("/w/a", "A"), "2026-10-03T00:00:00Z"] });
+	const dirB = await home(t, { ".claude/projects/b/b.jsonl": [claudeSession("/w/b", "B"), "2026-10-02T00:00:00Z"] });
+	let a, b, calls = 0;
+	// 다른 컴퓨터의 /api/sessions 를 흉내 낸다. 서버처럼 local=1 이면 그 컴퓨터 세션만 준다.
+	const via = (target) => async (url) => {
+		calls++;
+		if (calls > 10) throw new Error("서로 끝없이 묻는다");
+		return new Response(JSON.stringify(await target().list({ localOnly: new URL(url).searchParams.get("local") === "1" })));
+	};
+	a = sessionCatalog([...localProviders(adapters, { home: dirA }), peerProvider("b", "http://b.test", { fetch: via(() => b) })]);
+	b = sessionCatalog([...localProviders(adapters, { home: dirB }), peerProvider("a", "http://a.test", { fetch: via(() => a) })]);
+	assert.deepEqual((await a.list()).map((s) => s.id), ["claude:a/a.jsonl", "@b/claude:b/b.jsonl"]);
+	assert.equal(calls, 1, "B answers with its own sessions and does not ask A back");
 });
 
 test("local sessions get repo, branch and worktree from this computer; peer sessions keep what their server sent", async (t) => {

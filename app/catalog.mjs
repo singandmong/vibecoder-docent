@@ -164,7 +164,9 @@ function localProvider(adapter, { home, transcripts, placeOf, herdr }) {
  * 제공자들 위의 세션 목록. 세션 id 로 제공자 찾기, 합친 목록(Herdr 에 열린 세션 먼저, 그다음 최근 활동 순 200개, 꾸미기는 그 세션을 가진 제공자가),
  * 이 컴퓨터의 파일 경로 → 세션 id 를 맡는다.
  */
-export function sessionCatalog(providers) {
+export function sessionCatalog(input) {
+	// replacePeers 가 바꾸므로 받은 배열을 그대로 쓰지 않는다.
+	const providers = [...input];
 	/** 모르는 제공자, 그 제공자가 가질 수 없는 id 는 400. 라이브 스트림을 열기 전에 부를 수 있도록 바로 던진다. */
 	const providerOf = (sessionId) => {
 		const provider = providers.find((p) => p.owns(sessionId));
@@ -191,7 +193,7 @@ export function sessionCatalog(providers) {
 		let entry = watches.get(sessionId);
 		if (!entry) {
 			const subscribers = new Set();
-			entry = { subscribers, stop: provider.watch(sessionId, (ev) => { for (const fn of [...subscribers]) fn(ev); }) };
+			entry = { subscribers, provider, stop: provider.watch(sessionId, (ev) => { for (const fn of [...subscribers]) fn(ev); }) };
 			watches.set(sessionId, entry);
 		}
 		entry.subscribers.add(send);
@@ -202,20 +204,38 @@ export function sessionCatalog(providers) {
 			stopped = true;
 			live--;
 			entry.subscribers.delete(send);
-			if (!entry.subscribers.size) { entry.stop(); watches.delete(sessionId); }
+			// 연결이 바뀌어 이미 멈춘 감시라면 같은 세션의 새 감시를 지우지 않는다.
+			if (!entry.subscribers.size && watches.get(sessionId) === entry) { entry.stop(); watches.delete(sessionId); }
 		};
 	};
 	return {
 		providerOf,
-		async list() {
-			const listed = await Promise.all(providers.map(async (provider) => (await provider.list()).map((session) => ({ provider, session }))));
+		/** 다른 컴퓨터 제공자만 바꾼다. 이 컴퓨터 제공자는 그대로 앞에 두어 정렬 순서가 바뀌지 않는다. 빠진 제공자의 감시는 멈추고 지켜보던 화면에 알린다. */
+		replacePeers(next) {
+			const local = providers.filter((p) => p.host == null);
+			providers.splice(0, providers.length, ...local, ...next);
+			for (const [sessionId, entry] of watches) {
+				if (providers.includes(entry.provider)) continue;
+				entry.stop();
+				watches.delete(sessionId);
+				const notice = { kind: "warn", text: "다른 컴퓨터 연결이 바뀌어 이 세션을 더 지켜볼 수 없어요. 세션을 다시 열어 주세요.", at: new Date().toISOString() };
+				for (const fn of [...entry.subscribers]) fn(notice);
+			}
+		},
+		/** 지금 붙어 있는 다른 컴퓨터 제공자들. */
+		peers: () => providers.filter((p) => p.host != null),
+		/** localOnly 면 이 컴퓨터 세션만. 다른 컴퓨터의 도슨트가 부르는 목록(ADR 0080). */
+		async list({ localOnly = false } = {}) {
+			const active = localOnly ? providers.filter((p) => p.host == null) : [...providers];
+			const listed = await Promise.all(active.map(async (provider) => (await provider.list()).map((session) => ({ provider, session }))));
 			const all = listed.flat();
 			// Herdr 에 열린 세션이 먼저(ADR 0060), 나머지는 최근 활동 순. 자르기 전에 정렬해 Herdr 세션이 200개 밖으로 밀리지 않는다.
-			const hostOrder = (host) => providers.findIndex((p) => p.host === host);
+			const hostOrder = (host) => active.findIndex((p) => p.host === host);
 			all.sort((a, b) => compareSessions(a.session, b.session, hostOrder));
-			const top = all.slice(0, LIST_MAX);
+			// 다른 컴퓨터를 붙이면 컴퓨터 수만큼 목록 상한을 늘린다. 다른 컴퓨터는 자기 세션만 200개까지 보내므로 이 컴퓨터 세션 몫이 줄지 않는다 (ADR 0080).
+			const top = all.slice(0, LIST_MAX * new Set(active.map((p) => p.host ?? null)).size);
 			const described = new Map();
-			await Promise.all(providers.map(async (provider) => {
+			await Promise.all(active.map(async (provider) => {
 				const own = top.filter((entry) => entry.provider === provider).map((entry) => entry.session);
 				if (!own.length) return;
 				(await provider.describe(own)).forEach((session, i) => described.set(own[i], session));

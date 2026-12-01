@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { homedir, tmpdir } from "node:os";
+import { homedir, hostname, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { claudeAdapter } from "../scripts/transcript-claude.mjs";
@@ -16,7 +16,7 @@ import { localProviders, sessionCatalog } from "./catalog.mjs";
 import { herdrWorkspaces } from "./herdr-workspaces.mjs";
 import { glossary } from "./review.mjs";
 import { KEYWORD_PROMPT, extractInput, parseExtract, wiki } from "./wiki.mjs";
-import { parsePeers, peerHealth, peerProvider } from "./peers.mjs";
+import { cleanPeerName, cleanPeerUrl, discoverPeers, parsePeers, peerHealth, peerProvider, selfAddress, tailnetName } from "./peers.mjs";
 import { sshAliasFor } from "./ssh-aliases.mjs";
 import { DOCENT_HOME, config, favorites, history, saveConfig, saveKeywords, sessionPrefs, setFavorite, setSessionPref } from "./store.mjs";
 import { createTelegramBot } from "./telegram-bot.mjs";
@@ -58,7 +58,10 @@ const PORT = Number(process.env.DOCENT_PORT ?? CONFIG.port ?? 4747);
 const HOST_INPUT = process.env.DOCENT_HOST ?? CONFIG.host ?? "127.0.0.1";
 // host=tailscale 은 loopback 에 더해 테일스케일 주소에도 여는 뜻이다. 테일스케일 주소는 늦게 생길 수 있어 아래에서 따로 연다.
 const HOST = HOST_INPUT === "tailscale" ? "127.0.0.1" : HOST_INPUT;
-const PEERS = parsePeers(process.env.DOCENT_PEERS, CONFIG.peers);
+// 환경변수(DOCENT_PEERS)로 정한 컴퓨터는 화면에서 바꿀 수 없고 config.json 의 같은 이름보다 앞선다. 설정창에서 고친 컴퓨터는 config.json 의 peers 에 둔다 (ADR 0080).
+const ENV_PEERS = parsePeers(process.env.DOCENT_PEERS, {});
+let configPeers = { ...(CONFIG.peers ?? {}) };
+const peersNow = () => ({ ...configPeers, ...ENV_PEERS });
 const OMP_BIN = process.env.OMP_BIN ?? "omp";
 const OMP_TIMEOUT_MS = 180_000;
 
@@ -76,10 +79,12 @@ async function tailscaleIp() {
 
 const TAILSCALE_RETRY_MS = [5_000, 10_000, 30_000, 60_000];
 
-// 호스트별 세션 제공자. 새 호스트는 adapter 모듈 하나 + 여기 한 줄. 뒤에 원격 docent(peers)가 붙는다.
+// 호스트별 세션 제공자. 새 호스트는 adapter 모듈 하나 + 여기 한 줄. 뒤에 원격 docent(peers)가 붙고, 설정창에서 바꾸면 다시 만든다.
+// 주소가 그대로인 컴퓨터는 있던 제공자를 다시 써서 연결 상태(마지막 목록 결과)를 잃지 않는다.
+const peerProviders = (existing = []) => Object.entries(peersNow()).map(([name, base]) => existing.find((p) => p.host === name && p.url === base) ?? peerProvider(name, base, { ssh: sshAliasFor }));
 const catalog = sessionCatalog([
 	...localProviders([ompAdapter, claudeAdapter, codexAdapter, geminiAdapter, piAdapter], { home: HOME, herdr: herdrWorkspaces() }),
-	...Object.entries(PEERS).map(([name, base]) => peerProvider(name, base, { ssh: sshAliasFor })),
+	...peerProviders(),
 ]);
 
 const json = (r, code, body) => {
@@ -240,7 +245,7 @@ const bot = process.env.DOCENT_TELEGRAM_TOKEN
 				return { current, latest, available, installable, ...(reason ? { reason } : {}) };
 			},
 			installUpdate: ({ expect }) => performUpdate({ expect }),
-			peerVersions: () => Promise.all(Object.entries(PEERS).map(([name, base]) => peerHealth(name, base))),
+			peerVersions: () => Promise.all(Object.entries(peersNow()).map(([name, base]) => peerHealth(name, base))),
 		},
 	})
 	: null;
@@ -365,6 +370,18 @@ const handler = async (req, res) => {
 			if (typeof input.tailscale !== "boolean") throw httpError(400, "tailscale 는 참/거짓이어야 해요.");
 			return json(res, 200, await setTailscaleShare(input.tailscale));
 		}
+		if (req.method === "GET" && url.pathname === "/api/peers") return json(res, 200, await peerStatus(req));
+		if (req.method === "POST" && url.pathname === "/api/peers") {
+			if (!localRequest(req)) throw httpError(403, PEERS_LOCAL_ONLY);
+			const input = await body(req);
+			return json(res, 200, await setPeerInOrder(req, input));
+		}
+		if (req.method === "GET" && url.pathname === "/api/peers/discover") {
+			if (!localRequest(req)) throw httpError(403, PEERS_LOCAL_ONLY);
+			const status = await tailscaleStatus();
+			if (!status) throw httpError(503, "이 컴퓨터에서 테일스케일을 찾지 못했어요. 이름과 주소를 직접 적어 주세요.");
+			return json(res, 200, await discoverPeers(status));
+		}
 		if (req.method === "GET" && url.pathname === "/api/update") return json(res, 200, await updateStatus(req, url.searchParams.get("fresh") === "1"));
 		if (req.method === "POST" && url.pathname === "/api/update") {
 			if ((await body(req)).apply !== true) throw httpError(400, "apply 는 참이어야 해요.");
@@ -384,7 +401,8 @@ const handler = async (req, res) => {
 		if (req.method === "GET" && url.pathname === "/api/evidence") {
 			return json(res, 200, await evidenceFor(url.searchParams.get("id"), url.searchParams.get("ref"), url.searchParams.get("profileId") ?? "default"));
 		}
-		if (req.method === "GET" && url.pathname === "/api/sessions") return json(res, 200, await catalog.list());
+		// local=1 은 다른 컴퓨터의 도슨트가 부르는 목록이다. 이 컴퓨터 세션만 준다. 서로 붙인 두 컴퓨터가 끝없이 서로 묻지 않게 한다 (ADR 0080).
+		if (req.method === "GET" && url.pathname === "/api/sessions") return json(res, 200, await catalog.list({ localOnly: url.searchParams.get("local") === "1" }));
 		// 에이전트가 자기 세션 파일 경로를 알려 주면 도슨트 세션 id 로 바꾼다 (docent herdr, ADR 0044). 목록에 없는 파일·빈 파일은 404, 호출자는 폴더 기준 최근 세션으로 넘어간다.
 		if (req.method === "GET" && url.pathname === "/api/sessions/resolve") return json(res, 200, { id: await catalog.resolve(url.searchParams.get("path") ?? "") });
 		if (req.method === "GET" && url.pathname === "/api/transcript") {
@@ -476,7 +494,7 @@ function listenOn(h) {
 		server.once("error", rej);
 		server.listen(PORT, h, () => {
 			listeners.set(h, server);
-			const peers = Object.keys(PEERS);
+			const peers = Object.keys(peersNow());
 			console.log(`docent: http://${h}:${PORT}/  (prompt: ${PROMPT}, jev: ${jevEnabled ? "on" : "off"}, telegram: ${bot ? "on" : "off"}${peers.length ? `, peers: ${peers.join(" ")}` : ""})`);
 			res(server);
 		});
@@ -539,6 +557,78 @@ async function setTailscaleShare(on) {
 	if (legacy) CONFIG.host = "127.0.0.1";
 	await saveConfig({ tailscale: on, ...(legacy ? { host: "127.0.0.1" } : {}) });
 	return hostStatus();
+}
+
+// ---- 다른 컴퓨터 연결 (ADR 0080) ----
+// 붙이기·떼기·찾기는 서버를 켠 컴퓨터의 화면에서만 한다. 테일스케일로 연 화면이 이 서버에게 아무 주소나 부르게 하면 안 된다.
+const PEERS_LOCAL_ONLY = "다른 컴퓨터 연결은 서버를 켠 컴퓨터에서 이 컴퓨터의 주소로 연 화면에서만 바꿀 수 있어요.";
+
+/** `tailscale status --json`. 테일스케일이 없거나 실패하면 null. */
+async function tailscaleStatus() {
+	for (const bin of ["tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]) {
+		const out = await new Promise((res) => execFile(bin, ["status", "--json"], { maxBuffer: 8 * 1024 * 1024, timeout: 5000 }, (err, stdout) => res(err ? null : stdout)));
+		if (!out) continue;
+		try { return JSON.parse(out); } catch { return null; }
+	}
+	return null;
+}
+
+/** 설정창의 다른 컴퓨터 목록. 버전은 지금 묻고, 세션 수와 오류는 마지막 세션 목록 결과를 붙인다. */
+async function peerStatus(req) {
+	const providers = new Map(catalog.peers().map((p) => [p.host, p]));
+	const peers = await Promise.all(Object.entries(peersNow()).map(async ([name, url]) => {
+		const { version } = await peerHealth(name, url);
+		const state = providers.get(name)?.state?.() ?? { error: null, sessions: null };
+		return { name, url, version, online: Boolean(version), sessions: state.sessions, error: state.error, source: name in ENV_PEERS ? "env" : "config" };
+	}));
+	return { editable: localRequest(req), peers };
+}
+
+/** 동시에 두 번 바꿔도 앞의 변경을 잃지 않도록 하나씩 처리한다. */
+let peerWrites = Promise.resolve();
+function setPeerInOrder(req, input) {
+	const run = peerWrites.then(() => setPeer(req, input));
+	peerWrites = run.catch(() => {});
+	return run;
+}
+
+/** 다른 컴퓨터를 붙이거나(url 문자열) 뗀다(url null). 붙이기 전에 그쪽 도슨트가 답하는지 확인한다. */
+async function setPeer(req, input) {
+	// 떼기는 저장된 이름 그대로도 받는다. 옛 설정에는 지금 규칙에 맞지 않는 이름(대문자, 점)이 있을 수 있다.
+	if (input.url === null && typeof input.name === "string" && Object.hasOwn(configPeers, input.name)) {
+		const next = { ...configPeers };
+		delete next[input.name];
+		await applyPeers(next);
+		return peerStatus(req);
+	}
+	let name;
+	try { name = cleanPeerName(input.name); } catch (error) { throw httpError(400, error.message); }
+	if (name in ENV_PEERS) throw httpError(409, "환경변수(DOCENT_PEERS)로 정한 컴퓨터는 여기서 바꿀 수 없어요.");
+	if (input.url === null) {
+		if (!Object.hasOwn(configPeers, name)) throw httpError(404, "붙어 있지 않은 컴퓨터예요.");
+		const next = { ...configPeers };
+		delete next[name];
+		await applyPeers(next);
+		return peerStatus(req);
+	}
+	if (typeof input.url !== "string") throw httpError(400, "url 은 문자열이나 null 이어야 해요.");
+	const status = await tailscaleStatus();
+	let url;
+	try { url = cleanPeerUrl(input.url, { shortName: (short) => tailnetName(status, short) }); } catch (error) { throw httpError(400, error.message); }
+	// 자기 자신을 붙이면 세션 목록을 부를 때마다 자기에게 다시 묻는 고리가 생긴다.
+	if (selfAddress(url, { port: PORT, status, localName: hostname() })) throw httpError(400, "이 도슨트 자신은 다른 컴퓨터로 붙일 수 없어요.");
+	const { version } = await peerHealth(name, url);
+	if (!version) throw httpError(502, `${url} 에서 도슨트가 답하지 않아요. 그 컴퓨터에서 도슨트가 켜져 있고 설정의 '다른 기기에서 열기'가 켜져 있는지 확인해 주세요.`);
+	await applyPeers({ ...configPeers, [name]: url });
+	return peerStatus(req);
+}
+
+/** 저장한 뒤에 메모리와 세션 목록 제공자를 바꾼다. 저장이 실패하면 아무것도 바뀌지 않는다. */
+async function applyPeers(next) {
+	await saveConfig({ peers: next });
+	configPeers = next;
+	CONFIG.peers = next;
+	catalog.replacePeers(peerProviders(catalog.peers()));
 }
 
 const baseHosts = HOST === "127.0.0.1" ? [HOST] : [...new Set([HOST, "127.0.0.1"])];

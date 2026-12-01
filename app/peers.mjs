@@ -81,26 +81,35 @@ export function peerProvider(name, base, { fetch = globalThis.fetch, ssh = null 
 		if (!r.ok) throw new Error(`${name}: ${r.status}`);
 		return r;
 	};
+	// 마지막 목록 결과. 설정창이 연결 상태를 보여 줄 때 쓴다. 같은 오류는 로그에 한 번만 남긴다.
+	let lastError = null, lastCount = null, lastAt = null;
 	return {
 		id: `@${name}`,
 		host: name,
+		url: base,
 		owns: (sid) => sid.startsWith(prefix),
 		/** 원격 id 의 나머지 모양은 그쪽 서버가 판단한다. */
 		check() {},
 		async list() {
 			try {
 				const found = ssh ? Promise.resolve(ssh(name, base)).catch(() => null) : null;
-				const r = await get(`${base.replace(/\/$/, "")}/api/sessions`, LIST_TIMEOUT_MS);
+				// local=1: 그쪽 컴퓨터 세션만 받는다. 그쪽이 다시 이쪽을 물어 고리가 생기지 않는다 (ADR 0080).
+				const r = await get(`${base.replace(/\/$/, "")}/api/sessions?local=1`, LIST_TIMEOUT_MS);
 				const alias = found && (await found);
 				const raw = r.body ? JSON.parse(await readCapped(r, MAX_LIST_BYTES)) : await r.json();
 				if (!Array.isArray(raw)) throw new Error(`${name}: 세션 목록이 배열이 아니에요`);
 				// 자기 컴퓨터가 알린 세션(host 참)과 ssh 값은 믿지 않고 버린다. 별칭만 이 컴퓨터의 ssh 설정에서 붙인다.
-				return raw.filter((s) => s && !s.host).map(cleanPeerSession).filter(Boolean).map((s) => ({ ...s, id: prefix + s.id, host: name, ...(alias ? { ssh: alias } : {}) }));
+				const list = raw.filter((s) => s && !s.host).map(cleanPeerSession).filter(Boolean).map((s) => ({ ...s, id: prefix + s.id, host: name, ...(alias ? { ssh: alias } : {}) }));
+				lastError = null; lastCount = list.length; lastAt = Date.now();
+				return list;
 			} catch (e) {
-				console.error(`docent: ${name} 세션 목록을 못 받았어요 (${e.message})`);
+				if (e.message !== lastError) console.error(`docent: ${name} 세션 목록을 못 받았어요 (${e.message})`);
+				lastError = e.message; lastCount = null; lastAt = Date.now();
 				return [];
 			}
 		},
+		/** 마지막 목록 결과: 받은 세션 수, 오류, 시각. 아직 한 번도 안 받았으면 모두 null. */
+		state: () => ({ error: lastError, sessions: lastCount, at: lastAt }),
 		/** 저장소·브랜치·최근 작업은 그쪽 서버가 자기 파일로 붙여 보냈다. 여기 폴더로 다시 찾지 않는다. */
 		describe: async (sessions) => sessions,
 		async transcript(sid) {
@@ -146,4 +155,94 @@ export function parsePeers(env, fromConfig) {
 		if (name?.trim() && rest.length) peers[name.trim()] = rest.join("=").trim();
 	}
 	return peers;
+}
+
+// ---- 설정창에서 고르는 다른 컴퓨터 (ADR 0080) ----
+
+const NAME_MAX = 32;
+const DEFAULT_PORT = "4747";
+
+/** 세션 id 앞부분(`@이름/`)으로 쓰는 이름. 영문 소문자, 숫자, -, _ 만, 첫 글자는 영문이나 숫자. */
+export function cleanPeerName(value) {
+	const name = String(value ?? "").trim().toLowerCase();
+	if (!name) throw new Error("이름을 적어 주세요.");
+	if (name.length > NAME_MAX) throw new Error(`이름은 ${NAME_MAX}자까지예요.`);
+	if (!/^[a-z0-9][a-z0-9_-]*$/.test(name)) throw new Error("이름은 영문 소문자, 숫자, -, _ 로 적어 주세요.");
+	return name;
+}
+
+const IPV4 = /^(\d{1,3})(\.\d{1,3}){3}$/;
+
+/**
+ * 사람이 적은 주소를 `http://호스트:포트` 로 고친다. 스킴이 없으면 http, 포트가 없으면 4747.
+ * 받는 쪽 도슨트는 IP, `.ts.net`, `.local` 이름만 받는다(knownHost). 짧은 이름(q-book)은 `shortName(name)` 이 테일스케일 전체 이름으로 바꿔 준다.
+ */
+export function cleanPeerUrl(value, { shortName = () => null } = {}) {
+	let text = String(value ?? "").trim();
+	if (!text) throw new Error("주소를 적어 주세요.");
+	if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = `http://${text}`;
+	let url;
+	try { url = new URL(text); } catch { throw new Error("주소 모양이 올바르지 않아요."); }
+	if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("http 나 https 주소만 쓸 수 있어요.");
+	if (url.username || url.password) throw new Error("주소에 아이디나 비밀번호를 넣지 마세요.");
+	if ((url.pathname && url.pathname !== "/") || url.search || url.hash) throw new Error("주소는 컴퓨터 이름과 포트까지만 적어 주세요.");
+	let host = url.hostname.toLowerCase();
+	const known = IPV4.test(host) || host.endsWith(".ts.net") || host.endsWith(".local") || host === "localhost";
+	if (!known) {
+		if (host.includes(".")) throw new Error("테일스케일 주소(100.x.x.x 나 이름.ts.net)를 적어 주세요.");
+		const full = shortName(host);
+		if (!full) throw new Error(`테일스케일에서 '${host}' 기기를 찾지 못했어요. 테일스케일 기기 이름이나 100.x.x.x 주소를 적어 주세요.`);
+		host = full;
+	}
+	return `${url.protocol}//${host}:${url.port || DEFAULT_PORT}`;
+}
+
+/**
+ * 테일스케일 기기 중 도슨트가 켜진 컴퓨터를 찾는다. `status` 는 `tailscale status --json` 결과다.
+ * 온라인인 컴퓨터(macOS, Linux, Windows)의 4747 포트에만 /api/health 를 묻고, 자기 자신은 뺀다.
+ * @returns {Promise<Array<{ name: string, host: string, url: string, version: string }>>}
+ */
+export async function discoverPeers(status, { fetch = globalThis.fetch, timeoutMs = 2500, max = 24 } = {}) {
+	const OS = new Set(["macOS", "linux", "windows"]);
+	const candidates = Object.values(status?.Peer ?? {})
+		.filter((peer) => peer?.Online && OS.has(peer.OS) && typeof peer.DNSName === "string" && peer.DNSName.includes(".ts.net"))
+		.slice(0, max);
+	const found = await Promise.all(candidates.map(async (peer) => {
+		const host = peer.DNSName.replace(/\.$/, "").toLowerCase();
+		const url = `http://${host}:${DEFAULT_PORT}`;
+		const label = host.split(".")[0];
+		const { version } = await peerHealth(label, url, { fetch, timeoutMs });
+		return version ? { name: suggestName(label), host: label, url, version } : null;
+	}));
+	return found.filter(Boolean);
+}
+
+/** 테일스케일 기기 이름에서 peer 이름 후보를 만든다. 허용 글자만 남기고, 남는 게 없으면 "peer". */
+function suggestName(label) {
+	return label.toLowerCase().replace(/[^a-z0-9_-]/g, "-").replace(/^[^a-z0-9]+/, "").slice(0, NAME_MAX) || "peer";
+}
+
+/** 테일스케일 status JSON 에서 짧은 이름(q-book)을 전체 이름(q-book.xxx.ts.net)으로. 없으면 null. */
+export function tailnetName(status, short) {
+	for (const peer of Object.values(status?.Peer ?? {})) {
+		const dns = typeof peer?.DNSName === "string" ? peer.DNSName.replace(/\.$/, "").toLowerCase() : "";
+		if (dns.split(".")[0] === short || String(peer?.HostName ?? "").toLowerCase() === short) return dns || null;
+	}
+	return null;
+}
+
+/**
+ * 이 서버 자신을 가리키는 주소인가. 자기 자신을 붙이면 세션 목록을 부를 때마다 자기에게 다시 묻는다.
+ * 같은 컴퓨터라도 포트가 다르면 다른 도슨트라서 붙일 수 있다. `url` 은 cleanPeerUrl 이 고친 주소(포트가 늘 있다).
+ */
+export function selfAddress(url, { port, status = null, localName = "" } = {}) {
+	const { hostname, port: urlPort } = new URL(url);
+	if (String(urlPort || DEFAULT_PORT) !== String(port)) return false;
+	const h = hostname.toLowerCase();
+	if (h === "localhost" || h.startsWith("127.") || h === "[::1]") return true;
+	const self = status?.Self;
+	if (Array.isArray(self?.TailscaleIPs) && self.TailscaleIPs.includes(h)) return true;
+	if (typeof self?.DNSName === "string" && self.DNSName.replace(/\.$/, "").toLowerCase() === h) return true;
+	const local = String(localName).toLowerCase().replace(/\.local$/, "");
+	return Boolean(local) && h === `${local}.local`;
 }

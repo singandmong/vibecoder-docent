@@ -77,7 +77,12 @@
   .session-meta.workspace { color:var(--workspace) }
   .session-meta.activity { color:var(--activity) }
   .session-meta.time { color:var(--mute); font-variant-numeric:tabular-nums }
-  /* 목록 도구: 정렬과 묶기. 묶음은 아코디언이고 열린 세션이 든 묶음은 접히지 않는다. */
+  /* 목록 도구: 정렬, 묶기, 기간. 묶음은 아코디언이고 접고 펴는 상태를 이 기기에 기억한다. */
+  .sess-fold-row { flex:none; display:flex; align-items:center; gap:4px }
+  .sess-fold { display:grid; place-items:center; width:32px; height:32px; padding:0 }
+  .sess-fold svg { width:16px; height:16px }
+  .sess-fold:disabled { opacity:.4; cursor:default }
+
   .sess-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .sess-tools label { flex:1 1 120px; min-width:0; display:flex; align-items:center; gap:6px; font-size:12px; color:var(--mute); white-space:nowrap }
   .sess-tools select { flex:1; width:auto; min-width:0; height:32px; font-size:13px; padding:0 26px 0 10px; background-position:right 9px center }
@@ -374,6 +379,20 @@
   .size-unit { color:var(--mute); font-size:13px }
   .set-card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:var(--panel) }
   .set-card.key { border:2px solid var(--accent) }
+  /* 설정 연결 탭: 다른 컴퓨터 연결 */
+  .peer-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px }
+  .peer-list:empty { display:none }
+  .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px }
+  .peer-main { flex:1; min-width:0; display:grid; gap:2px }
+  .peer-name { font-size:14px; font-weight:550 }
+  .peer-sub { font-size:12px; color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .peer-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--blk) }
+  .peer-dot.on { background:var(--done) }
+  .peer-tag { flex:none; font-size:12px; color:var(--mute) }
+  .peer-empty { font-size:13px; color:var(--mute) }
+  .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+  .peer-form input { flex:1 1 140px; min-width:0 }
+  #peerDiscover { margin-top:10px }
   #settings h3 { font-size:15px; margin:0 0 12px }
   #settings .auto { white-space:normal; font-size:14px; color:var(--ink) }
   #settings .depth-row { margin:0; gap:12px }
@@ -499,6 +518,8 @@
     <div class="sess-tools">
       <label>정렬<select id="sortMode"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></label>
       <label>묶기<select id="groupMode"><option value="none">나누지 않음</option><option value="provider">에이전트별</option><option value="host">기기별</option><option value="repo">레포별</option></select></label>
+      <label>기간<select id="period"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></label>
+      <div class="sess-fold-row"><button id="foldAll" class="control sess-fold" type="button" title="모두 접기" aria-label="모두 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5-5 5 5M7 9l5-5 5 5"/></svg></button><button id="unfoldAll" class="control sess-fold" type="button" title="모두 펴기" aria-label="모두 펴기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5M7 15l5 5 5-5"/></svg></button></div>
     </div>
     <p id="sessionNotice" class="notice" role="status"></p>
   </div>
@@ -673,6 +694,19 @@
       <p id="tailscaleStatus" class="notice" role="status"></p>
     </section>
     <section class="set-card">
+      <h3>다른 컴퓨터 연결</h3>
+      <p class="notice">다른 컴퓨터의 도슨트를 붙이면 그 컴퓨터의 세션도 왼쪽 목록에서 보고 물어볼 수 있어요. 답은 이 컴퓨터의 모델이 만들어요. 그 컴퓨터에서는 '다른 기기에서 열기'를 켜 두세요.</p>
+      <ul id="peerList" class="peer-list" aria-label="붙인 컴퓨터"></ul>
+      <button id="peerDiscover" class="control" type="button">테일스케일에서 찾기</button>
+      <ul id="peerFound" class="peer-list" aria-label="찾은 컴퓨터"></ul>
+      <form id="peerForm" class="peer-form">
+        <input id="peerName" placeholder="이름 (예: book)" aria-label="컴퓨터 이름" maxlength="32" autocomplete="off" autocapitalize="off">
+        <input id="peerUrl" placeholder="주소 (예: q-book, 100.x.x.x)" aria-label="컴퓨터 주소" autocomplete="off" autocapitalize="off">
+        <button class="control" type="submit">연결</button>
+      </form>
+      <p id="peerNotice" class="notice" role="status"></p>
+    </section>
+    <section class="set-card">
       <h3>휴대폰에 설치하기</h3>
       <p id="installHelp" class="notice"></p>
       <button id="installApp" class="control" type="button" hidden>홈 화면에 설치</button>
@@ -701,6 +735,7 @@ $("#settingsBtn").onclick = () => {
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
   loadPrefetch();
   loadTailscale();
+  loadPeers();
 };
 $("#settingsClose").onclick = () => $("#settings").close();
 const THEMES = ["auto", "dark", "light"];
@@ -1349,9 +1384,9 @@ async function loadSessions() {
 const SESSION_PAGE = 10;
 const AGENT_ORDER = ["omp", "claude", "codex", "gemini", "pi"];
 const LOCAL_HOST = "이 컴퓨터";
-const GROUP_MODES = ["none", "provider", "host", "repo"], SORT_MODES = ["recent", "started", "name"];
+const GROUP_MODES = ["none", "provider", "host", "repo"], SORT_MODES = ["recent", "started", "name"], PERIODS = ["all", "7", "30", "90"];
 const oneOf = (value, list, fallback) => (list.includes(value) ? value : fallback);
-let sortMode = oneOf(saved("sessionSort"), SORT_MODES, "recent"), groupMode = oneOf(saved("sessionGroup"), GROUP_MODES, "none");
+let sortMode = oneOf(saved("sessionSort"), SORT_MODES, "recent"), groupMode = oneOf(saved("sessionGroup"), GROUP_MODES, "none"), period = oneOf(saved("sessionPeriod"), PERIODS, "30");
 // 묶음마다 보이는 개수. 키는 묶음 상태 키(`모드:값`), 묶지 않으면 "none".
 const groupLimits = new Map();
 // 세션마다 직접 정한 이름과 고정 여부(프로필별, 서버 저장). 키는 세션 id.
@@ -1390,7 +1425,26 @@ for (const box of document.querySelectorAll("[data-card-field]")) {
 }
 $("#sortMode").value = sortMode; $("#groupMode").value = groupMode;
 $("#sortMode").onchange = () => { sortMode = oneOf($("#sortMode").value, SORT_MODES, "recent"); remember("sessionSort", sortMode); renderSessions(); };
-$("#groupMode").onchange = () => { groupMode = oneOf($("#groupMode").value, GROUP_MODES, "none"); remember("sessionGroup", groupMode); groupLimits.clear(); renderSessions(); };
+$("#groupMode").onchange = () => { groupMode = oneOf($("#groupMode").value, GROUP_MODES, "none"); remember("sessionGroup", groupMode); groupLimits.clear(); syncFoldButtons(); renderSessions(); };
+$("#period").value = period;
+$("#period").onchange = () => { period = oneOf($("#period").value, PERIODS, "30"); remember("sessionPeriod", period); renderSessions(); };
+
+/** 모두 접기/펴기는 묶기를 골랐고 검색어가 없을 때만 쓴다(검색 중에는 묶음이 모두 열린다). 접힘 상태는 묶음마다 기억한 값 위에 덮어쓴다. */
+function foldAll(open) {
+  if (groupMode === "none") return;
+  const closed = groupClosed();
+  for (const details of document.querySelectorAll("#sessions details.sess-group")) {
+    const key = details.dataset.groupKey;
+    if (!key) continue;
+    if (open) delete closed[key]; else closed[key] = false;
+  }
+  remember("sessionGroupOpen", JSON.stringify(closed));
+  renderSessions();
+}
+function syncFoldButtons() { $("#foldAll").disabled = $("#unfoldAll").disabled = groupMode === "none" || Boolean($("#filter").value.trim()); }
+$("#foldAll").onclick = () => foldAll(false);
+$("#unfoldAll").onclick = () => foldAll(true);
+syncFoldButtons();
 
 /** 목록 도구 아래 알림. 고정과 이름 저장이 실패했을 때 잠시 보여 준다. */
 function sessionNotice(text) {
@@ -1539,13 +1593,21 @@ function sessionList(items, key, show, first) {
   return list;
 }
 
-/** 검색어에 맞는 세션을 고른 정렬로, 고른 기준의 아코디언 묶음으로 보여 준다. 열린 세션이 든 묶음은 항상 열려 있다. */
+/** 기간 안이거나, 고정했거나, 지금 열린 세션만 목록에 남긴다. 열린 세션이 빠지면 스레드를 이어 볼 수 없어서 항상 남긴다. */
+function periodCutoff() {
+  return period === "all" ? 0 : Date.now() - Number(period) * 24 * 60 * 60 * 1000;
+}
+const inPeriod = (s, cutoff) => !cutoff || time(s.updated) >= cutoff || isPinned(s) || s.id === current?.id;
+
+/** 검색어와 기간에 맞는 세션을 고른 정렬로, 고른 기준의 아코디언 묶음으로 보여 준다. */
 function renderSessions() {
   const query = $("#filter").value.trim().toLowerCase();
   const box = $("#sessions"); box.textContent = "";
-  const matches = (query ? sessions.filter((s) => [sessionName(s), s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))) : sessions.slice()).sort(sessionOrder);
-  $("#count").textContent = matches.length;
-  if (!matches.length) { box.append(el("p", "side-empty", query ? "찾는 세션이 없어요." : "아직 세션이 없어요.")); return; }
+  const cutoff = periodCutoff();
+  const pool = cutoff ? sessions.filter((s) => inPeriod(s, cutoff)) : sessions;
+  const matches = (query ? pool.filter((s) => [sessionName(s), s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))) : pool.slice()).sort(sessionOrder);
+  $("#count").textContent = cutoff ? `${matches.length}/${sessions.length}` : String(matches.length);
+  if (!matches.length) { box.append(el("p", "side-empty", query ? "찾는 세션이 없어요." : cutoff && sessions.length ? "이 기간에 활동한 세션이 없어요. 기간을 넓혀 보세요." : "아직 세션이 없어요.")); return; }
   const show = cardShow(), first = cardFirst();
   if (groupMode === "none") { box.append(sessionList(matches, "none", show, first)); return; }
   const groups = new Map();
@@ -1558,6 +1620,7 @@ function renderSessions() {
   for (const g of [...groups.values()].sort(groupOrder)) {
     const stateKey = `${groupMode}:${g.key}`;
     const details = el("details", "sess-group");
+    details.dataset.groupKey = stateKey;
     details.open = Boolean(query) || closed[stateKey] !== false;
     const summary = el("summary"), chev = el("span", "g-chev");
     chev.innerHTML = CHEVRON_ICON; summary.append(chev);
@@ -2025,6 +2088,73 @@ $("#tailscaleShare").onchange = async () => {
   } finally {
     box.disabled = false;
   }
+};
+/** 다른 컴퓨터 연결 (ADR 0080). 붙이고 떼고 찾는 것은 서버를 켠 컴퓨터의 화면에서만 된다. */
+let peerUrls = new Set();
+function peerRow(peer, editable) {
+  const row = el("li", "peer-row");
+  const dot = el("span", `peer-dot${peer.online ? " on" : ""}`); dot.setAttribute("aria-hidden", "true");
+  const main = el("div", "peer-main");
+  const state = peer.online
+    ? `연결됨, v${peer.version}${peer.sessions != null ? `, 세션 ${peer.sessions}개` : ""}`
+    : `응답 없음${peer.error ? ` (${peer.error})` : ""}`;
+  const sub = el("span", "peer-sub", `${peer.url}, ${state}`); sub.title = sub.textContent;
+  main.append(el("span", "peer-name", peer.name), sub);
+  row.append(dot, main);
+  if (peer.source === "env") row.append(el("span", "peer-tag", "환경변수로 정함"));
+  else if (editable) { const off = button("떼기", () => savePeer(peer.name, null, off)); row.append(off); }
+  return row;
+}
+function renderPeers(info) {
+  peerUrls = new Set(info.peers.map((p) => p.url));
+  $("#peerList").replaceChildren(...(info.peers.length ? info.peers.map((p) => peerRow(p, info.editable)) : [el("li", "peer-empty", "붙인 컴퓨터가 없어요.")]));
+  $("#peerForm").hidden = $("#peerDiscover").hidden = !info.editable;
+  if (!info.editable) $("#peerNotice").textContent = "연결을 바꾸려면 서버를 켠 컴퓨터에서 이 화면을 여세요.";
+}
+async function loadPeers() {
+  $("#peerFound").replaceChildren();
+  try { renderPeers(await server.json("/api/peers")); }
+  catch (e) { $("#peerNotice").textContent = `연결 상태를 확인하지 못했어요: ${e.message}`; }
+}
+/** url 이 null 이면 뗀다. 서버는 붙이기 전에 그쪽 도슨트가 답하는지 확인한다. */
+async function savePeer(name, url, busy) {
+  const notice = $("#peerNotice");
+  busy.disabled = true;
+  notice.textContent = url === null ? "떼는 중이에요." : "연결을 확인하는 중이에요.";
+  try {
+    renderPeers(await server.json("/api/peers", { method: "POST", body: { name, url } }));
+    notice.textContent = url === null ? `연결을 뗐어요: ${name}` : `연결했어요: ${name}. 세션 목록에 곧 나타나요.`;
+    void loadSessions();
+    return true;
+  } catch (e) {
+    notice.textContent = e.message;
+    return false;
+  } finally { busy.disabled = false; }
+}
+$("#peerForm").onsubmit = async (event) => {
+  event.preventDefault();
+  const name = $("#peerName").value.trim(), url = $("#peerUrl").value.trim();
+  if (!name || !url) { $("#peerNotice").textContent = "이름과 주소를 모두 적어 주세요."; return; }
+  if (await savePeer(name, url, $("#peerForm button"))) { $("#peerName").value = ""; $("#peerUrl").value = ""; }
+};
+$("#peerDiscover").onclick = async () => {
+  const find = $("#peerDiscover"), found = $("#peerFound"), notice = $("#peerNotice");
+  find.disabled = true; found.replaceChildren();
+  notice.textContent = "테일스케일 기기에서 도슨트를 찾는 중이에요.";
+  try {
+    const list = await server.json("/api/peers/discover");
+    found.replaceChildren(...(list.length ? list.map((p) => {
+      const row = el("li", "peer-row"), main = el("div", "peer-main");
+      main.append(el("span", "peer-name", p.host), el("span", "peer-sub", `${p.url}, v${p.version}`));
+      row.append(main);
+      if (peerUrls.has(p.url)) row.append(el("span", "peer-tag", "연결됨"));
+      else { const add = button("연결", async () => { if (await savePeer(p.name, p.url, add)) found.replaceChildren(); }); row.append(add); }
+      return row;
+    }) : [el("li", "peer-empty", "도슨트가 켜진 테일스케일 기기를 찾지 못했어요. 그 컴퓨터에서 '다른 기기에서 열기'를 켜 보세요.")]));
+    notice.textContent = "";
+  } catch (e) {
+    notice.textContent = `찾지 못했어요: ${e.message}`;
+  } finally { find.disabled = false; }
 };
 /** 업데이트 (ADR 0072): GitHub 릴리스의 새 버전을 확인하고, 서버가 설치한 뒤 다시 켜지면 이 화면도 새로고침한다. */
 const PAGE_VERSION = "__DOCENT_VERSION__";
@@ -2735,7 +2865,7 @@ $("#preferencesForm").onsubmit = async (e) => {
 };
 $("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
 $("#reviewBack").onclick = showChat;
-$("#filter").oninput = () => { groupLimits.clear(); renderSessions(); };
+$("#filter").oninput = () => { groupLimits.clear(); syncFoldButtons(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
 $("#refreshBtn").onclick = async () => {
   const c = capture();
