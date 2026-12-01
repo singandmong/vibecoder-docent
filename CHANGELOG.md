@@ -2,6 +2,11 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/). 버전은 [SemVer](https://semver.org/lang/ko/). 0.x 동안은 minor 가 새 기능, patch 가 고침.
 
+## [0.37.1] — 2026-12-01
+
+### 고침
+- launchd 서비스처럼 PATH 에 `/usr/sbin` 이 없는 환경에서도 lsof 를 찾아 "지금 열림"을 판정한다. 0.37.0 은 이 경우 열림을 못 알아봐 끝난 세션 숨기기가 아무것도 숨기지 않았다.
+
 ## [0.37.0] — 2026-12-01
 
 ### 추가

@@ -10,17 +10,26 @@ const AGENTS = ["omp"];
 const LOCALE = { LC_ALL: "en_US.UTF-8", LANG: "en_US.UTF-8" };
 const SESSION_PATH = /(?:\.omp[\\/]agent[\\/]sessions|\.claude[\\/]projects|\.codex[\\/]sessions|\.gemini[\\/]|\.pi[\\/])/;
 
+// launchd 서비스의 PATH 에는 /usr/sbin 이 없을 수 있다. 이름으로만 부르면 못 찾으므로 절대 경로부터 시도한다.
+const LSOF_BINS = ["/usr/sbin/lsof", "/usr/bin/lsof", "lsof"];
+
 /** lsof 로 열린 파일 목록. 없거나 믿을 수 없으면 null. */
 function lsofOpenFiles(run) {
 	return new Promise((done) => {
 		if (run) return done(run());
 		if (process.platform === "win32") return done(null);
 		const args = [...AGENTS.flatMap((name) => ["-c", name]), "-w", "-F", "n"];
-		execFile("lsof", args, { timeout: 4_000, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, ...LOCALE } }, (error, stdout) => {
-			// lsof 는 찾은 것이 없으면 1 로 끝난다. 그 밖의 오류(시간 초과, 출력 넘침, 못 읽은 마운트)는 일부만 온 것이라 쓰지 않는다.
-			if (error && error.code !== 1) return done(null);
-			done(stdout ?? "");
-		});
+		const attempt = (index) => {
+			if (index >= LSOF_BINS.length) return done(null);
+			execFile(LSOF_BINS[index], args, { timeout: 4_000, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, ...LOCALE } }, (error, stdout) => {
+				// 이름으로 못 찾았으면 다음 후보로. 그 밖의 오류(시간 초과, 출력 넘침, 못 읽은 마운트)는 일부만 온 것이라 쓰지 않는다.
+				if (error?.code === "ENOENT") return attempt(index + 1);
+				// lsof 는 찾은 것이 없으면 1 로 끝난다.
+				if (error && error.code !== 1) return done(null);
+				done(stdout ?? "");
+			});
+		};
+		attempt(0);
 	});
 }
 
