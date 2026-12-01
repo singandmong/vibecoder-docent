@@ -232,8 +232,14 @@ export function sessionCatalog(input) {
 			// Herdr 에 열린 세션이 먼저(ADR 0060), 나머지는 최근 활동 순. 자르기 전에 정렬해 Herdr 세션이 200개 밖으로 밀리지 않는다.
 			const hostOrder = (host) => active.findIndex((p) => p.host === host);
 			all.sort((a, b) => compareSessions(a.session, b.session, hostOrder));
-			// 다른 컴퓨터를 붙이면 컴퓨터 수만큼 목록 상한을 늘린다. 다른 컴퓨터는 자기 세션만 200개까지 보내므로 이 컴퓨터 세션 몫이 줄지 않는다 (ADR 0080).
-			const top = all.slice(0, LIST_MAX * new Set(active.map((p) => p.host ?? null)).size);
+			// 컴퓨터마다 최근 200개씩. 세션이 많은 컴퓨터가 다른 컴퓨터 몫을 가져가지 않는다. 컴퓨터 하나면 예전처럼 200개다 (ADR 0080).
+			const perHost = new Map();
+			const top = all.filter((entry) => {
+				const host = entry.provider.host ?? null, count = perHost.get(host) ?? 0;
+				if (count >= LIST_MAX) return false;
+				perHost.set(host, count + 1);
+				return true;
+			});
 			const described = new Map();
 			await Promise.all(active.map(async (provider) => {
 				const own = top.filter((entry) => entry.provider === provider).map((entry) => entry.session);

@@ -53,22 +53,24 @@ function fakePeer(routes) {
 
 const adapters = [claudeAdapter, codexAdapter, geminiAdapter];
 
-test("the list merges local and peer sessions by last activity, with a 200 budget per computer", async (t) => {
+test("the list merges local and peer sessions by last activity, keeping the 200 most recent of each computer", async (t) => {
 	const dir = await home(t, {
 		".claude/projects/a/new.jsonl": [claudeSession("/w/a", "가장 최근"), "2026-10-03T00:00:00Z"],
 		".codex/sessions/2026/10/01/rollout-old.jsonl": [codexSession("/w/b", "오래됨"), "2026-01-01T00:00:00Z"],
 	});
-	// 원격은 2026-10-02 하루 안의 세션 450개를 보낸다. 컴퓨터 둘이라 상한은 400이다. 로컬 최근 세션은 그보다 늦고 오래된 세션은 400개 밖이다.
+	// 원격은 2026-10-02 하루 안의 세션 450개를 보낸다. 원격은 최근 200개만 남고, 로컬 세션 둘은 아무리 오래돼도 원격에 밀리지 않는다.
 	const remote = Array.from({ length: 450 }, (_, i) => ({ id: `claude:p/${i}.jsonl`, provider: "claude", title: `원격 ${i}`, updated: new Date(Date.UTC(2026, 9, 2, 0, 0, i)).toISOString(), host: null }));
 	const peer = fakePeer({ "/api/sessions": remote });
 	const catalog = sessionCatalog([...localProviders(adapters, { home: dir }), peerProvider("book", "http://book.test:4747", { fetch: peer.fetch })]);
 	const list = await catalog.list();
-	assert.equal(list.length, 400);
+	assert.equal(list.length, 202);
 	assert.equal(list[0].id, "claude:a/new.jsonl");
 	assert.deepEqual(list.slice(1, 3).map((s) => s.id), ["@book/claude:p/449.jsonl", "@book/claude:p/448.jsonl"]);
 	assert.equal(list[1].host, "book");
 	assert.ok(list.every((s, i) => i === 0 || s.updated <= list[i - 1].updated), "newest first");
-	assert.ok(!list.some((s) => s.id.startsWith("codex:")), "the oldest session is past the cap");
+	assert.equal(list.filter((s) => s.host === "book").length, 200);
+	assert.ok(!list.some((s) => s.id === "@book/claude:p/249.jsonl"), "the peer's 201st session is past its cap");
+	assert.equal(list.at(-1).id.startsWith("codex:"), true, "the old local session stays");
 });
 
 test("replacing peers swaps only the other computers and keeps local sessions first", async (t) => {
