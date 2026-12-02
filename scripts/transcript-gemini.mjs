@@ -14,7 +14,7 @@
 // module: import { geminiAdapter } from "./transcript-gemini.mjs"
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { askQuestionLines, errorSummary } from "./event-text.mjs";
+import { askQuestionLines, errorSummary, isQuestionTool, questionEvent, readQuestions } from "./event-text.mjs";
 import { jsonLines, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { sourceWriter } from "./transcript-source.mjs";
 
@@ -23,7 +23,6 @@ const USER_MAX = 4000;
 const SYSTEM_MAX = 1500;
 const FIRST_MAX = 140;
 const EVENT_HEAD = 600;
-const ASK_TOOL = "ask_user";
 
 const clip = (s, max) => (s.length > max ? `${s.slice(0, max)}\n…(잘림)` : s);
 
@@ -127,7 +126,7 @@ function transcriptOf(entries, source, projectRoot) {
 	const mark = sourceWriter(`gemini:${meta.sessionId ?? ""}`);
 
 	const toolLines = (msg, call, part) => {
-		const questions = call.name === ASK_TOOL ? askQuestionLines(call.args?.questions) : [];
+		const questions = askQuestionLines(readQuestions("gemini", call.name, call.args));
 		const line = [`→ ${call.name}(${summarizeArgs(call.args)})`, ...questions].join("\n");
 		const out = [mark(msg, line, { role: "assistant", part })];
 		const resultPart = `${call.id ?? part}:result`;
@@ -137,7 +136,7 @@ function transcriptOf(entries, source, projectRoot) {
 		} else if (call.status === "success") {
 			const body = resultText(call);
 			const summary =
-				call.name === ASK_TOOL
+				isQuestionTool("gemini", call.name)
 					? `⇒ ${call.name} 사용자 답:\n  ${clip(body, USER_MAX).split("\n").join("\n  ")}`
 					: `⇒ ${call.name} ok, ${body ? body.split("\n").length : 0}줄`;
 			out.push(mark(msg, summary, { role: "tool", part: resultPart }));
@@ -229,15 +228,7 @@ function eventsOf(entries) {
 			const t = partText(m.content).trim();
 			if (t) out.push({ kind: "assistant", text: t, ts });
 			for (const call of toolCallsOf(m)) {
-				if (call.name === ASK_TOOL) {
-					for (const q of call.args?.questions ?? [])
-						out.push({
-							kind: "question",
-							text: q.question,
-							options: (q.options ?? []).map((o) => ({ label: o.label, description: o.description ?? "" })),
-							ts,
-						});
-				}
+				for (const q of readQuestions("gemini", call.name, call.args)) out.push(questionEvent(q, { ts }));
 				if (call.status === "error") out.push({ kind: "error", tool: call.name, text: errorSummary(resultText(call), EVENT_HEAD) });
 			}
 		} else if (m.type === "error") {

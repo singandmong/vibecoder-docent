@@ -1,0 +1,36 @@
+{
+  "name": "omp ask HTML 폼: select multiple 은 여러 개 선택, 엔티티 풀기",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "html": "<form><label>쓸 도구 &lt;고르기&gt; <select name=\"t\" multiple><option>가</option><option selected>나</option></select></label></form>"
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "쓸 도구 <고르기>",
+        "options": [
+          {
+            "label": "가",
+            "description": ""
+          },
+          {
+            "label": "나",
+            "description": ""
+          }
+        ],
+        "multi": true,
+        "recommended": 1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 쓸 도구 <고르기> (여러 개 선택)",
+      "    - 가",
+      "    - 나 (추천)"
+    ]
+  }
+}

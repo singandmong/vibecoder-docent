@@ -1,0 +1,15 @@
+{
+  "name": "Codex 의 exec 는 질문 도구가 아님",
+  "input": {
+    "host": "codex",
+    "tool": "exec",
+    "args": {
+      "cmd": "ls"
+    }
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": false,
+    "lines": []
+  }
+}

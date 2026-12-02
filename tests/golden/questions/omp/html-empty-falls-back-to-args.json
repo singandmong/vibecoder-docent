@@ -1,0 +1,26 @@
+{
+  "name": "omp ask: 폼에 글이 없으면 인자 글 전체가 질문 하나",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "i": "빈 폼",
+      "html": "<form></form>"
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "{\"i\":\"빈 폼\",\"html\":\"<form></form>\"}",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": true,
+    "lines": [
+      "  질문: {\"i\":\"빈 폼\",\"html\":\"<form></form>\"}"
+    ]
+  }
+}

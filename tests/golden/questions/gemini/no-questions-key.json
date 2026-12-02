@@ -1,0 +1,25 @@
+{
+  "name": "Gemini ask_user: 모르는 모양이면 인자 글 전체가 질문 하나",
+  "input": {
+    "host": "gemini",
+    "tool": "ask_user",
+    "args": {
+      "message": "어느 파일을 볼까요?"
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "{\"message\":\"어느 파일을 볼까요?\"}",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": true,
+    "lines": [
+      "  질문: {\"message\":\"어느 파일을 볼까요?\"}"
+    ]
+  }
+}

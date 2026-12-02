@@ -1,0 +1,26 @@
+{
+  "name": "omp ask HTML 폼: 읽을 입력이 없으면 폼 글 전체가 질문 하나",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "i": "그냥 묻기",
+      "html": "<form><p>계속할까요?</p></form>"
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "계속할까요?",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 계속할까요?"
+    ]
+  }
+}

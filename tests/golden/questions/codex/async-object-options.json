@@ -1,0 +1,49 @@
+{
+  "name": "Codex request_user_input_async: 선택지가 {label, description}",
+  "input": {
+    "host": "codex",
+    "tool": "request_user_input_async",
+    "args": {
+      "questions": [
+        {
+          "question": "배포할까요?",
+          "options": [
+            {
+              "label": "배포",
+              "description": "지금 바로"
+            },
+            {
+              "title": "보류"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "배포할까요?",
+        "options": [
+          {
+            "label": "배포",
+            "description": "지금 바로"
+          },
+          {
+            "label": "보류",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 배포할까요?",
+      "    - 배포: 지금 바로",
+      "    - 보류"
+    ]
+  }
+}

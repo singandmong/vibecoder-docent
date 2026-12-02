@@ -3,7 +3,7 @@
 // pi 도 엔트리 모양이 같아 ompShapedAdapter 를 쓴다(transcript-pi.mjs).
 // CLI:    scripts/transcript-omp.mjs <session.jsonl> [out.md]   (out 생략 시 stdout)
 // module: import { ompAdapter } from "./transcript-omp.mjs"
-import { askQuestionLines, askQuestions, errorSummary } from "./event-text.mjs";
+import { askQuestionLines, errorSummary, isQuestionTool, questionEvent, readQuestions } from "./event-text.mjs";
 import { jsonLines, titleOf, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { sourceWriter } from "./transcript-source.mjs";
 
@@ -30,7 +30,7 @@ const summarizeArgs = (args) => {
 };
 
 /** 엔트리 목록을 전사 markdown 으로. `source` 는 헤더에 적을 원본 표시. */
-function transcriptOf(entries, source) {
+function transcriptOf(entries, source, host = "omp") {
 	const header = entries.find((e) => e.type === "session");
 	const mark = sourceWriter(`omp:${header?.id ?? header?.sessionId ?? ""}`, header?.agentId ?? null);
 	const results = new Map();
@@ -39,7 +39,7 @@ function transcriptOf(entries, source) {
 	}
 
 	const toolLines = (entry, call, part) => {
-		const questions = call.name === "ask" ? askQuestionLines(askQuestions(call.arguments)) : [];
+		const questions = askQuestionLines(readQuestions(host, call.name, call.arguments));
 		const line = [`→ ${call.name}(${summarizeArgs(call.arguments)})`, ...questions].join("\n");
 		const out = [mark(entry, line, { role: "assistant", part })];
 		const result = results.get(call.id);
@@ -49,7 +49,7 @@ function transcriptOf(entries, source) {
 		const n = body ? body.split("\n").length : 0;
 		let summary;
 		if (r.isError) summary = `⇒ ${call.name} 에러\n  ${body.split("\n").slice(0, ERROR_LINES).join("\n  ")}`;
-		else if (call.name === "ask") summary = `⇒ ${call.name} 사용자 답:\n  ${clip(body, USER_MAX).split("\n").join("\n  ")}`;
+		else if (isQuestionTool(host, call.name)) summary = `⇒ ${call.name} 사용자 답:\n  ${clip(body, USER_MAX).split("\n").join("\n  ")}`;
 		else summary = `⇒ ${call.name} ok, ${n}줄`;
 		out.push(mark(result, summary, { role: "tool", part: call.id ?? "result" }));
 		return out;
@@ -139,7 +139,7 @@ function sessionMeta(entries) {
 const EVENT_HEAD = 600;
 
 /** 엔트리에서 사건 카드 후보를 뽑는다. {kind, text, question?, options?} */
-function eventsOf(entries) {
+function eventsOf(entries, host = "omp") {
 	const out = [];
 	for (const e of entries) {
 		const ts = e.timestamp ?? e.ts ?? null;
@@ -151,9 +151,8 @@ function eventsOf(entries) {
 			} else if (m.role === "assistant") {
 				for (const b of m.content ?? []) {
 					if (b.type === "text" && b.text.trim()) out.push({ kind: "assistant", text: b.text.trim(), ts });
-					else if (b.type === "toolCall" && b.name === "ask") {
-						for (const q of askQuestions(b.arguments))
-							out.push({ kind: "question", text: q.question, options: (q.options ?? []).map((o) => ({ label: o.label, description: o.description ?? "" })), ts });
+					else if (b.type === "toolCall" && isQuestionTool(host, b.name)) {
+						for (const q of readQuestions(host, b.name, b.arguments)) out.push(questionEvent(q, { ts }));
 					}
 				}
 			} else if (m.role === "toolResult" && m.isError) {
@@ -187,11 +186,11 @@ export function ompShapedAdapter({ id, dir, adapt, requireUser = false }) {
 		},
 		/** 전사 markdown. `path` 는 헤더의 원본 표시. */
 		transcript(text, path = "") {
-			return transcriptOf([...jsonLines(text, adapt)], path);
+			return transcriptOf([...jsonLines(text, adapt)], path, id);
 		},
 		/** 새로 끝난 줄들에서 사건 카드 후보. */
 		events(chunk) {
-			return eventsOf(jsonLines(chunk, adapt));
+			return eventsOf(jsonLines(chunk, adapt), id);
 		},
 	};
 }

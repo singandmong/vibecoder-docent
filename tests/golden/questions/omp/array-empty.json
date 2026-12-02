@@ -1,0 +1,15 @@
+{
+  "name": "omp ask: questions 가 빈 배열이면 비어서 못 읽음",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "questions": []
+    }
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": true,
+    "lines": []
+  }
+}

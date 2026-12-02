@@ -1,0 +1,86 @@
+{
+  "name": "Claude AskUserQuestion: header, 설명, multiSelect",
+  "input": {
+    "host": "claude",
+    "tool": "AskUserQuestion",
+    "args": {
+      "questions": [
+        {
+          "header": "저장소",
+          "question": "어느 저장소를 쓸까요?",
+          "multiSelect": false,
+          "options": [
+            {
+              "label": "SQLite",
+              "description": "파일 하나"
+            },
+            {
+              "label": "Redis",
+              "description": "여러 대가 같이 씀"
+            }
+          ]
+        },
+        {
+          "header": "화면",
+          "question": "어느 화면을 고칠까요?",
+          "multiSelect": true,
+          "options": [
+            {
+              "label": "웹",
+              "description": ""
+            },
+            {
+              "label": "터미널",
+              "description": ""
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "저장소",
+        "question": "어느 저장소를 쓸까요?",
+        "options": [
+          {
+            "label": "SQLite",
+            "description": "파일 하나"
+          },
+          {
+            "label": "Redis",
+            "description": "여러 대가 같이 씀"
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      },
+      {
+        "header": "화면",
+        "question": "어느 화면을 고칠까요?",
+        "options": [
+          {
+            "label": "웹",
+            "description": ""
+          },
+          {
+            "label": "터미널",
+            "description": ""
+          }
+        ],
+        "multi": true,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: [저장소] 어느 저장소를 쓸까요?",
+      "    - SQLite: 파일 하나",
+      "    - Redis: 여러 대가 같이 씀",
+      "  질문: [화면] 어느 화면을 고칠까요? (여러 개 선택)",
+      "    - 웹",
+      "    - 터미널"
+    ]
+  }
+}

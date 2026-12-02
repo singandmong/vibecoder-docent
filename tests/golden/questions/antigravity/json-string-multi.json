@@ -1,0 +1,34 @@
+{
+  "name": "Antigravity ask_question: 인자 JSON 문자열, is_multi_select",
+  "input": {
+    "host": "antigravity",
+    "tool": "ask_question",
+    "args": "{\"questions\":[{\"question\":\"어느 쪽으로 할까요?\",\"options\":[\"가\",\"나\"],\"is_multi_select\":true}]}"
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "어느 쪽으로 할까요?",
+        "options": [
+          {
+            "label": "가",
+            "description": ""
+          },
+          {
+            "label": "나",
+            "description": ""
+          }
+        ],
+        "multi": true,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 어느 쪽으로 할까요? (여러 개 선택)",
+      "    - 가",
+      "    - 나"
+    ]
+  }
+}

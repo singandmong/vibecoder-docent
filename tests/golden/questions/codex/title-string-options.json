@@ -1,0 +1,44 @@
+{
+  "name": "Codex request_user_input: title 이 물음, 선택지는 문자열",
+  "input": {
+    "host": "codex",
+    "tool": "request_user_input",
+    "args": {
+      "questions": [
+        {
+          "title": "어느 쪽으로 할까요?",
+          "options": [
+            "가",
+            "나"
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "어느 쪽으로 할까요?",
+        "options": [
+          {
+            "label": "가",
+            "description": ""
+          },
+          {
+            "label": "나",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 어느 쪽으로 할까요?",
+      "    - 가",
+      "    - 나"
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "omp ask 배열: 선택지가 문자열이어도 읽는다",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "questions": [
+        {
+          "question": "계속할까요?",
+          "options": [
+            "예",
+            "아니오"
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "계속할까요?",
+        "options": [
+          {
+            "label": "예",
+            "description": ""
+          },
+          {
+            "label": "아니오",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 계속할까요?",
+      "    - 예",
+      "    - 아니오"
+    ]
+  }
+}

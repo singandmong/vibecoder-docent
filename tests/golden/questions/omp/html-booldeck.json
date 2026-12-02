@@ -1,0 +1,56 @@
+{
+  "name": "omp ask HTML 폼: booldeck 카드마다 예/아니오 질문 하나",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "i": "고칠 것 묻기",
+      "html": "<form><p>고칠 것을 골라 주세요</p><booldeck yes=\"고치기\" no=\"두기\"><card name=\"n1\"><pre class=\"mermaid\">flowchart LR\n  a --> b</pre><p>목록 N+1 질의</p></card><card name=\"n2\"><p>배지 늦게 바뀜</p></card></booldeck></form>"
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "목록 N+1 질의",
+        "options": [
+          {
+            "label": "고치기",
+            "description": ""
+          },
+          {
+            "label": "두기",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      },
+      {
+        "header": "",
+        "question": "배지 늦게 바뀜",
+        "options": [
+          {
+            "label": "고치기",
+            "description": ""
+          },
+          {
+            "label": "두기",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 목록 N+1 질의",
+      "    - 고치기",
+      "    - 두기",
+      "  질문: 배지 늦게 바뀜",
+      "    - 고치기",
+      "    - 두기"
+    ]
+  }
+}

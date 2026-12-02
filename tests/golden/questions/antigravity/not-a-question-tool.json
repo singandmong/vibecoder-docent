@@ -1,0 +1,13 @@
+{
+  "name": "Antigravity 의 view_file 은 질문 도구가 아님",
+  "input": {
+    "host": "antigravity",
+    "tool": "view_file",
+    "args": "{\"path\":\"a.txt\"}"
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": false,
+    "lines": []
+  }
+}

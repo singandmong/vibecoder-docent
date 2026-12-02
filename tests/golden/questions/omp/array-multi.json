@@ -1,0 +1,73 @@
+{
+  "name": "omp ask 배열: multi 와 multiSelect 는 여러 개 선택",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "questions": [
+        {
+          "question": "무엇을 고칠까요?",
+          "options": [
+            {
+              "label": "웹"
+            },
+            {
+              "label": "터미널"
+            }
+          ],
+          "multi": true
+        },
+        {
+          "header": "범위",
+          "question": "어디까지?",
+          "options": [
+            {
+              "label": "전부"
+            }
+          ],
+          "multiSelect": true
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "무엇을 고칠까요?",
+        "options": [
+          {
+            "label": "웹",
+            "description": ""
+          },
+          {
+            "label": "터미널",
+            "description": ""
+          }
+        ],
+        "multi": true,
+        "recommended": -1
+      },
+      {
+        "header": "범위",
+        "question": "어디까지?",
+        "options": [
+          {
+            "label": "전부",
+            "description": ""
+          }
+        ],
+        "multi": true,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 무엇을 고칠까요? (여러 개 선택)",
+      "    - 웹",
+      "    - 터미널",
+      "  질문: [범위] 어디까지? (여러 개 선택)",
+      "    - 전부"
+    ]
+  }
+}

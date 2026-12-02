@@ -107,42 +107,16 @@ test("머리가 잘린 파일은 대화 엔트리가 없어 보여도 숨기지 
 	assert.deepEqual(again, { title: "(제목 없음)", cwd: "/work/t", started: "2026-11-29T00:00:00Z", first: null });
 });
 
+// HTML 폼을 읽는 규칙(fieldset, radio, checkbox, select, booldeck, 추천)은 tests/golden/questions/omp/html-*.json 골든이 덮는다.
+// 여기에는 어댑터가 그 읽기를 질문 카드와 전사 질문 줄에 이어 주는지만 본다.
 test("omp 19 의 HTML 폼 ask 도 질문 카드와 전사 질문 줄이 된다", async (t) => {
-	const html = `<form>
-  <p>세션은 메모리에만 있어 재시작하면 사라져요 &amp; 다시 로그인해야 해요.</p>
-  <fieldset>
-    <legend>세션 저장소</legend>
-    <label><input type="radio" name="store" value="sqlite"> SQLite: 파일 하나</label>
-    <label><input type="radio" name="store" value="redis" checked> Redis: 여러 대가 같이 씀</label>
-  </fieldset>
-  <p>어느 화면을 고칠까요?</p>
-  <label><input type="checkbox" name="screens" value="web"> 웹</label>
-  <label><input type="checkbox" name="screens" value="tg" checked> 텔레그램</label>
-  <label>보관 일수 <input type="number" name="ttl" value="30"></label>
-  <label>모델 <select name="model"><option value="a">작은 모델</option><option value="b" selected>큰 모델</option></select></label>
-</form>`;
-	const deck = `<form><p>고칠 것을 골라 주세요</p><booldeck yes="고치기" no="두기"><card name="n1"><pre class="mermaid">flowchart LR
-  a --> b</pre><p>목록 N+1 질의</p></card><card name="n2"><p>배지 늦게 바뀜</p></card></booldeck></form>`;
+	const html = `<form><fieldset><legend>세션 저장소</legend><label><input type="radio" name="store" value="sqlite"> SQLite: 파일 하나</label><label><input type="radio" name="store" value="redis" checked> Redis: 여러 대가 같이 씀</label></fieldset></form>`;
 	const file = await sessionFixture(t, ompAdapter, "--work-h--/h-1.jsonl", [
 		{ type: "session", id: "h-1", cwd: "/work/h", timestamp: "2026-12-02T00:00:00Z" },
 		{ type: "message", id: "u", timestamp: "2026-12-02T00:00:01Z", message: { role: "user", content: [{ type: "text", text: "정해 줘" }] } },
-		{ type: "message", id: "a", timestamp: "2026-12-02T00:00:02Z", message: { role: "assistant", content: [
-			{ type: "toolCall", id: "ask-1", name: "ask", arguments: { i: "저장소 묻기", html } },
-			{ type: "toolCall", id: "ask-2", name: "ask", arguments: { i: "고칠 것 묻기", html: deck } },
-			{ type: "toolCall", id: "ask-3", name: "ask", arguments: { i: "그냥 묻기", html: "<form><p>계속할까요?</p></form>" } },
-		] } },
+		{ type: "message", id: "a", timestamp: "2026-12-02T00:00:02Z", message: { role: "assistant", content: [{ type: "toolCall", id: "ask-1", name: "ask", arguments: { i: "저장소 묻기", html } }] } },
 	]);
 	const questions = file.events.filter((e) => e.kind === "question").map((e) => [e.text, e.options.map((o) => o.label)]);
-	assert.deepEqual(questions, [
-		["세션 저장소", ["SQLite: 파일 하나", "Redis: 여러 대가 같이 씀"]],
-		["어느 화면을 고칠까요?", ["웹", "텔레그램"]],
-		["보관 일수", []],
-		["모델", ["작은 모델", "큰 모델"]],
-		["목록 N+1 질의", ["고치기", "두기"]],
-		["배지 늦게 바뀜", ["고치기", "두기"]],
-		["계속할까요?", []],
-	]);
+	assert.deepEqual(questions, [["세션 저장소", ["SQLite: 파일 하나", "Redis: 여러 대가 같이 씀"]]]);
 	assert.match(file.transcript, /→ ask\(저장소 묻기\)\n {2}질문: 세션 저장소\n {4}- SQLite: 파일 하나\n {4}- Redis: 여러 대가 같이 씀 \(추천\)/);
-	assert.match(file.transcript, /질문: 어느 화면을 고칠까요\? \(여러 개 선택\)\n {4}- 웹\n {4}- 텔레그램 \(추천\)/);
-	assert.match(file.transcript, /질문: 모델\n {4}- 작은 모델\n {4}- 큰 모델 \(추천\)/);
 });

@@ -1,0 +1,31 @@
+{
+  "name": "Antigravity ask_question: Question, text 키도 읽는다",
+  "input": {
+    "host": "antigravity",
+    "tool": "ask_question",
+    "args": "{\"questions\":[{\"Question\":\"대문자 키 질문?\"},{\"text\":\"text 키 질문?\"}]}"
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "대문자 키 질문?",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      },
+      {
+        "header": "",
+        "question": "text 키 질문?",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 대문자 키 질문?",
+      "  질문: text 키 질문?"
+    ]
+  }
+}

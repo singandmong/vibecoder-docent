@@ -1,0 +1,15 @@
+{
+  "name": "omp read 는 질문 도구가 아님",
+  "input": {
+    "host": "omp",
+    "tool": "read",
+    "args": {
+      "path": "a.txt"
+    }
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": false,
+    "lines": []
+  }
+}

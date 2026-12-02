@@ -1,0 +1,83 @@
+{
+  "name": "omp ask HTML 폼: fieldset, radio, checkbox, 입력 칸, select",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "i": "저장소 묻기",
+      "html": "<form>\n  <p>세션은 메모리에만 있어 재시작하면 사라져요 &amp; 다시 로그인해야 해요.</p>\n  <fieldset>\n    <legend>세션 저장소</legend>\n    <label><input type=\"radio\" name=\"store\" value=\"sqlite\"> SQLite: 파일 하나</label>\n    <label><input type=\"radio\" name=\"store\" value=\"redis\" checked> Redis: 여러 대가 같이 씀</label>\n  </fieldset>\n  <p>어느 화면을 고칠까요?</p>\n  <label><input type=\"checkbox\" name=\"screens\" value=\"web\"> 웹</label>\n  <label><input type=\"checkbox\" name=\"screens\" value=\"tg\" checked> 텔레그램</label>\n  <label>보관 일수 <input type=\"number\" name=\"ttl\" value=\"30\"></label>\n  <label>모델 <select name=\"model\"><option value=\"a\">작은 모델</option><option value=\"b\" selected>큰 모델</option></select></label>\n</form>"
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "세션 저장소",
+        "options": [
+          {
+            "label": "SQLite: 파일 하나",
+            "description": ""
+          },
+          {
+            "label": "Redis: 여러 대가 같이 씀",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": 1
+      },
+      {
+        "header": "",
+        "question": "어느 화면을 고칠까요?",
+        "options": [
+          {
+            "label": "웹",
+            "description": ""
+          },
+          {
+            "label": "텔레그램",
+            "description": ""
+          }
+        ],
+        "multi": true,
+        "recommended": 1
+      },
+      {
+        "header": "",
+        "question": "보관 일수",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      },
+      {
+        "header": "",
+        "question": "모델",
+        "options": [
+          {
+            "label": "작은 모델",
+            "description": ""
+          },
+          {
+            "label": "큰 모델",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": 1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 세션 저장소",
+      "    - SQLite: 파일 하나",
+      "    - Redis: 여러 대가 같이 씀 (추천)",
+      "  질문: 어느 화면을 고칠까요? (여러 개 선택)",
+      "    - 웹",
+      "    - 텔레그램 (추천)",
+      "  질문: 보관 일수",
+      "  질문: 모델",
+      "    - 작은 모델",
+      "    - 큰 모델 (추천)"
+    ]
+  }
+}
