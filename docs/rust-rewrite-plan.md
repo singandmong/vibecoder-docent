@@ -23,7 +23,7 @@ flowchart TD
   core --> tui[docent-tui<br/>ratatui]
   srv --> bin[docent 바이너리<br/>clap 하위 명령]
   tui --> bin
-  srv --> app[docent-app<br/>Tauri 2]
+  bin -- 앱 안에 담겨 LaunchAgent 로 실행 --> app[docent-app<br/>Tauri 2, 4747 에 붙는 화면]
   web[app/ 웹 화면<br/>rust-embed 로 내장] --> srv
 ```
 
@@ -84,13 +84,21 @@ flowchart TD
 - **Windows:** 서버 시작(WMI 우회), 열림 상태 없음(lsof 없음), 경로 대소문자. CI 의 Windows 잡을 유지한다. macOS 앱만 Tauri 로 만들고 Windows 앱은 만들지 않는다.
 - **launchd:** 업데이트 뒤 재시작이 키체인 잠김으로 Jev 키를 잃은 일(0.38.3)이 있다. 1.0 의 재시작도 같은 감독자 방식을 쓰므로 운영 문서(`~/SERVICES/docent/README.md`)의 키 위치 규칙을 그대로 따른다.
 
-## 7. 배포와 업데이트
+## 7. 배포, 설치, 업데이트
 
-- **자산:** `docent-<ver>-<target>.tar.gz`(Windows 는 `.zip`)와 `Vibecoder-Docent-<ver>-macos-universal.zip`. 대상은 `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`. sha256 은 지금처럼 GitHub 자산 `digest` 로 확인한다.
-- **서버 업데이트:** 실행 파일을 내려받아 sha256 을 확인하고 제자리 교체(`self_replace`)한 뒤, launchd 나 systemd 아래면 종료해서 감독자에게 맡기고, 아니면 `docent start` 로 다시 띄운다. `GET/POST /api/update` 의 응답 모양은 유지한다.
-- **macOS 앱 업데이트:** 지금의 ditto, codesign, 교체 스크립트 방식을 옮긴다. `tauri-plugin-updater` 는 서명 키와 매니페스트가 새로 필요해서 쓰지 않는다. ad-hoc 서명을 유지한다.
-- **다리 릴리스 0.39:** Node 판 업데이트가 1.0 자산을 알아보면 npm 대신 실행 파일을 받아 설치 위치(`~/.local/bin/docent`)에 두고, launchd plist 와 `run.sh` 가 가리킬 경로를 안내한다. 1.0 은 0.x 의 `~/.docent` 를 그대로 쓴다.
-- **운영 서버:** 맥미니와 맥북의 `~/SERVICES/docent/run.sh` 는 `jev-env docent --no-open` 이다. `docent` 가 PATH 에서 Rust 바이너리를 가리키게 바꾸면 나머지는 그대로다.
+설치 설계는 [ADR 0089](decisions/0089-install-and-distribution.md). 요약:
+
+| 화면 | 받는 법 | 끝 상태 |
+|---|---|---|
+| macOS 앱 | `Vibecoder-Docent-<ver>-macos-universal.dmg` 를 응용 프로그램 폴더로 끌기 | 앱이 4747 서버에 붙고, 없으면 앱 안 `docent` 로 LaunchAgent 를 등록 |
+| 터미널 | `curl -fsSL …/install.sh \| sh` (Windows 는 `install.ps1`) | `~/.local/bin/docent`, `docent setup` 이 서비스와 선택 키를 설정, 화면은 `docent tui` |
+| 웹앱 | 따로 받지 않음. 서버가 내보냄 | `docent open`, Chrome 의 "앱 설치"로 독립 창, 휴대폰은 `docent mobile --enable` 뒤 홈 화면에 추가 |
+
+- **대상:** `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`. 앱은 universal 하나.
+- **서버 업데이트:** 실행 파일을 받아 sha256 을 확인하고 제자리 교체(`self_replace`)한 뒤, launchd 나 systemd 아래면 종료해서 감독자에게 맡기고, 아니면 `docent start` 로 다시 띄운다. `GET/POST /api/update` 의 응답 모양은 유지한다. 앱 안 실행 파일로 도는 서버는 앱 업데이트로 함께 바뀐다.
+- **macOS 앱 업데이트:** DMG 를 받아 `hdiutil attach` 로 열고 지금의 교체 스크립트(백업, ditto, codesign 확인, 격리 속성 제거, 다시 열기, 실패하면 되돌림)를 쓴다. `tauri-plugin-updater` 는 서명 키와 매니페스트가 새로 필요해서 쓰지 않는다.
+- **npm 은 끝낸다.** 밖에 배포한 적이 없으므로 다리 릴리스는 없다.
+- **운영 서버 옮기기:** 맥미니와 맥북에 설치 명령으로 `~/.local/bin/docent` 를 깔고 `~/SERVICES/docent/run.sh` 의 `docent` 가 그것을 가리키게 한다. `jev-env`, `telegram-env`, launchd 작업 이름(`ai.docent`)은 그대로다. 맥북 앱은 DMG 로 바꾼다.
 
 ## 8. 순서
 
@@ -100,17 +108,28 @@ big bang 이므로 1.0 은 한 번에 나오지만, 브랜치 `rust` 안에서�
 |---|---|---|
 | P0 계약 고정 | main(0.x) | 골든 자료 생성 스크립트와 `tests/golden/`, `omp-fixture` 의 `DOCENT_SERVER_BIN`, 질문 도구 표본 전부, JS 가 골든을 통과 |
 | P1 core 와 전사 | `rust` | 골든 전사와 근거 키가 바이트까지 같음, 질문 도구 골든 통과 |
-| P2 서버 | `rust` | 바깥 HTTP 시험 전부 통과(설명, 중단, 바로잡기, 대기, 라이브, peers, 가드), 0.x 의 `~/.docent` 복사본으로 실행해 기록과 근거 링크가 열림 |
-| P3 봇, 업데이트, CLI | `rust` | `telegram-server`, `doctor`, `server-process`, `update` 시험, 가짜 Telegram 으로 메뉴와 카드 |
+| P2 서버 | `rust` | 바깥 HTTP 시험 전부 통과(설명, 중단, 바로잡기, 대기, 라이브, peers, 가드), 0.x 의 `~/.docent` 복사본으로 실행해 기록과 근거 링크가 열림. 세션 맡기와 사건 흐름 이음매(10장) |
+| P3 봇, 업데이트, CLI | `rust` | `telegram-server`, `doctor`, `server-process`, `update` 시험, 가짜 Telegram 으로 메뉴와 카드, `service`, `setup`, `secret`, `uninstall` |
 | P4 터미널 | `rust` | 다시 쓴 터미널 시험, 한글 IME 커서, Herdr 상태 보고 |
-| P5 macOS 앱 | `rust` | 서버 재사용과 내장 실행, 메뉴, 업데이트, PiP 창, 화면 검사 19개 |
-| P6 배포 | `rust` → main | CI(맥, 리눅스, 윈도) 초록, 다리 릴리스 0.39 배포, 맥미니와 맥북을 1.0 으로 옮겨 하루 운영, 1.0.0 태그 |
+| P5 macOS 앱 | `rust` | 4747 서버 붙기와 LaunchAgent 등록, 메뉴, DMG 업데이트, PiP 창, 화면 검사 19개, macOS 14 에서 실행 |
+| P6 배포 | `rust` → main | CI(맥, 리눅스, 윈도) 초록, 빈 사용자 계정에서 DMG 와 설치 명령으로 처음부터 깔아 보기, 맥미니와 맥북을 1.0 으로 옮겨 하루 운영, 1.0.0 태그 |
 
 0.x 에 고침이 들어오면 같은 날 골든 자료를 더하고 `rust` 브랜치에 같은 고침을 넣는다.
 
-## 9. 열린 질문
+## 9. 정해진 것 (2026-12-02)
 
-1. Tauri 앱이 서버를 앱 안에서 돌릴지(앱을 닫으면 서버도 꺼짐), 지금처럼 따로 떠 있는 4747 서버를 쓰고 없을 때만 띄울지.
-2. macOS 최소 버전(WKWebView 의 `light-dark()` 때문에 14 이상이 자연스럽다).
-3. 터미널 화면의 Markdown 표, 목록 모양이 pi-tui 와 조금 달라져도 되는지.
-4. npm 배포를 1.0 에서 완전히 끝낼지, 실행 파일을 내려받는 작은 npm 꾸러미를 남길지.
+1. macOS 앱은 4747 서버를 쓴다. 앱을 닫아도 서버는 돈다.
+2. macOS 14 이상.
+3. 터미널 화면의 Markdown 모양은 달라져도 된다.
+4. npm 배포는 1.0 에서 끝낸다.
+5. 남은 결정: Apple Developer 계정(공증). 없으면 다른 사람은 첫 실행 때 "그래도 열기"를 눌러야 한다(ADR 0089 의 2).
+
+## 10. 2.0 을 위한 이음매
+
+2.0 은 세션마다 도슨트를 고용하는 봇이다([ADR 0090](decisions/0090-hire-a-docent-per-session.md)). 1.0 은 기능을 더하지 않고 다음만 해 둔다.
+
+- `docent-server` 안에 세션 맡기 객체 하나(`(profileId, sessionId)` 마다 지켜보기, 미리 설명, 따라가는 채널). 0.x 의 `prefetch` 허브와 텔레그램 `following` 을 여기로 모은다.
+- 라이브 카드, 설명 답, 학습 분류를 같은 내부 사건 흐름으로 내보내고 웹 SSE, 텔레그램, 터미널은 구독자로 둔다.
+- 설명은 `Explainer` 경계 뒤에 둔다(지금은 omp RPC).
+- 텔레그램은 채널 어댑터로 얇게, 판단 규칙은 `docent-core` 에.
+- 저장 파일의 모르는 필드는 보존한다.
