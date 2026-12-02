@@ -1,0 +1,33 @@
+{
+  "name": "omp ask: questions 항목 모양을 못 읽으면 인자 글 전체가 질문 하나",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "questions": [
+        {
+          "prompt": "어느 쪽으로 할까요?",
+          "choices": [
+            "가",
+            "나"
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "{\"questions\":[{\"prompt\":\"어느 쪽으로 할까요?\",\"choices\":[\"가\",\"나\"]}]}",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": true,
+    "lines": [
+      "  질문: {\"questions\":[{\"prompt\":\"어느 쪽으로 할까요?\",\"choices\":[\"가\",\"나\"]}]}"
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "pi ask 도 omp 와 같은 배열을 읽는다",
+  "input": {
+    "host": "pi",
+    "tool": "ask",
+    "args": {
+      "questions": [
+        {
+          "question": "어디에 저장할까요?",
+          "options": [
+            {
+              "label": "docs",
+              "description": "문서 폴더"
+            },
+            {
+              "label": "루트"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "어디에 저장할까요?",
+        "options": [
+          {
+            "label": "docs",
+            "description": "문서 폴더"
+          },
+          {
+            "label": "루트",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 어디에 저장할까요?",
+      "    - docs: 문서 폴더",
+      "    - 루트"
+    ]
+  }
+}

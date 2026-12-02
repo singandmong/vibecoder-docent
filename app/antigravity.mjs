@@ -5,7 +5,7 @@
 import { stat } from "node:fs/promises";
 import { basename, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { askQuestionLines } from "../scripts/event-text.mjs";
+import { askQuestionLines, questionEvent, readQuestions } from "../scripts/event-text.mjs";
 import { transcriptHeader } from "../scripts/transcript-jsonl.mjs";
 import { sourceWriter } from "../scripts/transcript-source.mjs";
 import { httpError } from "./errors.mjs";
@@ -100,18 +100,6 @@ const number = (fields, ...path) => {
 const clip = (s, max) => (s.length > max ? `${s.slice(0, max)}\n…(잘림)` : s);
 const flat = (s) => s.replace(/\s+/g, " ").trim();
 
-/** 질문 도구 인자(JSON)에서 `[{ text, options:[label…], multi }]`. 키 이름은 방어적으로 읽는다. 모양이 아니면 빈 배열. */
-function questionsOf(args) {
-	let parsed;
-	try { parsed = JSON.parse(args); } catch { return []; }
-	const list = Array.isArray(parsed?.questions) ? parsed.questions : [];
-	return list.filter((q) => q && typeof q === "object").map((q) => {
-		const options = (Array.isArray(q.options) ? q.options : []).map((o) => (typeof o === "string" ? o : String(o?.label ?? o?.text ?? ""))).filter(Boolean);
-		const asked = [q.question, q.Question, q.text].find((v) => typeof v === "string" && v.trim());
-		return { text: asked ?? (options.length ? "선택해 주세요" : "질문"), options, multi: q.is_multi_select === true };
-	});
-}
-
 /**
  * 단계 하나 → `{ idx, ts, items }`. items: user, assistant, call(id, name, args, questions), result(args, text).
  * 해석하지 못하는 단계는 null(그 단계만 건너뛴다).
@@ -134,7 +122,7 @@ function decodeStep(idx, type, payload) {
 				if (!Buffer.isBuffer(call)) continue;
 				const f = fieldsOf(call);
 				const name = text(f, 2), args = text(f, 3);
-				items.push({ k: "call", id: text(f, 1) || String(items.length), name, args, questions: name === "ask_question" ? questionsOf(args) : [] });
+				items.push({ k: "call", id: text(f, 1) || String(items.length), name, args, questions: readQuestions("antigravity", name, args) });
 			}
 		} else {
 			const args = walk(top, [140, 1]).filter(Buffer.isBuffer).map((b) => { const f = fieldsOf(b); return [text(f, 1), text(f, 2)]; });
@@ -155,7 +143,7 @@ function eventsOf(steps) {
 			if (item.k === "user") out.push({ kind: "user", text: item.text, ...base });
 			else if (item.k === "assistant") out.push({ kind: "assistant", text: item.text, ...base });
 			else if (item.k === "call") {
-				for (const q of item.questions) out.push({ kind: "question", text: q.text, options: q.options.map((label) => ({ label, description: "" })), ...base });
+				for (const q of item.questions) out.push(questionEvent(q, base));
 			}
 		}
 	}
@@ -416,8 +404,7 @@ function transcriptOf(steps, { sid, title, cwd }) {
 				section("assistant");
 				let first = "";
 				try { first = Object.values(JSON.parse(item.args) ?? {}).find((v) => typeof v === "string") ?? ""; } catch { /* 인자가 JSON 이 아니면 비운다 */ }
-				const questions = item.questions.map((q) => ({ question: q.text, multi: q.multi, options: q.options.map((label) => ({ label })) }));
-				out.push(mark(e, [`→ ${item.name}(${clip(flat(first), TOOL_ARG_MAX)})`, ...askQuestionLines(questions)].join("\n"), { role: "assistant", part: `tool:${item.id}`, original: { idx: step.idx, n, name: item.name, args: item.args } }));
+				out.push(mark(e, [`→ ${item.name}(${clip(flat(first), TOOL_ARG_MAX)})`, ...askQuestionLines(item.questions)].join("\n"), { role: "assistant", part: `tool:${item.id}`, original: { idx: step.idx, n, name: item.name, args: item.args } }));
 			} else if (item.k === "result") {
 				const body = item.text.split("\n").filter((l) => !/^Created At:/.test(l)).join("\n").trim();
 				if (!body) continue;

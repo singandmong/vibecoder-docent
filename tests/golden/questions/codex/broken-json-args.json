@@ -1,0 +1,23 @@
+{
+  "name": "Codex 인자가 깨진 글이면 그 글 전체가 질문 하나",
+  "input": {
+    "host": "codex",
+    "tool": "request_user_input",
+    "args": "{\"questions\": [{\"title\": \"끊긴 질문"
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "{\"questions\": [{\"title\": \"끊긴 질문",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": true,
+    "lines": [
+      "  질문: {\"questions\": [{\"title\": \"끊긴 질문"
+    ]
+  }
+}

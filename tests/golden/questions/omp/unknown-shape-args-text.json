@@ -1,0 +1,25 @@
+{
+  "name": "omp ask: 모르는 인자 모양은 인자 글 전체가 선택지 없는 질문 하나",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "prompt": "다음에 무엇을 할까요?"
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "{\"prompt\":\"다음에 무엇을 할까요?\"}",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": true,
+    "lines": [
+      "  질문: {\"prompt\":\"다음에 무엇을 할까요?\"}"
+    ]
+  }
+}

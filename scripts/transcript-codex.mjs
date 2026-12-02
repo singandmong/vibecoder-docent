@@ -3,7 +3,7 @@
 // 출력 모양은 transcript-omp.mjs 와 같다. 도슨트는 둘을 구분하지 않는다.
 // CLI:    scripts/transcript-codex.mjs <session.jsonl> [out.md]
 // module: import { codexAdapter } from "./transcript-codex.mjs"
-import { askQuestionLines, errorSummary } from "./event-text.mjs";
+import { askQuestionLines, errorSummary, isQuestionTool, questionEvent, readQuestions } from "./event-text.mjs";
 import { jsonLines, titleOf, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { sourceWriter } from "./transcript-source.mjs";
 
@@ -80,13 +80,6 @@ const execCmd = (input) => {
 	return null;
 };
 
-/** request_user_input_async 인자를 askQuestionLines 모양으로. options 는 문자열 배열. */
-const askQuestions = (args) =>
-	(args?.questions ?? []).map((q) => ({
-		question: q?.title ?? q?.question ?? "",
-		options: (q?.options ?? []).map((o) => (typeof o === "string" ? { label: o } : { label: o?.label ?? o?.title ?? "", description: o?.description ?? "" })),
-	}));
-
 const summarizeCall = (call) => {
 	const args = parseArgs(call.arguments);
 	if (call.name === "exec") {
@@ -118,7 +111,7 @@ const isErrorOutput = (output) => {
 	return m ? Number(m[1]) !== 0 : false;
 };
 
-const isAsk = (call) => call.name === "request_user_input" || call.name === "request_user_input_async";
+const isAsk = (call) => isQuestionTool("codex", call.name);
 
 /** 엔트리 목록을 전사 markdown 으로. `source` 는 헤더에 적을 원본 표시. */
 function transcriptOf(entries, source) {
@@ -131,7 +124,7 @@ function transcriptOf(entries, source) {
 	}
 
 	const toolLines = (entry, call, part) => {
-		const questions = isAsk(call) ? askQuestionLines(askQuestions(parseArgs(call.arguments))) : [];
+		const questions = askQuestionLines(readQuestions("codex", call.name, call.arguments));
 		const line = [`→ ${call.name}(${summarizeCall(call)})`, ...questions].join("\n");
 		const out = [mark(entry, line, { role: "assistant", part })];
 		const result = results.get(call.call_id ?? call.id);
@@ -233,8 +226,7 @@ function eventsOf(entries) {
 				if (t) out.push({ kind: "assistant", text: t, ts: e.timestamp ?? null });
 			}
 		} else if (e.type === "response_item" && (p?.type === "custom_tool_call" || p?.type === "function_call") && isAsk(p)) {
-			for (const q of askQuestions(parseArgs(p.arguments)))
-				out.push({ kind: "question", text: q.question, options: (q.options ?? []).map((o) => ({ label: o.label, description: o.description ?? "" })), ts: e.timestamp ?? null });
+			for (const q of readQuestions("codex", p.name, p.arguments)) out.push(questionEvent(q, { ts: e.timestamp ?? null }));
 		} else if (e.type === "response_item" && (p?.type === "custom_tool_call_output" || p?.type === "function_call_output") && isErrorOutput(p.output)) {
 			out.push({ kind: "error", text: errorSummary(outputText(p.output), EVENT_HEAD) });
 		} else if (e.type === "event_msg" && p?.type === "task_complete") {

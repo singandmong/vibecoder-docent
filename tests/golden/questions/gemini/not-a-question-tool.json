@@ -1,0 +1,15 @@
+{
+  "name": "Gemini 의 shell 은 질문 도구가 아님",
+  "input": {
+    "host": "gemini",
+    "tool": "run_shell_command",
+    "args": {
+      "command": "ls"
+    }
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": false,
+    "lines": []
+  }
+}

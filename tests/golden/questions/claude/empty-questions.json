@@ -1,0 +1,15 @@
+{
+  "name": "Claude AskUserQuestion: questions 가 빈 배열이면 못 읽음",
+  "input": {
+    "host": "claude",
+    "tool": "AskUserQuestion",
+    "args": {
+      "questions": []
+    }
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": true,
+    "lines": []
+  }
+}

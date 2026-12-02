@@ -1,0 +1,23 @@
+{
+  "name": "Antigravity ask_question: 인자가 JSON 이 아니면 그 글 전체가 질문 하나",
+  "input": {
+    "host": "antigravity",
+    "tool": "ask_question",
+    "args": "그냥 글로 온 질문입니다"
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "그냥 글로 온 질문입니다",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": true,
+    "lines": [
+      "  질문: 그냥 글로 온 질문입니다"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Claude 의 Bash 는 질문 도구가 아님",
+  "input": {
+    "host": "claude",
+    "tool": "Bash",
+    "args": {
+      "command": "ls"
+    }
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": false,
+    "lines": []
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Gemini ask_user: question 과 options",
+  "input": {
+    "host": "gemini",
+    "tool": "ask_user",
+    "args": {
+      "questions": [
+        {
+          "question": "결과를 어디에 저장할까요?",
+          "options": [
+            {
+              "label": "docs 폴더",
+              "description": "문서와 함께 둔다"
+            },
+            {
+              "label": "루트"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "결과를 어디에 저장할까요?",
+        "options": [
+          {
+            "label": "docs 폴더",
+            "description": "문서와 함께 둔다"
+          },
+          {
+            "label": "루트",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 결과를 어디에 저장할까요?",
+      "    - docs 폴더: 문서와 함께 둔다",
+      "    - 루트"
+    ]
+  }
+}

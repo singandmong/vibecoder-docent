@@ -6,7 +6,7 @@
 // module: import { claudeAdapter } from "./transcript-claude.mjs"
 import { readFile, readdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
-import { askQuestionLines, errorSummary } from "./event-text.mjs";
+import { askQuestionLines, errorSummary, isQuestionTool, questionEvent, readQuestions } from "./event-text.mjs";
 import { jsonLines, titleOf, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { boundSourceBlocks, sourceWriter } from "./transcript-source.mjs";
 
@@ -114,7 +114,7 @@ const toolResults = (entries) => {
 };
 
 const toolBlocks = (entry, call, results, mark, prefix = "") => {
-	const questions = call.name === "AskUserQuestion" ? askQuestionLines(call.input?.questions) : [];
+	const questions = askQuestionLines(readQuestions("claude", call.name, call.input));
 	const out = [mark(entry, [`${prefix}→ ${call.name}(${summarizeInput(call.input)})`, ...questions.map((line) => prefix + line)].join("\n"), { role: "assistant", part: `tool:${call.id}` })];
 	const found = results.get(call.id);
 	if (!found) return [...out, `${prefix}  (결과 없음)`];
@@ -123,7 +123,7 @@ const toolBlocks = (entry, call, results, mark, prefix = "") => {
 	const n = body ? body.split("\n").length : 0;
 	let summary;
 	if (r.is_error) summary = `⇒ ${call.name} 에러\n  ${body.split("\n").slice(0, ERROR_LINES).join("\n  ")}`;
-	else if (call.name === "AskUserQuestion") summary = `⇒ ${call.name} 사용자 답:\n  ${clip(body, USER_MAX).split("\n").join("\n  ")}`;
+	else if (isQuestionTool("claude", call.name)) summary = `⇒ ${call.name} 사용자 답:\n  ${clip(body, USER_MAX).split("\n").join("\n  ")}`;
 	else summary = `⇒ ${call.name} ok, ${n}줄`;
 	out.push(mark(found.entry, summary.split("\n").map((line) => prefix + line).join("\n"), { role: "tool", part: `result:${call.id}`, original: r }));
 	return out;
@@ -263,9 +263,8 @@ function eventsOf(entries) {
 		} else if (e.type === "assistant") {
 			for (const b of e.message?.content ?? []) {
 				if (b.type === "text" && b.text.trim()) out.push({ kind: "assistant", text: b.text.trim(), ts: e.timestamp ?? null });
-				else if (b.type === "tool_use" && b.name === "AskUserQuestion") {
-					for (const q of b.input?.questions ?? [])
-						out.push({ kind: "question", text: q.question, options: (q.options ?? []).map((o) => ({ label: o.label, description: o.description ?? "" })), ts: e.timestamp ?? null });
+				else if (b.type === "tool_use" && isQuestionTool("claude", b.name)) {
+					for (const q of readQuestions("claude", b.name, b.input)) out.push(questionEvent(q, { ts: e.timestamp ?? null }));
 				}
 			}
 		}

@@ -1,0 +1,15 @@
+{
+  "name": "pi 의 다른 도구는 질문이 아님",
+  "input": {
+    "host": "pi",
+    "tool": "bash",
+    "args": {
+      "command": "ls"
+    }
+  },
+  "expected": {
+    "questions": [],
+    "unrecognized": false,
+    "lines": []
+  }
+}

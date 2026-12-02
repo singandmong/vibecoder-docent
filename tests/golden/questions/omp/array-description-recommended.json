@@ -1,0 +1,51 @@
+{
+  "name": "omp ask 옛 questions 배열: 설명과 추천 번호",
+  "input": {
+    "host": "omp",
+    "tool": "ask",
+    "args": {
+      "questions": [
+        {
+          "question": "저장소를 고를까요?",
+          "options": [
+            {
+              "label": "SQLite",
+              "description": "파일 하나"
+            },
+            {
+              "label": "Redis",
+              "description": "여러 대가 같이 씀"
+            }
+          ],
+          "recommended": 1
+        }
+      ]
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "저장소를 고를까요?",
+        "options": [
+          {
+            "label": "SQLite",
+            "description": "파일 하나"
+          },
+          {
+            "label": "Redis",
+            "description": "여러 대가 같이 씀"
+          }
+        ],
+        "multi": false,
+        "recommended": 1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 저장소를 고를까요?",
+      "    - SQLite: 파일 하나",
+      "    - Redis: 여러 대가 같이 씀 (추천)"
+    ]
+  }
+}

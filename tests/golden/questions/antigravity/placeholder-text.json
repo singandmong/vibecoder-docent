@@ -1,0 +1,37 @@
+{
+  "name": "Antigravity ask_question: 물음 글이 없으면 자리 글(선택지 있음 / 없음)",
+  "input": {
+    "host": "antigravity",
+    "tool": "ask_question",
+    "args": "{\"questions\":[{\"options\":[\"예\"]},{}]}"
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "선택해 주세요",
+        "options": [
+          {
+            "label": "예",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      },
+      {
+        "header": "",
+        "question": "질문",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 선택해 주세요",
+      "    - 예",
+      "  질문: 질문"
+    ]
+  }
+}

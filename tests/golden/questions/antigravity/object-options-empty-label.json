@@ -1,0 +1,39 @@
+{
+  "name": "Antigravity ask_question: {label}, {text} 선택지를 읽고 빈 선택지는 버린다",
+  "input": {
+    "host": "antigravity",
+    "tool": "ask_question",
+    "args": "{\"questions\":[{\"question\":\"무엇을 고를까요?\",\"options\":[{\"label\":\"하나\"},{\"text\":\"둘\"},{\"label\":\"\"},\"셋\"]}]}"
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "무엇을 고를까요?",
+        "options": [
+          {
+            "label": "하나",
+            "description": ""
+          },
+          {
+            "label": "둘",
+            "description": ""
+          },
+          {
+            "label": "셋",
+            "description": ""
+          }
+        ],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": false,
+    "lines": [
+      "  질문: 무엇을 고를까요?",
+      "    - 하나",
+      "    - 둘",
+      "    - 셋"
+    ]
+  }
+}

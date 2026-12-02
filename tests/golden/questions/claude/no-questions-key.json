@@ -1,0 +1,26 @@
+{
+  "name": "Claude AskUserQuestion: questions 가 없으면 인자 글 전체가 질문 하나",
+  "input": {
+    "host": "claude",
+    "tool": "AskUserQuestion",
+    "args": {
+      "prompt": "다시 시도할까요?",
+      "extra": 1
+    }
+  },
+  "expected": {
+    "questions": [
+      {
+        "header": "",
+        "question": "{\"prompt\":\"다시 시도할까요?\",\"extra\":1}",
+        "options": [],
+        "multi": false,
+        "recommended": -1
+      }
+    ],
+    "unrecognized": true,
+    "lines": [
+      "  질문: {\"prompt\":\"다시 시도할까요?\",\"extra\":1}"
+    ]
+  }
+}
