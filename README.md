@@ -19,7 +19,7 @@ Vibecoder Docent explains coding-agent sessions in plain Korean without changing
 - Node.js 22.19 이상
 - [omp](https://omp.sh) 설치 및 로그인. 도슨트가 로컬 omp를 호출해 학습 맥락을 분류하고 설명을 만든다.
 - Claude Code, Codex CLI, Antigravity(IDE와 CLI `agy`), Gemini CLI, pi 세션은 선택 사항이다. 읽을 수 있는 세션이 있으면 omp 세션과 함께 목록에 나온다. Antigravity 는 Node 의 내장 SQLite(`node:sqlite`)로 읽고, 본문 파일이 없는 옛 대화는 목록에만 보인다 (ADR 0086). 설명하는 모델은 omp에 로그인한 공급자(Anthropic, OpenAI Codex, GLM(zai) 등) 중에서 설정에서 고른다.
-- 새 질문·결과·계획의 자동 선별은 선택 사항인 `TYPESAFE_API_KEY`가 있을 때 Jev를 사용한다. 키가 없으면 구조화된 질문만 라이브 카드로 보여 주며, 수동 질문은 계속 사용할 수 있다.
+- 새 질문·결과·계획의 자동 선별은 선택 사항인 `TYPESAFE_API_KEY`가 있을 때 Jev를 사용한다. 키가 없으면 질문 도구로 보낸 질문과, 차례마다 AI가 마지막으로 남긴 답을 결과 카드로 보여 주며(ADR 0087), 수동 질문은 계속 사용할 수 있다.
 
 ## 설치
 

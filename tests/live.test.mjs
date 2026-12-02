@@ -135,3 +135,33 @@ test("watchSource replays the source's questions as past, then sends only new ev
 	assert.equal(sent.filter((event) => event.kind === "hello").length, 1);
 	assert.equal(started, 1);
 });
+
+test("without a Jev key, each turn's last answer becomes a result card in replay and live, and nothing is sent to Jev", async (t) => {
+	const fetch = t.mock.method(globalThis, "fetch", async () => { throw new Error("must not call Jev"); });
+	const { watchSource } = await import("../app/live.mjs");
+	const replay = [
+		{ kind: "user", text: "첫 요청" }, { kind: "assistant", text: "읽는 중" }, { kind: "assistant", text: "첫 차례 끝" },
+		{ kind: "user", text: "둘째 요청" }, { kind: "question", text: "어느 쪽?", options: [] }, { kind: "assistant", text: "지금 쓰는 답" },
+	];
+	const batches = [
+		[{ kind: "user", text: "셋째 요청" }, { kind: "assistant", text: "중간" }, { kind: "assistant", text: "셋째 차례 끝" }],
+		[{ kind: "user", text: "넷째 요청" }],
+		[{ kind: "assistant", text: "조용해진 마지막 답" }],
+	];
+	let started = 0;
+	const source = { async start() { return started++ ? null : { events: replay }; }, async next() { return batches.shift() ?? []; } };
+	const sent = [];
+	const stop = watchSource(source, (event) => sent.push(event), { classify: false, quietMs: 0 });
+	t.after(stop);
+	await waitUntil(() => messages(sent).some((event) => event.text === "조용해진 마지막 답"));
+	assert.deepEqual(messages(sent).map((event) => [event.text, event.sub, Boolean(event.past)]), [
+		["첫 차례 끝", "result", true],
+		["어느 쪽?", "question", true],
+		["지금 쓰는 답", "result", true],
+		["셋째 차례 끝", "result", false],
+		["조용해진 마지막 답", "result", false],
+	]);
+	assert.equal(sent.filter((event) => event.code === "classifier-unavailable").length, 1);
+	assert.match(sent.find((event) => event.code === "classifier-unavailable").text, /마지막 답/);
+	assert.equal(fetch.mock.callCount(), 0);
+});

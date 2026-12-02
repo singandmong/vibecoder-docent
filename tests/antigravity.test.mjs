@@ -213,8 +213,9 @@ test("watch sends only the new question, including a write that lands only in th
 	const stop = provider().watch(`antigravity:ide/${UUID(1)}`, (ev) => sent.push(ev));
 	t.after(stop);
 	await waitUntil(() => sent.some((e) => e.kind === "hello"));
+	// 테스트 환경에는 Jev 키가 없어 마지막 답이 결과 카드로 함께 재생된다 (ADR 0087).
 	const replayed = sent.filter((e) => e.past);
-	assert.deepEqual(replayed.map((e) => [e.kind, e.text]), [["question", "어느 쪽으로 할까요?"]]);
+	assert.deepEqual(replayed.map((e) => [e.kind, e.sub, e.text]), [["question", "question", "어느 쪽으로 할까요?"], ["assistant", "result", "마지막 답입니다."]]);
 	assert.deepEqual(replayed[0].options, [{ label: "가", description: "" }, { label: "나", description: "" }]);
 	const before = sent.length;
 	conv.add(14, userStep("새 사용자 글", "2026-03-01T01:01:00.000Z"));
