@@ -79,3 +79,4 @@
 - [0085 세션 위계와 자동 실행](docs/decisions/0085-session-hierarchy.md)
 - [0086 Antigravity 대화 읽기](docs/decisions/0086-antigravity-sessions.md)
 - [0087 Jev 없이 차례 끝 답 카드](docs/decisions/0087-turn-end-cards-without-jev.md)
+- [0088 Rust 로 다시 쓰기](docs/decisions/0088-rust-rewrite.md), [Rust 전환 계획](docs/rust-rewrite-plan.md)
