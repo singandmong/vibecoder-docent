@@ -246,12 +246,25 @@ export function sessionCatalog(input) {
 		}
 		return provider;
 	};
+	// 감시기가 이미 돌고 있을 때 들어온 구독도 처음 연 것과 같은 화면을 보게, 보낸 사건을 최근 몇 개 기억했다가 이어 보낸다.
+	// 텔레그램 봇이나 미리 설명이 먼저 지켜보던 세션을 웹에서 열면 재생 카드와 hello 가 오지 않아 작업 내용이 비어 있었다.
+	const LIVE_HISTORY = 24;
 	const watch = (sessionId, send) => {
 		const provider = checkWatch(sessionId);
 		let entry = watches.get(sessionId);
-		if (!entry) {
-			const subscribers = new Set();
-			entry = { subscribers, provider, stop: provider.watch(sessionId, (ev) => { for (const fn of [...subscribers]) fn(ev); }) };
+		if (entry) {
+			// 늦게 들어온 구독에게는 지나간 사건이므로 past 로 보낸다. hello 와 경고는 그대로.
+			for (const ev of entry.history) send(ev.kind === "hello" || ev.kind === "warn" ? ev : { ...ev, past: true });
+		} else {
+			const subscribers = new Set(), history = [];
+			entry = {
+				subscribers, history, provider,
+				stop: provider.watch(sessionId, (ev) => {
+					history.push(ev);
+					if (history.length > LIVE_HISTORY) history.splice(0, history.length - LIVE_HISTORY);
+					for (const fn of [...subscribers]) fn(ev);
+				}),
+			};
 			watches.set(sessionId, entry);
 		}
 		entry.subscribers.add(send);

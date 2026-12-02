@@ -38,6 +38,22 @@ test("같은 세션을 지켜보는 구독은 감시기 하나를 나눠 쓰고,
 	assert.equal(state.stops, 1, "마지막 구독이 떠나면 멈춘다");
 });
 
+test("이미 돌고 있는 감시기에 늦게 들어온 구독도 재생 카드와 hello 를 받는다", () => {
+	const { provider, state } = stubProvider();
+	const catalog = sessionCatalog([provider]);
+	const stopBot = catalog.watch("stub:a", () => {});
+	state.send({ kind: "assistant", sub: "result", text: "지난 결과", past: true });
+	state.send({ kind: "hello", text: "지켜보는 중" });
+	state.send({ kind: "question", sub: "question", text: "새 질문" });
+	const seen = [];
+	const stopWeb = catalog.watch("stub:a", (ev) => seen.push(ev));
+	assert.deepEqual(seen.map((ev) => [ev.kind, ev.past ?? false]), [["assistant", true], ["hello", false], ["question", true]], "지나간 사건은 past 로, hello 는 그대로 받는다");
+	state.send({ kind: "assistant", sub: "plan", text: "다음 계획" });
+	assert.equal(seen.at(-1).past, undefined, "들어온 뒤의 새 사건은 그대로 받는다");
+	stopWeb();
+	stopBot();
+});
+
 test("다른 세션은 감시기를 따로 만든다", () => {
 	const { provider, state } = stubProvider();
 	const catalog = sessionCatalog([provider]);
