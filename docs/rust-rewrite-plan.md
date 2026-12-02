@@ -31,7 +31,7 @@ flowchart TD
 |---|---|---|
 | `docent-core` | `session-view`, `session-place`, `session-model`, `conversations`, `dialogue`, `thread`, `depth`, `slots`, `trim`, `errors`, `evidence` 키 규칙, `event-text`(질문 도구 읽기 포함), `telegram-format`, `session-recent`, `js` 모듈(3장 1번) | `serde_json`(preserve_order), `sha2`, `fancy-regex`, `icu_collator`(한국어 정렬), 한국어 현지 시각 서식(`Intl.DateTimeFormat("ko-KR")` 대응) |
 | `docent-transcripts` | `scripts/transcript-*`, `transcript-source`, `transcript-jsonl`, `session-file`, `antigravity` | `rusqlite`(`bundled`, 읽기 전용, WAL, `busy_timeout`), protobuf 는 직접 해석 |
-| `docent-server` | `server`, `ask`, `jobs`, `runner`, `conversation`, `capacity`, `prefetch`, `store`, `learning`, `review`, `wiki`, `models`, `jev`, `catalog`, `live`, `peers`, `ssh-aliases`, `omp-bin`, `session-open`, `repo`, `update`, `telegram-api`, `telegram-bot`, `docent mobile` 의 서버 쪽 | `axum`, `tokio`, `tokio-util`(CancellationToken), `reqwest`(rustls), `rust-embed`, `tempfile`, `keyring`(비밀값 저장소: macOS 키체인, Linux Secret Service, Windows 자격 증명 관리자) |
+| `docent-server` | `server`, `ask`, `jobs`, `runner`, `conversation`, `capacity`, `prefetch`, `store`, `learning`, `review`, `wiki`, `models`, `jev`, `catalog`, `live`, `peers`, `ssh-aliases`, `omp-bin`, `session-open`, `repo`, `herdr-workspaces`, `update`, `telegram-api`, `telegram-bot` | `axum`, `tokio`, `tokio-util`(CancellationToken), `reqwest`(rustls), `rust-embed`, `tempfile`, `flate2` + `tar` + `zip`(압축 풀기. 경로 이탈 항목은 거절), `keyring`(비밀값 저장소: macOS 키체인, Windows 자격 증명 관리자, Linux 는 순수 Rust Secret Service 백엔드 `sync-secret-service` + `crypto-rust` 라서 libdbus 도 OpenSSL 도 없이 musl 로 빌드된다. 이것이 안 빌드되면 Linux 는 환경변수만 쓴다. ADR 0089 의 D2 가 허용한다) |
 | `docent-tui` | `terminal-*`, `session-client`, `transport` 의 Rust 판 | `ratatui`, `crossterm`(원시 모드와 크기만), `unicode-width`, `unicode-segmentation`, `comrak` |
 | `docent` (bin) | `bin/docent.mjs`, `docent-tui`, `docent-mobile`, `server-process`, `doctor`, `install-omp`, `herdr-launch`, `service`, `setup`, `secret`, `uninstall` | `clap`, `nix`(setsid), Windows 는 `windows` crate |
 | `docent-app` | `desktop/main.cjs`, `updater.cjs`, `build-macos.mjs` | `tauri` 2, single-instance, opener, dialog |
@@ -44,16 +44,18 @@ flowchart TD
 
 | 명령 | 뜻 |
 |---|---|
+| (명령 없이) `docent [--no-open] [--port N] [--host H] [--peer 이름=URL]` | 0.x 와 같다. 서버를 앞에서 실행하고 브라우저를 연다. 이미 떠 있으면 0 으로 끝낸다. `-v/--version`, `-h` 도 있다 |
 | `serve` (숨김) | 서버를 앞에서 실행. 시험 도우미 `DOCENT_BIN` 이 쓴다 |
-| `start`, `stop`, `open` | 서버 켜기, 끄기(감독받는 서버면 서비스를 멈춘다), 브라우저 열기 |
+| `start`, `stop`, `open` | 서버 켜기, 끄기, 브라우저 열기. 서비스 정의가 있으면 `start` 는 서비스를 켠다. `stop` 은 `/api/health` 의 pid 와 관리되는 서비스의 pid(`launchctl print`, `systemctl --user show -p MainPID`)를 견주어, 같으면 이번 로그인 동안 서비스를 멈추고 "`service uninstall` 이 영구로 끈다"고 알린다. 다르면 SIGTERM 을 보내고 보고한다 |
 | `tui` | 0.x 와 같다. 떠 있는 서버에만 붙는다. 서버를 켜는 방법을 알려 줄 수는 있지만 직접 켜지 않는다 |
 | `mobile`, `herdr`, `telegram pair` | 휴대폰 접속, Herdr 연동, 텔레그램 짝짓기 |
 | `doctor`, `update`, `install-omp` | 점검, 업데이트, omp 확장 설치 |
 | `service install\|uninstall\|status` | LaunchAgent, systemd 사용자 유닛, Windows 로그인 시작 |
 | `setup`, `secret set`, `uninstall` | 첫 설정, 비밀값 저장, 제거 |
 | `__respawn` (숨김) | 업데이트 뒤 되살리기(`--wait-pid`) |
+| `__transcript <host> <file>` (숨김) | 전사 한 건을 찍는다. parity-diff 파일 방식이 쓴다 |
 
-`docent-tui` 와 `docent-mobile` 은 별칭으로 남긴다(링크, argv0 로 분기). Herdr 가 `docent-tui` 를 이어 열기 명령으로 저장하기 때문이다.
+`docent-tui` 와 `docent-mobile` 은 별칭으로 남긴다(링크, argv0 로 분기). Herdr 가 `docent-tui` 를 이어 열기 명령으로 저장하기 때문이다. 설치 스크립트와 "터미널 명령 설치"가 둘을 심볼릭 링크로 만든다(Windows 는 `docent.exe` 를 부르는 얇은 `.cmd`). `docent uninstall` 이 지운다. 서비스 도구(`stop`, `service status`, 교체 스크립트)는 `DOCENT_SERVICE_LABEL`, 없으면 `com.vibecoder.docent` 를 쓴다.
 
 ## 3. 바이트까지 지킬 계약
 
@@ -64,29 +66,33 @@ flowchart TD
    - 깊이 제한은 없다.
    - 자르기와 길이는 UTF-16 단위다. 서로게이트 쌍 가운데를 자르면 U+FFFD 가 된다.
    - `String()` 변환(`undefined` 포함), JS 의 정규식과 공백 부류를 따른다.
-   - `localeCompare` 는 ICU root 정렬(`icu_collator`)이고, 일반 비교(`<`, `sort()` 기본)는 UTF-16 코드 단위 순이다.
+   - `localeCompare(…, "ko")`(`session-view` 의 묶음 이름)는 ICU `ko` 정렬이다(한글이 라틴보다 앞). 로케일 없는 `localeCompare` 는 타임스탬프와 16진 id 에만 쓰고 root 정렬이다. 일반 비교(`<`, `sort()` 기본)는 UTF-16 코드 단위 순이다.
+   - 파일 mtime 은 ISO 로 찍기 전에 밀리초로 반올림한다(`Math.round(mtimeMs)`).
 2. **HTTP:** 라우트 표(`app/server.mjs:356-503`), 오류 `{error}` 와 상태 번호, `/api/*` 의 `no-store`, Host 와 `sec-fetch-site` 가드.
    - 본문 64KiB 초과는 413, 타입이 다르면 415, 깨진 JSON 이나 객체가 아니면 400, ENOENT 는 404, URIError 는 400.
    - 로컬 전용은 `POST /api/update`, `POST /api/peers`, `GET /api/peers/discover` 셋뿐이다. `GET /api/update` 와 `GET /api/peers` 는 열려 있다. `localRequest` 는 루프백 소켓과 루프백 Host, 있으면 루프백 Origin 이다.
-   - `/api/health.version` 은 늘 `X.Y.Z` 다.
+   - `/api/health.version` 은 늘 `X.Y.Z` 다. `build`(커밋 앞 7자)를 더한다. `docent doctor` 가 보여 준다. 0.x peer 는 `app` 과 `version` 만 읽는다.
    - 상태 파일 모드는 0600.
-3. **스트림:** SSE 한 프레임은 정확히 `data: <json>\n\n`, 첫 줄 `: jev=<bool>`, 15초 `: ping`, 열기 전 거절 순서(503, 400, 404). 한도는 세션당 16, 전체 128. NDJSON 줄 종류 `queued`, `stage`, `delta`, `reset`, `steer`, `answer`, `error`, `cancelled`. 끊겨도 작업은 이어지고 같은 `requestId` 로 다시 붙는다.
+3. **스트림:** SSE 한 프레임은 정확히 `data: <json>\n\n`, 첫 줄 `: jev=<bool>`, 15초 `: ping`, 열기 전 거절 순서(503, 400, 404). 한도는 세션당 16, 전체 128. `/api/live` 거절 순서는 ① 서버 전체 수 503, ② 나쁜 id 나 모르는 provider 400, ③ 세션당 16 또는 카탈로그 전체 한도 503, ④ 프로필 검사(400 또는 404). NDJSON 줄 종류 `queued`, `stage`, `delta`, `reset`, `steer`, `answer`, `error`, `cancelled`. 끊겨도 작업은 이어지고 같은 `requestId` 로 다시 붙는다.
 4. **전사와 근거:** 머리 줄, `## user|assistant|tool|system|system (<customType>)` 구획, 도구 줄(`→`, `⇒`, 질문 줄), `docent-source` 주석. 메타 JSON 안의 `<` `>` 는 `\u003c` `\u003e` 로 이스케이프한다.
    - `hash` 는 본문 UTF-8 의 sha256, `version` 은 `sha256(JSON.stringify(original))`, `key` 는 `sha256(JSON.stringify([identity, version, occurrence]))`, `refId` 는 `s_` + `sha256(JSON.stringify([sessionId, key, hash]))` 의 앞 16진 40자다.
    - `requestSignature` 도 1번의 직렬화기를 쓴다. 저장된 요청을 다시 보내도 같은 서명이 나와야 한다.
    - 자르기 상한은 골든이 정한다. 예: 사용자 4000, 시스템 1500, 도구 인자 100, 제목 60, Antigravity 제목 80 과 도구 결과 300, 첫 줄 140, 질문 1500, 선택지 400, 사건 머리 600, Claude 하위 에이전트 300, 400, 8000, 3000, 4000, `FOCUS_MAX` 7800, trim `MAX_CHARS` 120000.
 5. **저장 파일:** 모르는 필드를 잃지 않게 `serde_json::Value` 로 감싼다(디스크 파일만. API 입력은 엄격하게 둔다. 예: PATCH profiles 는 모르는 필드를 거절). 원자 교체(임시 파일, fsync, rename, Windows 재시도 20회). 프로세스 하나가 순서대로 쓴다.
-   - 대상: `learning.json`, `config.json`, `telegram.json`, `questions.jsonl`(읽기 전용, 깨진 줄은 건너뜀), `legacyKeywords`, `favorites`, `sessionPrefs`, `server.log`.
+   - 파일: `learning.json`, `config.json`, `telegram.json`, `telegram-pair.json`(CLI 가 쓰고 서버가 읽는다. 10분 뒤 만료, 짝짓기가 끝나면 삭제, 0600), `questions.jsonl`(읽기 전용, 깨진 줄은 건너뜀), `server.log`. `legacyKeywords`, `favorites`, `sessionPrefs` 는 파일이 아니라 `learning.json` 의 필드다.
    - 읽을 때 바로잡기: 옛 프로필의 `autoExplain ??= true`(새 프로필은 false), `compactAnswerCopies`.
-   - 출력 모양: `learning.json` 은 한 줄 compact + LF, `config.json` 은 2칸 들여쓰기.
+   - 출력 모양: `learning.json` 은 한 줄 compact + LF, `config.json`, `telegram.json`, `telegram-pair.json` 은 2칸 들여쓰기 + LF.
    - `learning.json` 이 깨졌으면 시끄럽게 실패하고 깨진 동안 덮어쓰지 않는다. `config.json` 과 `telegram.json` 은 기본값으로 물러난다.
 6. **서버 실행 환경:**
-   - 환경변수: `DOCENT_HOME`(`HOME` 이 모든 OS 에서 홈을 덮어쓴다. Windows 포함), `DOCENT_PORT`, `DOCENT_HOST`, `DOCENT_PEERS`, `DOCENT_ON_LISTEN`, `OMP_BIN`, `DOCENT_TELEGRAM_TOKEN`, `DOCENT_TELEGRAM_API`, `DOCENT_UPDATE_API`, `TYPESAFE_API_KEY`, `TYPESAFE_API_URL`, `TYPESAFE_API_MODEL`, `TAILSCALE_BIN`, `DOCENT_MOUSE`, `DOCENT_HARDWARE_CURSOR`, `DOCENT_SYMBOLS`.
+   - 환경변수(0.x 에서 이어짐): `DOCENT_HOME`, `DOCENT_PORT`, `DOCENT_HOST`, `DOCENT_PEERS`, `DOCENT_ON_LISTEN`, `OMP_BIN`, `DOCENT_TELEGRAM_TOKEN`, `DOCENT_TELEGRAM_API`, `DOCENT_UPDATE_API`, `TYPESAFE_API_KEY`, `TYPESAFE_URL`, `TYPESAFE_MODEL`, `TAILSCALE_BIN`, `DOCENT_MOUSE`, `DOCENT_HARDWARE_CURSOR`, `DOCENT_SYMBOLS`, `HERDR_ENV`, `HERDR_PANE_ID`, `HERDR_WORKSPACE_ID`, `HERDR_BIN_PATH`, `TERM`.
+   - 1.0 에서 새로 생기는 환경변수: `DOCENT_SUPERVISED`, `DOCENT_SERVICE_LABEL`, `DOCENT_NODE`, `DOCENT_BIN`, `DOCENT_NO_KEYRING`, `DOCENT_VERSION`, `DOCENT_RELEASE_BASE`, `DOCENT_SETUP`, `DOCENT_INSTALL_DIR`. 직접 만든 서비스는 `DOCENT_SUPERVISED=1` 을 줘야 한다.
+   - 홈: `HOME` 은 세션 폴더의 홈만 덮어쓴다(모든 OS). `~/.docent` 는 `DOCENT_HOME`, 없으면 OS 홈(Windows 는 `USERPROFILE`)이다. ssh 설정과 herdr 찾기도 OS 홈을 쓴다. 바깥 시험에 이 경우 하나를 더한다.
+   - 세션 작업 폴더 읽기(`.git`, `HEAD`, 폴더 stat)는 2초 제한이다. 넘기면 repo 와 branch 는 모름으로 두고 목록은 기다리지 않는다.
    - 귀 기울이기: 루프백은 늘 열고, Tailscale 주소는 실행 중에 켜고 끌 수 있다. 주소가 늦게 생기면 5, 10, 30, 60초로 다시 시도한다. 옛 `host:"tailscale"` 은 새 설정으로 옮긴다.
    - 한도: `MAX_JOBS` 8, `MAX_LIVE` 4, peers 는 4MiB, 80MiB, 1MiB, 4KiB.
    - 종료: SIGTERM 과 SIGINT 의 정리 순서를 0.x 와 같게 지킨다.
    - 임시 프롬프트 파일 이름(`learning-planner.txt`, `keyword-extractor.txt`, `domain-classifier.txt`, 도슨트 프롬프트)은 시험 계약이다.
-7. **HTTP 클라이언트는 둘:** peers, Telegram, Jev 는 리다이렉트도 환경 프록시도 쓰지 않는다. GitHub 확인과 받기는 https 리다이렉트만 최대 5번 따른다.
+7. **HTTP 클라이언트는 둘:** peers, Telegram, Jev 는 리다이렉트도 환경 프록시도 쓰지 않는다. GitHub 확인과 받기는 https 리다이렉트만 최대 5번 따른다. 업데이트 클라이언트는 `DOCENT_UPDATE_API` 가 있을 때(시험)만 `http://127.0.0.1` 을 허용하고, sha256 은 늘 필수다.
 8. **omp 호출:** `--mode rpc` 상시 대화와 `-p` 일회성 호출의 인자, 격리 yml, 줄 단위 JSON 프로토콜, 180초 제한, SIGTERM 뒤 2초 SIGKILL, `DOCENT_TELEGRAM_TOKEN` 은 자식에게 넘기지 않는다. `OMP_BIN` 이 `.js`, `.mjs`, `.cjs` 로 끝나면 PATH 의 `node`(또는 `DOCENT_NODE`)로 실행한다. 시험용 가짜 omp 가 `.mjs` 라서 이 규칙은 시험 계약이다.
 9. **질문 도구:** 아래 4장.
 10. **텔레그램:** SDK 없이 JSON POST. `sendMessageDraft`, `stopped_message_generation`, `<blockquote expandable>` 을 쓴다. `telegram.json` 의 필드 이름과 배열 모양을 그대로 둔다.
@@ -117,13 +123,13 @@ flowchart TD
 
 ## 5. 시험을 옮기는 방법
 
-1. **바깥에서 띄우는 시험은 그대로 쓴다.** 숨은 하위 명령 `docent serve` 와 시험 도우미 `DOCENT_BIN` 을 만든다. 서버는 `DOCENT_BIN serve`, CLI 는 `DOCENT_BIN <명령>` 으로 띄운다. `tests/omp-fixture.mjs` 가 `DOCENT_BIN` 이 있으면 `node app/server.mjs` 대신 이것을 띄운다. 해당 시험: `ask`, `models`, `server-guards`, `peers-settings`, `telegram-server`, `session-prefs`(HTTP 부분), `doctor`, `server-process`, `update`(HTTP 부분), `herdr-launch`, 그리고 `check-design`. 먼저 Node 를 실행하는 포장 스크립트로 이 배선을 증명한다. 이 시험들이 1.0 의 합격선이다.
-2. **시험 53개마다 운명을 하나씩 정한다.** 표(파일, 운명: 그대로, 골든, 다시 쓰기, 폐기)를 P0 에서 만든다.
-3. **새 바깥 시험 파일 하나로 빈 라우트를 채운다.** 대상: host, peers/discover, learning GET/PATCH, evidence, sessions/resolve, glossary, wiki, wiki/extract, prefetch, 정적 파일(허용 목록, 헤더, MIME, `__DOCENT_VERSION__`), SSE 열기 전 503, 400, 404 순서, 413. 라이브 시험도 더한다: 늦게 붙은 구독자가 지난 사건과 `hello` 를 받는다, SSE 가 닫힌 뒤에도 미리 설명이 대기열에 남는다, `profileId` 없는 `/api/live`.
+1. **바깥에서 띄우는 시험은 그대로 쓴다.** 숨은 하위 명령 `docent serve` 와 시험 도우미 `DOCENT_BIN` 을 만든다. 서버는 `DOCENT_BIN serve`, CLI 는 `DOCENT_BIN <명령>` 으로 띄운다. `tests/omp-fixture.mjs` 가 `DOCENT_BIN` 이 있으면 `node app/server.mjs` 대신 이것을 띄운다. 해당 시험: `ask`, `models`, `server-guards`, `peers-settings`, `telegram-server`, `session-prefs`(HTTP 부분), `doctor`, `server-process`, `update`(HTTP 부분), 그리고 `check-design`. `tests/herdr-launch.test.mjs` 는 함수를 import 하므로 "cargo test 로 옮기기"이고, P0 이 CLI 바깥 시험을 더한다: 가짜 herdr 를 상대로 `DOCENT_BIN herdr --split --session-file … --cwd … --port …` 를 실행한다. 먼저 Node 를 실행하는 포장 스크립트로 이 배선을 증명한다. 이 시험들이 1.0 의 합격선이다.
+2. **시험 53개마다 운명을 하나씩 정한다.** 표(파일, 운명: 그대로, 골든, 다시 쓰기, 폐기)를 P0 에서 만든다. 1.0 에서 기대값이 바뀌는 단언도 줄 번호와 새 값으로 표에 올린다: `tests/update.test.mjs:81` 과 `tests/telegram-server.test.mjs:234`(`/npm 전역/`), `release()` 도우미의 자산 이름. P0 이 이들을 `DOCENT_BIN` 으로 매개변수화한다. 1.0 `doctor --json` 은 `node` 를 뺀다(INSTALL-AGENT.md 는 P6 에서 고친다). `docent --no-open` 안내는 그대로다(`tests/doctor.test.mjs:38`).
+3. **새 바깥 시험 파일 하나로 빈 라우트를 채운다.** 대상: host, peers/discover, learning GET/PATCH, evidence, sessions/resolve, glossary, wiki, wiki/extract, prefetch, 정적 파일(허용 목록, 헤더, MIME, `__DOCENT_VERSION__`), SSE 열기 전 503, 400, 404 순서, 413, `HOME` 과 `DOCENT_HOME` 분리. 라이브 시험도 더한다: 늦게 붙은 구독자가 지난 사건과 `hello` 를 받는다, SSE 가 닫힌 뒤에도 미리 설명이 대기열에 남는다, `profileId` 없는 `/api/live`, `/api/live` 거절 네 단계(3장 3번)의 순서.
 4. **순수 로직 시험은 골든 벡터로 바꾼다.** `tests/golden/<영역>/*.json` 에 입력과 기대 출력을 두고, JS(`node --test`)와 Rust(`cargo test`)가 같은 파일을 읽는다. 브라우저 JS 모듈과 Rust 구현의 어긋남도 여기서 잡힌다. 대상: 전사 6종과 근거 키, `session-view`, `session-place`, `conversations`, `slots`, `evidence`, `telegram-format`, `live` 의 재생과 차례 끝, 질문 도구, JS 의미론(`tests/golden/js-semantics/`), Antigravity(fixture DB 를 만드는 스크립트로). 골든은 합성 자료이고(실제 경로, 이름, 호스트, 토큰 없음), 시간대와 "지금"을 입력으로 받고, 정렬 골든은 한글, 영문, 숫자만 쓴다.
 5. **다시 써야 하는 시험:** `terminal.test`(바이트 프레임 계약, `vt100` 가상 화면이나 ratatui `TestBackend` 로), `mac-updater`(Tauri 판으로), `telegram-bot`(가짜 Telegram 서버를 띄우는 바깥 시험으로).
 6. **화면 검사:** `npm run check:design` 은 서버 실행만 `DOCENT_BIN serve` 로 바꿔 그대로 쓴다. 웹 화면이 그대로이므로 19개 규칙이 그대로 통과해야 한다.
-7. **parity-diff:** `scripts/parity-diff.mjs` 가 같은 HOME 복사본에서 Node 서버와 Rust 서버를 비교한다. `/api/sessions`, 모든 `/api/transcript` 의 sha256, 저장된 모든 인용의 `/api/evidence` 의 `available` 을 본다. 개수와 id 만 출력한다. 맥미니와 맥북에서 돌린다.
+7. **parity-diff:** `scripts/parity-diff.mjs` 는 두 방식이다. 파일 방식(P1): 같은 세션 파일을 `node scripts/transcript-<host>.mjs` 와 숨은 `docent __transcript <host> <file>` 에 넣어 sha256 을 견준다(Antigravity 는 DB 경로로). HTTP 방식(P2 부터): 같은 HOME 복사본에서 Node 서버와 Rust 서버를 비교한다. `/api/sessions`(`open` 과 `herdr` 는 제외), 모든 `/api/transcript` 의 sha256, 저장된 모든 인용의 `/api/evidence` 의 `available` 을 본다. 개수와 id 만 출력한다. 맥미니와 맥북에서 돌린다.
 
 ## 6. 화면별 위험
 
@@ -136,11 +142,12 @@ flowchart TD
   - 마우스는 crossterm 의 `EnableMouseCapture` 대신 지금과 같은 `?1000 ?1002 ?1006` 을 직접 보낸다(Herdr 와의 동작 유지). 동기화 출력 `?2026`, 실제 커서 위치(한글 IME), OSC 52 와 `pbcopy` 를 지킨다.
 - **Windows:** 서버 시작(WMI 우회), 열림 상태 없음(lsof 없음), 경로 대소문자. CI 의 Windows 잡을 유지한다. macOS 앱만 Tauri 로 만들고 Windows 앱은 만들지 않는다.
 - **launchd와 비밀값:** 업데이트 뒤 재시작이 키체인 잠김으로 Jev 키를 잃은 일(0.38.3)이 있다. 1.0 은 비밀값을 다음 순서로 읽는다.
-  1. 환경변수.
-  2. OS 비밀 저장소가 막힘 없이 답할 때: macOS 키체인(ad-hoc 서명이라 업데이트마다 한 번 다시 묻는다. 로그인한 화면에서), Linux Secret Service(있을 때만), Windows 자격 증명 관리자.
+  1. 환경변수. 비어 있게 설정한 변수는 "끔"이고 저장소를 읽지 않는다. 변수가 아예 없을 때만 저장소를 읽는다.
+  2. OS 비밀 저장소가 막힘 없이 답할 때: macOS 키체인(ad-hoc 서명이라 업데이트마다 한 번 다시 묻는다. 로그인한 사용자의 화면에서), Linux Secret Service(있을 때만), Windows 자격 증명 관리자. `DOCENT_NO_KEYRING=1` 은 저장소 읽기를 끈다.
   3. 비대화형 SSH 세션에서는 키체인을 읽지 않는다.
   
-  읽기가 실패하면 "키 없음"으로 보고 서버는 그 키 없이 시작하며 다시 시도하지 않는다. 이유는 `/api/bot`, `docent doctor`, 로그에 남긴다. Jev 키가 없어도 0.38.3 의 턴 끝 카드는 동작한다. `docent secret set` 은 숨김 입력이나 stdin 에서만 값을 받고 argv 로는 받지 않는다.
+  시작 순서: 서버가 먼저 귀를 열고, 저장소는 백그라운드에서 한 번, 5초 제한으로 읽는다. 5초 안에 답하면 그때 Jev 와 봇을 켜고 로그에 한 줄 남긴다. 아니면 이번 실행은 "키 없음"이고 다음 시작에서 다시 읽는다. 준비 완료 줄은 그 순간의 상태를 보고한다. 읽기가 실패하면 서버는 그 키 없이 돈다. `/api/bot` 은 토큰이 없으면 정확히 `{enabled:false}` 이고, 이유 필드는 저장소 읽기가 실패했을 때만 붙는다. 이유는 `docent doctor` 와 로그에도 남긴다. Jev 키가 없어도 0.38.3 의 턴 끝 카드는 동작한다. `docent secret set` 은 숨김 입력이나 stdin 에서만 값을 받고 argv 로는 받지 않는다. P0 점검(spike)은 macOS 키체인 읽기를 비대화형으로 만들 수 있는지 기록한다.
+- **세션 작업 폴더 권한:** 폴더 읽기가 권한 창 때문에 멈추면 `docent doctor` 가 "권한 창 대기 중"으로 보고한다(제한은 3장 6번).
 
 ## 7. 배포, 설치, 업데이트
 
@@ -153,19 +160,24 @@ flowchart TD
 | 웹앱 | 따로 받지 않음. 서버가 내보냄 | `docent open`, Chrome 의 "앱 설치"로 독립 창, 휴대폰은 `docent mobile --enable` 뒤 홈 화면에 추가 |
 
 - **대상:** `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`. 리눅스는 musl 정적 빌드이고 TLS 는 rustls 다. 앱은 universal 하나다. Tauri 바이너리와 `Contents/MacOS/docent` 를 둘 다 `lipo` 로 합치고 DMG 를 만들기 전에 ad-hoc 서명한다. 마운트한 DMG 안에서 슬라이스와 서명을 확인한다.
-- **버전과 릴리스 후보:** 버전 원천은 Cargo 작업공간 버전 하나다. CI 가 태그, `tauri.conf.json`, 개발용 `package.json` 과 같은지 검사한다. 후보 태그는 `v1.0.0-rc.N` 이고 GitHub 시험판(prerelease)으로 낸다. 바이너리는 후보여도 `/api/health` 에 `1.0.0` 을 보고한다(늘 `X.Y.Z`). `install.sh` 와 `install.ps1` 은 `DOCENT_VERSION`, `DOCENT_RELEASE_BASE` 로 덮어쓸 수 있고 릴리스 때 자기 버전을 박는다. 릴리스는 초안(draft)으로 만들고, 모든 자산과 `SHA256SUMS` 를 올린 뒤 공개한다. 1.0 이후의 0.x 릴리스는 latest=false 로 낸다.
-- **서버 업데이트:**
+- **버전과 릴리스 후보:** 버전 원천은 Cargo 작업공간 버전 하나다. CI 가 태그에서 `-rc.N` 을 뗀 값과 Cargo 버전이 같은지, 그리고 `tauri.conf.json`, 개발용 `package.json` 과도 같은지 검사한다. 후보 태그는 `v1.0.0-rc.N` 이고 GitHub 시험판(prerelease)으로 낸다. `docent --version` 은 `1.0.0-rc.N` 을 보이지만 `/api/health.version` 은 후보여도 `1.0.0` 이다(늘 `X.Y.Z`). `install.sh` 와 `install.ps1` 은 `DOCENT_VERSION`, `DOCENT_RELEASE_BASE` 로 덮어쓸 수 있고 릴리스 때 자기 버전을 박는다. 릴리스는 초안(draft)으로 만들고, 모든 자산과 `SHA256SUMS` 를 올린 뒤 공개한다. 1.0 이후의 0.x 릴리스는 latest=false 로 낸다.
+- **서버 업데이트:** 우리 plist 는 `AbandonProcessGroup` 을 true 로 둔다. 교체 스크립트는 새 세션(`setsid`, 서버의 프로세스 그룹 밖)에서 돈다. `POST /api/update` 는 스크립트가 시작되기 전에 200 으로 답한다.
 
-  | 서버 바이너리 | 트리거 | 동작 |
-  |---|---|---|
-  | `.app` 안 | 앱 메뉴, 웹, 텔레그램, `docent update` | DMG 교체. 서비스를 멈췄다가 다시 켠다 |
-  | `~/.local/bin`(Windows 는 해당 폴더)의 실제 파일 | 웹, 텔레그램, `docent update` | `self_replace` 뒤 감독자에게 종료를 맡기거나 `docent __respawn --wait-pid` 로 되살린다 |
-  | `~/.local/bin` 의 실제 파일 | 앱 메뉴 | 앱은 자기만 바꾼다 |
+  | 행 | 서버 바이너리 | 트리거 | 동작 |
+  |---|---|---|---|
+  | 1 | `.app` 안 | 앱 메뉴, 웹, 텔레그램, `docent update` | DMG 교체. 서비스를 멈췄다가 다시 켜고 health 를 확인한다 |
+  | 2 | `~/.local/bin`(Windows 는 해당 폴더)의 실제 파일 | 웹, 텔레그램, `docent update` | `self_replace` 뒤 감독자에게 종료를 맡기거나 `docent __respawn --wait-pid` 로 되살린다 |
+  | 3 | `~/.local/bin` 의 실제 파일 | 앱 메뉴 | 앱만 바꾼다. 서비스 멈춤과 켬, 버전 확인은 건너뛴다 |
 
-  `canInstall` 규칙: `current_exe()` 를 정규화한다. `.app` 안, cargo `target/` 안(시험용 환경변수가 있을 때만 예외), 쓸 수 없는 폴더에서는 `self_replace` 하지 않는다. 시작할 때 정규화한 실행 파일 경로를 잡아 둔다(Linux 의 `/proc/self/exe (deleted)` 대비). `GET/POST /api/update` 의 응답 모양은 유지하고 `app` 자산 이름만 `Vibecoder-Docent-<ver>-macos-universal.dmg` 로 바꾼다.
-- **macOS 앱 교체 순서:** DMG 받기, sha256 확인, `hdiutil attach -nobrowse -readonly -mountpoint <work>/mnt`, 새 앱의 서명과 번들 id 와 버전 확인, 스크립트를 번들 밖으로 복사, `launchctl bootout`, 앱과 서버 pid 끝나길 기다림, 백업, `ditto`, `codesign --verify --deep --strict`, 격리 속성 제거, `launchctl bootstrap`, `/api/health` 가 새 버전을 답할 때까지 기다림, 앱이 열려 있었을 때만 다시 열기. 어느 단계가 실패해도 옛 앱을 되돌리고 다시 bootstrap 한다. DMG 는 항상 detach 한다. `tauri-plugin-updater` 는 서명 키와 매니페스트가 새로 필요해서 쓰지 않는다.
+  `canInstall` 규칙: `current_exe()` 를 정규화한다. `.app` 안이면(DMG 방식) `.app` 의 부모 폴더에 쓸 수 있고, `/Volumes` 나 AppTranslocation 아래가 아니며, 릴리스에 universal DMG 가 있을 때만 true 다. 단독 바이너리는 cargo `target/` 안이 아니고(시험용 환경변수가 있을 때만 예외) 그 폴더에 쓸 수 있을 때만 true 다. 시작할 때 정규화한 실행 파일 경로를 잡아 둔다(Linux 의 `/proc/self/exe (deleted)` 대비). `GET/POST /api/update` 의 응답 모양은 유지하고 `app` 자산 이름만 `Vibecoder-Docent-<ver>-macos-universal.dmg` 로 바꾼다.
+- **macOS 앱 교체 순서:**
+  - 행 1 (번호는 단계):
+    1. DMG 받기. 2. sha256 확인. 3. `hdiutil attach -nobrowse -readonly -mountpoint <work>/mnt`. 4. 새 앱의 서명과 번들 id 와 버전 확인, 스크립트를 번들 밖으로 복사해 `setsid` 로 실행. 5. `launchctl bootout`(서비스가 없으면 서버 pid 에 SIGTERM). 6. 앱과 서버 pid 끝나길 기다림(30초 뒤에도 안 끝나면 변경 없이 중단. 0.x 와 같다, `app/desktop/updater.cjs:141-150`). 7. 백업. 8. `ditto`, `codesign --verify --deep --strict`, 격리 속성 제거. 9. `launchctl bootstrap`(서비스가 없으면 `docent start`). 10. `/api/health` 가 새 버전을 답할 때까지 기다림. 11. 앱이 열려 있었을 때만 다시 열기.
+  - 행 3: 1~4 는 같다. 서비스 단계(5, 9)와 10 의 버전 확인은 건너뛰고, 앱 종료만 기다린 뒤 7, 8, 11 을 한다.
+  - 앱 메뉴가 아닌 트리거: 앱이 열려 있으면 기억해 두고 번들 id 로 종료를 부탁한다(`osascript … quit`, 시간 초과 뒤 SIGTERM). 끝에서 다시 연다.
+  - 어느 단계가 실패해도 옛 앱을 되돌리고 다시 bootstrap 한다. DMG 는 항상 detach 한다. `tauri-plugin-updater` 는 서명 키와 매니페스트가 새로 필요해서 쓰지 않는다.
 - **npm 은 끝낸다.** 밖에 배포한 적이 없으므로 다리 릴리스는 없다.
-- **운영 서버 옮기기:** 맥미니와 맥북에 설치 명령으로 `~/.local/bin/docent` 를 깔고 `~/SERVICES/docent/run.sh` 의 `docent` 가 그것을 가리키게 한다. `jev-env`, `telegram-env`, launchd 작업 이름(`ai.docent`)은 그대로다. 맥북 앱은 DMG 로 바꾼다. 옮기기 전에 `~/.docent` 를 백업한다.
+- **운영 서버 옮기기:** 맥미니와 맥북에 설치 명령으로 `~/.local/bin/docent` 를 깔고 `~/SERVICES/docent/run.sh` 의 `docent` 가 그것을 가리키게 한다. `run.sh` 는 `DOCENT_SUPERVISED=1` 과 `DOCENT_SERVICE_LABEL=ai.docent` 를 export 한다. `jev-env`, `telegram-env`, launchd 작업 이름(`ai.docent`)은 그대로다. 맥북 앱은 DMG 로 바꾼다. 옮기기 전에 `~/.docent` 를 백업한다. 1.0.0 태그 뒤 소유자 기기는 설치 명령으로 한 번 다시 설치한다.
 
 ## 8. 순서
 
@@ -173,13 +185,13 @@ big bang 이므로 1.0 은 한 번에 나오지만, 브랜치 `rust` 안에서�
 
 | 단계 | 어디서 | 끝났다고 보는 기준 |
 |---|---|---|
-| P0 계약 고정 | main(0.x) | 골든 자료 생성 스크립트와 `tests/golden/`(JS 의미론, Antigravity fixture DB 포함, 합성 자료), `docent serve` 와 `DOCENT_BIN` 을 `omp-fixture`, `doctor`, `server-process`, `telegram-server`, `update`, `herdr-launch`, `check-design` 에 배선(Node 포장 스크립트로 먼저 증명), 시험 53개의 운명표, 빈 라우트와 라이브를 채운 새 바깥 시험, `scripts/parity-diff.mjs`, 질문 도구 표본 전부와 모르는 모양 대체 동작과 경고를 0.x main 에 먼저 넣음, 0.x Node 서버를 상대로 한 macOS 14.5 의 Tauri 점검(화면 불러오기, 설명 스트림, 라이브 스트림, 서비스 워커, 클립보드, 테마, 한글 IME, window-open 처리, Electron PiP 노출 확인), 상주 메모리 기준값(Node 서버, Electron 앱, 평소 한 시간 뒤의 omp 자식들), JS 가 골든을 통과 |
-| P1 core 와 전사 | `rust` | 골든 전사와 근거 키가 바이트까지 같음, 질문 도구 골든 통과, parity-diff 전사 불일치 0건(맥미니와 맥북 둘 다. 예외는 원인과 함께 목록으로) |
-| P2 서버 | `rust` | 바깥 HTTP 시험 전부 통과(설명, 중단, 바로잡기, 대기, 라이브, peers, 가드), 0.x 의 `~/.docent` 복사본으로 실행해 기록과 근거 링크가 열림. parity-diff 에서 모든 인용의 `available` 이 같음. 섞인 peers 가 양방향으로 동작(Node 0.38 과 omp-fixture 의 Rust: 목록, 전사, 라이브, 근거). 왕복 확인(1.0 이 쓴 파일을 0.38.4 가 읽음). 세션 맡기와 사건 흐름 이음매(10장). 단계 끝까지 초록이 안 되는 모듈은 0.x 구조를 그대로 옮기고 이음매는 2.0 에 남긴다 |
-| P3 봇, 업데이트, CLI | `rust` | `telegram-server`, `doctor`, `server-process`, `update` 시험, 가짜 Telegram 으로 메뉴와 카드, `service`, `setup`, `secret`, `uninstall`. 재시작해도 따라가던 텔레그램 세션이 유지됨. 업데이트 뒤 서비스가 비밀값을 그대로 갖거나 못 가진 이유를 보고함 |
+| P0 계약 고정 | main(0.x) | 골든 자료 생성 스크립트와 `tests/golden/`(JS 의미론, Antigravity fixture DB 포함, 합성 자료), `docent serve` 와 `DOCENT_BIN` 을 `omp-fixture`, `doctor`, `server-process`, `telegram-server`, `update`, `check-design` 에 배선(Node 포장 스크립트로 먼저 증명), `DOCENT_NO_KEYRING=1` 을 `tests/omp-fixture.mjs`, `tests/server-process.test.mjs`, `tests/doctor.test.mjs`, `scripts/check-design.mjs` 에 설정, `herdr-launch` 는 가짜 herdr 를 쓰는 CLI 바깥 시험을 새로 더함, 시험 53개의 운명표(바뀌는 단언 포함), 빈 라우트와 라이브를 채운 새 바깥 시험, `scripts/parity-diff.mjs`(파일 방식과 HTTP 방식), 질문 도구 표본 전부와 모르는 모양 대체 동작과 경고를 0.x main 에 먼저 넣음, 0.x Node 서버를 상대로 한 Tauri 점검(macOS 14.5 IPSW 로 만든 VM 에서. 화면 불러오기, 설명 스트림, 라이브 스트림, 서비스 워커, 클립보드, 테마, 한글 IME, window-open 처리, Electron PiP 노출 확인, 키체인 읽기의 비대화형 가능 여부), 상주 메모리 기준값(Node 서버, Electron 앱, 평소 한 시간 뒤의 omp 자식들), JS 가 골든을 통과 |
+| P1 core 와 전사 | `rust` | 골든 전사와 근거 키가 바이트까지 같음, 질문 도구 골든 통과, parity-diff 파일 방식 전사 불일치 0건(맥미니와 맥북 둘 다. 예외는 원인과 함께 목록으로) |
+| P2 서버 | `rust` | 바깥 HTTP 시험 전부 통과(설명, 중단, 바로잡기, 대기, 라이브, peers, 가드), 0.x 의 `~/.docent` 복사본으로 실행해 기록과 근거 링크가 열림. parity-diff HTTP 방식에서 `/api/sessions`(`open`, `herdr` 제외)와 전사 sha256 이 같고 모든 인용의 `available` 이 같음. 섞인 peers 가 양방향으로 동작(Node 0.38 과 omp-fixture 의 Rust: 목록, 전사, 라이브, 근거). 왕복 확인(1.0 이 쓴 파일을 0.38.4 가 읽음). 세션 맡기와 사건 흐름 이음매(10장). 단계 끝까지 초록이 안 되는 모듈은 0.x 구조를 그대로 옮기고 이음매는 2.0 에 남긴다 |
+| P3 봇, 업데이트, CLI | `rust` | `telegram-server`, `doctor`, `server-process`, `update` 시험, 가짜 Telegram 으로 메뉴와 카드, `service`, `setup`, `secret`, `uninstall`. 재시작해도 따라가던 텔레그램 세션이 유지됨. 업데이트 뒤 서비스가 비밀값을 그대로 갖거나 못 가진 이유를 보고함. 60초 멈추는 가짜 저장소로 준비 완료 줄이 2초 안에 나옴 |
 | P4 터미널 | `rust` | 다시 쓴 터미널 시험(첫 골든은 `DIFFERENTIAL_CASES`), 한글 IME 커서, Herdr 상태 보고 |
-| P5 macOS 앱 | `rust` | 4747 서버 붙기와 LaunchAgent 등록, 메뉴, 창 보안 규칙(3장 12번)이 지켜지고 페이지에서 `window.__TAURI__` 가 undefined, DMG 업데이트 뒤 앱이 열려 있든 닫혀 있든 사용자 조작 없이 `/api/health` 가 새 버전을 보고, 화면 검사 19개, macOS 14.5 에서 실행 |
-| P6 배포 | `rust` → main | CI(맥, 리눅스, 윈도) 초록. 설치 잡: 지원하는 가장 오래된 배포판 컨테이너에서 `install.sh`, `windows-latest` 에서 `install.ps1`, 각각 `--version`, `setup --yes`, `doctor --json`, `uninstall`. 빈 사용자 계정에서 브라우저로 받은 DMG(격리 속성 있음)와 붙여 넣은 한 줄 설치로 처음부터 깔아 보고, `~/Documents` 아래 세션 하나와 업데이트 한 번을 포함하며, 설명 하나가 서비스에서 끝까지 완료됨(health 만이 아니라). 0.99.0 으로 찍은 빌드에서 `DOCENT_UPDATE_API` 로 빌드 산출물 자기 업데이트 시험. 릴리스 후보 `v1.0.0-rc.N` 먼저. 소유자 기기를 옮기기 전 `~/.docent` 백업, 되돌리기 확인(0.38.4 가 같은 `~/.docent` 로 시작), 맥미니와 맥북을 1.0 으로 옮겨 하루 운영, 상주 메모리를 다시 재서 변경 기록에 둘 다 적음, 1.0.0 태그. 릴리스 노트 첫 줄이 0.x 사용자에게 옮기는 법을 알림 |
+| P5 macOS 앱 | `rust` | 4747 서버 붙기와 LaunchAgent 등록(`com.vibecoder.docent` 가 등록돼 있고 다른 `.app/Contents/MacOS/docent` 를 가리킬 때만 다시 등록. 번들 밖 서비스나 다른 라벨은 건드리지 않으며, `~/.local/bin` 서비스가 있을 때 앱을 열어도 서비스 정의가 그대로), 붙을 조건은 `app` 이 `vibecoder-docent` 이고 `version` 이 `X.Y.Z` 인 것(버전이 달라도 붙고 메뉴가 차이를 보인다), 메뉴, 창 보안 규칙(3장 12번)이 지켜지고 페이지에서 `window.__TAURI__` 가 undefined, DMG 업데이트 뒤 앱이 열려 있든 닫혀 있든 사용자 조작 없이 `/api/health` 가 새 버전을 보고, 화면 검사 19개, macOS 14.5 IPSW 로 만든 VM 에서 실행 |
+| P6 배포 | `rust` → main | CI(맥, 리눅스, 윈도) 초록. 설치 잡: 지원하는 가장 오래된 배포판 컨테이너에서 `install.sh`, `windows-latest` 에서 `install.ps1`, 각각 `--version`, `setup --yes`, `doctor --json`, `uninstall`. 빈 사용자 계정에서 브라우저로 받은 DMG(격리 속성 있음)와 붙여 넣은 한 줄 설치로 처음부터 깔아 보고, `~/Documents` 아래 세션 하나와 업데이트 한 번을 포함하며, 설명 하나가 서비스에서 끝까지 완료됨(health 만이 아니라). 0.99.0 으로 찍은 빌드에서 `DOCENT_UPDATE_API` 로 빌드 산출물 자기 업데이트 시험. 릴리스 후보 `v1.0.0-rc.N` 먼저. 소유자 기기를 옮기기 전 `~/.docent` 백업, 되돌리기 확인(0.38.4 가 같은 `~/.docent` 로 시작), 맥미니와 맥북을 1.0 으로 옮겨 하루 운영(맥미니에서 업데이트 한 번 뒤 4747 을 듣는 프로세스가 정확히 하나이고 그 pid 가 `launchctl print gui/<uid>/ai.docent` 의 pid 와 같음), INSTALL-AGENT.md 를 1.0 `doctor --json` 에 맞게 고침, 상주 메모리를 다시 재서 변경 기록에 둘 다 적음, 1.0.0 태그 뒤 소유자 기기 재설치. 릴리스 노트 첫 줄이 0.x 사용자에게 옮기는 법을 알림 |
 
 0.x 에 고침이 들어오면 같은 날 골든 자료를 더하고 `rust` 브랜치에 같은 고침을 넣는다.
 

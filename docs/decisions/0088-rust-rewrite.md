@@ -10,7 +10,7 @@ Status: Accepted (주인 결정 2026-12-02: 전부 Rust, 서버와 CLI와 텔레
 ## 결정
 
 1. **Cargo 작업공간 하나, 실행 파일 하나.** `docent` 바이너리가 서버, CLI 하위 명령, 터미널 화면(`docent tui`)을 모두 맡는다. macOS 앱은 Tauri 2 로 같은 작업공간에서 만든다.
-2. **웹 화면은 그대로 둔다.** `index.html`, React/Streamdown 번들, PWA 파일은 지금 모양 그대로 Rust 서버가 내장해서 내보낸다. 예외는 0.x main 에 먼저 들어간 고침뿐이다(예: 모르는 질문 모양의 대체 카드). 웹 화면을 Rust 쪽에서 따로 고치지 않는다. 번들을 다시 만들 때만 Node 와 esbuild 가 필요하다. 브라우저가 쓰는 JS 모듈 넷(`conversations`, `session-view`, `transport`, `session-client`)은 JS 로 남고, 같은 규칙의 Rust 구현과는 공용 골든 벡터로 어긋남을 막는다. JS 의 문자열, 숫자, 정렬 의미는 `docent-core::js` 한 모듈이 맡는다([계획 3절](../rust-rewrite-plan.md)).
+2. **웹 화면은 그대로 둔다.** `index.html`, React/Streamdown 번들, PWA 파일은 지금 모양 그대로 Rust 서버가 내장해서 내보낸다. 예외는 0.x main 에 먼저 들어간 고침뿐이다. 웹 화면을 Rust 쪽에서 따로 고치지 않는다. 번들을 다시 만들 때만 Node 와 esbuild 가 필요하다. 브라우저가 쓰는 JS 모듈 넷(`conversations`, `session-view`, `transport`, `session-client`)은 JS 로 남고, 같은 규칙의 Rust 구현과는 공용 골든 벡터로 어긋남을 막는다. JS 의 문자열, 숫자, 정렬 의미는 `docent-core::js` 한 모듈이 맡는다([계획 3절](../rust-rewrite-plan.md)).
 3. **바깥 계약은 바꾸지 않는다.**
    - HTTP 경로, SSE 와 NDJSON 줄 모양, 보안 가드, `/api/health`, 서버 준비 줄(`docent: http://…/`).
    - `~/.docent` 의 `learning.json`, `config.json`, `telegram.json`, `telegram-pair.json`, 옛 `questions.jsonl` 의 모양. 1.0 은 0.x 의 파일을 그대로 읽고 쓴다.
