@@ -11,6 +11,28 @@ if (args.includes("-v") || args.includes("--version")) {
 	console.log(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")).version);
 	process.exit(0);
 }
+// 숨은 하위 명령(도움말에 없음). `serve` 는 서버를 앞에서 실행한다(app/server.mjs 와 같은 환경변수, 같은 준비 줄).
+if (args[0] === "serve") {
+	await import("../app/server.mjs");
+	await new Promise(() => {});
+}
+// `__transcript <host> <file>` 은 `node scripts/transcript-<host>.mjs <file>` 과 바이트까지 같은 stdout 을 낸다. antigravity 는 DB 경로라 여기에 없다.
+if (args[0] === "__transcript") {
+	const [, host, file, ...extra] = args;
+	if (!["omp", "pi", "claude", "codex", "gemini"].includes(host) || !file || extra.length) {
+		console.error("usage: docent __transcript <omp|pi|claude|codex|gemini> <file>");
+		process.exit(2);
+	}
+	const { spawn } = await import("node:child_process");
+	const script = resolve(dirname(fileURLToPath(import.meta.url)), `../scripts/transcript-${host}.mjs`);
+	const child = spawn(process.execPath, [script, file], { stdio: "inherit" });
+	child.on("error", (error) => {
+		console.error(`docent __transcript: ${error.message}`);
+		process.exit(1);
+	});
+	child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+	await new Promise(() => {});
+}
 if (args[0] === "doctor") {
 	const rest = args.slice(1);
 	const unknown = rest.find((arg, i) => !["--json", "--probe", "--port"].includes(arg) && rest[i - 1] !== "--port");

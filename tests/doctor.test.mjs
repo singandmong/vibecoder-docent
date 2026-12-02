@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { dirname, join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
-import { fixture } from "./omp-fixture.mjs";
+import { docentCommand, fixture } from "./omp-fixture.mjs";
 
-const docent = join(dirname(dirname(fileURLToPath(import.meta.url))), "bin/docent.mjs");
 const doctor = (args, env) => new Promise((resolve) => {
-	execFile(process.execPath, [docent, "doctor", ...args], { env: { ...process.env, ...env }, timeout: 60_000 }, (error, stdout) => resolve({ code: error?.code ?? 0, stdout }));
+	const { command, args: commandArgs } = docentCommand(["doctor", ...args]);
+	execFile(command, commandArgs, { env: { ...process.env, DOCENT_NO_KEYRING: "1", ...env }, timeout: 60_000 }, (error, stdout) => resolve({ code: error?.code ?? 0, stdout }));
 });
 
 test("doctor reports a ready install with sessions and a real model probe, without exposing secrets", async (t) => {

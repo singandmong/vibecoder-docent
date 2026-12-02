@@ -9,6 +9,16 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+/** DOCENT_BIN 이 있으면 그 실행 파일을, 없으면 0.x 의 node 진입점을 돌려준다. serve 는 서버 실행, 그 밖은 CLI 하위 명령이다. */
+export function docentCommand(args = []) {
+	if (process.env.DOCENT_BIN) return { command: process.env.DOCENT_BIN, args };
+	if (args[0] === "serve") return { command: process.execPath, args: [join(root, "app/server.mjs"), ...args.slice(1)] };
+	return { command: process.execPath, args: [join(root, "bin/docent.mjs"), ...args] };
+}
+/** 1.0 에서 바뀌는 업데이트 기대값의 자리. 0.x 기본값은 npm tgz 와 "npm 전역" 안내다.
+ *  DOCENT_RELEASE_ASSET: 릴리스 자산 이름 틀(`{version}` 자리표시). DOCENT_NOT_INSTALLABLE_REASON: 설치할 수 없을 때 안내 문구의 정규식 원본. */
+export const releaseAssetName = (version) => (process.env.DOCENT_RELEASE_ASSET ?? "vibecoder-docent-{version}.tgz").replaceAll("{version}", version);
+export const notInstallableReason = () => new RegExp(process.env.DOCENT_NOT_INSTALLABLE_REASON ?? "npm 전역");
 export const firstModel = "fixture/vendor/cheap";
 export const secondModel = "fixture/other";
 export const catalog = { models: [
@@ -132,7 +142,8 @@ if (args[0] === '--version') {
 		const port = reservation.address().port;
 		await new Promise((resolve) => reservation.close(resolve));
 		address = `http://127.0.0.1:${port}`;
-		server = spawn(process.execPath, [join(root, "app/server.mjs")], { cwd: root, env: { ...process.env, HOME: home, DOCENT_HOME: stateHome, DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", DOCENT_TELEGRAM_TOKEN: "", DOCENT_TELEGRAM_API: "", OMP_BIN: executable, ...options.env }, stdio: ["ignore", "pipe", "pipe"] });
+		const serve = docentCommand(["serve"]);
+		server = spawn(serve.command, serve.args, { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: stateHome, DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", DOCENT_TELEGRAM_TOKEN: "", DOCENT_TELEGRAM_API: "", OMP_BIN: executable, ...options.env }, stdio: ["ignore", "pipe", "pipe"] });
 		output = "";
 		let startupError;
 		server.on("error", (error) => { startupError = error; });

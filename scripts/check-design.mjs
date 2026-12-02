@@ -161,7 +161,9 @@ async function main() {
 		await mkdir(join(home, "state"));
 		await writeFile(session, `${JSON.stringify({ type: "user", uuid: "u1", cwd: "/project", timestamp: "2026-01-01T00:00:00Z", message: { role: "user", content: "디자인 검사용 세션" } })}\n`);
 		const port = await freePort();
-		const server = spawn(process.execPath, [join(root, "app/server.mjs")], { cwd: root, env: { ...process.env, HOME: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", OMP_BIN: "/usr/bin/false" }, stdio: ["ignore", "pipe", "ignore"] });
+		// DOCENT_BIN 이 있으면 `$DOCENT_BIN serve`, 없으면 0.x 처럼 node app/server.mjs.
+		const [serverCommand, serverArgs] = process.env.DOCENT_BIN ? [process.env.DOCENT_BIN, ["serve"]] : [process.execPath, [join(root, "app/server.mjs")]];
+		const server = spawn(serverCommand, serverArgs, { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", OMP_BIN: "/usr/bin/false" }, stdio: ["ignore", "pipe", "ignore"] });
 		children.push(server);
 		let log = "";
 		server.stdout.on("data", (chunk) => { log += chunk; });

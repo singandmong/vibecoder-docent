@@ -5,10 +5,9 @@ import { once } from "node:events";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { docentCommand } from "./omp-fixture.mjs";
 
-const DOCENT = join(dirname(dirname(fileURLToPath(import.meta.url))), "bin/docent.mjs");
 const line = (value) => JSON.stringify(value) + "\n";
 
 async function freePort() {
@@ -21,7 +20,8 @@ async function freePort() {
 }
 
 const docent = (args, env) => new Promise((resolve) => {
-	execFile(process.execPath, [DOCENT, ...args], { env, timeout: 30_000 }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
+	const { command, args: commandArgs } = docentCommand(args);
+	execFile(command, commandArgs, { env: { ...env, DOCENT_NO_KEYRING: "1" }, timeout: 30_000 }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
 });
 const health = (port) => fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(2000) }).then((response) => response.json()).catch(() => null);
 

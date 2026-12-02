@@ -8,13 +8,13 @@ import { join } from "node:path";
 import { checkLatest, installPrefix, installRelease, isNewer, npmEnv, parseVersion } from "../app/update.mjs";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { fixture } from "./omp-fixture.mjs";
+import { fixture, notInstallableReason, releaseAssetName } from "./omp-fixture.mjs";
 
 const BYTES = Buffer.from("fake tgz");
 const SHA = createHash("sha256").update(BYTES).digest("hex");
 const release = (tag, extra = {}) => ({
 	tag_name: tag, draft: false, prerelease: false, published_at: "2026-10-18T00:00:00Z",
-	assets: [{ name: `vibecoder-docent-${tag.replace(/^v/, "")}.tgz`, digest: `sha256:${SHA}`, browser_download_url: `https://github.com/singandmong/vibecoder-docent/releases/download/${tag}/vibecoder-docent-${tag.replace(/^v/, "")}.tgz` }],
+	assets: [{ name: releaseAssetName(tag.replace(/^v/, "")), digest: `sha256:${SHA}`, browser_download_url: `https://github.com/singandmong/vibecoder-docent/releases/download/${tag}/${releaseAssetName(tag.replace(/^v/, ""))}` }],
 	...extra,
 });
 const respond = (body, status = 200) => async () => new Response(JSON.stringify(body), { status });
@@ -78,7 +78,7 @@ test("the server reports a newer release but refuses to install when it was not 
 	const f = await fixture(t);
 	const info = (await f.api("/api/update?fresh=1")).body;
 	assert.deepEqual([info.available, info.latest, info.canInstall], [true, "99.0.0", false]);
-	assert.match(info.reason, /npm 전역/);
+	assert.match(info.reason, notInstallableReason());
 	assert.equal(info.sha256, undefined, "the download address and hash stay on the server");
 	const applied = await f.api("/api/update", "POST", { apply: true });
 	assert.equal(applied.status, 403);
