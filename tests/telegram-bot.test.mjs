@@ -457,7 +457,8 @@ async function press(h, menu, label) {
 }
 
 test("메뉴: 단계를 내려가고 뒤로, 자동 실행 보기, 제자리 갱신, 고르면 키보드를 없앤다", async (t) => {
-	const h = await setup(t);
+	// 자동 따라가기 주기가 목록을 바꾼 뒤 끼어들면 "새 세션으로 옮겨" 알림이 더 나간다. 이 시험은 메뉴만 보므로 주기를 멀리 둔다.
+	const h = await setup(t, { timing: { followMs: 3_600_000 } });
 	const recent = new Date(T0).toISOString();
 	h.ports.sessions = [
 		human("a", { updated: recent }),
