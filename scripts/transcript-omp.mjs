@@ -3,7 +3,7 @@
 // pi 도 엔트리 모양이 같아 ompShapedAdapter 를 쓴다(transcript-pi.mjs).
 // CLI:    scripts/transcript-omp.mjs <session.jsonl> [out.md]   (out 생략 시 stdout)
 // module: import { ompAdapter } from "./transcript-omp.mjs"
-import { askQuestionLines, errorSummary } from "./event-text.mjs";
+import { askQuestionLines, askQuestions, errorSummary } from "./event-text.mjs";
 import { jsonLines, titleOf, transcriptCli, transcriptHeader } from "./transcript-jsonl.mjs";
 import { sourceWriter } from "./transcript-source.mjs";
 
@@ -39,7 +39,7 @@ function transcriptOf(entries, source) {
 	}
 
 	const toolLines = (entry, call, part) => {
-		const questions = call.name === "ask" ? askQuestionLines(call.arguments?.questions) : [];
+		const questions = call.name === "ask" ? askQuestionLines(askQuestions(call.arguments)) : [];
 		const line = [`→ ${call.name}(${summarizeArgs(call.arguments)})`, ...questions].join("\n");
 		const out = [mark(entry, line, { role: "assistant", part })];
 		const result = results.get(call.id);
@@ -152,7 +152,7 @@ function eventsOf(entries) {
 				for (const b of m.content ?? []) {
 					if (b.type === "text" && b.text.trim()) out.push({ kind: "assistant", text: b.text.trim(), ts });
 					else if (b.type === "toolCall" && b.name === "ask") {
-						for (const q of b.arguments?.questions ?? [])
+						for (const q of askQuestions(b.arguments))
 							out.push({ kind: "question", text: q.question, options: (q.options ?? []).map((o) => ({ label: o.label, description: o.description ?? "" })), ts });
 					}
 				}

@@ -44,3 +44,106 @@ export function askQuestionLines(questions) {
 	}
 	return out;
 }
+
+// ───────── omp ask 의 HTML 폼 ─────────
+// omp 19 부터 ask 도구는 questions 배열 대신 HTML 폼 하나(`html`)를 받는다. 여기서 질문과 선택지를 다시 뽑는다.
+// 화면에 그리는 브라우저가 아니므로 정해진 꼴(fieldset/legend, label 안의 input, select, booldeck/card)만 읽는다.
+
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const decode = (s) =>
+	s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+		if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? m;
+		const code = e[1] === "x" || e[1] === "X" ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1));
+		return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+	});
+/** 태그를 걷어 낸 한 줄 글. 그림과 코드 블록은 질문 글이 아니라 뺀다. */
+const plain = (html) =>
+	decode(String(html).replace(/<(script|style|svg|pre|select|textarea)\b[\s\S]*?<\/\1\s*>/gi, " ").replace(/<[^>]*>/g, " "))
+		.replace(/\s+/g, " ")
+		.trim();
+const attrOf = (tag, name) => {
+	const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag);
+	return m ? decode(m[1] ?? m[2] ?? m[3]) : null;
+};
+const hasFlag = (tag, name) => new RegExp(`\\s${name}(?=[\\s>=/]|$)`, "i").test(tag);
+const HEAD = /<(p|legend|h[1-6])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+
+/** pos 앞에서 가장 가까운 문단·제목 글. 선택지 묶음의 물음으로 쓴다. */
+function textBefore(html, pos) {
+	let last = null;
+	for (const m of html.matchAll(HEAD)) {
+		if (m.index + m[0].length > pos) break;
+		const t = plain(m[2]);
+		if (t) last = t;
+	}
+	return last;
+}
+
+/** 조각 안의 label 들을 질문으로. inFieldset 이면 고르는 입력을 legend 하나의 질문으로 묶는다. */
+function questionsIn(html, base, legend) {
+	const groups = new Map();
+	const out = [];
+	for (const m of html.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label\s*>/gi)) {
+		const inner = m[1];
+		const pos = base + m.index;
+		const select = /<select\b([^>]*)>([\s\S]*?)<\/select\s*>/i.exec(inner);
+		if (select) {
+			const options = [...select[2].matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option\s*>/gi)].map((o) => ({ label: plain(o[2]) || attrOf(o[0], "value") || "", selected: hasFlag(o[1], "selected") }));
+			const question = plain(inner) || legend || textBefore(html, m.index) || "";
+			out.push({ pos, q: { question, options: options.map(({ label }) => ({ label, description: "" })), multi: hasFlag(select[1], "multiple"), recommended: options.findIndex((o) => o.selected) } });
+			continue;
+		}
+		const input = /<input\b[^>]*>/i.exec(inner)?.[0];
+		const type = (input && attrOf(input, "type"))?.toLowerCase() ?? (/<textarea\b/i.test(inner) ? "textarea" : "text");
+		const label = plain(inner);
+		if (type === "radio" || type === "checkbox") {
+			const key = legend !== null ? "" : (attrOf(input, "name") ?? "");
+			let group = groups.get(key);
+			if (!group) {
+				group = { pos, question: legend || textBefore(html, m.index) || attrOf(input, "name") || "", options: [], multi: false, recommended: -1 };
+				groups.set(key, group);
+			}
+			if (type === "checkbox") group.multi = true;
+			if (hasFlag(input, "checked") && group.recommended < 0) group.recommended = group.options.length;
+			group.options.push({ label, description: "" });
+		} else if (label) {
+			out.push({ pos, q: { question: label, options: [], multi: false, recommended: -1 } });
+		}
+	}
+	for (const { pos, ...q } of groups.values()) out.push({ pos, q });
+	return out;
+}
+
+/**
+ * omp ask 의 HTML 폼에서 질문들을 뽑는다. 모양은 `{question, options:[{label, description}], multi, recommended}`(askQuestionLines 와 같음).
+ * 읽을 꼴이 하나도 없으면 폼 글 전체를 선택지 없는 질문 하나로 돌려, 무엇을 물었는지는 남긴다.
+ */
+export function askFormQuestions(html) {
+	if (typeof html !== "string" || !html.trim()) return [];
+	const found = [];
+	const blank = (m) => " ".repeat(m.length);
+	let rest = html.replace(/<booldeck\b([^>]*)>([\s\S]*?)<\/booldeck\s*>/gi, (whole, attrs, body, offset) => {
+		const yes = attrOf(attrs, "yes") || "예";
+		const no = attrOf(attrs, "no") || "아니오";
+		for (const card of body.matchAll(/<card\b[^>]*>([\s\S]*?)<\/card\s*>/gi)) {
+			const head = /<(p|h[1-6])\b[^>]*>([\s\S]*?)<\/\1\s*>/i.exec(card[1]);
+			const question = plain(head ? head[2] : card[1]);
+			if (question) found.push({ pos: offset + card.index, q: { question, options: [{ label: yes, description: "" }, { label: no, description: "" }], multi: false, recommended: -1 } });
+		}
+		return blank(whole);
+	});
+	rest = rest.replace(/<fieldset\b[^>]*>([\s\S]*?)<\/fieldset\s*>/gi, (whole, body, offset) => {
+		const legend = /<legend\b[^>]*>([\s\S]*?)<\/legend\s*>/i.exec(body);
+		found.push(...questionsIn(body, offset, legend ? plain(legend[1]) : textBefore(html, offset) ?? ""));
+		return blank(whole);
+	});
+	found.push(...questionsIn(rest, 0, null));
+	found.sort((a, b) => a.pos - b.pos);
+	const questions = found.map(({ q }) => ({ ...q, question: q.question.slice(0, QUESTION_MAX) })).filter((q) => q.question || q.options.length);
+	if (questions.length) return questions;
+	const whole = plain(html).slice(0, QUESTION_MAX);
+	return whole ? [{ question: whole, options: [], multi: false, recommended: -1 }] : [];
+}
+
+/** ask 호출 인자의 질문들. 옛 omp 는 questions 배열, 새 omp 는 HTML 폼. */
+export const askQuestions = (args) => (Array.isArray(args?.questions) ? args.questions : askFormQuestions(args?.html));
