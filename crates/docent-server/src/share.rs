@@ -100,11 +100,12 @@ impl Share {
         let task = tokio::spawn(accept_until(listener, router, Some(closed)));
         lock(&self.listeners).insert(host.to_string(), Listener { task, _close: close });
         let peers = app.peers.names();
-        // 준비 줄은 그 순간의 상태를 보고한다(계획 §6). 봇은 슬라이스 D1 이 켜기 전까지 꺼져 있다.
+        // 준비 줄은 그 순간의 상태를 보고한다(계획 §6). 봇은 환경변수에 토큰이 있으면 켜진 것으로 보고하고, 저장소의 늦은 답으로 켜지면 이 줄 뒤에 켜진다.
         (app.log)(&format!(
-            "docent: http://{host}:{port}/  (prompt: {}, jev: {}, telegram: off{})",
+            "docent: http://{host}:{port}/  (prompt: {}, jev: {}, telegram: {}{})",
             app.prompt.display(),
             if app.jev.enabled() { "on" } else { "off" },
+            if app.bot_on() { "on" } else { "off" },
             if peers.is_empty() { String::new() } else { format!(", peers: {}", peers.join(" ")) },
         ));
         Ok(())

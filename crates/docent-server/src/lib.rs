@@ -1,4 +1,4 @@
-//! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진, D: 라이브, E: 다른 컴퓨터(peers)와 테일스케일 공유.
+//! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진, D: 라이브, E: 다른 컴퓨터(peers)와 테일스케일 공유, P3: 비밀값, 업데이트, 텔레그램 봇.
 //! HTTP 계약은 0.x 와 같고 바깥 시험(`DOCENT_BIN serve`)으로 본다.
 pub mod ask;
 mod assets;
@@ -23,6 +23,7 @@ pub mod settings;
 pub mod share;
 mod ssh_aliases;
 pub mod store;
+pub mod telegram;
 pub mod update;
 pub mod wiki;
 
@@ -34,6 +35,7 @@ use std::time::Duration;
 
 use ask::{Ask, Prompts};
 use catalog::Catalog;
+use docent_core::js::{JsObject, JsValue};
 use docent_core::watch::{WatchProvider, WatchRegistry};
 use jev::Jev;
 use prefetch::Hub;
@@ -78,6 +80,7 @@ pub struct App {
     /// 종료 요청. 신호와 같은 정리 순서로 끝나게 한다(업데이트가 설치한 뒤 서버를 내릴 때 쓴다).
     pub shutdown: Arc<tokio::sync::Notify>,
     secret_failures: Mutex<HashMap<String, String>>,
+    bot: Mutex<BotSlot>,
 }
 
 impl App {
@@ -127,11 +130,12 @@ impl App {
             prompt: docent,
             log: Arc::new(|line| println!("{line}")),
             secret_failures: Mutex::default(),
+            bot: Mutex::new(BotSlot::Off),
             shutdown: Arc::default(),
         })
     }
 
-    /// 저장소에서 `name` 을 읽지 못한 이유(값은 없다). `/api/bot` 의 이유 필드와 `docent doctor` 가 읽는다(슬라이스 D1, C).
+    /// 저장소에서 `name` 을 읽지 못한 이유(값은 없다). `/api/bot` 의 이유 필드와 `docent doctor` 가 읽는다.
     pub fn secret_failure(&self, name: &str, reason: String) {
         self.secret_failures.lock().unwrap_or_else(PoisonError::into_inner).insert(name.to_string(), reason);
     }
@@ -140,6 +144,55 @@ impl App {
         self.secret_failures.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned()
     }
 
-    /// 봇 시작 훅. 토큰은 환경변수나 저장소에서 온다(`secret.rs`). 슬라이스 D1 이 채운다.
-    pub fn start_bot(&self, _token: String) {}
+    /// 봇 시작 훅. 토큰은 환경변수나 저장소에서 온다(`secret.rs`). 한 번만 켜고, 종료가 시작된 뒤에는 켜지 않는다(`stop_bot`).
+    /// tokio 런타임 안에서 부른다.
+    pub fn start_bot(&self, token: String) {
+        let mut slot = self.bot.lock().unwrap_or_else(PoisonError::into_inner);
+        if matches!(*slot, BotSlot::Running(_) | BotSlot::Stopped) {
+            return;
+        }
+        let base = settings::process_env("DOCENT_TELEGRAM_API");
+        *slot = BotSlot::Running(telegram::Bot::spawn(token, base, self.store.clone(), self.catalog.clone(), self.hub.clone(), self.log.clone(), telegram::Timing::default()));
+    }
+
+    /// 환경변수에 토큰이 있어 곧 켤 봇이 있다는 표시(준비 줄이 `telegram: on` 으로 보고한다).
+    pub(crate) fn expect_bot(&self) {
+        let mut slot = self.bot.lock().unwrap_or_else(PoisonError::into_inner);
+        if matches!(*slot, BotSlot::Off) {
+            *slot = BotSlot::Expected;
+        }
+    }
+
+    pub(crate) fn bot_on(&self) -> bool {
+        matches!(*self.bot.lock().unwrap_or_else(PoisonError::into_inner), BotSlot::Expected | BotSlot::Running(_))
+    }
+
+    /// 봇을 멈추고 다시는 켜지 않게 한다. 종료 차례의 ②(`app/server.mjs:686`). 늦은 저장소 답이 와도 봇은 켜지지 않는다.
+    pub async fn stop_bot(&self) {
+        let slot = std::mem::replace(&mut *self.bot.lock().unwrap_or_else(PoisonError::into_inner), BotSlot::Stopped);
+        if let BotSlot::Running(bot) = slot {
+            bot.stop().await;
+        }
+    }
+
+    /// `/api/bot`. 봇이 없으면 정확히 `{enabled:false}`. 저장소에서 토큰을 읽지 못했을 때만 `reason` 이 더해진다(값은 없다).
+    pub fn bot_status(&self) -> JsValue {
+        if let BotSlot::Running(bot) = &*self.bot.lock().unwrap_or_else(PoisonError::into_inner) {
+            return bot.status();
+        }
+        let mut status = JsObject::new();
+        status.set("enabled", JsValue::Bool(false));
+        if let Some(reason) = self.secret_failure_reason(secret::TELEGRAM_TOKEN) {
+            status.set("reason", jv::s(&reason));
+        }
+        JsValue::Object(status)
+    }
+}
+
+/// 봇 자리. `Stopped` 는 종료가 시작됐다는 뜻이고 다시 켜지 않는다.
+enum BotSlot {
+    Off,
+    Expected,
+    Running(Arc<telegram::Bot>),
+    Stopped,
 }

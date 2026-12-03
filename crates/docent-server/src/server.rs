@@ -122,9 +122,10 @@ pub async fn serve() -> ExitCode {
     }
 
     wait_for_signal(&app.shutdown).await;
-    // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(P3).
+    // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(이 뒤에는 저장소의 늦은 답도 봇을 켜지 못한다).
     // ③ 작업을 먼저 중단해 요청이 실패가 아니라 중단으로 남게 하고, ④ 설명 프로세스를 함께 정리한다. ⑤ 끝낸다.
     app.share.stop_listening();
+    app.stop_bot().await;
     tokio::join!(app.ask.close(), app.runner.close());
     // 쓰는 도중인 변경이 끝나기를 기다린 뒤 나간다. 반쯤 쓴 임시 파일을 두고 exit 하지 않는다.
     let _writes = app.store.quiesce().await;
@@ -137,6 +138,9 @@ pub async fn serve() -> ExitCode {
 /// `serve` 와 통합 시험이 같은 길을 쓴다. 듣기 실패 글은 그대로 오류로 돌려준다.
 pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, deadline: Duration) -> Result<(), String> {
     let boot = secret::from_environment(app, env);
+    if env(secret::TELEGRAM_TOKEN).is_some_and(|token| !token.is_empty()) {
+        app.expect_bot();
+    }
     app.share.set_router(router(app.clone()));
     // 테일스케일 등 다른 주소에 열어도 이 컴퓨터의 `docent` 명령이 127.0.0.1 로 살아 있는지 확인하므로 loopback 은 항상 연다.
     let port = app.settings.port;

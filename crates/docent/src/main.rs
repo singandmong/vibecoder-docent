@@ -2,6 +2,7 @@ mod cli;
 mod doctor;
 mod herdr;
 mod server_process;
+mod telegram;
 mod update;
 
 use std::fs;
@@ -58,6 +59,7 @@ fn main() -> ExitCode {
         Some("open") => server_process::open(rest),
         Some("update") => update::run(rest),
         Some("doctor") => doctor::run(rest),
+        Some("telegram") => telegram::run(rest),
         Some("herdr") => herdr::run(rest),
         Some("__respawn") => server_process::respawn(rest),
         // 슬라이스 P4(tui)가 채운다. 별칭 `docent-tui`, `docent-mobile` 도 여기로 온다.

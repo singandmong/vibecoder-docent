@@ -1,5 +1,5 @@
 //! 라우트 표(`app/server.mjs:356-503`). 없는 라우트는 0.x 의 404 JSON 을 돌려준다.
-//! P3 몫: `/api/bot`(토큰이 없으니 `{enabled:false}`). `/api/update` 는 `update.rs`.
+//! `/api/bot` 은 `telegram/`, `/api/update` 는 `update.rs` 가 정한 값을 돌려준다.
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -306,8 +306,7 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
     let ok = |value: JsValue| Ok(Some(json(200, &value)));
     match path {
         "/api/health" if get => return ok(object([("app", s("vibecoder-docent")), ("version", s(app.version)), ("pid", JsValue::Number(f64::from(std::process::id())))])),
-        // 도슨트 봇은 슬라이스 P3 에서 붙는다. 토큰이 없으면 꺼진 상태 그대로다.
-        "/api/bot" if get => return ok(object([("enabled", JsValue::Bool(false))])),
+        "/api/bot" if get => return ok(app.bot_status()),
         "/api/host" if get => return ok(app.share.status(app.settings.port)),
         // 0.x 결함 그대로(장부): 테일스케일 공유 켜고 끄기에는 localRequest 가드가 없다. 고칠 일은 0.x main 이 먼저다.
         "/api/host" if post => {
