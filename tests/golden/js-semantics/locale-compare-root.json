@@ -1,0 +1,154 @@
+{
+  "name": "js-semantics/locale-compare-root",
+  "operation": "locale-compare-root",
+  "evidence": [
+    "app/store.mjs:154 (String(a.ts).localeCompare(String(b.ts)))",
+    "app/conversations.mjs:94 (String(b.lastTs ?? '').localeCompare(String(a.lastTs ?? '')) || a.thread.localeCompare(b.thread))",
+    "app/learning.mjs:99,130 (b.lastSeen.localeCompare(a.lastSeen))",
+    "app/wiki.mjs:75,76,84 (String(b.ts).localeCompare(String(a.ts)))"
+  ],
+  "input": {
+    "timestamps": [
+      "2026-03-01T01:02:03.123Z",
+      "2026-03-01T01:02:03.000Z",
+      "2026-02-28T23:59:59.999Z",
+      "2026-12-03T00:00:00.000Z",
+      "undefined",
+      ""
+    ],
+    "hexIds": [
+      "ffffffffffffffff",
+      "0000000000000000",
+      "0123456789abcdef",
+      "9abcdef012345678",
+      "a000000000000000",
+      "1a2b3c4d5e6f7081"
+    ],
+    "alnum": [
+      "0",
+      "1",
+      "10",
+      "2",
+      "a",
+      "A",
+      "b",
+      "B",
+      "z",
+      "Z",
+      "가",
+      "나",
+      "하",
+      "undefined"
+    ],
+    "pairs": [
+      [
+        "2026-03-01T01:02:03.000Z",
+        "2026-03-01T01:02:03.123Z"
+      ],
+      [
+        "2026-03-01T01:02:03.000Z",
+        "undefined"
+      ],
+      [
+        "",
+        "0"
+      ],
+      [
+        "0123456789abcdef",
+        "a000000000000000"
+      ],
+      [
+        "9abcdef012345678",
+        "a000000000000000"
+      ],
+      [
+        "a",
+        "A"
+      ],
+      [
+        "A",
+        "b"
+      ],
+      [
+        "a",
+        "가"
+      ]
+    ]
+  },
+  "expected": {
+    "sortedTimestamps": [
+      "",
+      "2026-02-28T23:59:59.999Z",
+      "2026-03-01T01:02:03.000Z",
+      "2026-03-01T01:02:03.123Z",
+      "2026-12-03T00:00:00.000Z",
+      "undefined"
+    ],
+    "sortedHexIds": [
+      "0000000000000000",
+      "0123456789abcdef",
+      "1a2b3c4d5e6f7081",
+      "9abcdef012345678",
+      "a000000000000000",
+      "ffffffffffffffff"
+    ],
+    "sortedAlnum": [
+      "0",
+      "1",
+      "10",
+      "2",
+      "a",
+      "A",
+      "b",
+      "B",
+      "undefined",
+      "z",
+      "Z",
+      "가",
+      "나",
+      "하"
+    ],
+    "pairs": [
+      {
+        "a": "2026-03-01T01:02:03.000Z",
+        "b": "2026-03-01T01:02:03.123Z",
+        "sign": -1
+      },
+      {
+        "a": "2026-03-01T01:02:03.000Z",
+        "b": "undefined",
+        "sign": -1
+      },
+      {
+        "a": "",
+        "b": "0",
+        "sign": -1
+      },
+      {
+        "a": "0123456789abcdef",
+        "b": "a000000000000000",
+        "sign": -1
+      },
+      {
+        "a": "9abcdef012345678",
+        "b": "a000000000000000",
+        "sign": -1
+      },
+      {
+        "a": "a",
+        "b": "A",
+        "sign": -1
+      },
+      {
+        "a": "A",
+        "b": "b",
+        "sign": -1
+      },
+      {
+        "a": "a",
+        "b": "가",
+        "sign": -1
+      }
+    ]
+  }
+}

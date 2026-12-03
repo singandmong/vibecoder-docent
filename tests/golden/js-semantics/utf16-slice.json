@@ -1,0 +1,240 @@
+{
+  "name": "js-semantics/utf16-slice",
+  "operation": "utf16-slice",
+  "evidence": [
+    "scripts/transcript-omp.mjs:22 (clip: s.length > max ? `${s.slice(0, max)}\\n…(잘림)` : s)",
+    "scripts/transcript-claude.mjs:32 (clip), :57 (first), :262 (eventsOf)",
+    "scripts/transcript-codex.mjs:16 (clip), :218 (first), :230 (eventsOf)",
+    "scripts/transcript-gemini.mjs:28 (clip), :189 (first), :227 (eventsOf)",
+    "scripts/transcript-jsonl.mjs:66 (titleOf: flat.length > max ? `${flat.slice(0, max)}…` : flat)",
+    "app/antigravity.mjs:100 (clip), :207 (titleOf), :261 (digestOf first)",
+    "app/evidence.mjs:63,72,147 (safeMeta, sourceFor excerpt, contextSource)",
+    "app/trim.mjs:51 (userOnly: t.slice(0, EARLY_USER_MAX))",
+    "app/live.mjs:22 (eventState: ev.text.slice(0, EVENT_EDGE) + ... + ev.text.slice(-EVENT_EDGE))",
+    "scripts/transcript-source.mjs:3 (sourceHash: createHash('sha256').update(value) — Node UTF-8 encoding maps lone UTF-16 surrogate from .slice() to U+FFFD 0xEF 0xBF 0xBD)",
+    "scripts/transcript-source.mjs:20 (metadata.length = body.length — UTF-16 code unit count; both lone surrogate and U+FFFD have length 1)",
+    "scripts/transcript-jsonl.mjs:95,97 (writeFileSync / process.stdout.write — UTF-8 encoding turns lone surrogate into U+FFFD)"
+  ],
+  "input": {
+    "slices": [
+      {
+        "id": "ascii-prefix",
+        "text": "abcdef",
+        "start": 0,
+        "end": 3
+      },
+      {
+        "id": "korean-bmp",
+        "text": "가나다라마",
+        "start": 0,
+        "end": 3
+      },
+      {
+        "id": "before-emoji-pair",
+        "text": "ab😀cd",
+        "start": 0,
+        "end": 2
+      },
+      {
+        "id": "mid-emoji-pair-high",
+        "text": "ab😀cd",
+        "start": 0,
+        "end": 3
+      },
+      {
+        "id": "after-emoji-pair",
+        "text": "ab😀cd",
+        "start": 0,
+        "end": 4
+      },
+      {
+        "id": "mid-emoji-pair-low-tail",
+        "text": "ab😀cd",
+        "start": 3
+      },
+      {
+        "id": "negative-slice-mid-pair",
+        "text": "ab😀cd",
+        "start": -3
+      },
+      {
+        "id": "cjk-ext-b-mid-pair",
+        "text": "한𠮷글",
+        "start": 0,
+        "end": 2
+      },
+      {
+        "id": "cjk-ext-b-after-pair",
+        "text": "한𠮷글",
+        "start": 0,
+        "end": 3
+      },
+      {
+        "id": "zwj-emoji-mid",
+        "text": "a👨‍👩‍👧b",
+        "start": 0,
+        "end": 4
+      }
+    ],
+    "clips": [
+      {
+        "id": "exact-fit-with-emoji",
+        "text": "aaa😀",
+        "max": 5
+      },
+      {
+        "id": "clip-splits-emoji-pair",
+        "text": "aaa😀",
+        "max": 4
+      },
+      {
+        "id": "clip-before-emoji",
+        "text": "aaa😀",
+        "max": 3
+      },
+      {
+        "id": "clip-korean-and-ext-b",
+        "text": "가나𠮷다",
+        "max": 3
+      }
+    ]
+  },
+  "expected": {
+    "slices": [
+      {
+        "id": "ascii-prefix",
+        "inputUtf16Length": 6,
+        "sliceUtf16Length": 3,
+        "utf8": "abc",
+        "utf8Utf16Length": 3,
+        "rawSha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "utf8Sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "hashesMatch": true
+      },
+      {
+        "id": "korean-bmp",
+        "inputUtf16Length": 5,
+        "sliceUtf16Length": 3,
+        "utf8": "가나다",
+        "utf8Utf16Length": 3,
+        "rawSha256": "29205b39ec5e51163b59abe55c48c1aa0c52fb2868cab35e23f9265e473771f4",
+        "utf8Sha256": "29205b39ec5e51163b59abe55c48c1aa0c52fb2868cab35e23f9265e473771f4",
+        "hashesMatch": true
+      },
+      {
+        "id": "before-emoji-pair",
+        "inputUtf16Length": 6,
+        "sliceUtf16Length": 2,
+        "utf8": "ab",
+        "utf8Utf16Length": 2,
+        "rawSha256": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+        "utf8Sha256": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+        "hashesMatch": true
+      },
+      {
+        "id": "mid-emoji-pair-high",
+        "inputUtf16Length": 6,
+        "sliceUtf16Length": 3,
+        "utf8": "ab�",
+        "utf8Utf16Length": 3,
+        "rawSha256": "7ad10e79f47f28b42a026de5feb9fc43e99e0399fe85aee84ce578157c2216fe",
+        "utf8Sha256": "7ad10e79f47f28b42a026de5feb9fc43e99e0399fe85aee84ce578157c2216fe",
+        "hashesMatch": true
+      },
+      {
+        "id": "after-emoji-pair",
+        "inputUtf16Length": 6,
+        "sliceUtf16Length": 4,
+        "utf8": "ab😀",
+        "utf8Utf16Length": 4,
+        "rawSha256": "3f081536ae8da48f2006638654672fb6bc6fe7f5917c6332717c030cb21013d5",
+        "utf8Sha256": "3f081536ae8da48f2006638654672fb6bc6fe7f5917c6332717c030cb21013d5",
+        "hashesMatch": true
+      },
+      {
+        "id": "mid-emoji-pair-low-tail",
+        "inputUtf16Length": 6,
+        "sliceUtf16Length": 3,
+        "utf8": "�cd",
+        "utf8Utf16Length": 3,
+        "rawSha256": "4d7969026400e1328e08d2823982c34e04360b794708bea6c39afb8a5b0206bb",
+        "utf8Sha256": "4d7969026400e1328e08d2823982c34e04360b794708bea6c39afb8a5b0206bb",
+        "hashesMatch": true
+      },
+      {
+        "id": "negative-slice-mid-pair",
+        "inputUtf16Length": 6,
+        "sliceUtf16Length": 3,
+        "utf8": "�cd",
+        "utf8Utf16Length": 3,
+        "rawSha256": "4d7969026400e1328e08d2823982c34e04360b794708bea6c39afb8a5b0206bb",
+        "utf8Sha256": "4d7969026400e1328e08d2823982c34e04360b794708bea6c39afb8a5b0206bb",
+        "hashesMatch": true
+      },
+      {
+        "id": "cjk-ext-b-mid-pair",
+        "inputUtf16Length": 4,
+        "sliceUtf16Length": 2,
+        "utf8": "한�",
+        "utf8Utf16Length": 2,
+        "rawSha256": "bcd610ee489426eb35a95c566417298d63e72cadaaf96d1a97ce3495bbfa8849",
+        "utf8Sha256": "bcd610ee489426eb35a95c566417298d63e72cadaaf96d1a97ce3495bbfa8849",
+        "hashesMatch": true
+      },
+      {
+        "id": "cjk-ext-b-after-pair",
+        "inputUtf16Length": 4,
+        "sliceUtf16Length": 3,
+        "utf8": "한𠮷",
+        "utf8Utf16Length": 3,
+        "rawSha256": "5f510ffa28bf737f27818f9a009955cdcde9371741d56b8e3ab80751c4fb2992",
+        "utf8Sha256": "5f510ffa28bf737f27818f9a009955cdcde9371741d56b8e3ab80751c4fb2992",
+        "hashesMatch": true
+      },
+      {
+        "id": "zwj-emoji-mid",
+        "inputUtf16Length": 10,
+        "sliceUtf16Length": 4,
+        "utf8": "a👨‍",
+        "utf8Utf16Length": 4,
+        "rawSha256": "34f91dbbcb136d6e5053b0dcd7cb8212efc505db8af1f0d41c76f2ae97a161cd",
+        "utf8Sha256": "34f91dbbcb136d6e5053b0dcd7cb8212efc505db8af1f0d41c76f2ae97a161cd",
+        "hashesMatch": true
+      }
+    ],
+    "clips": [
+      {
+        "id": "exact-fit-with-emoji",
+        "clippedUtf16Length": 5,
+        "utf8": "aaa😀",
+        "metaLength": 5,
+        "metaHash": "74f1cdde6bbbcd83a812875e608556256d67848020495ceec247a4ba52b0e724",
+        "utf8Sha256": "74f1cdde6bbbcd83a812875e608556256d67848020495ceec247a4ba52b0e724"
+      },
+      {
+        "id": "clip-splits-emoji-pair",
+        "clippedUtf16Length": 10,
+        "utf8": "aaa�\n…(잘림)",
+        "metaLength": 10,
+        "metaHash": "1744b768e4663edff05555542d5d1af0fc9fdb78a4d4139fdf139d3874ba0d17",
+        "utf8Sha256": "1744b768e4663edff05555542d5d1af0fc9fdb78a4d4139fdf139d3874ba0d17"
+      },
+      {
+        "id": "clip-before-emoji",
+        "clippedUtf16Length": 9,
+        "utf8": "aaa\n…(잘림)",
+        "metaLength": 9,
+        "metaHash": "0db60486baae1f40849e87ac1c0edd2a76a9b2f61c6dc0a276f9cbee85cf9317",
+        "utf8Sha256": "0db60486baae1f40849e87ac1c0edd2a76a9b2f61c6dc0a276f9cbee85cf9317"
+      },
+      {
+        "id": "clip-korean-and-ext-b",
+        "clippedUtf16Length": 9,
+        "utf8": "가나�\n…(잘림)",
+        "metaLength": 9,
+        "metaHash": "45c7d4467c1b41b35cef6a6f87e17b818af166e53cd5d9249bab9f12708d75e1",
+        "utf8Sha256": "45c7d4467c1b41b35cef6a6f87e17b818af166e53cd5d9249bab9f12708d75e1"
+      }
+    ]
+  }
+}

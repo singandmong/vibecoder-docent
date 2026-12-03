@@ -1,0 +1,431 @@
+{
+  "name": "antigravity/provider",
+  "operation": "provider",
+  "now": 1772326923000,
+  "timeZone": "UTC",
+  "input": {
+    "home": "/fixture-home",
+    "existingDirs": [
+      "/fixture-home/work/active-repo"
+    ],
+    "places": {
+      "/fixture-home/work/active-repo": {
+        "repo": "active-repo",
+        "gitdir": null
+      }
+    },
+    "rules": [
+      {
+        "path": "/fixture-home/scratch/**",
+        "auto": "probe"
+      }
+    ],
+    "herdr": {
+      "00000000-0000-4000-8000-000000000001": {
+        "workspace": "w1",
+        "label": "작업",
+        "number": 1,
+        "pane": "w1:p1"
+      }
+    },
+    "summaries": [
+      {
+        "source": "ide",
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "  제목   하나 ",
+        "uris": [
+          "/fixture-home/work/active-repo"
+        ],
+        "time": "2026-03-01 01:02:03.123456+00:00"
+      },
+      {
+        "source": "cli",
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title": "",
+        "preview": "\n 미리보기 첫 줄 \n둘째",
+        "uris": "",
+        "time": "2026-03-01 01:00:00.000000+00:00"
+      },
+      {
+        "source": "cli",
+        "id": "00000000-0000-4000-8000-000000000003",
+        "title": "",
+        "preview": "",
+        "uris": "not json",
+        "killed": 1,
+        "time": "invalid-timestamp"
+      },
+      {
+        "source": "cli",
+        "id": "00000000-0000-4000-8000-000000000004",
+        "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "uris": [
+          "http://example.invalid/not-file"
+        ],
+        "depth": 1,
+        "idle": 1,
+        "time": "2026-03-01 00:50:00.000000+00:00"
+      },
+      {
+        "source": "ide",
+        "id": "00000000-0000-4000-8000-000000000005",
+        "title": "짧은 시험",
+        "uris": [
+          "/fixture-home/scratch/probe-a"
+        ],
+        "time": "2020-01-01 00:00:00.000000+00:00"
+      },
+      {
+        "source": "ide",
+        "id": "00000000-0000-4000-8000-000000000006",
+        "title": "사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사",
+        "uris": [
+          "/fixture-home/work/active-repo"
+        ],
+        "time": "2026-03-01 00:40:00.000000+00:00"
+      },
+      {
+        "source": "ide",
+        "id": "00000000-0000-4000-8000-000000000007",
+        "title": "아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아",
+        "uris": [
+          "/fixture-home/work/active-repo"
+        ],
+        "time": "2026-03-01 00:30:00.000000+00:00"
+      },
+      {
+        "source": "ide",
+        "id": "short",
+        "title": "잘못된 ID는 목록에서 제외",
+        "uris": ""
+      }
+    ],
+    "conversations": {
+      "ide/00000000-0000-4000-8000-000000000001": [
+        {
+          "kind": "ignored",
+          "stepType": 101,
+          "bytes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "kind": "user",
+          "text": "이 저장소를 고쳐 줘\n두 번째 줄",
+          "ts": "2026-03-01T01:00:00.000Z"
+        },
+        {
+          "kind": "agent",
+          "answer": "초안 답",
+          "fixed": "고친 답. 두 번째 문장.",
+          "thought": "내부 생각",
+          "ts": "2026-03-01T01:00:05.000Z"
+        },
+        {
+          "kind": "agent",
+          "calls": [
+            {
+              "id": "c1",
+              "name": "run_command",
+              "args": {
+                "cmd": "ls -la"
+              }
+            }
+          ],
+          "ts": "2026-03-01T01:00:06.000Z"
+        },
+        {
+          "kind": "result",
+          "body": "file-a\nfile-b",
+          "ts": "2026-03-01T01:00:07.000Z"
+        },
+        {
+          "kind": "raw",
+          "stepType": 15,
+          "hex": "ffffff"
+        },
+        {
+          "kind": "agent",
+          "answer": "마지막 답입니다.",
+          "ts": "2026-03-01T01:00:09.000Z"
+        }
+      ],
+      "cli/00000000-0000-4000-8000-000000000004": [
+        {
+          "kind": "user",
+          "text": "워커 지시",
+          "ts": "2026-03-01T01:00:00.000Z"
+        },
+        {
+          "kind": "agent",
+          "answer": "워커 답은 recent 에서 생략됩니다.",
+          "ts": "2026-03-01T01:00:02.000Z"
+        }
+      ],
+      "ide/00000000-0000-4000-8000-000000000005": [
+        {
+          "kind": "user",
+          "text": "시험 질문",
+          "ts": "2020-01-01T00:00:00.000Z"
+        }
+      ],
+      "ide/00000000-0000-4000-8000-000000000006": [
+        {
+          "kind": "user",
+          "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+          "ts": "2026-03-01T01:00:00.000Z"
+        }
+      ],
+      "ide/00000000-0000-4000-8000-000000000007": [
+        {
+          "kind": "user",
+          "text": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나",
+          "ts": "2026-03-01T01:00:00.000Z"
+        }
+      ]
+    },
+    "transcriptIds": [
+      "antigravity:ide/00000000-0000-4000-8000-000000000001",
+      "antigravity:cli/00000000-0000-4000-8000-000000000004"
+    ],
+    "missingTranscriptId": "antigravity:cli/00000000-0000-4000-8000-000000000002",
+    "invalidIds": [
+      "antigravity:web/abcdefgh",
+      "antigravity:ide/../../etc/passwd",
+      "antigravity:ide/short",
+      "claude:ide/abcdefgh"
+    ]
+  },
+  "expected": {
+    "list": [
+      {
+        "id": "antigravity:cli/00000000-0000-4000-8000-000000000002",
+        "provider": "antigravity",
+        "title": "미리보기 첫 줄",
+        "project": "antigravity",
+        "cwd": null,
+        "started": null,
+        "updated": "2026-03-01T01:00:00.000Z",
+        "first": null,
+        "host": null,
+        "home": "/fixture-home"
+      },
+      {
+        "id": "antigravity:cli/00000000-0000-4000-8000-000000000003",
+        "provider": "antigravity",
+        "title": "Antigravity 대화",
+        "project": "antigravity",
+        "cwd": null,
+        "started": null,
+        "updated": "1970-01-01T00:00:00.000Z",
+        "first": null,
+        "host": null,
+        "home": "/fixture-home",
+        "open": false
+      },
+      {
+        "id": "antigravity:cli/00000000-0000-4000-8000-000000000004",
+        "provider": "antigravity",
+        "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…",
+        "project": "antigravity",
+        "cwd": null,
+        "started": null,
+        "updated": "2026-03-01T00:50:00.000Z",
+        "bytes": 8192,
+        "first": null,
+        "host": null,
+        "home": "/fixture-home",
+        "open": true,
+        "auto": "worker"
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000001",
+        "provider": "antigravity",
+        "title": "제목 하나",
+        "project": "active-repo",
+        "cwd": "/fixture-home/work/active-repo",
+        "started": null,
+        "updated": "2026-03-01T01:02:03.123Z",
+        "bytes": 8192,
+        "first": null,
+        "host": null,
+        "home": "/fixture-home",
+        "herdr": {
+          "workspace": "w1",
+          "label": "작업",
+          "number": 1,
+          "pane": "w1:p1"
+        },
+        "open": true
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000005",
+        "provider": "antigravity",
+        "title": "짧은 시험",
+        "project": "probe-a",
+        "cwd": "/fixture-home/scratch/probe-a",
+        "started": null,
+        "updated": "2020-01-01T00:00:00.000Z",
+        "bytes": 8192,
+        "first": null,
+        "host": null,
+        "home": "/fixture-home",
+        "auto": "probe"
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000006",
+        "provider": "antigravity",
+        "title": "사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사",
+        "project": "active-repo",
+        "cwd": "/fixture-home/work/active-repo",
+        "started": null,
+        "updated": "2026-03-01T00:40:00.000Z",
+        "bytes": 8192,
+        "first": null,
+        "host": null,
+        "home": "/fixture-home",
+        "auto": "worker"
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000007",
+        "provider": "antigravity",
+        "title": "아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아…",
+        "project": "active-repo",
+        "cwd": "/fixture-home/work/active-repo",
+        "started": null,
+        "updated": "2026-03-01T00:30:00.000Z",
+        "bytes": 8192,
+        "first": null,
+        "host": null,
+        "home": "/fixture-home",
+        "auto": "worker"
+      }
+    ],
+    "described": [
+      {
+        "id": "antigravity:cli/00000000-0000-4000-8000-000000000002",
+        "provider": "antigravity",
+        "title": "미리보기 첫 줄",
+        "project": "antigravity",
+        "cwd": null,
+        "started": null,
+        "updated": "2026-03-01T01:00:00.000Z",
+        "first": null,
+        "host": null,
+        "home": "/fixture-home"
+      },
+      {
+        "id": "antigravity:cli/00000000-0000-4000-8000-000000000003",
+        "provider": "antigravity",
+        "title": "Antigravity 대화",
+        "project": "antigravity",
+        "cwd": null,
+        "started": null,
+        "updated": "1970-01-01T00:00:00.000Z",
+        "first": null,
+        "host": null,
+        "home": "/fixture-home",
+        "open": false
+      },
+      {
+        "id": "antigravity:cli/00000000-0000-4000-8000-000000000004",
+        "provider": "antigravity",
+        "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…",
+        "project": "antigravity",
+        "cwd": null,
+        "started": "2026-03-01T01:00:00.000Z",
+        "updated": "2026-03-01T00:50:00.000Z",
+        "bytes": 8192,
+        "first": "워커 지시",
+        "host": null,
+        "home": "/fixture-home",
+        "open": true,
+        "auto": "worker"
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000001",
+        "provider": "antigravity",
+        "title": "제목 하나",
+        "project": "active-repo",
+        "cwd": "/fixture-home/work/active-repo",
+        "started": "2026-03-01T01:00:00.000Z",
+        "updated": "2026-03-01T01:02:03.123Z",
+        "bytes": 8192,
+        "first": "이 저장소를 고쳐 줘 두 번째 줄",
+        "host": null,
+        "home": "/fixture-home",
+        "herdr": {
+          "workspace": "w1",
+          "label": "작업",
+          "number": 1,
+          "pane": "w1:p1"
+        },
+        "open": true,
+        "repo": "active-repo",
+        "recent": "마지막 답입니다."
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000005",
+        "provider": "antigravity",
+        "title": "짧은 시험",
+        "project": "probe-a",
+        "cwd": "/fixture-home/scratch/probe-a",
+        "started": "2020-01-01T00:00:00.000Z",
+        "updated": "2020-01-01T00:00:00.000Z",
+        "bytes": 8192,
+        "first": "시험 질문",
+        "host": null,
+        "home": "/fixture-home",
+        "auto": "probe",
+        "repo": null,
+        "closed": true
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000006",
+        "provider": "antigravity",
+        "title": "사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사사",
+        "project": "active-repo",
+        "cwd": "/fixture-home/work/active-repo",
+        "started": "2026-03-01T01:00:00.000Z",
+        "updated": "2026-03-01T00:40:00.000Z",
+        "bytes": 8192,
+        "first": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "host": null,
+        "home": "/fixture-home",
+        "auto": "worker",
+        "repo": "active-repo"
+      },
+      {
+        "id": "antigravity:ide/00000000-0000-4000-8000-000000000007",
+        "provider": "antigravity",
+        "title": "아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아아…",
+        "project": "active-repo",
+        "cwd": "/fixture-home/work/active-repo",
+        "started": "2026-03-01T01:00:00.000Z",
+        "updated": "2026-03-01T00:30:00.000Z",
+        "bytes": 8192,
+        "first": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나…",
+        "host": null,
+        "home": "/fixture-home",
+        "auto": "worker",
+        "repo": "active-repo"
+      }
+    ],
+    "transcripts": {
+      "antigravity:ide/00000000-0000-4000-8000-000000000001": "# 제목 하나\n\n- 원본: Antigravity\n- 작업 폴더: /fixture-home/work/active-repo\n- 시작: 2026-03-01T01:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"6b4715966b6a8e0bb7d0173ffe5e787221a4a93b91ca8e7c7050cea2263c5fdb\",\"length\":18,\"hash\":\"eb0a332f2073c79c3827f03aab76fcea4a39e1c842bc3462d570ef86ea35d611\",\"role\":\"user\",\"timestamp\":\"2026-03-01T01:00:00.000Z\"} -->\n이 저장소를 고쳐 줘\n두 번째 줄\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"fd2f9db6b547cfec88cc2f688c382ebde163ebf1b75f1efbbc8e0a1f397b8ec5\",\"length\":14,\"hash\":\"4cd08ccd80a4ac61095893a26f71f01c27d438ae76f80f948b42f20b0a33c5d8\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T01:00:05.000Z\"} -->\n고친 답. 두 번째 문장.\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"921aeb9071459872e9da73717fe003aa8519d2875e8dbee5895725fa920b8472\",\"length\":21,\"hash\":\"a938afcad29b555b6ce8a546e5727adadf78706fc056fdd31c79a315c07ddc44\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T01:00:06.000Z\"} -->\n→ run_command(ls -la)\n<!-- /docent-source -->\n\n## tool\n\n<!-- docent-source {\"v\":1,\"key\":\"208adc226e91c7b71f804173a7abe519ab8b262336d9b759ac6c62edde30f98d\",\"length\":17,\"hash\":\"3ff878377f52372161c7b755a2653cda04b9f1e2f176ac1240b3e1a9b5afe27e\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T01:00:07.000Z\"} -->\n⇒ file-a\n  file-b\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"b6b041637143081895bc2aaf7441f1323df7bd0f5f9f5e0f8b83b125327b5256\",\"length\":9,\"hash\":\"62e30361bc8414de7d02d4746914e9aa83914c5642e6cd2296f2e4d11de374b5\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T01:00:09.000Z\"} -->\n마지막 답입니다.\n<!-- /docent-source -->\n",
+      "antigravity:cli/00000000-0000-4000-8000-000000000004": "# 가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…\n\n- 원본: Antigravity\n- 작업 폴더: ?\n- 시작: 2026-03-01T01:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"6735df80cd4d4a4cdb7b89d8b17a12171e864716a4c3093ea8737f5cebe0d9d4\",\"length\":5,\"hash\":\"0d63e8c8e92015c3eb5d8f23d5769429805329b3760fab205af85779600291d8\",\"role\":\"user\",\"timestamp\":\"2026-03-01T01:00:00.000Z\"} -->\n워커 지시\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"c165efa5a61bcd048a5cc857f9d6eee3e635322db411cf198ea3c59cd916bf0e\",\"length\":22,\"hash\":\"f8431d51bc02035aaa03742d9a4a121bcc6f2c7cb5ebff043d8468c2f88a2879\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T01:00:02.000Z\"} -->\n워커 답은 recent 에서 생략됩니다.\n<!-- /docent-source -->\n"
+    },
+    "missingTranscriptError": {
+      "status": 422,
+      "message": "이 Antigravity 대화는 본문 파일이 없어 읽을 수 없어요."
+    },
+    "invalidIdStatuses": {
+      "antigravity:web/abcdefgh": 400,
+      "antigravity:ide/../../etc/passwd": 400,
+      "antigravity:ide/short": 400,
+      "claude:ide/abcdefgh": 400
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "name": "transcripts/omp/basic",
+  "host": "omp",
+  "input": {
+    "source": "omp:demo/session-basic.jsonl",
+    "includeMeta": true,
+    "lines": [
+      {
+        "type": "session",
+        "id": "omp-basic-1",
+        "agentId": "worker<alpha>",
+        "cwd": "/work/demo",
+        "timestamp": "2026-03-01T00:00:00.000Z"
+      },
+      {
+        "type": "title",
+        "title": "OMP 기본 전사"
+      },
+      "not-valid-json-line-skipped",
+      "42",
+      {
+        "type": "message",
+        "id": "u-1",
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "파일 구조를 확인해 줘"
+            }
+          ]
+        }
+      },
+      {
+        "type": "message",
+        "id": "a-1",
+        "timestamp": "2026-03-01T00:00:02.000Z",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "먼저 목록을 볼게요."
+            },
+            {
+              "type": "toolCall",
+              "id": "tc-1",
+              "name": "read",
+              "arguments": {
+                "i": "목록 읽기",
+                "path": "README.md"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "tc-2",
+              "name": "bash",
+              "arguments": {
+                "command": "cat   missing.txt\n--flag"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "tc-3",
+              "name": "glob",
+              "arguments": {
+                "pattern": "*.mjs"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "message",
+        "id": "r-1",
+        "timestamp": "2026-03-01T00:00:03.000Z",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "tc-1",
+          "toolName": "read",
+          "content": "줄1\n줄2\n줄3"
+        }
+      },
+      {
+        "type": "message",
+        "id": "r-2",
+        "timestamp": "2026-03-01T00:00:04.000Z",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "tc-2",
+          "toolName": "bash",
+          "isError": true,
+          "content": "err-line-1\nerr-line-2\nerr-line-3\nerr-line-4\nerr-line-5\nerr-line-6\nerr-line-7\nerr-line-8\nerr-line-9\nerr-line-10"
+        }
+      },
+      {
+        "type": "custom_message",
+        "id": "cm-skill",
+        "timestamp": "2026-03-01T00:00:05.000Z",
+        "customType": "skill-prompt",
+        "content": "Skill preface\nUser: 스킬 지시 본문"
+      },
+      {
+        "type": "custom_message",
+        "id": "cm-note",
+        "timestamp": "2026-03-01T00:00:06.000Z",
+        "customType": "notice",
+        "content": "시스템 알림 <tag>"
+      },
+      {
+        "type": "custom_message",
+        "id": "cm-hidden",
+        "timestamp": "2026-03-01T00:00:07.000Z",
+        "customType": "notice",
+        "display": false,
+        "content": "숨겨진 메시지"
+      },
+      {
+        "type": "compaction",
+        "id": "cp-1",
+        "timestamp": "2026-03-01T00:00:08.000Z"
+      },
+      {
+        "type": "model_change",
+        "id": "mc-1",
+        "timestamp": "2026-03-01T00:00:09.000Z",
+        "model": "demo/model-v1"
+      },
+      {
+        "type": "message",
+        "timestamp": "2026-03-01T00:00:10Z<meta>",
+        "message": {
+          "role": "user",
+          "content": "아이디 없는 발화"
+        }
+      },
+      {
+        "type": "message",
+        "id": "dup",
+        "timestamp": "2026-03-01T00:00:11.000Z",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "중복 조각"
+            }
+          ]
+        }
+      },
+      {
+        "type": "message",
+        "id": "dup",
+        "timestamp": "2026-03-01T00:00:11.000Z",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "중복 조각"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# OMP 기본 전사\n\n- 원본: omp:demo/session-basic.jsonl\n- 작업 폴더: /work/demo\n- 시작: 2026-03-01T00:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"7a85e584c19e6374c0dfd15f9a0f295cab9f85119479c558757075e0234fd647\",\"length\":12,\"hash\":\"c802aa72d733ed60e2d534c8b1aa74a3f0b02683a551e354c1b8fb08a6b00b6c\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:01.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n파일 구조를 확인해 줘\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"041de20498d042ea708f1a9ed3e1deec9b32c345b07959fd589675f7b6bc276c\",\"length\":11,\"hash\":\"0c8e9a2cb082a773eeea8c0d5de99cf0e772870f36c3ef962598bcbba8b536d1\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n먼저 목록을 볼게요.\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"29367a54ab03d3d853684c84e4699e1a5abac44bad5954a345cc2c539a431733\",\"length\":13,\"hash\":\"5740c7ad059abd2ca9cd5393c8b7714bae2704dca40d9a8f5aea060fe25485a9\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n→ read(목록 읽기)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"8de7f1fb59d2c1569d7f4f760b187a03f67350afa4940af432c19780cd460388\",\"length\":13,\"hash\":\"3498069fe5d1b8cc6f725d81997e93c3d4dcde30479e62c1dbeb4ca3ee21a26b\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:03.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n⇒ read ok, 3줄\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"1747075a6d286d1016b0c7709f04ae2121434dc213a75e6116655578685493b3\",\"length\":30,\"hash\":\"1465ebd3aaea7ecede356efe9146f3e17e8a3283229d58c019cfd17674ed295b\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n→ bash(cat missing.txt --flag)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"7c06f411848eca90ca92e5126b27acff4911f111180cd9c48bf9776217486534\",\"length\":113,\"hash\":\"be9bd48bf4ed3f1020117e738abf47e51f4de9c7b6cd6f7dc5f4f6e6007744cc\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:04.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n⇒ bash 에러\n  err-line-1\n  err-line-2\n  err-line-3\n  err-line-4\n  err-line-5\n  err-line-6\n  err-line-7\n  err-line-8\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"a262cdc4b6515009dda900479d384e2b63068271d778e9e22386c0e9aa14ad1b\",\"length\":13,\"hash\":\"83b36c24d802b1c66113367892daf10719ed23ec35688746c611fd659b32b6ac\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n→ glob(*.mjs)\n<!-- /docent-source -->\n  (결과 없음)\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"f59ff8a06673ebfbfb92384cd449872c48b8e75a991241bc7fbfc00c4ab900d8\",\"length\":8,\"hash\":\"f0e9b1543d02b0dc142e1ea224f0dd62474f216845152a1ac1dd3ea2bf0addb8\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:05.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n스킬 지시 본문\n<!-- /docent-source -->\n\n## system (notice)\n\n<!-- docent-source {\"v\":1,\"key\":\"d4c7fe475336b013e0c25fc15da7ce5742924c524c6864987f23f3941d0c0a14\",\"length\":12,\"hash\":\"7a532b9d391db8a5baa1ced46985b2cfde66d987c5cca387f18b600595bc1acb\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:06.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n시스템 알림 <tag>\n<!-- /docent-source -->\n\n## system\n\n<!-- docent-source {\"v\":1,\"key\":\"01b950a8f6fce9e8551a1972085d293fe038998497606fca4b1b0a41226d7303\",\"length\":21,\"hash\":\"a13d6a7c452181009a0fd0179d8e9bad918bbe5c8961a25804c4e3ee30f27046\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:08.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n(여기서 이전 대화가 요약되고 압축됨)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"6f2158d84a1328c5f7c925ba38d7e391f2368b55e8a46d88807f9e3e9272575e\",\"length\":19,\"hash\":\"81edc44e338c8505393b839f528c8945ff5ffef24804ec1db3699efc1d3e5933\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:09.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n(모델: demo/model-v1)\n<!-- /docent-source -->\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"6fcfc7e8ca76844855dbca8a6f3a17dba9df2859fdf9d6585c6b62693be775a2\",\"length\":9,\"hash\":\"a36d0464d4ef70a6b2e9c1144c0cbb59eb135d6e0c1fc3ce1ca40b76b3d841e3\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:10Z\\u003cmeta\\u003e\",\"agent\":\"worker\\u003calpha\\u003e\",\"legacy\":true} -->\n아이디 없는 발화\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"a25f23cb2863276639f1808aa0fbccee62e9af569cc4d59f20cc4317ed6751cb\",\"length\":5,\"hash\":\"815561c05292fa38127ab06b8156e5265de1b626c2dc1420316f41f7184408f6\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:11.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n중복 조각\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"66cb60105c40d6dae23ed0228f0fee2611a215e6c494b9d46b68203c6e776c1c\",\"length\":5,\"hash\":\"815561c05292fa38127ab06b8156e5265de1b626c2dc1420316f41f7184408f6\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:11.000Z\",\"agent\":\"worker\\u003calpha\\u003e\"} -->\n중복 조각\n<!-- /docent-source -->\n",
+    "meta": {
+      "title": "OMP 기본 전사",
+      "cwd": "/work/demo",
+      "started": "2026-03-01T00:00:00.000Z",
+      "first": "파일 구조를 확인해 줘"
+    }
+  }
+}

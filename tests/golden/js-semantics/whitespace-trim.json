@@ -1,0 +1,290 @@
+{
+  "name": "js-semantics/whitespace-trim",
+  "operation": "whitespace-trim",
+  "evidence": [
+    "scripts/transcript-source.mjs:9 (if (!body?.trim()) return '')",
+    "scripts/transcript-jsonl.mjs:40,64 (l.trim(), .replace(/\\s+/g, ' ').trim())",
+    "scripts/transcript-omp.mjs:29,58,80,126 (.replace(/\\s+/g, ' ').trim())",
+    "scripts/transcript-gemini.mjs:46 (t.trimStart())",
+    "app/antigravity.mjs:101 (s.replace(/\\s+/g, ' ').trim())",
+    "app/thread.mjs:7 (String(text ?? '').replace(/\\s+/g, ' ').trim())"
+  ],
+  "input": {
+    "chars": [
+      {
+        "id": "tab",
+        "codePoint": 9
+      },
+      {
+        "id": "lf",
+        "codePoint": 10
+      },
+      {
+        "id": "vt",
+        "codePoint": 11
+      },
+      {
+        "id": "ff",
+        "codePoint": 12
+      },
+      {
+        "id": "cr",
+        "codePoint": 13
+      },
+      {
+        "id": "space",
+        "codePoint": 32
+      },
+      {
+        "id": "nel-not-js-ws",
+        "codePoint": 133
+      },
+      {
+        "id": "nbsp",
+        "codePoint": 160
+      },
+      {
+        "id": "ogham-space",
+        "codePoint": 5760
+      },
+      {
+        "id": "mongolian-vowel-sep-not-js-ws",
+        "codePoint": 6158
+      },
+      {
+        "id": "en-quad",
+        "codePoint": 8192
+      },
+      {
+        "id": "hair-space",
+        "codePoint": 8202
+      },
+      {
+        "id": "zwsp-not-js-ws",
+        "codePoint": 8203
+      },
+      {
+        "id": "line-sep",
+        "codePoint": 8232
+      },
+      {
+        "id": "para-sep",
+        "codePoint": 8233
+      },
+      {
+        "id": "nnbsp",
+        "codePoint": 8239
+      },
+      {
+        "id": "math-space",
+        "codePoint": 8287
+      },
+      {
+        "id": "word-joiner-not-js-ws",
+        "codePoint": 8288
+      },
+      {
+        "id": "ideographic-space",
+        "codePoint": 12288
+      },
+      {
+        "id": "bom-is-js-ws",
+        "codePoint": 65279
+      }
+    ],
+    "strings": [
+      {
+        "id": "bom-and-cjk-space",
+        "text": "﻿  안녕　세상 \n\t끝 ﻿"
+      },
+      {
+        "id": "nel-preserved",
+        "text": "hello"
+      },
+      {
+        "id": "zwsp-preserved",
+        "text": "​hello​"
+      },
+      {
+        "id": "line-terminators-only",
+        "text": "\r\n\u000b\f  "
+      },
+      {
+        "id": "bom-and-nbsp-only",
+        "text": "﻿ 　"
+      },
+      {
+        "id": "mixed-unicode-spaces",
+        "text": " 가 나 다 라 "
+      }
+    ]
+  },
+  "expected": {
+    "chars": [
+      {
+        "id": "tab",
+        "codePoint": 9,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "lf",
+        "codePoint": 10,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "vt",
+        "codePoint": 11,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "ff",
+        "codePoint": 12,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "cr",
+        "codePoint": 13,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "space",
+        "codePoint": 32,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "nel-not-js-ws",
+        "codePoint": 133,
+        "isJsWhitespace": false,
+        "trimmedEmpty": false
+      },
+      {
+        "id": "nbsp",
+        "codePoint": 160,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "ogham-space",
+        "codePoint": 5760,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "mongolian-vowel-sep-not-js-ws",
+        "codePoint": 6158,
+        "isJsWhitespace": false,
+        "trimmedEmpty": false
+      },
+      {
+        "id": "en-quad",
+        "codePoint": 8192,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "hair-space",
+        "codePoint": 8202,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "zwsp-not-js-ws",
+        "codePoint": 8203,
+        "isJsWhitespace": false,
+        "trimmedEmpty": false
+      },
+      {
+        "id": "line-sep",
+        "codePoint": 8232,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "para-sep",
+        "codePoint": 8233,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "nnbsp",
+        "codePoint": 8239,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "math-space",
+        "codePoint": 8287,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "word-joiner-not-js-ws",
+        "codePoint": 8288,
+        "isJsWhitespace": false,
+        "trimmedEmpty": false
+      },
+      {
+        "id": "ideographic-space",
+        "codePoint": 12288,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      },
+      {
+        "id": "bom-is-js-ws",
+        "codePoint": 65279,
+        "isJsWhitespace": true,
+        "trimmedEmpty": true
+      }
+    ],
+    "strings": [
+      {
+        "id": "bom-and-cjk-space",
+        "trim": "안녕　세상 \n\t끝",
+        "trimStart": "안녕　세상 \n\t끝 ﻿",
+        "trimEnd": "﻿  안녕　세상 \n\t끝",
+        "collapse": "안녕 세상 끝"
+      },
+      {
+        "id": "nel-preserved",
+        "trim": "hello",
+        "trimStart": "hello",
+        "trimEnd": "hello",
+        "collapse": "hello"
+      },
+      {
+        "id": "zwsp-preserved",
+        "trim": "​hello​",
+        "trimStart": "​hello​",
+        "trimEnd": "​hello​",
+        "collapse": "​hello​"
+      },
+      {
+        "id": "line-terminators-only",
+        "trim": "",
+        "trimStart": "",
+        "trimEnd": "",
+        "collapse": ""
+      },
+      {
+        "id": "bom-and-nbsp-only",
+        "trim": "",
+        "trimStart": "",
+        "trimEnd": "",
+        "collapse": ""
+      },
+      {
+        "id": "mixed-unicode-spaces",
+        "trim": "가 나 다 라",
+        "trimStart": "가 나 다 라 ",
+        "trimEnd": " 가 나 다 라",
+        "collapse": "가 나 다 라"
+      }
+    ]
+  }
+}

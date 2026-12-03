@@ -1,0 +1,27 @@
+{
+  "name": "transcripts/pi/no-user-meta",
+  "host": "pi",
+  "input": {
+    "source": "pi:demo/session-empty.jsonl",
+    "includeMeta": true,
+    "lines": [
+      {
+        "type": "session",
+        "version": 3,
+        "id": "pi-empty-1",
+        "timestamp": "2026-03-01T00:00:00.000Z",
+        "cwd": "/work/pi-demo"
+      },
+      {
+        "type": "session_info",
+        "id": "si-1",
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "name": "빈 세션"
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# 빈 세션\n\n- 원본: pi:demo/session-empty.jsonl\n- 작업 폴더: /work/pi-demo\n- 시작: 2026-03-01T00:00:00.000Z\n\n",
+    "meta": null
+  }
+}

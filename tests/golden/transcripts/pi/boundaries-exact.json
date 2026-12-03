@@ -1,0 +1,88 @@
+{
+  "name": "transcripts/pi/boundaries-exact",
+  "host": "pi",
+  "input": {
+    "source": "pi:demo/session-boundaries-exact.jsonl",
+    "includeMeta": true,
+    "includeEvents": true,
+    "lines": [
+      {
+        "type": "session",
+        "version": 3,
+        "id": "pi-exact-1"
+      },
+      {
+        "type": "message",
+        "id": "u-1",
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "message": {
+          "role": "user",
+          "content": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가\n나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+        }
+      },
+      {
+        "type": "message",
+        "id": "u-ev-600",
+        "timestamp": "2026-03-01T00:00:02.000Z",
+        "message": {
+          "role": "user",
+          "content": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      },
+      {
+        "type": "message",
+        "id": "a-1",
+        "timestamp": "2026-03-01T00:00:03.000Z",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "tc-8",
+              "name": "bash",
+              "arguments": {
+                "command": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "message",
+        "id": "r-8",
+        "timestamp": "2026-03-01T00:00:04.000Z",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "tc-8",
+          "toolName": "bash",
+          "isError": true,
+          "content": "pi-err-1\npi-err-2\npi-err-3\npi-err-4\npi-err-5\npi-err-6\npi-err-7\npi-err-8"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# 가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가\n\n- 원본: pi:demo/session-boundaries-exact.jsonl\n- 작업 폴더: ?\n- 시작: ?\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"c63bc21a0a43f0c3af6277fc0dde18ce51a318877200b9db705489e3018f05fe\",\"length\":140,\"hash\":\"fe352708072410ea09c5ef697a05897778e3c350bed427bbcbc0c316110376f0\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:01.000Z\"} -->\n가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가\n나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"7613a8408f65d855315de46309fd2fd2f30d00830387b93a7c49321a345fa23a\",\"length\":600,\"hash\":\"f567022c5152ae3d21c61a96d454c0fa7391ac7d56915c59928f562f88ed4bec\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:02.000Z\"} -->\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"679ecdb9644ef1b1e5c9ee38d5afdbe6721d0b530ab063e3df6813575f4cd53d\",\"length\":108,\"hash\":\"44655e7d92e853fa30113c4c38afa18b07761606d239326059f61139574fa174\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:03.000Z\"} -->\n→ bash(mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"4d26719cfb788811f9803e81a1214fb4d07509bf34a9535c2123be8828c47fbd\",\"length\":97,\"hash\":\"4b084f28e0a384d905e497382b93fb2d4b5ab2cab9b4d618d187904ee9384a82\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:04.000Z\"} -->\n⇒ bash 에러\n  pi-err-1\n  pi-err-2\n  pi-err-3\n  pi-err-4\n  pi-err-5\n  pi-err-6\n  pi-err-7\n  pi-err-8\n<!-- /docent-source -->\n",
+    "meta": {
+      "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+      "cwd": null,
+      "started": null,
+      "first": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가 나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+    },
+    "events": [
+      {
+        "kind": "user",
+        "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가\n나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+      },
+      {
+        "kind": "user",
+        "text": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      {
+        "kind": "error",
+        "tool": "bash",
+        "text": "pi-err-5\npi-err-6\npi-err-7\npi-err-8\npi-err-1\npi-err-2\npi-err-3\npi-err-4"
+      }
+    ]
+  }
+}

@@ -1,0 +1,258 @@
+{
+  "name": "evidence/source-hash-and-keys",
+  "operation": "source-hash-and-keys",
+  "input": {
+    "hashes": [
+      {
+        "id": "empty",
+        "text": ""
+      },
+      {
+        "id": "ascii",
+        "text": "hello docent"
+      },
+      {
+        "id": "korean-multiline",
+        "text": "첫 줄\n둘째 줄"
+      },
+      {
+        "id": "emoji-utf8",
+        "text": "상태 😀 완료"
+      },
+      {
+        "id": "replacement-char-utf8",
+        "text": "잘림�끝"
+      }
+    ],
+    "streams": [
+      {
+        "id": "omp-with-agent-escape-and-occurrences",
+        "namespace": "omp:sess-001",
+        "agent": "worker<1>",
+        "sessionId": "omp:demo/sess-001.jsonl",
+        "calls": [
+          {
+            "id": "normal-id",
+            "entry": {
+              "id": "u-1",
+              "timestamp": "2026-03-01T00:00:00.000Z",
+              "message": {
+                "role": "user",
+                "content": "안녕"
+              }
+            },
+            "body": "안녕",
+            "role": "user"
+          },
+          {
+            "id": "same-id-same-original-occ-1",
+            "entry": {
+              "id": "u-1",
+              "timestamp": "2026-03-01T00:00:00.000Z",
+              "message": {
+                "role": "user",
+                "content": "안녕"
+              }
+            },
+            "body": "안녕",
+            "role": "user"
+          },
+          {
+            "id": "same-id-different-original-occ-0",
+            "entry": {
+              "id": "u-1",
+              "timestamp": "2026-03-01T00:00:00.000Z",
+              "message": {
+                "role": "user",
+                "content": "바뀜"
+              }
+            },
+            "body": "바뀜",
+            "role": "user"
+          },
+          {
+            "id": "legacy-no-id-numeric-ts",
+            "entry": {
+              "type": "message",
+              "timestamp": 1772326800000,
+              "message": {
+                "role": "assistant",
+                "content": "답변"
+              }
+            },
+            "body": "답변",
+            "role": "assistant",
+            "part": "text:0"
+          },
+          {
+            "id": "key-order-sensitive-original",
+            "entry": {
+              "uuid": "k-1",
+              "timestamp": "2026-03-01T00:00:05Z<tag>"
+            },
+            "rawOriginalJson": "{\"b\":\"beta\",\"2\":\"two\",\"0\":\"zero\",\"10\":\"ten\",\"n\":1e21,\"a\":\"alpha\"}",
+            "body": "키 순서 원본",
+            "role": "assistant",
+            "part": "tool:t1"
+          },
+          {
+            "id": "whitespace-body-skipped",
+            "entry": {
+              "id": "ws-1",
+              "timestamp": "2026-03-01T00:00:06Z"
+            },
+            "body": "  \t\n　﻿ ",
+            "role": "user"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "hashes": [
+      {
+        "id": "empty",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "utf16Length": 0
+      },
+      {
+        "id": "ascii",
+        "sha256": "09428430996d440f9d7913ba61dda4d2de3b2b5138fa033d0f8b03fb0150c39b",
+        "utf16Length": 12
+      },
+      {
+        "id": "korean-multiline",
+        "sha256": "5fa3a5849b103ab0cf53249fd7152ff68e3f9b039da1038b0211f28de331eee0",
+        "utf16Length": 8
+      },
+      {
+        "id": "emoji-utf8",
+        "sha256": "66384202ecb1becb5b0f3519e32dde6e87c5df1b25a3ce10c8f6c25ee41b8d2b",
+        "utf16Length": 8
+      },
+      {
+        "id": "replacement-char-utf8",
+        "sha256": "3fe1566996197dbaf8f547cf889823412c650296f4e07eb27a6fc9346ac6d784",
+        "utf16Length": 4
+      }
+    ],
+    "streams": [
+      {
+        "id": "omp-with-agent-escape-and-occurrences",
+        "records": [
+          {
+            "id": "normal-id",
+            "skipped": false,
+            "version": "2ad3ee6d6e430f948749ccf2e4759760581e15337b538565dfa0c609a1bbdea0",
+            "identity": "[\"omp:sess-001\",\"worker<1>\",\"u-1\",\"message\"]",
+            "occurrence": 0,
+            "key": "51e30787bcd7e7b291a10c9867fa95bd4e830fd5cf895576b6ba394b01c4d26d",
+            "hash": "e8f817f346d1d411cc59d5bdda64fab3763890e1f0f8f4c15805cf78874d68bf",
+            "length": 2,
+            "refId": "s_e379eb9546be742ce90ce7e285903c00c5c93348",
+            "meta": {
+              "v": 1,
+              "key": "51e30787bcd7e7b291a10c9867fa95bd4e830fd5cf895576b6ba394b01c4d26d",
+              "length": 2,
+              "hash": "e8f817f346d1d411cc59d5bdda64fab3763890e1f0f8f4c15805cf78874d68bf",
+              "role": "user",
+              "timestamp": "2026-03-01T00:00:00.000Z",
+              "agent": "worker<1>"
+            },
+            "block": "<!-- docent-source {\"v\":1,\"key\":\"51e30787bcd7e7b291a10c9867fa95bd4e830fd5cf895576b6ba394b01c4d26d\",\"length\":2,\"hash\":\"e8f817f346d1d411cc59d5bdda64fab3763890e1f0f8f4c15805cf78874d68bf\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:00.000Z\",\"agent\":\"worker\\u003c1\\u003e\"} -->\n안녕\n<!-- /docent-source -->"
+          },
+          {
+            "id": "same-id-same-original-occ-1",
+            "skipped": false,
+            "version": "2ad3ee6d6e430f948749ccf2e4759760581e15337b538565dfa0c609a1bbdea0",
+            "identity": "[\"omp:sess-001\",\"worker<1>\",\"u-1\",\"message\"]",
+            "occurrence": 1,
+            "key": "a326b2715e836676a81c94c733b323cf30b4d2956754aa6ac77f0f34fab5a58a",
+            "hash": "e8f817f346d1d411cc59d5bdda64fab3763890e1f0f8f4c15805cf78874d68bf",
+            "length": 2,
+            "refId": "s_080f1861e2852c9c0afe0d941f7f0cf2caf9c578",
+            "meta": {
+              "v": 1,
+              "key": "a326b2715e836676a81c94c733b323cf30b4d2956754aa6ac77f0f34fab5a58a",
+              "length": 2,
+              "hash": "e8f817f346d1d411cc59d5bdda64fab3763890e1f0f8f4c15805cf78874d68bf",
+              "role": "user",
+              "timestamp": "2026-03-01T00:00:00.000Z",
+              "agent": "worker<1>"
+            },
+            "block": "<!-- docent-source {\"v\":1,\"key\":\"a326b2715e836676a81c94c733b323cf30b4d2956754aa6ac77f0f34fab5a58a\",\"length\":2,\"hash\":\"e8f817f346d1d411cc59d5bdda64fab3763890e1f0f8f4c15805cf78874d68bf\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:00.000Z\",\"agent\":\"worker\\u003c1\\u003e\"} -->\n안녕\n<!-- /docent-source -->"
+          },
+          {
+            "id": "same-id-different-original-occ-0",
+            "skipped": false,
+            "version": "84a686d8dbfb9fb516cea25e2cd5c35eaa54f505b21430d7158dc86044021851",
+            "identity": "[\"omp:sess-001\",\"worker<1>\",\"u-1\",\"message\"]",
+            "occurrence": 0,
+            "key": "0cf7abfeaae3d867b3db609e67aec99fbd654c53c731fd8777545af2c20d5db7",
+            "hash": "82a0ccbf92454235db0407610e31138f3d44623f891bdee832b27a900c71ffe1",
+            "length": 2,
+            "refId": "s_47b22b27e062ec8f3ca4d52323b5dcc6889c8b75",
+            "meta": {
+              "v": 1,
+              "key": "0cf7abfeaae3d867b3db609e67aec99fbd654c53c731fd8777545af2c20d5db7",
+              "length": 2,
+              "hash": "82a0ccbf92454235db0407610e31138f3d44623f891bdee832b27a900c71ffe1",
+              "role": "user",
+              "timestamp": "2026-03-01T00:00:00.000Z",
+              "agent": "worker<1>"
+            },
+            "block": "<!-- docent-source {\"v\":1,\"key\":\"0cf7abfeaae3d867b3db609e67aec99fbd654c53c731fd8777545af2c20d5db7\",\"length\":2,\"hash\":\"82a0ccbf92454235db0407610e31138f3d44623f891bdee832b27a900c71ffe1\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:00.000Z\",\"agent\":\"worker\\u003c1\\u003e\"} -->\n바뀜\n<!-- /docent-source -->"
+          },
+          {
+            "id": "legacy-no-id-numeric-ts",
+            "skipped": false,
+            "version": "cbc93514fbdea47d5fb5f1cdc533b80d28afa5f22dd96ab5365985d1fa5651a0",
+            "identity": "[\"omp:sess-001\",\"worker<1>\",\"cbc93514fbdea47d5fb5f1cdc533b80d28afa5f22dd96ab5365985d1fa5651a0\",\"text:0\"]",
+            "occurrence": 0,
+            "key": "424d82cc506740f71e0b8770e6856f24bec9bfd8791fdf8d443f258dfe5ac73f",
+            "hash": "2b2ab898a3e77b601db6ee3e73feb4dbb997b9758a5f8846bab4d930990a1311",
+            "length": 2,
+            "refId": "s_e16644c95502dcf6cdce9cf434323b0906a50be0",
+            "meta": {
+              "v": 1,
+              "key": "424d82cc506740f71e0b8770e6856f24bec9bfd8791fdf8d443f258dfe5ac73f",
+              "length": 2,
+              "hash": "2b2ab898a3e77b601db6ee3e73feb4dbb997b9758a5f8846bab4d930990a1311",
+              "role": "assistant",
+              "timestamp": "1772326800000",
+              "agent": "worker<1>",
+              "legacy": true
+            },
+            "block": "<!-- docent-source {\"v\":1,\"key\":\"424d82cc506740f71e0b8770e6856f24bec9bfd8791fdf8d443f258dfe5ac73f\",\"length\":2,\"hash\":\"2b2ab898a3e77b601db6ee3e73feb4dbb997b9758a5f8846bab4d930990a1311\",\"role\":\"assistant\",\"timestamp\":\"1772326800000\",\"agent\":\"worker\\u003c1\\u003e\",\"legacy\":true} -->\n답변\n<!-- /docent-source -->"
+          },
+          {
+            "id": "key-order-sensitive-original",
+            "skipped": false,
+            "version": "661a24b5af3b1bac75761848aea02468e22ef1ff017e0ac23ef8658b93a1fda1",
+            "identity": "[\"omp:sess-001\",\"worker<1>\",\"k-1\",\"tool:t1\"]",
+            "occurrence": 0,
+            "key": "1c7719a5394480209847a0fe04fa00ab4e8084ce3a14bd2feaeff983bc35127e",
+            "hash": "adaced38306b59ac373feaf6a4d4a3d927164000c30032cd8f865a614c4ac1fb",
+            "length": 7,
+            "refId": "s_552c5a94ecaaee1369ed879d7e527915a1cedb8d",
+            "meta": {
+              "v": 1,
+              "key": "1c7719a5394480209847a0fe04fa00ab4e8084ce3a14bd2feaeff983bc35127e",
+              "length": 7,
+              "hash": "adaced38306b59ac373feaf6a4d4a3d927164000c30032cd8f865a614c4ac1fb",
+              "role": "assistant",
+              "timestamp": "2026-03-01T00:00:05Z<tag>",
+              "agent": "worker<1>"
+            },
+            "block": "<!-- docent-source {\"v\":1,\"key\":\"1c7719a5394480209847a0fe04fa00ab4e8084ce3a14bd2feaeff983bc35127e\",\"length\":7,\"hash\":\"adaced38306b59ac373feaf6a4d4a3d927164000c30032cd8f865a614c4ac1fb\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:05Z\\u003ctag\\u003e\",\"agent\":\"worker\\u003c1\\u003e\"} -->\n키 순서 원본\n<!-- /docent-source -->"
+          },
+          {
+            "id": "whitespace-body-skipped",
+            "skipped": true,
+            "block": ""
+          }
+        ]
+      }
+    ]
+  }
+}

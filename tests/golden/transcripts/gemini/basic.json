@@ -1,0 +1,157 @@
+{
+  "name": "transcripts/gemini/basic",
+  "host": "gemini",
+  "input": {
+    "source": "gemini:demo/chats/session-basic.jsonl",
+    "sessionRelPath": "demo/chats/session-basic.jsonl",
+    "includeMeta": true,
+    "lines": [
+      {
+        "sessionId": "gm-basic-1",
+        "projectHash": "abcd1234",
+        "startTime": "2026-03-01T00:00:00.000Z",
+        "lastUpdated": "2026-03-01T00:00:00.000Z",
+        "kind": "main"
+      },
+      {
+        "id": "ctx-1",
+        "timestamp": "2026-03-01T00:00:00.000Z",
+        "type": "user",
+        "content": [
+          {
+            "text": "<session_context>ignored</session_context>"
+          }
+        ]
+      },
+      {
+        "id": "ctx-2",
+        "timestamp": "2026-03-01T00:00:00.000Z",
+        "type": "user",
+        "content": [
+          {
+            "text": "<hook_context>ignored</hook_context>"
+          }
+        ]
+      },
+      {
+        "id": "u-1",
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "type": "user",
+        "content": [
+          {
+            "text": "버그 원인을 알려 줘"
+          }
+        ]
+      },
+      {
+        "id": "g-1",
+        "timestamp": "2026-03-01T00:00:02Z<gm>",
+        "type": "gemini",
+        "content": [
+          {
+            "text": "속으로 생각하는 글",
+            "thought": true
+          },
+          {
+            "text": "코드를 먼저 볼게요."
+          }
+        ],
+        "toolCalls": [
+          {
+            "id": "c-1",
+            "name": "read_file",
+            "args": {
+              "path": "/work/gem/a.mjs"
+            },
+            "status": "success",
+            "resultDisplay": {
+              "fileContent": "line1\nline2"
+            }
+          },
+          {
+            "id": "c-2",
+            "name": "run_shell",
+            "args": {
+              "command": "npm test"
+            },
+            "status": "error",
+            "result": [
+              {
+                "text": "gem-err-1\ngem-err-2\ngem-err-3\ngem-err-4\ngem-err-5\ngem-err-6\ngem-err-7\ngem-err-8\ngem-err-9\ngem-err-10"
+              }
+            ]
+          },
+          {
+            "id": "c-3",
+            "name": "edit",
+            "args": {
+              "path": "b.mjs"
+            },
+            "status": "cancelled"
+          },
+          {
+            "id": "c-4",
+            "name": "glob",
+            "args": {
+              "pattern": "*.mjs"
+            },
+            "status": "executing"
+          }
+        ]
+      },
+      {
+        "id": "g-2",
+        "timestamp": "2026-03-01T00:00:03.000Z",
+        "type": "gemini",
+        "content": [
+          {
+            "functionCall": {
+              "name": "search",
+              "args": {
+                "query": "needle"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "i-1",
+        "timestamp": "2026-03-01T00:00:04.000Z",
+        "type": "info",
+        "content": "정보 알림"
+      },
+      {
+        "id": "w-1",
+        "timestamp": "2026-03-01T00:00:05.000Z",
+        "type": "warning",
+        "content": "경고 알림"
+      },
+      {
+        "id": "u-drop",
+        "timestamp": "2026-03-01T00:00:06.000Z",
+        "type": "user",
+        "content": "되돌릴 질문"
+      },
+      {
+        "$rewindTo": "u-drop"
+      },
+      {
+        "$set": {
+          "summary": "제미니 기본 전사"
+        }
+      }
+    ],
+    "files": {
+      "demo/.project_root": "/work/gemini-project-root\n"
+    }
+  },
+  "expected": {
+    "markdown": "# 제미니 기본 전사\n\n- 원본: gemini:demo/chats/session-basic.jsonl\n- 작업 폴더: /work/gemini-project-root\n- 시작: 2026-03-01T00:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"fe542993f8a7a9aec937f74b7251b498f326847baa1d9ae8b619c3b99b0c7f65\",\"length\":11,\"hash\":\"3ad98f4b174e9b5658b5776f0455392b8c9e3a1d8be7f24564a4bbfb275782e7\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:01.000Z\"} -->\n버그 원인을 알려 줘\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"6daaa760c5a04339f8ed8e03580db23cf83d47294b50d9f20e43f9c94a10f26f\",\"length\":11,\"hash\":\"2afa454ea8722c9dc460177a31b175be9d63294c2b8ae006c109fc4a06c5b062\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n코드를 먼저 볼게요.\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"e1e7ca2bc0ef148d2557ab30edb491fa5e8be06977de9be50b6046b89aa2eba9\",\"length\":28,\"hash\":\"47be56cb9a0f84859efc354fb74dbb78833ed391c2dc0e8139b94d667c8be9ad\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n→ read_file(/work/gem/a.mjs)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"8671c19e4c6f6dbf35181c31cd8253a6e40f75bb4d5e2f363a4cf516bd88f92b\",\"length\":18,\"hash\":\"293a08a79b72e7e7a4553aecd82b741736ffca7c9014e301c3e01b0ab7ef2f47\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n⇒ read_file ok, 2줄\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"687aed9f471155693d1f7da368b6cccb51ff77fea3c681b34d1045d6c6b59546\",\"length\":21,\"hash\":\"adbbd3cd1310782a2a01276ee8c39810b2bd066fa4296efd9eff696ea0143b94\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n→ run_shell(npm test)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"13b3fdec01266588d86fc0ba51a73acb01c8ebe46ca373b69e1b5b521d666c52\",\"length\":110,\"hash\":\"cf422c71a1fb3ba82bd692856cf151fccb787b2f83e623ee4feba47d040d3226\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n⇒ run_shell 에러\n  gem-err-1\n  gem-err-2\n  gem-err-3\n  gem-err-4\n  gem-err-5\n  gem-err-6\n  gem-err-7\n  gem-err-8\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"7e1df914098bba8de31551a8f23064f9c8de6e720985fdfd1f251e6941b0d972\",\"length\":13,\"hash\":\"a6395a488f77aa817b412d7a67541ed7e3abe487fbd9b6a9cf283db78abd3f29\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n→ edit(b.mjs)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"925aa68a76fb57a82681cfedb538f1aa27d96b7c6f514af11cd61a7edfb2002c\",\"length\":17,\"hash\":\"87d7ac2a39abbc6f1e33b932f8a6583092838a8ada8b65fa506ac354b1692320\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n⇒ edit 에러\n  (취소됨)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"6669e3549ecf42fc9973ed089ddc4469d1c8bf79d54d4e6ec5608593caf37cf9\",\"length\":13,\"hash\":\"83b36c24d802b1c66113367892daf10719ed23ec35688746c611fd659b32b6ac\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cgm\\u003e\"} -->\n→ glob(*.mjs)\n<!-- /docent-source -->\n  (결과 없음)\n<!-- docent-source {\"v\":1,\"key\":\"01514bd4f5839b025d13fd4ebee3d4df1525d575acc6702ebdf6241a11c99f81\",\"length\":16,\"hash\":\"b16930f239d1b7c0721e3660853c988b54f64acac13677d9d6c8c34f05d8b86b\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:03.000Z\"} -->\n→ search(needle)\n<!-- /docent-source -->\n  (결과 없음)\n\n## system\n\n<!-- docent-source {\"v\":1,\"key\":\"02e294770049ee9f368a897b760699fc89d21dd552e5a87bea831e145366405b\",\"length\":5,\"hash\":\"023eb838ed6b89e8526ffb84ffce72baac99fc44adefc4139d5730d3f77341ce\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:04.000Z\"} -->\n정보 알림\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"702403e04722bdf56100968ef0d928f673460a0da657d7babd7f024a8d34679e\",\"length\":5,\"hash\":\"9e94f8810f5f21f1f7e6c3f1aafac3be445d2912b6b0bf633a0fb35336e009c4\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:05.000Z\"} -->\n경고 알림\n<!-- /docent-source -->\n",
+    "meta": {
+      "title": "제미니 기본 전사",
+      "cwd": "/work/gemini-project-root",
+      "started": "2026-03-01T00:00:00.000Z",
+      "first": "버그 원인을 알려 줘"
+    }
+  }
+}

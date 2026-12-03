@@ -1,0 +1,144 @@
+{
+  "name": "transcripts/pi/basic",
+  "host": "pi",
+  "input": {
+    "source": "pi:demo/session-basic.jsonl",
+    "includeMeta": true,
+    "lines": [
+      {
+        "type": "session",
+        "version": 3,
+        "id": "pi-basic-1",
+        "timestamp": "2026-03-01T00:00:00.000Z",
+        "cwd": "/work/pi-demo"
+      },
+      {
+        "type": "session_info",
+        "id": "si-1",
+        "parentId": null,
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "name": "인증 흐름 점검"
+      },
+      {
+        "type": "message",
+        "id": "m-1",
+        "parentId": null,
+        "timestamp": "2026-03-01T00:00:02.000Z",
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "토큰 만료 처리를 봐 줘"
+            }
+          ]
+        }
+      },
+      {
+        "type": "message",
+        "id": "m-2",
+        "parentId": "m-1",
+        "timestamp": "2026-03-01T00:00:03Z<tag>",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "관련 코드를 확인해 볼게요."
+            },
+            {
+              "type": "toolCall",
+              "id": "tc-1",
+              "name": "bash",
+              "arguments": {
+                "command": "grep -rn refresh src/"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "tc-2",
+              "name": "read",
+              "arguments": {
+                "path": "src/missing.ts"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "tc-3",
+              "name": "edit",
+              "arguments": {
+                "path": "src/auth.ts"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "message",
+        "id": "m-3",
+        "parentId": "m-2",
+        "timestamp": "2026-03-01T00:00:04.000Z",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "tc-1",
+          "toolName": "bash",
+          "content": [
+            {
+              "type": "text",
+              "text": "src/auth.ts:10\nsrc/auth.ts:20"
+            }
+          ],
+          "isError": false
+        }
+      },
+      {
+        "type": "message",
+        "id": "m-4",
+        "parentId": "m-3",
+        "timestamp": "2026-03-01T00:00:05.000Z",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "tc-2",
+          "toolName": "read",
+          "content": [
+            {
+              "type": "text",
+              "text": "ENOENT: file not found"
+            }
+          ],
+          "isError": true
+        }
+      },
+      {
+        "type": "model_change",
+        "id": "mc-1",
+        "parentId": "m-4",
+        "timestamp": "2026-03-01T00:00:06.000Z",
+        "provider": "demo-provider",
+        "modelId": "model-alpha"
+      },
+      {
+        "type": "model_change",
+        "id": "mc-2",
+        "parentId": "mc-1",
+        "timestamp": "2026-03-01T00:00:07.000Z"
+      },
+      {
+        "type": "compaction",
+        "id": "cp-1",
+        "parentId": "mc-2",
+        "timestamp": "2026-03-01T00:00:08.000Z",
+        "summary": "압축 요약"
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# 인증 흐름 점검\n\n- 원본: pi:demo/session-basic.jsonl\n- 작업 폴더: /work/pi-demo\n- 시작: 2026-03-01T00:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"56c81946fd2a76224c694f75e75ab5465f1bbf0ea8ce00e4286bfd3c3fa744bd\",\"length\":13,\"hash\":\"10b9f9cf34fa4a9d04721af6c2c9a05d4ff4cdccd0bc85614108233a8cbc260f\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:02.000Z\"} -->\n토큰 만료 처리를 봐 줘\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"96609a3a86109a0af5f34eea4093d1ef85552f12dc222db63807db9af134f75b\",\"length\":15,\"hash\":\"73592c26bb965307ed3f3034fd960880c941a0d13277d8ea8fc37dded989c89f\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:03Z\\u003ctag\\u003e\"} -->\n관련 코드를 확인해 볼게요.\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"898acb2d37ff223817ab90daf4dd60411a433fe039417eccd387c7a5a3f04adc\",\"length\":29,\"hash\":\"6acc1473b11712be86e8d000015d68e1c743a8ded90c7e79b5b2314ffe45daad\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:03Z\\u003ctag\\u003e\"} -->\n→ bash(grep -rn refresh src/)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"f2afe7a4215c7b167bda228e4cc38639f1e781d568f83a8abff8932685f49d34\",\"length\":13,\"hash\":\"35728821dd3dc5493430ea866ec81135436dc6e12bf6602b99f84d5524a15207\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:04.000Z\"} -->\n⇒ bash ok, 2줄\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"dd4a26cf5bea458b5d65015e267c957e94ea49d84f82cce49e38f2e47bc0eb8e\",\"length\":22,\"hash\":\"1542824dbda68eb8cbf71f8c732b4efd20f9504dcd60d01d5191fe9493545862\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:03Z\\u003ctag\\u003e\"} -->\n→ read(src/missing.ts)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"eabd850d89e1db2be5413350b36d72b3287081d51acd8e3d608d33fd9dcc387d\",\"length\":34,\"hash\":\"9ab6a661a54e8d9a0671e6e0fbc8d294eed271bdd3122b555558d42e009cc5c0\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:05.000Z\"} -->\n⇒ read 에러\n  ENOENT: file not found\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"c6c40ee8eb4b25e6ad1726d2139f3103704381162f1b1e98f9fb4cbf70a77114\",\"length\":19,\"hash\":\"dbcd70283b83bb8b25185307cfba98c6eb61e226af76f74e834c0aed84d4e95f\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:03Z\\u003ctag\\u003e\"} -->\n→ edit(src/auth.ts)\n<!-- /docent-source -->\n  (결과 없음)\n\n## system\n\n<!-- docent-source {\"v\":1,\"key\":\"767a7599bb12cbf33c4cff0f033d563626092781b18573370bf77efc372027ab\",\"length\":31,\"hash\":\"bcfe329b03bd13a169553fd1a1395ce2361797898548764739cc05e8558e8023\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:06.000Z\"} -->\n(모델: demo-provider/model-alpha)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"fff670c47ed0ce78c885b5accdd29520288166efabd6acb6d8e8a2c3efe87f86\",\"length\":7,\"hash\":\"f3088c50557900c2d7aebfe6daee574eeac48ee8ecf458fe6a3860b1d9eb987a\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:07.000Z\"} -->\n(모델: ?)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"9a9b0c34c0f5fa45533304c9217418c395ff5aafa9bdbe318be3cd8e9e4b6d34\",\"length\":21,\"hash\":\"a13d6a7c452181009a0fd0179d8e9bad918bbe5c8961a25804c4e3ee30f27046\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:08.000Z\"} -->\n(여기서 이전 대화가 요약되고 압축됨)\n<!-- /docent-source -->\n",
+    "meta": {
+      "title": "인증 흐름 점검",
+      "cwd": "/work/pi-demo",
+      "started": "2026-03-01T00:00:00.000Z",
+      "first": "토큰 만료 처리를 봐 줘"
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "name": "js-semantics/default-sort",
+  "operation": "default-sort",
+  "evidence": [
+    "scripts/transcript-claude.mjs:104 (parts.sort().join('|'))",
+    "scripts/transcript-claude.mjs:194 (timed.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)))",
+    "app/catalog.mjs:309 (ua < ub ? 1 : ua > ub ? -1 : 0)",
+    "app/ssh-aliases.mjs:41 (.sort())"
+  ],
+  "input": {
+    "strings": [
+      "프로젝트2",
+      "프로젝트10",
+      "프로젝트1",
+      "Alpha",
+      "alpha",
+      "Beta",
+      "beta",
+      "Z",
+      "z",
+      "10",
+      "2",
+      "0",
+      "가나다",
+      "하하",
+      "힣"
+    ],
+    "numbers": [
+      10,
+      2,
+      1,
+      20,
+      0,
+      9,
+      100
+    ]
+  },
+  "expected": {
+    "sortedStrings": [
+      "0",
+      "10",
+      "2",
+      "Alpha",
+      "Beta",
+      "Z",
+      "alpha",
+      "beta",
+      "z",
+      "가나다",
+      "프로젝트1",
+      "프로젝트10",
+      "프로젝트2",
+      "하하",
+      "힣"
+    ],
+    "sortedNumbersAsDefault": [
+      0,
+      1,
+      10,
+      100,
+      2,
+      20,
+      9
+    ],
+    "sortedByLessThan": [
+      "0",
+      "10",
+      "2",
+      "Alpha",
+      "Beta",
+      "Z",
+      "alpha",
+      "beta",
+      "z",
+      "가나다",
+      "프로젝트1",
+      "프로젝트10",
+      "프로젝트2",
+      "하하",
+      "힣"
+    ]
+  }
+}

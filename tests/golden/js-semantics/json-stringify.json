@@ -1,0 +1,185 @@
+{
+  "name": "js-semantics/json-stringify",
+  "operation": "json-stringify",
+  "evidence": [
+    "scripts/transcript-source.mjs:11,12,19,27 (version, identity, key, metadata with < > escape)",
+    "app/evidence.mjs:62 (refId -> JSON.stringify([sessionId, meta.key, meta.hash]))",
+    "app/store.mjs:176 (requestSignature -> JSON.stringify(payload))"
+  ],
+  "input": {
+    "cases": [
+      {
+        "id": "ascii-controls",
+        "input": {
+          "kind": "code_units",
+          "units": [
+            0,
+            1,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            27,
+            31,
+            32
+          ]
+        }
+      },
+      {
+        "id": "quotes-slashes-angle",
+        "input": {
+          "kind": "value",
+          "value": "a\"b\\c/d<script>e</script>"
+        },
+        "withMetaEscape": true
+      },
+      {
+        "id": "line-paragraph-separators",
+        "input": {
+          "kind": "value",
+          "value": "line sep end"
+        }
+      },
+      {
+        "id": "valid-surrogate-pair-emoji",
+        "input": {
+          "kind": "value",
+          "value": "한글😀𠮷"
+        }
+      },
+      {
+        "id": "lone-high-surrogate",
+        "input": {
+          "kind": "code_units",
+          "units": [
+            55357
+          ]
+        },
+        "withHash": true
+      },
+      {
+        "id": "lone-low-surrogate",
+        "input": {
+          "kind": "code_units",
+          "units": [
+            56832
+          ]
+        },
+        "withHash": true
+      },
+      {
+        "id": "reversed-surrogate-pair",
+        "input": {
+          "kind": "code_units",
+          "units": [
+            56832,
+            55357
+          ]
+        }
+      },
+      {
+        "id": "high-surrogate-then-ascii",
+        "input": {
+          "kind": "code_units",
+          "units": [
+            55357,
+            65
+          ]
+        }
+      },
+      {
+        "id": "lone-surrogates-around-valid-pair",
+        "input": {
+          "kind": "code_units",
+          "units": [
+            55357,
+            55357,
+            56832,
+            56832
+          ]
+        }
+      },
+      {
+        "id": "undefined-in-object-and-array",
+        "input": {
+          "kind": "object_with_undefined"
+        }
+      },
+      {
+        "id": "deep-array-200",
+        "input": {
+          "kind": "deep_array",
+          "depth": 200
+        },
+        "withHash": true
+      },
+      {
+        "id": "deep-object-200",
+        "input": {
+          "kind": "deep_object",
+          "depth": 200
+        },
+        "withHash": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "id": "ascii-controls",
+      "json": "\"\\u0000\\u0001\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u001b\\u001f \""
+    },
+    {
+      "id": "quotes-slashes-angle",
+      "json": "\"a\\\"b\\\\c/d<script>e</script>\"",
+      "sourceWriterMetaJson": "{\"v\":1,\"key\":\"1f5f8a1b985a0f39ed01eed414e83186b6c41c85f1cb78d4b34cd71a5319c025\",\"length\":4,\"hash\":\"230d8358dc8e8890b4c58deeb62912ee2f20357ae92a5cc861b98e68fe31acb5\",\"role\":\"user\",\"agent\":\"a\\\"b\\\\c/d\\u003cscript\\u003ee\\u003c/script\\u003e\"}"
+    },
+    {
+      "id": "line-paragraph-separators",
+      "json": "\"line sep end\""
+    },
+    {
+      "id": "valid-surrogate-pair-emoji",
+      "json": "\"한글😀𠮷\""
+    },
+    {
+      "id": "lone-high-surrogate",
+      "json": "\"\\ud83d\"",
+      "sha256": "2ef39d7e532783c70326bd1414557d41c30b77c9a5293288de1df7eb67575ffc"
+    },
+    {
+      "id": "lone-low-surrogate",
+      "json": "\"\\ude00\"",
+      "sha256": "863314f2010f0b5765660f8d51d7e7769c4bd20dc91c1f2d470bc73227cf6e56"
+    },
+    {
+      "id": "reversed-surrogate-pair",
+      "json": "\"\\ude00\\ud83d\""
+    },
+    {
+      "id": "high-surrogate-then-ascii",
+      "json": "\"\\ud83dA\""
+    },
+    {
+      "id": "lone-surrogates-around-valid-pair",
+      "json": "\"\\ud83d😀\\ude00\""
+    },
+    {
+      "id": "undefined-in-object-and-array",
+      "json": "{\"keep\":1,\"arr\":[1,null,null,\"x\"]}"
+    },
+    {
+      "id": "deep-array-200",
+      "json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\"leaf\"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "sha256": "21515da834149f3b0c0f922b2b53353682aed5b5f519a3e07deb8194d74e07f9"
+    },
+    {
+      "id": "deep-object-200",
+      "json": "{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"n\":{\"leaf\":true}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}",
+      "sha256": "a55d23185b680a671fd8079c76bb5f9f12830d74fc5e324c634bf8a5be7f45db"
+    }
+  ]
+}

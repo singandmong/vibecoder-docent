@@ -1,0 +1,81 @@
+{
+  "name": "antigravity/protobuf-decode",
+  "operation": "protobuf-decode",
+  "now": 1772326923000,
+  "timeZone": "UTC",
+  "input": {
+    "cases": [
+      {
+        "id": "wire-types-and-nanos-floor",
+        "conversationId": "00000000-0000-4000-8000-000000000101",
+        "title": "와이어 형식 시험",
+        "steps": [
+          {
+            "kind": "raw",
+            "stepType": 14,
+            "hex": "d1050102030405060708dd05090a0b0c9a012e122ceab3a0eca09520ed8fad20ed9584eb939ceba5bc20eab1b4eb8488eb9bb420ec82acec9aa9ec9e9020eab8802a0e0a0c08909f8ecd0610ff93ebdc03"
+          },
+          {
+            "kind": "raw",
+            "stepType": 15,
+            "hex": "a201340a14eb8f84eab5ac20ed98b8ecb69c20ec84a4ebaa853a1c120b637573746f6d5f746f6f6c1a0d6e6f742d6a736f6e2d617267732a0c0a0a08959f8ecd0610a0c21e"
+          },
+          {
+            "kind": "raw",
+            "stepType": 132,
+            "hex": "e208260a090a03636d6412026c7312190a17437265617465642041743a20323032362d30312d30310a2a0a0a0808969f8ecd061000"
+          },
+          {
+            "kind": "raw",
+            "stepType": 132,
+            "hex": "e208460a090a03636d6412026c7312390a37437265617465642041743a20323032362d30312d30310aecb69ceba0a520ecb2ab20eca4840aecb69ceba0a520eb9198eca7b820eca4842a0a0a0808979f8ecd061000"
+          }
+        ]
+      },
+      {
+        "id": "broken-payloads-skipped",
+        "conversationId": "00000000-0000-4000-8000-000000000102",
+        "title": "깨진 단계 건너뛰기",
+        "steps": [
+          {
+            "kind": "raw",
+            "stepType": 15,
+            "hex": "03"
+          },
+          {
+            "kind": "raw",
+            "stepType": 14,
+            "hex": "08808080"
+          },
+          {
+            "kind": "raw",
+            "stepType": 14,
+            "hex": "9a010a6162"
+          },
+          {
+            "kind": "raw",
+            "stepType": 14,
+            "hex": "9a01161214eca095ec838120ec82acec9aa9ec9e9020eab8802a0a0a0808909f8ecd061000"
+          },
+          {
+            "kind": "raw",
+            "stepType": 15,
+            "hex": "a2010c0a0aeca095ec838120eb8bb52a0a0a0808929f8ecd061000"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "wire-types-and-nanos-floor",
+        "markdown": "# 와이어 형식 시험\n\n- 원본: Antigravity\n- 작업 폴더: /fixture-home/work/proto\n- 시작: 2026-03-01T01:00:00.999Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"6637f4f30aea583b26f28be1edae34c9d875fe726480d9029c383db5829b5513\",\"length\":18,\"hash\":\"0b458d5f8d6eb62e6b90e6b03a05b2ed813a793c5483db265d138f3466ec03a0\",\"role\":\"user\",\"timestamp\":\"2026-03-01T01:00:00.999Z\"} -->\n고정 폭 필드를 건너뛴 사용자 글\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"53430e5b8f3bca16de69ae7640dc5a1fb5795458e5cbbb86ec855347a836d483\",\"length\":8,\"hash\":\"347934c4d54c75c5b03c7d2efaa1551814520bfec0ef8a98b890dde7ff5389d6\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T01:00:05.000Z\"} -->\n도구 호출 설명\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"ca430544f0dbf9c65893c611e8a567dd93143d559fb508ec51a2dce1679a3d17\",\"length\":15,\"hash\":\"aff81b73a9f4cf436f60052e2bb7e56c624a0a2248ef76c18cfc9512e17e2216\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T01:00:05.000Z\"} -->\n→ custom_tool()\n<!-- /docent-source -->\n\n## tool\n\n<!-- docent-source {\"v\":1,\"key\":\"ed39634113e4262932145652164ca845683c431e9130bc8956db2cb3d1fe7dbe\",\"length\":18,\"hash\":\"7bd1145519c801a23cec469b4dc6e4406437e24051504e94d322bf0588a80258\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T01:00:07.000Z\"} -->\n⇒ 출력 첫 줄\n  출력 둘째 줄\n<!-- /docent-source -->\n"
+      },
+      {
+        "id": "broken-payloads-skipped",
+        "markdown": "# 깨진 단계 건너뛰기\n\n- 원본: Antigravity\n- 작업 폴더: /fixture-home/work/proto\n- 시작: 2026-03-01T01:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"a589008900a89c1503d364fb1a545d9c3b179ea7b755b1cbd23759e36ddebca0\",\"length\":8,\"hash\":\"9e48e35c2aab15c56b77f9d1925451a073740d7e9172e29c4768180c33fdf404\",\"role\":\"user\",\"timestamp\":\"2026-03-01T01:00:00.000Z\"} -->\n정상 사용자 글\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"557f76b932f5d00cf058c03698715f0e1b5cb4bdca1fe0d1c408679595c6c0b2\",\"length\":4,\"hash\":\"c0466cec18dfda9fc8391cd3d1058b82815eda40bd50fe00db1c056e5ecdb77f\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T01:00:02.000Z\"} -->\n정상 답\n<!-- /docent-source -->\n"
+      }
+    ]
+  }
+}

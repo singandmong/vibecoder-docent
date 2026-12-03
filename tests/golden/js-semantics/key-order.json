@@ -1,0 +1,85 @@
+{
+  "name": "js-semantics/key-order",
+  "operation": "key-order",
+  "evidence": [
+    "scripts/transcript-source.mjs:11 (sourceHash(JSON.stringify(original)))",
+    "scripts/transcript-omp.mjs:28 (Object.values(rest).find(v => typeof v === 'string'))",
+    "scripts/transcript-claude.mjs:37 (Object.values(input).find(v => typeof v === 'string'))",
+    "scripts/transcript-codex.mjs:99 (Object.values(args).find(...))",
+    "scripts/transcript-gemini.mjs:58 (Object.values(args).find(...))",
+    "app/antigravity.mjs:418 (Object.values(JSON.parse(item.args) ?? {}).find(...))",
+    "app/store.mjs:176 (requestSignature -> JSON.stringify(payload))"
+  ],
+  "input": {
+    "cases": [
+      {
+        "id": "array-index-before-string",
+        "rawJson": "{\"b\":\"beta\",\"2\":\"two\",\"0\":\"zero\",\"10\":\"ten\",\"a\":\"alpha\"}"
+      },
+      {
+        "id": "array-index-boundaries",
+        "rawJson": "{\"z\":\"z\",\"4294967295\":\"max-u32\",\"4294967294\":\"max-idx\",\"01\":\"leading-zero\",\"00\":\"zeros\",\"-1\":\"neg\",\"1.0\":\"float\",\" 1\":\"space\",\"0\":\"zero\",\"1\":\"one\"}"
+      },
+      {
+        "id": "nested-and-duplicate-keys",
+        "rawJson": "{\"cmd\":\"first\",\"2\":{\"b\":1,\"0\":2},\"a\":1,\"cmd\":\"updated\",\"1\":99}"
+      },
+      {
+        "id": "object-values-picks-index-string-first",
+        "rawJson": "{\"path\":\"/work/demo.txt\",\"0\":\"indexed-arg\",\"flag\":true}"
+      }
+    ]
+  },
+  "expected": [
+    {
+      "id": "array-index-before-string",
+      "keys": [
+        "0",
+        "2",
+        "10",
+        "b",
+        "a"
+      ],
+      "json": "{\"0\":\"zero\",\"2\":\"two\",\"10\":\"ten\",\"b\":\"beta\",\"a\":\"alpha\"}",
+      "firstStringValue": "zero"
+    },
+    {
+      "id": "array-index-boundaries",
+      "keys": [
+        "0",
+        "1",
+        "4294967294",
+        "z",
+        "4294967295",
+        "01",
+        "00",
+        "-1",
+        "1.0",
+        " 1"
+      ],
+      "json": "{\"0\":\"zero\",\"1\":\"one\",\"4294967294\":\"max-idx\",\"z\":\"z\",\"4294967295\":\"max-u32\",\"01\":\"leading-zero\",\"00\":\"zeros\",\"-1\":\"neg\",\"1.0\":\"float\",\" 1\":\"space\"}",
+      "firstStringValue": "zero"
+    },
+    {
+      "id": "nested-and-duplicate-keys",
+      "keys": [
+        "1",
+        "2",
+        "cmd",
+        "a"
+      ],
+      "json": "{\"1\":99,\"2\":{\"0\":2,\"b\":1},\"cmd\":\"updated\",\"a\":1}",
+      "firstStringValue": "updated"
+    },
+    {
+      "id": "object-values-picks-index-string-first",
+      "keys": [
+        "0",
+        "path",
+        "flag"
+      ],
+      "json": "{\"0\":\"indexed-arg\",\"path\":\"/work/demo.txt\",\"flag\":true}",
+      "firstStringValue": "indexed-arg"
+    }
+  ]
+}

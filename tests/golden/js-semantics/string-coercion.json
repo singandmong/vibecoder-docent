@@ -1,0 +1,209 @@
+{
+  "name": "js-semantics/string-coercion",
+  "operation": "string-coercion",
+  "evidence": [
+    "scripts/transcript-source.mjs:23-24 (String(timestamp), String(agent))",
+    "scripts/transcript-omp.mjs:85,163 (String(e.content ?? ''))",
+    "scripts/event-text.mjs:37,42,61 (String(q.question ?? ''), String(o.label ?? ''), String(html))",
+    "app/store.mjs:154 (String(a.ts).localeCompare(String(b.ts)))",
+    "app/wiki.mjs:70,75,76,84 (String(row.ts), String(entry.lastSeen))",
+    "app/antigravity.mjs:190,205,287 (String(value ?? ''), String(row.conversation_id ?? ''))"
+  ],
+  "input": {
+    "cases": [
+      {
+        "id": "undefined",
+        "input": {
+          "kind": "undefined"
+        }
+      },
+      {
+        "id": "null",
+        "input": {
+          "kind": "value",
+          "value": null
+        }
+      },
+      {
+        "id": "true",
+        "input": {
+          "kind": "value",
+          "value": true
+        }
+      },
+      {
+        "id": "false",
+        "input": {
+          "kind": "value",
+          "value": false
+        }
+      },
+      {
+        "id": "zero",
+        "input": {
+          "kind": "value",
+          "value": 0
+        }
+      },
+      {
+        "id": "neg-zero",
+        "input": {
+          "kind": "special",
+          "value": "-0"
+        }
+      },
+      {
+        "id": "int",
+        "input": {
+          "kind": "value",
+          "value": 42
+        }
+      },
+      {
+        "id": "epoch-ms",
+        "input": {
+          "kind": "value",
+          "value": 1760000000000
+        }
+      },
+      {
+        "id": "nan",
+        "input": {
+          "kind": "special",
+          "value": "NaN"
+        }
+      },
+      {
+        "id": "infinity",
+        "input": {
+          "kind": "special",
+          "value": "Infinity"
+        }
+      },
+      {
+        "id": "neg-infinity",
+        "input": {
+          "kind": "special",
+          "value": "-Infinity"
+        }
+      },
+      {
+        "id": "empty-string",
+        "input": {
+          "kind": "value",
+          "value": ""
+        }
+      },
+      {
+        "id": "korean-string",
+        "input": {
+          "kind": "value",
+          "value": "도슨트"
+        }
+      },
+      {
+        "id": "empty-array",
+        "input": {
+          "kind": "value",
+          "value": []
+        }
+      },
+      {
+        "id": "number-array",
+        "input": {
+          "kind": "value",
+          "value": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      {
+        "id": "array-with-nullish",
+        "input": {
+          "kind": "array_with_undefined"
+        }
+      },
+      {
+        "id": "plain-object",
+        "input": {
+          "kind": "value",
+          "value": {
+            "a": 1
+          }
+        }
+      }
+    ]
+  },
+  "expected": [
+    {
+      "id": "undefined",
+      "result": "undefined"
+    },
+    {
+      "id": "null",
+      "result": "null"
+    },
+    {
+      "id": "true",
+      "result": "true"
+    },
+    {
+      "id": "false",
+      "result": "false"
+    },
+    {
+      "id": "zero",
+      "result": "0"
+    },
+    {
+      "id": "neg-zero",
+      "result": "0"
+    },
+    {
+      "id": "int",
+      "result": "42"
+    },
+    {
+      "id": "epoch-ms",
+      "result": "1760000000000"
+    },
+    {
+      "id": "nan",
+      "result": "NaN"
+    },
+    {
+      "id": "infinity",
+      "result": "Infinity"
+    },
+    {
+      "id": "neg-infinity",
+      "result": "-Infinity"
+    },
+    {
+      "id": "empty-string",
+      "result": ""
+    },
+    {
+      "id": "korean-string",
+      "result": "도슨트"
+    },
+    {
+      "id": "empty-array",
+      "result": ""
+    },
+    {
+      "id": "number-array",
+      "result": "1,2,3"
+    },
+    {
+      "id": "array-with-nullish",
+      "result": ",,a"
+    },
+    {
+      "id": "plain-object",
+      "result": "[object Object]"
+    }
+  ]
+}

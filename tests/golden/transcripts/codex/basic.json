@@ -1,0 +1,211 @@
+{
+  "name": "transcripts/codex/basic",
+  "host": "codex",
+  "input": {
+    "source": "codex:2026/03/01/rollout-basic.jsonl",
+    "includeMeta": true,
+    "lines": [
+      {
+        "type": "session_meta",
+        "timestamp": "2026-03-01T00:00:00.000Z",
+        "payload": {
+          "session_id": "cx-basic-1",
+          "timestamp": "2026-03-01T00:00:00.000Z",
+          "cwd": "/work/codex-demo"
+        }
+      },
+      {
+        "type": "turn_context",
+        "ordinal": 1,
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "payload": {
+          "turn_id": "t-1",
+          "model": "demo-gpt-1"
+        }
+      },
+      {
+        "type": "turn_context",
+        "ordinal": 2,
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "payload": {
+          "turn_id": "t-2",
+          "model": "demo-gpt-1"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:02.000Z",
+        "payload": {
+          "type": "message",
+          "id": "u-env",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<environment_context><cwd>/work/codex-demo</cwd></environment_context>"
+            }
+          ]
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:02.000Z",
+        "payload": {
+          "type": "message",
+          "id": "dev-1",
+          "role": "developer",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "developer prompt"
+            }
+          ]
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:03.000Z",
+        "payload": {
+          "type": "message",
+          "id": "u-1",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "<external_codex_apps_open_page>{\"page\":1}</external_codex_apps_open_page>\n# Files mentioned by the user:\n## a.mjs\n## My request:\n에러 원인을 찾아 줘"
+            }
+          ]
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:04.000Z",
+        "payload": {
+          "type": "reasoning",
+          "summary": []
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:05Z<cx>",
+        "payload": {
+          "type": "message",
+          "id": "a-1",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "로그를 확인해 볼게요."
+            }
+          ]
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:06.000Z",
+        "payload": {
+          "type": "custom_tool_call",
+          "id": "ctc-1",
+          "call_id": "call-1",
+          "name": "exec",
+          "input": "const r = await tools.exec_command({ cmd: \"ls -la\" });\n"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:07.000Z",
+        "payload": {
+          "type": "custom_tool_call_output",
+          "id": "ctco-1",
+          "call_id": "call-1",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "file1\nfile2"
+            }
+          ]
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:08.000Z",
+        "payload": {
+          "type": "function_call",
+          "id": "fc-2",
+          "call_id": "call-2",
+          "name": "shell",
+          "arguments": "{\"secret\":\"gAAAAA_encrypted\",\"command\":\"cat missing.txt\"}"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:09.000Z",
+        "payload": {
+          "type": "function_call_output",
+          "id": "fco-2",
+          "call_id": "call-2",
+          "output": "Script failed\ncodex-err-1\ncodex-err-2\ncodex-err-3\ncodex-err-4\ncodex-err-5\ncodex-err-6\ncodex-err-7\ncodex-err-8\ncodex-err-9\ncodex-err-10"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:10.000Z",
+        "payload": {
+          "type": "function_call",
+          "id": "fc-3",
+          "call_id": "call-3",
+          "name": "shell",
+          "arguments": "{\"command\":\"exit 2\"}"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:11.000Z",
+        "payload": {
+          "type": "function_call_output",
+          "id": "fco-3",
+          "call_id": "call-3",
+          "output": "{\"exit_code\": 2, \"stderr\": \"bad arg\"}"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:12.000Z",
+        "payload": {
+          "type": "custom_tool_call",
+          "id": "ctc-4",
+          "call_id": "call-4",
+          "name": "exec",
+          "input": "const c = \"git status | head -n 5\"; run(c);"
+        }
+      },
+      {
+        "type": "compacted",
+        "ordinal": 10,
+        "timestamp": "2026-03-01T00:00:13.000Z",
+        "payload": {
+          "message": ""
+        }
+      },
+      {
+        "type": "event_msg",
+        "ordinal": 11,
+        "timestamp": "2026-03-01T00:00:14.000Z",
+        "payload": {
+          "type": "turn_aborted",
+          "turn_id": "t-2",
+          "reason": "interrupted"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# 에러 원인을 찾아 줘\n\n- 원본: codex:2026/03/01/rollout-basic.jsonl\n- 작업 폴더: /work/codex-demo\n- 시작: 2026-03-01T00:00:00.000Z\n\n\n## system\n\n<!-- docent-source {\"v\":1,\"key\":\"2509aa45b6d827df8a0f43835269ae2000047881ebabe2bbab5c83b6d16b5d2e\",\"length\":16,\"hash\":\"b5b3d96621c8a60e4069f48706aab53102e4128bda6c789d2809af994c3b50b6\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:01.000Z\",\"legacy\":true} -->\n(모델: demo-gpt-1)\n<!-- /docent-source -->\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"6f3c1ee6a4e1df679d80cf82a6b1e5c928fe8dd06d0d1a69aced525f9df6333d\",\"length\":11,\"hash\":\"773c55559b8f540dbd9f1b84c7d52b2ca8889881eba867ff7841874b9fe96f7b\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:03.000Z\",\"legacy\":true} -->\n에러 원인을 찾아 줘\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"3535b603a673ba92e6faa80e809bc39278c95e58525538400ff8a1bab3980e07\",\"length\":12,\"hash\":\"d5150a150433da3732ebd3185ef19b838c161993c7d74fbac0b676c4fcbeb463\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:05Z\\u003ccx\\u003e\",\"legacy\":true} -->\n로그를 확인해 볼게요.\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"5b0d288f2282725995d5c79708c868a8b1128ea047499833bf531a7f65e139f7\",\"length\":14,\"hash\":\"1f94975044d2ecbc7b98edb2bd8e1b88dfbdd938a380e1b06dd9b340330d102d\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:06.000Z\",\"legacy\":true} -->\n→ exec(ls -la)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"60446f166f0d1eb288e3000d4bcb0a60c6d041c3a48b188e90a8ce3a65713067\",\"length\":13,\"hash\":\"44b2453e3fc0c9fc178827137a8bc6ca6d4af773150b5d65ecd5ad4eb74353a4\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:07.000Z\",\"legacy\":true} -->\n⇒ exec ok, 2줄\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"41b065edfb7db5f3427ac80ee875d0fabfd516aab06eb21d9f987ed4c4d31d9f\",\"length\":24,\"hash\":\"c2daacf8a6348da386b7a066c37fb6b73ed10a4f0b64b8e1397dc7cf7b2fd080\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:08.000Z\",\"legacy\":true} -->\n→ shell(cat missing.txt)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"4a831177208f6ca8d59e650f6e17c4db54b339b7a26b76d8219300757f3ee4a7\",\"length\":124,\"hash\":\"8e70bf40bca81bb13db801ee67a5286f22fa75632ded491e7b8e884d5054e783\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:09.000Z\",\"legacy\":true} -->\n⇒ shell 에러\n  Script failed\n  codex-err-1\n  codex-err-2\n  codex-err-3\n  codex-err-4\n  codex-err-5\n  codex-err-6\n  codex-err-7\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"dc7bb98de889ddb690f1c850b84845826bdcb5baed84a6929450aec024343275\",\"length\":15,\"hash\":\"a4e8b373ce191215e302972255ff23d4473a50e702b577e7b29b1947427ac0bf\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:10.000Z\",\"legacy\":true} -->\n→ shell(exit 2)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"5990dac0803d151c44abc8f6cf2eeb15e74860bb24571016175d2635de5c8219\",\"length\":50,\"hash\":\"bf4af9924b103e6ec1c38735c0855e1d7bfe0cfc39d59b8a9695ee83033d9a5f\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:11.000Z\",\"legacy\":true} -->\n⇒ shell 에러\n  {\"exit_code\": 2, \"stderr\": \"bad arg\"}\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"1d729402545e678fbedc6c2298f075a24eb152c94ab344f02b9808122d694099\",\"length\":30,\"hash\":\"76ddafb7e0b254a78aab5857b747950807c35a6fe01f66b42d6b7b9b436bfc0f\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:12.000Z\",\"legacy\":true} -->\n→ exec(git status | head -n 5)\n<!-- /docent-source -->\n  (결과 없음)\n\n## system\n\n<!-- docent-source {\"v\":1,\"key\":\"558c2ca09d68fd059513ee1cfe8e93a15c2c350e848f281dd925e49946b7bb42\",\"length\":21,\"hash\":\"a13d6a7c452181009a0fd0179d8e9bad918bbe5c8961a25804c4e3ee30f27046\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:13.000Z\",\"legacy\":true} -->\n(여기서 이전 대화가 요약되고 압축됨)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"5263700c1e1744a44dd4088278ca7d785e4c22d7fc134e621dff147238781c63\",\"length\":27,\"hash\":\"f81a4207b54b79f712fb2a005bb2bf51e89cab05dcbc49087a4b307ebec9eade\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:14.000Z\",\"legacy\":true} -->\n(사용자가 실행을 중단함: interrupted)\n<!-- /docent-source -->\n",
+    "meta": {
+      "title": "에러 원인을 찾아 줘",
+      "cwd": "/work/codex-demo",
+      "started": "2026-03-01T00:00:00.000Z",
+      "first": "에러 원인을 찾아 줘"
+    }
+  }
+}

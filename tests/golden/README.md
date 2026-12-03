@@ -1,0 +1,3 @@
+# 골든 테스트 하네스 규칙
+
+Rust 테스트 하네스는 `tests/golden/**/*.json` 을 읽을 때 입력 객체의 키 순서를 유지해야 한다(`serde_json` 의 `preserve_order` 기능 활성화, `rawJson`·`rawOriginalJson` 문자열은 JS 키 순서 규칙으로 직접 파싱). `input.files` 와 `input.sessionRelPath` 가 있는 전사 골든(Claude 서브에이전트, Gemini `.project_root`)은 임시 폴더에 세션과 보조 파일을 같은 상대 경로로 복사해 실행한 뒤 출력 마크다운의 `- 원본: <임시경로>` 한 줄만 `input.source` 로 바꿔 `expected.markdown` 과 비교한다(Antigravity 는 본문 역슬래시를 건드리지 않고 경로 필드와 `- 작업 폴더:` 줄의 임시 홈 접두사만 `/fixture-home` 으로 정규화한다). Antigravity SQLite 픽스처 DB 는 `node scripts/golden/antigravity.mjs --materialize <대상폴더> [골든파일]` 로 생성할 수 있으며, `antigravity/provider.json`, `transcripts/antigravity/*.json` (`{summary, steps}`), `antigravity/protobuf-decode.json` (`{cases}`, 사례 `id` 별 하위 폴더 생성) 세 모양을 지원하고 모르는 모양은 종료 코드 1 로 실패한다.

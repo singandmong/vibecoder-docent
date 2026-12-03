@@ -1,0 +1,161 @@
+{
+  "name": "js-semantics/mtime-iso",
+  "operation": "mtime-iso",
+  "evidence": [
+    "app/catalog.mjs:157 (updated: st.mtime.toISOString() — Node fs.Stats builds st.mtime = new Date(Math.round(mtimeMs)))",
+    "app/antigravity.mjs:125 (new Date(secs * 1000 + Math.floor(nanos / 1e6)).toISOString())",
+    "app/antigravity.mjs:189-192 (isoOf: new Date(String(value ?? '').replace(' ', 'T')).toISOString())"
+  ],
+  "input": {
+    "mtimeMs": [
+      {
+        "id": "epoch-zero",
+        "ms": 0
+      },
+      {
+        "id": "exact-int",
+        "ms": 1772326923123
+      },
+      {
+        "id": "round-down-0.4",
+        "ms": 1772326923123.4
+      },
+      {
+        "id": "round-down-0.4999",
+        "ms": 1772326923123.5
+      },
+      {
+        "id": "round-half-up-0.5",
+        "ms": 1772326923123.5
+      },
+      {
+        "id": "round-up-0.6",
+        "ms": 1772326923123.6
+      },
+      {
+        "id": "rollover-second",
+        "ms": 1772326923999.5
+      },
+      {
+        "id": "stay-before-rollover",
+        "ms": 1772326923999.4
+      },
+      {
+        "id": "rollover-year",
+        "ms": 1767225599999.5
+      },
+      {
+        "id": "neg-half-to-zero",
+        "ms": -0.5
+      },
+      {
+        "id": "neg-1.5-toward-pos-inf",
+        "ms": -1.5
+      },
+      {
+        "id": "neg-1.6-down",
+        "ms": -1.6
+      }
+    ],
+    "antigravityTimes": [
+      {
+        "id": "pg-space-micros-utc",
+        "value": "2026-03-01 01:02:03.123456+00:00"
+      },
+      {
+        "id": "pg-offset-kst",
+        "value": "2026-03-01 10:02:03.500000+09:00"
+      },
+      {
+        "id": "invalid-date",
+        "value": "not-a-date"
+      },
+      {
+        "id": "null-date",
+        "value": null
+      }
+    ]
+  },
+  "expected": {
+    "mtimeMs": [
+      {
+        "id": "epoch-zero",
+        "roundedMs": 0,
+        "iso": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "exact-int",
+        "roundedMs": 1772326923123,
+        "iso": "2026-03-01T01:02:03.123Z"
+      },
+      {
+        "id": "round-down-0.4",
+        "roundedMs": 1772326923123,
+        "iso": "2026-03-01T01:02:03.123Z"
+      },
+      {
+        "id": "round-down-0.4999",
+        "roundedMs": 1772326923124,
+        "iso": "2026-03-01T01:02:03.124Z"
+      },
+      {
+        "id": "round-half-up-0.5",
+        "roundedMs": 1772326923124,
+        "iso": "2026-03-01T01:02:03.124Z"
+      },
+      {
+        "id": "round-up-0.6",
+        "roundedMs": 1772326923124,
+        "iso": "2026-03-01T01:02:03.124Z"
+      },
+      {
+        "id": "rollover-second",
+        "roundedMs": 1772326924000,
+        "iso": "2026-03-01T01:02:04.000Z"
+      },
+      {
+        "id": "stay-before-rollover",
+        "roundedMs": 1772326923999,
+        "iso": "2026-03-01T01:02:03.999Z"
+      },
+      {
+        "id": "rollover-year",
+        "roundedMs": 1767225600000,
+        "iso": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "neg-half-to-zero",
+        "roundedMs": 0,
+        "iso": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "neg-1.5-toward-pos-inf",
+        "roundedMs": -1,
+        "iso": "1969-12-31T23:59:59.999Z"
+      },
+      {
+        "id": "neg-1.6-down",
+        "roundedMs": -2,
+        "iso": "1969-12-31T23:59:59.998Z"
+      }
+    ],
+    "antigravityIso": [
+      {
+        "id": "pg-space-micros-utc",
+        "iso": "2026-03-01T01:02:03.123Z"
+      },
+      {
+        "id": "pg-offset-kst",
+        "iso": "2026-03-01T01:02:03.500Z"
+      },
+      {
+        "id": "invalid-date",
+        "iso": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "null-date",
+        "iso": "1970-01-01T00:00:00.000Z"
+      }
+    ]
+  }
+}

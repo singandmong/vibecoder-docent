@@ -1,0 +1,93 @@
+{
+  "name": "transcripts/codex/boundaries-exact",
+  "host": "codex",
+  "input": {
+    "source": "codex:2026/03/01/rollout-boundaries-exact.jsonl",
+    "includeMeta": true,
+    "includeEvents": true,
+    "lines": [
+      {
+        "type": "session_meta",
+        "timestamp": "2026-03-01T00:00:00.000Z",
+        "payload": {
+          "session_id": "cx-exact-1",
+          "timestamp": "2026-03-01T00:00:00.000Z"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "payload": {
+          "type": "message",
+          "id": "u-1",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다\n라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라"
+            }
+          ]
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:02.000Z",
+        "payload": {
+          "type": "message",
+          "id": "u-ev-600",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          ]
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:03.000Z",
+        "payload": {
+          "type": "function_call",
+          "id": "fc-8",
+          "call_id": "c-8",
+          "name": "shell",
+          "arguments": "{\"cmd\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+        }
+      },
+      {
+        "type": "response_item",
+        "timestamp": "2026-03-01T00:00:04.000Z",
+        "payload": {
+          "type": "function_call_output",
+          "id": "fco-8",
+          "call_id": "c-8",
+          "output": "Script failed\ncodex-err-1\ncodex-err-2\ncodex-err-3\ncodex-err-4\ncodex-err-5\ncodex-err-6\ncodex-err-7"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# 다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다\n\n- 원본: codex:2026/03/01/rollout-boundaries-exact.jsonl\n- 작업 폴더: ?\n- 시작: 2026-03-01T00:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"5624b2c0f7d1df4cf1f7aec6f80862404b36db53c8e9c7cedca3f165ac3584c2\",\"length\":140,\"hash\":\"361ef79d656d86fb47fe2f053f819530068ba23b9a9cf9739a89144ab26502bb\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:01.000Z\",\"legacy\":true} -->\n다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다\n라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"07436c5774f3ca6178dc809c1c088413a5b129f3c0af564db789ac3edb97b9e3\",\"length\":600,\"hash\":\"f567022c5152ae3d21c61a96d454c0fa7391ac7d56915c59928f562f88ed4bec\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:02.000Z\",\"legacy\":true} -->\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"36ff9b7947782759f93c971b9641ae5859278ad56edd13dd109b01d0e51f631c\",\"length\":109,\"hash\":\"1a1e9341c0a2faf66bb02151c6f050a4348efce035b529db492ccc49a707d233\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:03.000Z\",\"legacy\":true} -->\n→ shell(xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"257d8ff940c708fdcc759e27863d555167a4f11e5628500c55675f108fab764b\",\"length\":124,\"hash\":\"8e70bf40bca81bb13db801ee67a5286f22fa75632ded491e7b8e884d5054e783\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:04.000Z\",\"legacy\":true} -->\n⇒ shell 에러\n  Script failed\n  codex-err-1\n  codex-err-2\n  codex-err-3\n  codex-err-4\n  codex-err-5\n  codex-err-6\n  codex-err-7\n<!-- /docent-source -->\n",
+    "meta": {
+      "title": "다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다",
+      "cwd": null,
+      "started": "2026-03-01T00:00:00.000Z",
+      "first": "다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다 라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라"
+    },
+    "events": [
+      {
+        "kind": "user",
+        "text": "다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다다\n라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라라"
+      },
+      {
+        "kind": "user",
+        "text": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      {
+        "kind": "error",
+        "text": "Script failed\ncodex-err-1\ncodex-err-2\ncodex-err-3\ncodex-err-4\ncodex-err-5\ncodex-err-6\ncodex-err-7"
+      }
+    ]
+  }
+}

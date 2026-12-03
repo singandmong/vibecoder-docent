@@ -1,0 +1,219 @@
+{
+  "name": "evidence/request-signature",
+  "operation": "request-signature",
+  "input": {
+    "signatures": [
+      {
+        "id": "minimal-ask",
+        "payload": {
+          "id": "omp:demo/s1.jsonl",
+          "question": "무슨 일을 했나요?",
+          "auto": false,
+          "difficulty": null
+        }
+      },
+      {
+        "id": "with-focus-and-difficulty",
+        "payload": {
+          "id": "claude:demo/s2.jsonl",
+          "question": "쉽게 설명해줘",
+          "focus": {
+            "label": "작업 결과",
+            "text": "테스트 12개가 모두 통과했어요."
+          },
+          "auto": true,
+          "difficulty": "EASY"
+        }
+      },
+      {
+        "id": "with-style-and-special-chars",
+        "payload": {
+          "id": "codex:2026/03/01/rollout-1.jsonl",
+          "question": "줄바꿈\n따옴표\"과 <태그> 😀",
+          "auto": false,
+          "difficulty": "HARD",
+          "style": "context"
+        }
+      },
+      {
+        "id": "js-key-order-and-numbers",
+        "rawJson": "{\"z\":1e21,\"2\":\"two\",\"0\":\"zero\",\"f\":0.1,\"id\":\"omp:demo/s3.jsonl\",\"question\":\"확인\"}"
+      }
+    ],
+    "askOpenCases": [
+      {
+        "id": "feff-ideographic-omitted-defaults-style-null-with-focus",
+        "rawRequest": {
+          "id": "omp:demo/s1.jsonl",
+          "question": "﻿　무슨 일을 했나요?　﻿",
+          "style": null,
+          "focus": {
+            "label": " 　작업 결과﻿ ",
+            "text": "﻿　테스트 통과　"
+          }
+        }
+      },
+      {
+        "id": "explicit-defaults-equal-to-omitted",
+        "rawRequest": {
+          "id": "omp:demo/s1.jsonl",
+          "question": "무슨 일을 했나요?",
+          "auto": false,
+          "focus": {
+            "label": "작업 결과",
+            "text": "테스트 통과"
+          }
+        }
+      },
+      {
+        "id": "auto-true-difficulty-easy-style-simple",
+        "rawRequest": {
+          "id": "claude:demo/s2.jsonl",
+          "question": "　쉽게 설명해줘﻿",
+          "auto": true,
+          "difficulty": "EASY",
+          "style": "simple",
+          "focus": {
+            "label": "질문",
+            "text": "어느 쪽으로 할까요?"
+          }
+        }
+      },
+      {
+        "id": "no-focus-style-context-hard",
+        "rawRequest": {
+          "id": "codex:2026/03/01/rollout-1.jsonl",
+          "question": "전체 요약",
+          "auto": false,
+          "difficulty": "HARD",
+          "style": "context"
+        }
+      }
+    ],
+    "requestKeys": [
+      {
+        "id": "default-profile",
+        "profileId": "default",
+        "requestId": "req-001"
+      },
+      {
+        "id": "custom-profile",
+        "profileId": "profile-a",
+        "requestId": "auto-0123456789abcdef"
+      }
+    ],
+    "fingerprints": [
+      {
+        "id": "empty",
+        "text": ""
+      },
+      {
+        "id": "korean-transcript",
+        "text": "# 제목\n\n## user\n\n질문입니다.\n"
+      }
+    ]
+  },
+  "expected": {
+    "signatures": [
+      {
+        "id": "minimal-ask",
+        "serialized": "{\"id\":\"omp:demo/s1.jsonl\",\"question\":\"무슨 일을 했나요?\",\"auto\":false,\"difficulty\":null}",
+        "signature": "b0c4ec30707c8302cf97fbe0d9a6caeda79c0442fc3da4796e049bc6cbf0a757"
+      },
+      {
+        "id": "with-focus-and-difficulty",
+        "serialized": "{\"id\":\"claude:demo/s2.jsonl\",\"question\":\"쉽게 설명해줘\",\"focus\":{\"label\":\"작업 결과\",\"text\":\"테스트 12개가 모두 통과했어요.\"},\"auto\":true,\"difficulty\":\"EASY\"}",
+        "signature": "535ee26e755313bdf91f4644f80297afa4aad9aa6bc3b973403246e5086b7e3e"
+      },
+      {
+        "id": "with-style-and-special-chars",
+        "serialized": "{\"id\":\"codex:2026/03/01/rollout-1.jsonl\",\"question\":\"줄바꿈\\n따옴표\\\"과 <태그> 😀\",\"auto\":false,\"difficulty\":\"HARD\",\"style\":\"context\"}",
+        "signature": "862fe93934edfbbaae280720524c2934e3c1406e96d316fe1799c9f720a80983"
+      },
+      {
+        "id": "js-key-order-and-numbers",
+        "serialized": "{\"0\":\"zero\",\"2\":\"two\",\"z\":1e+21,\"f\":0.1,\"id\":\"omp:demo/s3.jsonl\",\"question\":\"확인\"}",
+        "signature": "6e2b34a9b28eb3f24d2957609ac57ce2bfb69381b6276a220ae98d3592227479"
+      }
+    ],
+    "askOpenCases": [
+      {
+        "id": "feff-ideographic-omitted-defaults-style-null-with-focus",
+        "signature": "a3b136e1ded6b86daa58b27f8661fdb4a3aeae35eec45e2cc8fb452acb63fdd6",
+        "normalizedMeta": {
+          "sessionId": "omp:demo/s1.jsonl",
+          "question": "무슨 일을 했나요?",
+          "focus": {
+            "label": "작업 결과",
+            "text": "테스트 통과"
+          },
+          "auto": false,
+          "difficulty": null,
+          "style": null
+        }
+      },
+      {
+        "id": "explicit-defaults-equal-to-omitted",
+        "signature": "a3b136e1ded6b86daa58b27f8661fdb4a3aeae35eec45e2cc8fb452acb63fdd6",
+        "normalizedMeta": {
+          "sessionId": "omp:demo/s1.jsonl",
+          "question": "무슨 일을 했나요?",
+          "focus": {
+            "label": "작업 결과",
+            "text": "테스트 통과"
+          },
+          "auto": false,
+          "difficulty": null,
+          "style": null
+        }
+      },
+      {
+        "id": "auto-true-difficulty-easy-style-simple",
+        "signature": "4298a4e3025ae87dc3657d7cb8ea817ce6b89d2192077a30005f1a283dc4ced4",
+        "normalizedMeta": {
+          "sessionId": "claude:demo/s2.jsonl",
+          "question": "쉽게 설명해줘",
+          "focus": {
+            "label": "질문",
+            "text": "어느 쪽으로 할까요?"
+          },
+          "auto": true,
+          "difficulty": "EASY",
+          "style": "simple"
+        }
+      },
+      {
+        "id": "no-focus-style-context-hard",
+        "signature": "4f7c8ea7dae2a2ad876e0792f0fc6332bc74ec8653e47cae8ad743c47c34496a",
+        "normalizedMeta": {
+          "sessionId": "codex:2026/03/01/rollout-1.jsonl",
+          "question": "전체 요약",
+          "focus": null,
+          "auto": false,
+          "difficulty": "HARD",
+          "style": "context"
+        }
+      }
+    ],
+    "requestKeys": [
+      {
+        "id": "default-profile",
+        "key": "default:req-001"
+      },
+      {
+        "id": "custom-profile",
+        "key": "profile-a:auto-0123456789abcdef"
+      }
+    ],
+    "fingerprints": [
+      {
+        "id": "empty",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "id": "korean-transcript",
+        "sha256": "35d13f6d1d095d78ad0745235c940c1386d759a3639291e9682a51c92a20b383"
+      }
+    ]
+  }
+}

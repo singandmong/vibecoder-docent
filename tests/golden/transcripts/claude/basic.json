@@ -1,0 +1,143 @@
+{
+  "name": "transcripts/claude/basic",
+  "host": "claude",
+  "input": {
+    "source": "claude:demo/session-basic.jsonl",
+    "includeMeta": true,
+    "lines": [
+      {
+        "type": "user",
+        "uuid": "meta-1",
+        "sessionId": "cl-basic-1",
+        "isMeta": true,
+        "cwd": "/work/claude-demo",
+        "timestamp": "2026-03-01T00:00:00.000Z",
+        "message": {
+          "content": "<local-command-stdout>ignored</local-command-stdout>"
+        }
+      },
+      {
+        "type": "user",
+        "uuid": "u-1",
+        "sessionId": "cl-basic-1",
+        "cwd": "/work/claude-demo",
+        "timestamp": "2026-03-01T00:00:01.000Z",
+        "message": {
+          "content": "<command-name>/review</command-name> 나머지 인자"
+        }
+      },
+      {
+        "type": "assistant",
+        "uuid": "a-1",
+        "sessionId": "cl-basic-1",
+        "timestamp": "2026-03-01T00:00:02Z<xml>",
+        "message": {
+          "model": "demo-claude-1",
+          "content": [
+            {
+              "type": "text",
+              "text": "검토를 시작할게요."
+            },
+            {
+              "type": "tool_use",
+              "id": "tu-1",
+              "name": "Bash",
+              "input": {
+                "description": "테스트 실행",
+                "command": "npm test"
+              }
+            },
+            {
+              "type": "tool_use",
+              "id": "tu-2",
+              "name": "Read",
+              "input": {
+                "file_path": "/work/claude-demo/app.mjs"
+              }
+            },
+            {
+              "type": "tool_use",
+              "id": "tu-3",
+              "name": "Grep",
+              "input": {
+                "pattern": "TODO"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "uuid": "tr-1",
+        "sessionId": "cl-basic-1",
+        "timestamp": "2026-03-01T00:00:03.000Z",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "tu-1",
+              "content": "ok-1\nok-2"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "tu-2",
+              "is_error": true,
+              "content": "claude-err-1\nclaude-err-2\nclaude-err-3\nclaude-err-4\nclaude-err-5\nclaude-err-6\nclaude-err-7\nclaude-err-8\nclaude-err-9\nclaude-err-10"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "uuid": "sc-1",
+        "sessionId": "cl-basic-1",
+        "isSidechain": true,
+        "timestamp": "2026-03-01T00:00:04.000Z",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "사이드체인 제외"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "uuid": "err-1",
+        "sessionId": "cl-basic-1",
+        "isApiErrorMessage": true,
+        "apiErrorStatus": 529,
+        "timestamp": "2026-03-01T00:00:05.000Z",
+        "message": {
+          "model": "demo-claude-1",
+          "content": []
+        }
+      },
+      {
+        "type": "assistant",
+        "uuid": "a-2",
+        "sessionId": "cl-basic-1",
+        "timestamp": "2026-03-01T00:00:06.000Z",
+        "message": {
+          "model": "demo-claude-2",
+          "content": [
+            {
+              "type": "text",
+              "text": "다시 이어서 설명합니다."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# /review\n\n- 원본: claude:demo/session-basic.jsonl\n- 작업 폴더: /work/claude-demo\n- 시작: 2026-03-01T00:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"f4c52465ee1ab085cc11ddac6caddfb74f6079b6bf2a32d0a7324efb5fa0605a\",\"length\":43,\"hash\":\"69d3d960bcaa9a391503a75041a1dcc96208b012c201e2457aef1bb7af1374b6\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:01.000Z\"} -->\n<command-name>/review</command-name> 나머지 인자\n<!-- /docent-source -->\n\n## system\n\n<!-- docent-source {\"v\":1,\"key\":\"7bba60e651c9b0767d41fb3d7b453038e15ebab1cbc3e7963f120d49399af28f\",\"length\":19,\"hash\":\"13337295423f23800abb63f52be5bdbafb9ef33aad3c719f958074e559ecb13a\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cxml\\u003e\"} -->\n(모델: demo-claude-1)\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"4cedefa82ddeaf8fd8a0219bd5f29748c6c9d1c8d39b0fab42d06f52bfcd0a33\",\"length\":10,\"hash\":\"a586db4b89c544c9d38afca61c0f9577703bbbf38beb20bbf751d6aa5fa8bdd9\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cxml\\u003e\"} -->\n검토를 시작할게요.\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"adef082a2752dbbfa4051055d3079cc5d4438c73bc729b07100752208f4d293e\",\"length\":14,\"hash\":\"921af17ee16c74a41446e722049a99bd1cd9c14f9e3de1664d7653e89ea876b4\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cxml\\u003e\"} -->\n→ Bash(테스트 실행)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"3a3bcd13b302898cdfe0f54b7ee6f38099176f7839a9455bfc5089cc9eb922ef\",\"length\":13,\"hash\":\"ddb28b3a51b1d66fcae20c49e28788147968694e2053b56849702a563252a513\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:03.000Z\"} -->\n⇒ Bash ok, 2줄\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"96629acf8c1cbf68903d577463d754344bc0f187db0c9da2a8b80b21bed93032\",\"length\":33,\"hash\":\"070c7c30900ed144c42c23611fe52f5e2aeeedaa350223324aba297fe895e039\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cxml\\u003e\"} -->\n→ Read(/work/claude-demo/app.mjs)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"53fc08d209d70cc65f51a3a07e701c0cf401aceefd76734fcf21b1cebe3e5f59\",\"length\":129,\"hash\":\"fc0523987738e46d8faad09c7973b8efca4bc796085d1639d54b82a69efd54a6\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:03.000Z\"} -->\n⇒ Read 에러\n  claude-err-1\n  claude-err-2\n  claude-err-3\n  claude-err-4\n  claude-err-5\n  claude-err-6\n  claude-err-7\n  claude-err-8\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"e46afbe1d1cb34d717ec5140da7be7e70c6641a5289c84b192b478d25eabf780\",\"length\":12,\"hash\":\"185776a68c35b4f1359d4e54b85fe3e88c5da40e61c4634618aa794f16d3ad48\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02Z\\u003cxml\\u003e\"} -->\n→ Grep(TODO)\n<!-- /docent-source -->\n  (결과 없음)\n\n## system\n\n<!-- docent-source {\"v\":1,\"key\":\"74c677b80a8bdbb7446b02159a102a23f6dc0b9c802d7ee02e85b1f015fef177\",\"length\":12,\"hash\":\"01720b9533b7d82926cd9bdda54f147f84b7f88cf039a122866332c9486ed79c\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:05.000Z\"} -->\n(API 오류 529)\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"2cb62a276c8ec3cbcbcf7e50618bb782b57650019697ea080cf1d43f578d22a6\",\"length\":19,\"hash\":\"5b32abbf1afa8d914112171d221cb1da63d4ca130ed085fcd03f715411704747\",\"role\":\"system\",\"timestamp\":\"2026-03-01T00:00:06.000Z\"} -->\n(모델: demo-claude-2)\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"5c2abcce424f4815cac149dd9b9b27c3f2a1ee99211e6203f46f293ed8e7bbb0\",\"length\":13,\"hash\":\"1c1fc696ffaa3210129f4a9eaef3d6db5efb87d66f80446e30b24ccb488d409e\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:06.000Z\"} -->\n다시 이어서 설명합니다.\n<!-- /docent-source -->\n",
+    "meta": {
+      "title": "/review",
+      "cwd": "/work/claude-demo",
+      "started": "2026-03-01T00:00:00.000Z",
+      "first": "/review 나머지 인자"
+    }
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "name": "js-semantics/number-to-string",
+  "operation": "number-to-string",
+  "evidence": [
+    "scripts/transcript-source.mjs:11 (JSON.stringify(original))",
+    "scripts/transcript-source.mjs:23 (String(timestamp))",
+    "scripts/transcript-claude.mjs:99 (`${relative}:${st.size}:${st.mtimeMs}`)",
+    "app/catalog.mjs:200 (`${st.size}:${st.mtimeMs}:...`)",
+    "app/antigravity.mjs:182 (`${main.mtimeMs}:${main.size}:...`)",
+    "app/store.mjs:176 (requestSignature -> JSON.stringify(payload))"
+  ],
+  "input": {
+    "cases": [
+      {
+        "id": "zero",
+        "input": {
+          "kind": "json",
+          "raw": "0"
+        }
+      },
+      {
+        "id": "neg-zero",
+        "input": {
+          "kind": "special",
+          "value": "-0"
+        }
+      },
+      {
+        "id": "one",
+        "input": {
+          "kind": "json",
+          "raw": "1"
+        }
+      },
+      {
+        "id": "neg-one",
+        "input": {
+          "kind": "json",
+          "raw": "-1"
+        }
+      },
+      {
+        "id": "epoch-ms",
+        "input": {
+          "kind": "json",
+          "raw": "1760000000000"
+        }
+      },
+      {
+        "id": "max-safe-int",
+        "input": {
+          "kind": "json",
+          "raw": "9007199254740991"
+        }
+      },
+      {
+        "id": "min-safe-int",
+        "input": {
+          "kind": "json",
+          "raw": "-9007199254740991"
+        }
+      },
+      {
+        "id": "1e20-fixed",
+        "input": {
+          "kind": "json",
+          "raw": "1e20"
+        }
+      },
+      {
+        "id": "1e21-exp",
+        "input": {
+          "kind": "json",
+          "raw": "1e21"
+        }
+      },
+      {
+        "id": "neg-1e21-exp",
+        "input": {
+          "kind": "json",
+          "raw": "-1e21"
+        }
+      },
+      {
+        "id": "1e-6-fixed",
+        "input": {
+          "kind": "json",
+          "raw": "1e-6"
+        }
+      },
+      {
+        "id": "1e-7-exp",
+        "input": {
+          "kind": "json",
+          "raw": "1e-7"
+        }
+      },
+      {
+        "id": "5e-6-fixed",
+        "input": {
+          "kind": "json",
+          "raw": "5e-6"
+        }
+      },
+      {
+        "id": "5e-7-exp",
+        "input": {
+          "kind": "json",
+          "raw": "5e-7"
+        }
+      },
+      {
+        "id": "1.23e-6",
+        "input": {
+          "kind": "json",
+          "raw": "1.23e-6"
+        }
+      },
+      {
+        "id": "1.23e-7",
+        "input": {
+          "kind": "json",
+          "raw": "1.23e-7"
+        }
+      },
+      {
+        "id": "1.23e20",
+        "input": {
+          "kind": "json",
+          "raw": "1.23e20"
+        }
+      },
+      {
+        "id": "1.23e21",
+        "input": {
+          "kind": "json",
+          "raw": "1.23e21"
+        }
+      },
+      {
+        "id": "float-0.1",
+        "input": {
+          "kind": "json",
+          "raw": "0.1"
+        }
+      },
+      {
+        "id": "float-0.1-plus-0.2",
+        "input": {
+          "kind": "expr",
+          "expr": "0.1 + 0.2"
+        }
+      },
+      {
+        "id": "float-1.0",
+        "input": {
+          "kind": "json",
+          "raw": "1.0"
+        }
+      },
+      {
+        "id": "mtime-fractional",
+        "input": {
+          "kind": "json",
+          "raw": "1709254923123.5"
+        }
+      },
+      {
+        "id": "min-subnormal",
+        "input": {
+          "kind": "json",
+          "raw": "5e-324"
+        }
+      },
+      {
+        "id": "max-f64",
+        "input": {
+          "kind": "json",
+          "raw": "1.7976931348623157e+308"
+        }
+      },
+      {
+        "id": "nan",
+        "input": {
+          "kind": "special",
+          "value": "NaN"
+        }
+      },
+      {
+        "id": "pos-inf",
+        "input": {
+          "kind": "special",
+          "value": "Infinity"
+        }
+      },
+      {
+        "id": "neg-inf",
+        "input": {
+          "kind": "special",
+          "value": "-Infinity"
+        }
+      }
+    ]
+  },
+  "expected": [
+    {
+      "id": "zero",
+      "string": "0",
+      "json": "0"
+    },
+    {
+      "id": "neg-zero",
+      "string": "0",
+      "json": "0"
+    },
+    {
+      "id": "one",
+      "string": "1",
+      "json": "1"
+    },
+    {
+      "id": "neg-one",
+      "string": "-1",
+      "json": "-1"
+    },
+    {
+      "id": "epoch-ms",
+      "string": "1760000000000",
+      "json": "1760000000000"
+    },
+    {
+      "id": "max-safe-int",
+      "string": "9007199254740991",
+      "json": "9007199254740991"
+    },
+    {
+      "id": "min-safe-int",
+      "string": "-9007199254740991",
+      "json": "-9007199254740991"
+    },
+    {
+      "id": "1e20-fixed",
+      "string": "100000000000000000000",
+      "json": "100000000000000000000"
+    },
+    {
+      "id": "1e21-exp",
+      "string": "1e+21",
+      "json": "1e+21"
+    },
+    {
+      "id": "neg-1e21-exp",
+      "string": "-1e+21",
+      "json": "-1e+21"
+    },
+    {
+      "id": "1e-6-fixed",
+      "string": "0.000001",
+      "json": "0.000001"
+    },
+    {
+      "id": "1e-7-exp",
+      "string": "1e-7",
+      "json": "1e-7"
+    },
+    {
+      "id": "5e-6-fixed",
+      "string": "0.000005",
+      "json": "0.000005"
+    },
+    {
+      "id": "5e-7-exp",
+      "string": "5e-7",
+      "json": "5e-7"
+    },
+    {
+      "id": "1.23e-6",
+      "string": "0.00000123",
+      "json": "0.00000123"
+    },
+    {
+      "id": "1.23e-7",
+      "string": "1.23e-7",
+      "json": "1.23e-7"
+    },
+    {
+      "id": "1.23e20",
+      "string": "123000000000000000000",
+      "json": "123000000000000000000"
+    },
+    {
+      "id": "1.23e21",
+      "string": "1.23e+21",
+      "json": "1.23e+21"
+    },
+    {
+      "id": "float-0.1",
+      "string": "0.1",
+      "json": "0.1"
+    },
+    {
+      "id": "float-0.1-plus-0.2",
+      "string": "0.30000000000000004",
+      "json": "0.30000000000000004"
+    },
+    {
+      "id": "float-1.0",
+      "string": "1",
+      "json": "1"
+    },
+    {
+      "id": "mtime-fractional",
+      "string": "1709254923123.5",
+      "json": "1709254923123.5"
+    },
+    {
+      "id": "min-subnormal",
+      "string": "5e-324",
+      "json": "5e-324"
+    },
+    {
+      "id": "max-f64",
+      "string": "1.7976931348623157e+308",
+      "json": "1.7976931348623157e+308"
+    },
+    {
+      "id": "nan",
+      "string": "NaN",
+      "json": "null"
+    },
+    {
+      "id": "pos-inf",
+      "string": "Infinity",
+      "json": "null"
+    },
+    {
+      "id": "neg-inf",
+      "string": "-Infinity",
+      "json": "null"
+    }
+  ]
+}

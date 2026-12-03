@@ -1,0 +1,75 @@
+{
+  "name": "transcripts/antigravity/basic",
+  "host": "antigravity",
+  "input": {
+    "now": 1772326923000,
+    "summary": {
+      "source": "cli",
+      "id": "00000000-0000-4000-8000-000000000201",
+      "title": "Antigravity 기본 <전사>",
+      "uris": [
+        "/fixture-home/work/agy-demo"
+      ],
+      "time": "2026-03-01 00:00:00.000000+00:00"
+    },
+    "steps": [
+      {
+        "kind": "ignored",
+        "stepType": 101,
+        "bytes": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "kind": "user",
+        "text": "저장소 상태를 봐 줘\n두 번째 줄",
+        "ts": "2026-03-01T00:00:00.000Z"
+      },
+      {
+        "kind": "agent",
+        "answer": "초안",
+        "fixed": "정리된 답입니다.",
+        "thought": "숨길 생각",
+        "ts": "2026-03-01T00:00:01.000Z"
+      },
+      {
+        "kind": "agent",
+        "calls": [
+          {
+            "id": "c<1>",
+            "name": "run_command",
+            "args": {
+              "cmd": "git status"
+            }
+          }
+        ],
+        "ts": "2026-03-01T00:00:02.000Z"
+      },
+      {
+        "kind": "result",
+        "body": "M app/server.mjs\nwin\\path\\sample.txt",
+        "ts": "2026-03-01T00:00:03.000Z"
+      },
+      {
+        "kind": "result",
+        "body": "",
+        "ts": "2026-03-01T00:00:04.000Z"
+      },
+      {
+        "kind": "raw",
+        "stepType": 15,
+        "hex": "ffffff"
+      },
+      {
+        "kind": "agent",
+        "answer": "모두 확인했어요.",
+        "ts": "2026-03-01T00:00:05.000Z"
+      }
+    ]
+  },
+  "expected": {
+    "markdown": "# Antigravity 기본 <전사>\n\n- 원본: Antigravity\n- 작업 폴더: /fixture-home/work/agy-demo\n- 시작: 2026-03-01T00:00:00.000Z\n\n\n## user\n\n<!-- docent-source {\"v\":1,\"key\":\"0357773cd8e9b963efc34e0041667195d10ca731a04b5c742aebc409e047b0e4\",\"length\":18,\"hash\":\"9cbe3417b9415ba68b47bc5dc4dfc39624a63a52cd9817e00347ca1fac0b631a\",\"role\":\"user\",\"timestamp\":\"2026-03-01T00:00:00.000Z\"} -->\n저장소 상태를 봐 줘\n두 번째 줄\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"ae5946757aad464a5afdf368c9d8f61293db5d197a8923d972239ee66b1780e0\",\"length\":9,\"hash\":\"f7f43a56668669297722d0600aaf558ebf5749dee7413ddc03e8aef19f7dd17b\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:01.000Z\"} -->\n정리된 답입니다.\n<!-- /docent-source -->\n<!-- docent-source {\"v\":1,\"key\":\"0e6d8c6302db75e5c19cb1e7c2b2be71a6147165688e75965c25e03f5338954d\",\"length\":25,\"hash\":\"16ebb3c145800b70971a61770ec178f2a684eb51328482182cb5966f9268e763\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:02.000Z\"} -->\n→ run_command(git status)\n<!-- /docent-source -->\n\n## tool\n\n<!-- docent-source {\"v\":1,\"key\":\"d020c144a064bae97124510cff6d75257d75e631c8a775e029cce8c4c2cf2961\",\"length\":40,\"hash\":\"396a62ca092659dfda73e7043fc3cb5989aaa80c4b17e18bbfd7971bc865a092\",\"role\":\"tool\",\"timestamp\":\"2026-03-01T00:00:03.000Z\"} -->\n⇒ M app/server.mjs\n  win\\path\\sample.txt\n<!-- /docent-source -->\n\n## assistant\n\n<!-- docent-source {\"v\":1,\"key\":\"49f3c196d89cfa196ef871ce7b6631dac848bf8cc09f0fe10d08bc2372b3d5df\",\"length\":9,\"hash\":\"5b9e21cecb188f4764d0576e6bcf9b9711dd65d562e345d94045a72c6fd09347\",\"role\":\"assistant\",\"timestamp\":\"2026-03-01T00:00:05.000Z\"} -->\n모두 확인했어요.\n<!-- /docent-source -->\n"
+  }
+}
