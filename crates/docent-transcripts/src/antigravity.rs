@@ -356,6 +356,30 @@ fn read_steps(path: &Path, sql: &str, params: &[i64]) -> rusqlite::Result<Vec<Op
     Ok(out)
 }
 
+/// 라이브 감시가 처음 재생할 최근 단계 수.
+const REPLAY_STEPS: usize = 400;
+
+fn max_idx(steps: &[Option<Step>]) -> f64 {
+    steps.iter().flatten().fold(-1.0, |max, s| max.max(s.idx))
+}
+
+/// 라이브 감시 시작(0.x `watch` 의 `start`): 최근 단계의 사건 후보와 마지막 idx. 해석한 단계가 없으면 표의 MAX(idx).
+pub fn watch_replay(db: &Path) -> rusqlite::Result<(Vec<JsValue>, f64)> {
+    let mut steps = read_steps(db, &format!("{STEP_COLUMNS} ORDER BY idx DESC LIMIT {REPLAY_STEPS}"), &[])?;
+    steps.reverse();
+    let mut last = max_idx(&steps);
+    if last < 0.0 {
+        last = open(db)?.query_row("SELECT COALESCE(MAX(idx), -1) AS idx FROM steps", [], |row| Ok(num_of(&cell(row.get_ref(0)?))))?;
+    }
+    Ok((events_of(&steps), last))
+}
+
+/// 라이브 감시 이어 읽기(0.x `watch` 의 `next`): `last` 뒤 단계의 사건 후보와 새 마지막 idx.
+pub fn watch_since(db: &Path, last: f64) -> rusqlite::Result<(Vec<JsValue>, f64)> {
+    let steps = read_steps(db, &format!("{STEP_COLUMNS} WHERE idx > ? ORDER BY idx"), &[last as i64])?;
+    Ok((events_of(&steps), last.max(max_idx(&steps))))
+}
+
 /// 요약 DB 의 행 하나(열 이름 → 값).
 pub struct SummaryRow(HashMap<String, Value>);
 

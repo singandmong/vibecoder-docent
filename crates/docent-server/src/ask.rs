@@ -21,6 +21,7 @@ use crate::capacity::Capacity;
 use crate::catalog::Catalog;
 use crate::conversation::{Pool, Question};
 use crate::error::{Error, Result};
+use crate::jev::{Jev, filter_terms};
 use crate::jobs::{Job, Jobs, Meta};
 use crate::jv::{self, arr, is_str, object, s, string_of};
 use crate::learning;
@@ -236,6 +237,7 @@ pub struct Ask<E: Explainer> {
     sources: Mutex<VecDeque<(String, Arc<Source>)>>,
     extracting: Mutex<HashMap<String, Extracting>>,
     notify: Notify,
+    jev: Arc<Jev>,
 }
 
 /// `input.<key> ?? fallback`.
@@ -253,7 +255,7 @@ fn focus_js(request: &AskRequest) -> JsValue {
 }
 
 impl<E: Explainer> Ask<E> {
-    pub fn new(explainer: Arc<E>, store: Arc<Store>, catalog: Arc<Catalog>, prompts: Prompts, notify: Notify) -> Arc<Self> {
+    pub fn new(explainer: Arc<E>, store: Arc<Store>, catalog: Arc<Catalog>, prompts: Prompts, notify: Notify, jev: Arc<Jev>) -> Arc<Self> {
         let threads = Pool::new(explainer.clone(), prompts.docent.clone());
         Arc::new(Self {
             explainer,
@@ -268,6 +270,7 @@ impl<E: Explainer> Ask<E> {
             sources: Mutex::default(),
             extracting: Mutex::default(),
             notify,
+            jev,
         })
     }
 
@@ -387,8 +390,11 @@ impl<E: Explainer> Ask<E> {
             .await?;
         let cited = extract_citations(&generated, &evidence);
         let raw = cited.raw;
-        // 슬라이스 D 경계: Jev 가 있으면 "앞 단어의 뜻 풀이인가" 로 거른다(`review.mjs` filterTerms). Jev 클라이언트가 붙기 전에는 규칙 결과만 쓴다.
-        let terms = arr(extract_terms(&raw).into_iter().map(|(term, gloss)| object([("term", s(&term)), ("gloss", s(&gloss))])).collect());
+        // Jev 가 있으면 "앞 단어의 뜻 풀이인가" 로 거른다(`review.mjs` filterTerms). 없거나 실패하면 규칙 결과.
+        let rule_terms = extract_terms(&raw);
+        let jev_terms = filter_terms(&self.jev, &raw, &rule_terms).await;
+        let terms_by = if jev_terms.is_some() { "jev" } else { "rule" };
+        let terms = arr(jev_terms.unwrap_or(rule_terms).into_iter().map(|(term, gloss)| object([("term", s(&term)), ("gloss", s(&gloss))])).collect());
         let mut answer = JsObject::new();
         answer.set("raw", s(&raw));
         answer.spread(&parse_answer(&raw).to_js());
@@ -403,7 +409,7 @@ impl<E: Explainer> Ask<E> {
         answer.set("thread", thread.clone());
         let cwd = scope.get("cwd");
         let project = if cwd.truthy() { s(Path::new(&string_of(cwd)).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().as_str()) } else { JsValue::Null };
-        let mut entry = object([("provider", s(provider)), ("project", project), ("terms", terms), ("termsBy", s("rule"))]);
+        let mut entry = object([("provider", s(provider)), ("project", project), ("terms", terms), ("termsBy", s(terms_by))]);
         let steers = job.steers();
         if !steers.is_empty() {
             jv::set(&mut entry, "steers", arr(steers.iter().map(|m| s(m)).collect()));

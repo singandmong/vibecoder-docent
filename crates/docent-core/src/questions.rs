@@ -1,15 +1,13 @@
 //! 질문 도구 읽기(계획 §4, `scripts/event-text.mjs` 의 `questionsOf`, `askQuestionLines`).
 //! 호스트 모양이 어떻든 `{questions, unrecognized}` 하나로 돌려준다. 로그는 부른 쪽이 한 번만 쓴다.
 //!
-//! TODO(P2): `Question` 의 글은 UTF-8 `String` 이라 짝 없는 서로게이트가 U+FFFD 로 바뀐다. 전사 바이트는 Node 와 같지만,
-//! 라이브 이벤트를 JSON 으로 보낼 때 Node 는 `\ud83d` 를 보낸다. 그 경로가 생기면 이 글들을 `JsStr` 로 바꾼다.
-//! 글은 UTF-8 `String` 이다. 짝 없는 서로게이트는 U+FFFD 한 글자로 바뀐다(길이는 같고 UTF-8 출력 바이트도 같다).
+//! 글은 `JsStr`(UTF-16)이라 짝 없는 서로게이트를 그대로 가진다. 라이브 사건 JSON 은 Node 처럼 `\ud83d` 로, 전사 줄(UTF-8)은 U+FFFD 로 나간다.
 use std::sync::LazyLock;
 
 use fancy_regex::{Captures, Regex};
 
 use crate::js::{
-    JS_WS_CLASS, ci, JsValue, collapse_whitespace, object_prototype_member, parse, prefix16, stringify,
+    JS_WS_CLASS, ci, JsStr, JsValue, collapse_whitespace, object_prototype_member, parse, stringify,
     to_js_string, trim,
 };
 
@@ -20,15 +18,15 @@ const OPTION_DESC_MAX: usize = 400;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuestionOption {
-    pub label: String,
-    pub description: String,
+    pub label: JsStr,
+    pub description: JsStr,
 }
 
 /// 질문 카드 하나. `recommended` 는 추천 선택지 번호(없으면 -1).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Question {
-    pub header: String,
-    pub question: String,
+    pub header: JsStr,
+    pub question: JsStr,
     pub options: Vec<QuestionOption>,
     pub multi: bool,
     pub recommended: i64,
@@ -47,25 +45,25 @@ pub fn ask_question_lines(questions: &[Question]) -> Vec<String> {
         let head = if q.header.is_empty() {
             String::new()
         } else {
-            format!("[{}] ", q.header)
+            format!("[{}] ", q.header.to_utf8_lossy())
         };
         let multi = if q.multi { " (여러 개 선택)" } else { "" };
         out.push(format!(
             "  질문: {head}{}{multi}",
-            prefix16(&q.question, QUESTION_MAX)
+            prefix(&q.question, QUESTION_MAX).to_utf8_lossy()
         ));
         for (index, o) in q.options.iter().enumerate() {
             let desc = if o.description.is_empty() {
                 String::new()
             } else {
-                format!(": {}", prefix16(&o.description, OPTION_DESC_MAX))
+                format!(": {}", prefix(&o.description, OPTION_DESC_MAX).to_utf8_lossy())
             };
             let recommended = if i64::try_from(index).is_ok_and(|i| i == q.recommended) {
                 " (추천)"
             } else {
                 ""
             };
-            out.push(format!("    - {}{desc}{recommended}", o.label));
+            out.push(format!("    - {}{desc}{recommended}", o.label.to_utf8_lossy()));
         }
     }
     out
@@ -244,10 +242,15 @@ struct Found {
     q: Question,
 }
 
+/// `s.slice(0, max)`.
+fn prefix(s: &JsStr, max: usize) -> JsStr {
+    s.slice(0, Some(max as i64))
+}
+
 fn card(question: String, options: Vec<QuestionOption>, multi: bool, recommended: i64) -> Question {
     Question {
-        header: String::new(),
-        question,
+        header: JsStr::default(),
+        question: JsStr::from(question.as_str()),
         options,
         multi,
         recommended,
@@ -256,8 +259,8 @@ fn card(question: String, options: Vec<QuestionOption>, multi: bool, recommended
 
 fn plain_option(label: String) -> QuestionOption {
     QuestionOption {
-        label,
-        description: String::new(),
+        label: JsStr::from(label.as_str()),
+        description: JsStr::default(),
     }
 }
 
@@ -420,7 +423,7 @@ fn form_questions(html: &str) -> Vec<Question> {
     let questions: Vec<Question> = found
         .into_iter()
         .map(|Found { mut q, .. }| {
-            q.question = prefix16(&q.question, QUESTION_MAX);
+            q.question = prefix(&q.question, QUESTION_MAX);
             q
         })
         .filter(|q| !q.question.is_empty() || !q.options.is_empty())
@@ -428,11 +431,13 @@ fn form_questions(html: &str) -> Vec<Question> {
     if !questions.is_empty() {
         return questions;
     }
-    let whole = prefix16(&plain(html), QUESTION_MAX);
+    let whole = plain(html);
     if whole.is_empty() {
         vec![]
     } else {
-        vec![card(whole, vec![], false, -1)]
+        let mut q = card(whole, vec![], false, -1);
+        q.question = prefix(&q.question, QUESTION_MAX);
+        vec![q]
     }
 }
 
@@ -466,18 +471,18 @@ fn text_keys(host: &str) -> &'static [&'static str] {
 
 fn option_of(raw: &JsValue) -> Option<QuestionOption> {
     match raw {
-        JsValue::String(s) => Some(plain_option(s.to_utf8_lossy())),
+        JsValue::String(s) => Some(QuestionOption { label: s.clone(), description: JsStr::default() }),
         JsValue::Object(_) => {
             let label = raw.get("label").or(raw.get("title")).or(raw.get("text"));
             let label = if label.is_nullish() {
-                String::new()
+                JsStr::default()
             } else {
-                to_js_string(label).to_utf8_lossy()
+                to_js_string(label)
             };
             let description = raw
                 .get("description")
                 .as_str()
-                .map(|d| d.to_utf8_lossy())
+                .cloned()
                 .unwrap_or_default();
             Some(QuestionOption { label, description })
         }
@@ -511,7 +516,7 @@ fn normalize_question(host: &str, q: &JsValue) -> Option<Question> {
     let mut question = text_keys(host)
         .iter()
         .find_map(|k| q.get(k).as_str().filter(|s| !s.trim().is_empty()))
-        .map(|s| s.to_utf8_lossy());
+        .cloned();
     if question.is_none() && host == "antigravity" {
         question = Some(
             if options.is_empty() {
@@ -544,7 +549,7 @@ fn normalize_question(host: &str, q: &JsValue) -> Option<Question> {
         header: q
             .get("header")
             .as_str()
-            .map(|h| h.to_utf8_lossy())
+            .cloned()
             .unwrap_or_default(),
         question,
         options,
@@ -596,9 +601,11 @@ pub fn questions_of(host: &str, tool: &str, args: &JsValue) -> QuestionsResult {
     let mut fallback = false;
     if questions.is_empty() && !asked {
         fallback = true;
-        let whole = prefix16(&arg_text(obj.unwrap_or(args)), QUESTION_MAX);
+        let whole = arg_text(obj.unwrap_or(args));
         if !whole.is_empty() {
-            questions = vec![card(whole, vec![], false, -1)];
+            let mut q = card(whole, vec![], false, -1);
+            q.question = prefix(&q.question, QUESTION_MAX);
+            questions = vec![q];
         }
     }
     let unrecognized = fallback || questions.is_empty();

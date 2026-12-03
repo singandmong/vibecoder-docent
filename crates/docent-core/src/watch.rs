@@ -14,6 +14,7 @@ pub const LIVE_TOTAL: usize = 128;
 pub const LIVE_HISTORY: usize = 24;
 
 /// 사건을 받는 쪽. 감시기가 부르고, 구독자가 받는다.
+/// 늦은 구독의 재생은 장부 잠금 안에서 부르므로(새 사건과 순서가 섞이지 않게) 막히면 안 된다. 제한 없는 채널에 넣기처럼 바로 돌아와야 한다.
 pub type Sender = Arc<dyn Fn(&JsValue) + Send + Sync>;
 /// 감시기를 멈춘다.
 pub type Stop = Box<dyn FnOnce() + Send>;
@@ -29,12 +30,18 @@ pub trait WatchProvider: Send + Sync {
     fn watch(&self, session_id: &str, send: Sender) -> Stop;
 }
 
-/// 구독 하나. `stop` 은 몇 번 불러도 한 번만 듣는다.
+/// 구독 하나. `stop` 은 몇 번 불러도 한 번만 듣는다. 버려지면(Drop) 스스로 멈춘다.
 pub struct Subscription(Box<dyn Fn() + Send + Sync>);
 
 impl Subscription {
     pub fn stop(&self) {
         (self.0)()
+    }
+}
+
+impl Drop for Subscription {
+    fn drop(&mut self) {
+        self.stop();
     }
 }
 

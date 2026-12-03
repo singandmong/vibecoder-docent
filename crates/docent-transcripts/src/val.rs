@@ -62,6 +62,31 @@ pub fn trim_of(v: &JsValue) -> R<String> {
     }
 }
 
+/// `trim_of` 를 UTF-16 글 그대로(라이브 사건 글. 짝 없는 서로게이트를 JSON 에 남긴다).
+pub fn trim_js(v: &JsValue) -> R<JsStr> {
+    match v {
+        JsValue::String(s) => Ok(s.trim()),
+        _ => throw("x.trim is not a function"),
+    }
+}
+
+/// `Array.prototype.join` 의 한 칸을 UTF-16 글로: null/undefined 는 빈 글.
+pub fn elem_js(v: &JsValue) -> JsStr {
+    if v.is_nullish() { JsStr::default() } else { to_js_string(v) }
+}
+
+/// `parts.join(sep)` 를 UTF-16 글로.
+pub fn join_js(parts: impl IntoIterator<Item = JsStr>, sep: &str) -> JsStr {
+    let mut out = JsStr::default();
+    for (i, part) in parts.into_iter().enumerate() {
+        if i > 0 {
+            out.push_str(sep);
+        }
+        out.extend(&part);
+    }
+    out
+}
+
 /// `(v ?? []).filter/entries/map` 처럼 배열만 받는 자리.
 pub fn array_or_empty(v: &JsValue) -> R<&[JsValue]> {
     match v {

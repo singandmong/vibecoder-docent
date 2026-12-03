@@ -15,6 +15,36 @@ pub const MAX_BODY: usize = 64 * 1024;
 
 pub type Reply = Response<Body>;
 
+/// 요청이 들어온 연결의 소켓 번호(unix). 응답을 흘리는 동안 상대가 닫았는지 보는 데 쓴다.
+#[derive(Clone, Copy)]
+pub struct ConnFd(pub Option<i32>);
+
+/// 상대가 연결을 닫으면 끝난다. 0.x 의 `req.on("close")`.
+/// hyper 는 `half_close` 라 응답 중에는 소켓을 읽지 않으므로, 소켓을 복제해 읽지 않고(peek) 끝(EOF)이나 오류를 본다.
+/// 상대가 더 보낸 바이트가 있으면 끝을 알 수 없어 쓰기 실패에 맡긴다.
+// ponytail: Windows 는 복제하지 않고 쓰기 실패(15초 ping)로만 끊김을 안다. 필요하면 WSADuplicateSocket 으로 같은 일을 한다.
+pub async fn peer_closed(fd: ConnFd) {
+    #[cfg(unix)]
+    if let Some(fd) = fd.0 {
+        use std::os::fd::FromRawFd;
+        // SAFETY: fd 는 이 요청을 처리하는 동안 hyper 가 열어 둔 연결 소켓이다. 복제한 번호는 여기서만 갖고 닫는다.
+        // CLOEXEC 로 복제해 omp 같은 자식 프로세스가 SSE 소켓을 물려받지 않게 한다.
+        let dup = unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) };
+        if dup >= 0 {
+            let socket = unsafe { std::net::TcpStream::from_raw_fd(dup) };
+            if let Ok(stream) = tokio::net::TcpStream::from_std(socket) {
+                let mut buf = [0u8; 1];
+                if matches!(stream.peek(&mut buf).await, Ok(0) | Err(_)) {
+                    return;
+                }
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = fd;
+    std::future::pending::<()>().await
+}
+
 pub fn reply(status: u16, headers: &[(HeaderName, &str)], body: impl Into<Body>) -> Reply {
     let mut res = Response::new(body.into());
     *res.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);

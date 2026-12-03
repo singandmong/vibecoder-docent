@@ -8,8 +8,8 @@ use docent_core::questions::{Question, ask_question_lines, questions_of};
 
 fn card(q: &Question) -> JsValue {
     JsValue::object([
-        ("header", s(&q.header)),
-        ("question", s(&q.question)),
+        ("header", JsValue::String(q.header.clone())),
+        ("question", JsValue::String(q.question.clone())),
         (
             "options",
             JsValue::Array(
@@ -17,8 +17,8 @@ fn card(q: &Question) -> JsValue {
                     .iter()
                     .map(|o| {
                         JsValue::object([
-                            ("label", s(&o.label)),
-                            ("description", s(&o.description)),
+                            ("label", JsValue::String(o.label.clone())),
+                            ("description", JsValue::String(o.description.clone())),
                         ])
                     })
                     .collect(),

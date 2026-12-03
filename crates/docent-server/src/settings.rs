@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 use docent_core::js::{JsObject, JsValue, trim};
 
+use crate::jev::JevConfig;
+
 /// 환경변수 읽기. 시험에서 가짜로 바꿀 수 있게 함수로 받는다.
 pub type Env<'a> = &'a dyn Fn(&str) -> Option<String>;
 
@@ -42,6 +44,8 @@ pub struct Settings {
     /// 환경변수 `DOCENT_PEERS` 가 config.json 의 같은 이름보다 앞선다. 준비 줄에 이름만 쓴다.
     pub peer_names: Vec<String>,
     pub jev: bool,
+    /// `TYPESAFE_API_KEY`, `TYPESAFE_URL`, `TYPESAFE_MODEL`.
+    pub jev_config: JevConfig,
     pub open_on_listen: bool,
 }
 
@@ -112,6 +116,7 @@ impl Settings {
             port: port_of(port)?,
             peer_names: peer_names(env("DOCENT_PEERS").as_deref(), config.get("peers")),
             jev: env("TYPESAFE_API_KEY").is_some_and(|k| !k.is_empty()),
+            jev_config: JevConfig::from_env(env),
             open_on_listen: env("DOCENT_ON_LISTEN").as_deref() == Some("open"),
             docent_home,
             host_input,

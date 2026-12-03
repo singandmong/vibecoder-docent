@@ -14,7 +14,7 @@ use crate::jsonl::{json_lines, transcript_header};
 use crate::paths::dirname;
 use crate::source::mark;
 use crate::val::{
-    Doc, R, UNDEF, clip, ellipsize, elem_str, find_string_value, is_s, p, rest_without, squash,
+    Doc, R, UNDEF, clip, ellipsize, elem_js, find_string_value, is_s, join_js, p, rest_without, squash,
     throw, ts,
 };
 
@@ -37,12 +37,12 @@ fn parts(content: &JsValue) -> Cow<'_, [JsValue]> {
 
 /// 글 part 만 이어 붙인다(thought 는 뺀다).
 fn part_text(content: &JsValue) -> String {
-    parts(content)
-        .iter()
-        .filter(|p| p.get("text").as_str().is_some() && !p.get("thought").truthy())
-        .map(|p| elem_str(p.get("text")))
-        .collect::<Vec<_>>()
-        .join("\n")
+    part_text16(content).to_utf8_lossy()
+}
+
+/// `part_text` 를 UTF-16 글 그대로(라이브 사건 글).
+fn part_text16(content: &JsValue) -> JsStr {
+    join_js(parts(content).iter().filter(|p| p.get("text").as_str().is_some() && !p.get("thought").truthy()).map(|p| elem_js(p.get("text"))), "\n")
 }
 
 fn is_injected(t: &str) -> bool {
@@ -346,9 +346,9 @@ fn events_of(entries: impl Iterator<Item = JsValue>) -> R<Vec<JsValue>> {
                 out.push(JsValue::object([("kind", JsValue::str("user")), ("text", JsValue::str(&prefix16(&t, EVENT_HEAD)))]));
             }
         } else if is_s(ty, "gemini") {
-            let t = trim(&part_text(m.get("content"))).to_string();
+            let t = part_text16(m.get("content")).trim();
             if !t.is_empty() {
-                out.push(JsValue::object([("kind", JsValue::str("assistant")), ("text", JsValue::str(&t)), ("ts", ts_val.clone())]));
+                out.push(JsValue::object([("kind", JsValue::str("assistant")), ("text", JsValue::String(t)), ("ts", ts_val.clone())]));
             }
             for call in tool_calls_of(m)? {
                 let name = p(&call, "name")?;

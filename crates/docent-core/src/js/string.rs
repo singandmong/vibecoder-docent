@@ -139,7 +139,21 @@ impl JsStr {
     pub fn push_str(&mut self, s: &str) {
         self.0.extend(s.encode_utf16());
     }
+    /// 정규식처럼 UTF-8 에서만 도는 처리를 짝 없는 서로게이트를 잃지 않고 거치게 한다. 서로게이트 하나를 사용자 영역 U+E000+(u-0xD800)
+    /// 한 글자로 바꾼 UTF-8(UTF-16 길이 같음). 원래 글에 U+E000..U+E7FF 가 있으면 되돌릴 수 없어 None.
+    pub fn to_utf8_marked(&self) -> Option<String> {
+        if self.0.iter().any(|u| (MARK_START..MARK_START + 0x800).contains(u)) {
+            return None;
+        }
+        Some(char::decode_utf16(self.0.iter().copied()).map(|r| r.unwrap_or_else(|e| char::from_u32(u32::from(e.unpaired_surrogate() - 0xD800 + MARK_START)).expect("BMP scalar"))).collect())
+    }
+    /// `to_utf8_marked` 를 되돌린다.
+    pub fn from_utf8_marked(s: &str) -> JsStr {
+        JsStr(s.encode_utf16().map(|u| if (MARK_START..MARK_START + 0x800).contains(&u) { u - MARK_START + 0xD800 } else { u }).collect())
+    }
 }
+
+const MARK_START: u16 = 0xE000;
 
 impl From<&str> for JsStr {
     fn from(s: &str) -> Self {

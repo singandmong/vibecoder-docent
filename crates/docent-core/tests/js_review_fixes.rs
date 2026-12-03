@@ -50,7 +50,17 @@ fn numeric_entity_surrogate_halves_recombine() {
     let args =
         parse(r#"{"html":"<label>split &#xD83D;&#xDE00; &#55357;&#56832; lone &#xD83D;</label>"}"#);
     let result = questions_of("omp", "ask", &args);
-    assert_eq!(result.questions[0].question, "split 😀 😀 lone \u{FFFD}");
+    assert_eq!(result.questions[0].question.to_utf8_lossy(), "split 😀 😀 lone \u{FFFD}");
+}
+
+/// 질문 1500 단위 자르기가 이모지 가운데를 자르면 라이브 사건 JSON 은 Node 처럼 짝 없는 서로게이트를 `\ud83d` 로 낸다.
+#[test]
+fn cut_question_keeps_lone_surrogate_in_event_json() {
+    let text = format!("{}😀", "a".repeat(1499));
+    let result = questions_of("omp", "ask", &JsValue::str(&text));
+    let event = docent_core::event_text::question_event(&result.questions[0], &JsValue::Null);
+    let json = docent_core::js::stringify(&event).unwrap();
+    assert!(json.contains("a\\ud83d\""), "{}", &json[json.len() - 40..]);
 }
 
 fn parse(text: &str) -> JsValue {

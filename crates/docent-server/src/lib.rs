@@ -1,4 +1,4 @@
-//! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진. HTTP 계약은 0.x 와 같고 바깥 시험(`DOCENT_BIN serve`)으로 본다.
+//! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진, D: 라이브. HTTP 계약은 0.x 와 같고 바깥 시험(`DOCENT_BIN serve`)으로 본다.
 pub mod ask;
 mod assets;
 pub mod capacity;
@@ -6,10 +6,13 @@ pub mod catalog;
 pub mod conversation;
 pub mod error;
 mod http;
+pub mod jev;
 pub mod jobs;
 pub mod jv;
 pub mod learning;
+pub mod live;
 pub mod models;
+pub mod prefetch;
 mod routes;
 pub mod runner;
 mod server;
@@ -18,11 +21,15 @@ pub mod store;
 pub mod wiki;
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
 use ask::{Ask, Prompts};
 use catalog::Catalog;
+use docent_core::watch::WatchRegistry;
+use jev::Jev;
+use prefetch::Hub;
 use runner::Runner;
 use settings::Settings;
 use store::Store;
@@ -39,6 +46,12 @@ pub struct App {
     pub catalog: Arc<Catalog>,
     pub runner: Runner,
     pub ask: Arc<Ask<Runner>>,
+    pub jev: Arc<Jev>,
+    /// 세션 지켜보기 장부(계획 §10 `SessionWatch`). 프로필 없는 구독과 미리 설명 허브가 함께 쓴다.
+    pub watch: Arc<WatchRegistry>,
+    pub hub: Arc<Hub>,
+    /// 열린 `/api/live` 연결 수(서버 전체 128 한도).
+    pub live_connections: Arc<AtomicUsize>,
     /// `/api/health` 와 화면의 버전. 0.x 는 package.json 의 `X.Y.Z` 다.
     pub version: &'static str,
 }
@@ -53,9 +66,19 @@ impl App {
         std::fs::write(&docent, assets::prompt())?;
         let prompts = Prompts::write(tmp_root, &docent)?;
         let runner = Runner::new(tmp_root, OMP_TIMEOUT)?;
-        // 슬라이스 D: 뒤늦은 학습 분류를 라이브 허브(`hub.notify`)로 보고 있는 화면에 알린다. 그 전에는 알릴 곳이 없다.
-        let notify: ask::Notify = Box::new(|_session, _profile, _payload| {});
-        let ask = Ask::new(Arc::new(runner.clone()), store.clone(), catalog.clone(), prompts, notify);
-        Ok(Self { settings, store, catalog, runner, ask, version })
+        let jev = Arc::new(Jev::new(settings.jev_config.clone()));
+        let watch = Arc::new(WatchRegistry::new(live::local_providers(&catalog, &jev), jv::now_iso));
+        // 뒤늦은 학습 분류를 라이브 허브(`hub.notify`)로 보고 있는 화면에 알린다. 허브는 설명 엔진 뒤에 만들어진다.
+        let hub_slot: Arc<OnceLock<Weak<Hub>>> = Arc::default();
+        let slot = hub_slot.clone();
+        let notify: ask::Notify = Box::new(move |session, profile, payload| {
+            if let Some(hub) = slot.get().and_then(Weak::upgrade) {
+                hub.notify(session, profile, &payload);
+            }
+        });
+        let ask = Ask::new(Arc::new(runner.clone()), store.clone(), catalog.clone(), prompts, notify, jev.clone());
+        let hub = Hub::new(watch.clone(), ask.clone(), store.clone());
+        let _ = hub_slot.set(Arc::downgrade(&hub));
+        Ok(Self { settings, store, catalog, runner, ask, jev, watch, hub, live_connections: Arc::default(), version })
     }
 }

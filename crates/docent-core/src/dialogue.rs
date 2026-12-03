@@ -1,8 +1,8 @@
 //! 스레드와 질문 대상 중 순수한 부분(`app/dialogue.mjs`, ADR 0022·0028·0053). 요청문 표, 질문 대상 읽기, 카드 목록, 설명 호출의 질문 맥락.
 use crate::ask_request::Focus;
-use crate::conversations::{FOCUS_MAX, FOLLOWUP_ACTIONS, block_title, excerpt, explain_style};
+use crate::conversations::{FOCUS_MAX, FOLLOWUP_ACTIONS, block_title16, excerpt16, explain_style};
 use crate::errors::HttpError;
-use crate::js::{JsObject, JsValue, slice16, stringify, to_js_string, trim, utf16_len};
+use crate::js::{JsObject, JsStr, JsValue, slice16, stringify, to_js_string, trim, utf16_len};
 use crate::thread::thread_key;
 
 /// 사건 카드별 미리 설명 요청문(질문, 작업 결과, 계획). 화면에는 "쉽게 설명해줘" 로 보인다.
@@ -84,29 +84,38 @@ pub fn parse_cards(value: &JsValue) -> Result<Vec<Card>, HttpError> {
         .collect()
 }
 
+/// `String(v ?? "")` 를 UTF-16 글로.
+fn text16(v: &JsValue) -> JsStr {
+    if v.is_nullish() { JsStr::default() } else { to_js_string(v) }
+}
+
 /// 라이브 사건 → 카드의 질문 대상 `{label, text}` 과 스레드. 브라우저와 미리 설명이 같은 값을 쓴다.
+/// 글은 UTF-16 그대로 다뤄 짝 없는 서로게이트가 JSON 에서 Node 와 같은 바이트로 남는다.
 pub fn focus_of_event(ev: &JsValue) -> (JsValue, String) {
-    let options = ev
-        .get("options")
-        .as_array()
-        .map(|list| {
-            list.iter()
-                .map(|option| {
-                    let description = option.get("description");
-                    let tail = if description.truthy() { format!(" — {}", to_js_string(description).to_utf8_lossy()) } else { String::new() };
-                    format!("{}{tail}", text(option.get("label")))
-                })
-                .collect::<Vec<_>>()
-                .join("\n")
-        })
-        .unwrap_or_default();
-    let body = text(ev.get("text"));
-    let choices = if options.is_empty() { String::new() } else { format!("\n\n선택지:\n{options}") };
-    let focus_text = excerpt(&format!("{}{choices}", trim(&body)), FOCUS_MAX as i64);
-    let title = block_title(&body);
-    let label = if title.is_empty() { event_label(ev.get("sub")) } else { JsValue::str(&title) };
-    let thread = thread_key(&JsValue::str(&focus_text));
-    (JsValue::object([("label", label), ("text", JsValue::str(&focus_text))]), thread)
+    let mut options = JsStr::default();
+    for (i, option) in ev.get("options").as_array().into_iter().flatten().enumerate() {
+        if i > 0 {
+            options.push_str("\n");
+        }
+        options.extend(&text16(option.get("label")));
+        let description = option.get("description");
+        if description.truthy() {
+            options.push_str(" — ");
+            options.extend(&to_js_string(description));
+        }
+    }
+    let body = text16(ev.get("text"));
+    let mut whole = body.trim();
+    if !options.is_empty() {
+        whole.push_str("\n\n선택지:\n");
+        whole.extend(&options);
+    }
+    let focus_text = excerpt16(&whole, FOCUS_MAX as i64);
+    let title = block_title16(&body);
+    let label = if title.is_empty() { event_label(ev.get("sub")) } else { JsValue::String(title) };
+    let focus_text = JsValue::String(focus_text);
+    let thread = thread_key(&focus_text);
+    (JsValue::object([("label", label), ("text", focus_text)]), thread)
 }
 
 /// 학습 분류용 최근 대화 요약(최근 6개). 사용자가 스레드에서 읽은 미리 설명도 포함한다.

@@ -63,14 +63,14 @@ pub fn question_event(q: &Question, ts: &JsValue) -> JsValue {
         .iter()
         .map(|o| {
             JsValue::object([
-                ("label", JsValue::str(&o.label)),
-                ("description", JsValue::str(&o.description)),
+                ("label", JsValue::String(o.label.clone())),
+                ("description", JsValue::String(o.description.clone())),
             ])
         })
         .collect();
     JsValue::object([
         ("kind", JsValue::str("question")),
-        ("text", JsValue::str(&q.question)),
+        ("text", JsValue::String(q.question.clone())),
         ("options", JsValue::Array(options)),
         ("ts", ts.clone()),
     ])

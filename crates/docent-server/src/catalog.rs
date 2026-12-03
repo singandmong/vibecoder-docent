@@ -124,6 +124,12 @@ pub struct Catalog {
     lsof: tokio::sync::Mutex<Option<(Instant, Option<Arc<HashSet<PathBuf>>>)>>,
 }
 
+/// 라이브 감시가 읽을 곳.
+pub enum WatchTarget {
+    File { host: Host, path: PathBuf },
+    Antigravity { db: PathBuf },
+}
+
 /// Node `path.resolve`: 절대 경로로 만들고 `.`, `..`, 끝 `/` 를 정리한다.
 pub fn resolve(path: &Path) -> PathBuf {
     let abs = if path.is_absolute() { path.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(path) };
@@ -154,7 +160,7 @@ fn lossy(path: &Path) -> String {
 }
 
 /// 전사 경로의 흔한 파일 오류를 Node 의 `e.message` 꼴(`CODE: 설명, syscall '경로'`)로. ENOENT 는 HTTP 답에서 404, 나머지는 500(0.x 와 같다).
-fn node_io(e: io::Error, syscall: &str, path: &Path) -> Error {
+pub(crate) fn node_io(e: io::Error, syscall: &str, path: &Path) -> Error {
     let (code, text) = match (e.kind(), e.raw_os_error()) {
         (io::ErrorKind::NotFound, _) => ("ENOENT", "no such file or directory"),
         (io::ErrorKind::NotADirectory, _) => ("ENOTDIR", "not a directory"),
@@ -173,7 +179,7 @@ fn stat(path: &Path) -> Result<fs::Metadata> {
 }
 
 /// [start, end) 바이트. 그사이 파일이 줄었으면 읽힌 만큼만.
-fn read_range(path: &Path, start: u64, end: u64) -> io::Result<Vec<u8>> {
+pub(crate) fn read_range(path: &Path, start: u64, end: u64) -> io::Result<Vec<u8>> {
     let mut file = fs::File::open(path)?;
     file.seek(SeekFrom::Start(start))?;
     let mut buf = Vec::new();
@@ -182,7 +188,7 @@ fn read_range(path: &Path, start: u64, end: u64) -> io::Result<Vec<u8>> {
 }
 
 /// 파일 끝 `bytes` 만큼. 파일 처음부터가 아니면 잘린 첫 줄을 버린다.
-fn read_tail(path: &Path, bytes: u64, end: u64) -> io::Result<String> {
+pub(crate) fn read_tail(path: &Path, bytes: u64, end: u64) -> io::Result<String> {
     let start = end.saturating_sub(bytes);
     let buf = read_range(path, start, end)?;
     if start == 0 {
@@ -338,6 +344,23 @@ impl Catalog {
     /// 세션 id 의 제공자 id. 모르는 제공자, 그 제공자가 가질 수 없는 id 는 400.
     pub fn provider_id(&self, sid: &str) -> Result<&'static str> {
         self.inner.provider_of(sid).map(Provider::id)
+    }
+
+    /// 이 컴퓨터 제공자 id, 0.x 의 차례 그대로.
+    pub fn provider_ids(&self) -> Vec<&'static str> {
+        self.inner.providers.iter().map(Provider::id).collect()
+    }
+
+    /// 라이브 감시가 읽을 곳(`pathOf(sid)`, Antigravity 는 `dbOf(source, uuid)`). 모르는 제공자, 나쁜 id 는 400.
+    pub fn watch_target(&self, sid: &str) -> Result<WatchTarget> {
+        match self.inner.provider_of(sid)? {
+            Provider::File { kind, root } => Ok(WatchTarget::File { host: kind.host, path: path_of(kind, root, sid)? }),
+            Provider::Antigravity => {
+                let (source, uuid) = antigravity::parse_sid(sid)?;
+                let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source).map_or("", |(_, d)| d);
+                Ok(WatchTarget::Antigravity { db: self.inner.home_path.join(dir).join("conversations").join(format!("{uuid}.db")) })
+            }
+        }
     }
 
     /// 합친 목록: 사람 세션(Herdr 에 열린 것 먼저, 그다음 최근 활동 순) 200개, 그 뒤에 자동 실행 세션(최근 순) 30개.

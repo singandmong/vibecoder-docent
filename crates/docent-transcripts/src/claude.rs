@@ -13,7 +13,7 @@ use crate::paths::{basename, dirname};
 use crate::source::{bound_source_blocks, mark};
 use crate::val::{
     Doc, KeyMap, R, UNDEF, array_or_empty, clip, ellipsize, elem_str, find_string_value, is_s,
-    iter_or_empty, js_le, js_lt, p, squash, stable_sort_by, strict_eq, throw, trim_of, ts,
+    iter_or_empty, js_le, js_lt, p, squash, stable_sort_by, strict_eq, throw, trim_js, trim_of, ts,
 };
 
 const ERROR_LINES: usize = 8;
@@ -424,11 +424,11 @@ fn events_of(entries: impl Iterator<Item = JsValue>) -> R<Vec<JsValue>> {
             for b in iter_or_empty(e.get("message").get("content"))? {
                 let bt = p(b, "type")?;
                 if is_s(bt, "text") {
-                    let t = trim_of(p(b, "text")?)?;
+                    let t = trim_js(p(b, "text")?)?;
                     if !t.is_empty() {
                         out.push(JsValue::object([
                             ("kind", JsValue::str("assistant")),
-                            ("text", JsValue::str(&t)),
+                            ("text", JsValue::String(t)),
                             ("ts", tsv.clone()),
                         ]));
                         continue;

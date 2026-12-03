@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use fancy_regex::Regex;
 
 use crate::js::{
-    JS_WS_CLASS, JsValue, date_parse, js_round, local_fields,
+    JS_WS_CLASS, JsStr, JsValue, date_parse, js_round, local_fields,
     locale_compare_root, number_to_string, slice16, to_js_string, trim, utf16_len,
 };
 use crate::session_view::{lookup, text_of};
@@ -50,22 +50,36 @@ pub(crate) fn split_sentences(line: &str, gap: &Regex) -> Vec<String> {
     out
 }
 
+fn clean_line(line: &str) -> String {
+    let line = MARKUP.replace_all(&strip_lead(line), "").into_owned();
+    trim(&STATUS_LEAD.replace(&line, "")).to_string()
+}
+
 /// 글의 첫 의미 있는 줄. 카드와 답의 제목으로 쓴다.
 pub fn block_title(text: &str) -> String {
-    let lines: Vec<String> = text
-        .split('\n')
-        .map(|line| {
-            let line = MARKUP.replace_all(&strip_lead(line), "").into_owned();
-            trim(&STATUS_LEAD.replace(&line, "")).to_string()
-        })
-        .filter(|l| !l.is_empty())
-        .collect();
+    let lines: Vec<String> = text.split('\n').map(clean_line).filter(|l| !l.is_empty()).collect();
     let line = lines
         .iter()
         .find(|l| utf16_len(l) > 8)
         .or(lines.first())
         .map_or("", String::as_str);
     if utf16_len(line) > 100 { format!("{}…", slice16(line, 0, Some(100))) } else { line.to_string() }
+}
+
+/// `block_title` 을 UTF-16 글 그대로. 짝 없는 서로게이트와 100 단위 자르기의 반쪽이 JSON 에서 Node 와 같은 바이트로 남는다.
+pub fn block_title16(text: &JsStr) -> JsStr {
+    let Some(marked) = text.to_utf8_marked() else {
+        return JsStr::from(block_title(&text.to_utf8_lossy()).as_str());
+    };
+    let lines: Vec<JsStr> = marked.split('\n').map(|l| JsStr::from_utf8_marked(&clean_line(l))).filter(|l| !l.is_empty()).collect();
+    let line = lines.iter().find(|l| l.len() > 8).or(lines.first()).cloned().unwrap_or_default();
+    if line.len() > 100 {
+        let mut out = line.slice(0, Some(100));
+        out.push_str("…");
+        out
+    } else {
+        line
+    }
 }
 
 /// 카드에는 설명의 앞부분만 평문 `max` 문장 이내로 둔다. 전문은 대화에서 본다(ADR 0018).
@@ -128,15 +142,19 @@ pub fn card_display(answer: &JsValue, label: &str) -> CardDisplay {
 
 /// 긴 내용은 앞뒤를 남기고 가운데를 줄인다. 카드의 질문 대상이 이 모양이라 표시를 바꾸면 스레드가 달라진다.
 pub fn excerpt(text: &str, max: i64) -> String {
-    if utf16_len(text) as i64 <= max {
-        return text.to_string();
+    excerpt16(&JsStr::from(text), max).to_utf8_lossy()
+}
+
+/// `excerpt` 를 UTF-16 글 그대로(자른 자리의 서로게이트 반쪽을 남긴다).
+pub fn excerpt16(text: &JsStr, max: i64) -> JsStr {
+    if text.len() as i64 <= max {
+        return text.clone();
     }
     let half = ((max - 48) as f64 / 2.0).floor() as i64;
-    format!(
-        "{}\n\n[중간 생략 — 전체 내용은 세션 전사에서 확인]\n\n{}",
-        slice16(text, 0, Some(half)),
-        slice16(text, -half, None)
-    )
+    let mut out = text.slice(0, Some(half));
+    out.push_str("\n\n[중간 생략 — 전체 내용은 세션 전사에서 확인]\n\n");
+    out.extend(&text.slice(-half, None));
+    out
 }
 
 /// 답 하나를 질문 대상으로 삼을 때(설명 방식 메뉴로 다시 설명)의 모양. 서버는 이 내용으로 원래 답이 있던 스레드를 찾는다.

@@ -1,6 +1,6 @@
 //! `scripts/transcript-omp.mjs` + `transcript-pi.mjs`: omp 모양 엔트리(omp, pi) → 전사, 목록 메타, 사건.
 use docent_core::evidence::SourceWriter;
-use docent_core::js::{JsValue, collapse_whitespace, prefix16, trim};
+use docent_core::js::{JsStr, JsValue, collapse_whitespace, prefix16, trim};
 
 use docent_core::event_text::{error_summary, question_event};
 
@@ -9,7 +9,7 @@ use crate::jsonl::{json_lines, title_of, transcript_header};
 use crate::source::mark;
 use crate::val::{
     Doc, KeyMap, R, UNDEF, clip, elem_str, ellipsize, find_string_value, is_s, iter_or_empty,
-    array_or_empty, p, squash, trim_of, ts,
+    array_or_empty, p, squash, trim_js, trim_of, ts,
 };
 
 const ERROR_LINES: usize = 8;
@@ -267,8 +267,8 @@ fn ev(kind: &str, text: &str) -> JsValue {
     JsValue::object([("kind", JsValue::str(kind)), ("text", JsValue::str(text))])
 }
 
-fn ev_ts(kind: &str, text: &str, ts: &JsValue) -> JsValue {
-    JsValue::object([("kind", JsValue::str(kind)), ("text", JsValue::str(text)), ("ts", ts.clone())])
+fn ev_ts(kind: &str, text: JsStr, ts: &JsValue) -> JsValue {
+    JsValue::object([("kind", JsValue::str(kind)), ("text", JsValue::String(text)), ("ts", ts.clone())])
 }
 
 fn events_of(entries: impl Iterator<Item = JsValue>, host: &str) -> R<Vec<JsValue>> {
@@ -289,9 +289,9 @@ fn events_of(entries: impl Iterator<Item = JsValue>, host: &str) -> R<Vec<JsValu
                 for b in iter_or_empty(m.get("content"))? {
                     let bt = p(b, "type")?;
                     if is_s(bt, "text") {
-                        let t = trim_of(p(b, "text")?)?;
+                        let t = trim_js(p(b, "text")?)?;
                         if !t.is_empty() {
-                            out.push(ev_ts("assistant", &t, &ts_val));
+                            out.push(ev_ts("assistant", t, &ts_val));
                             continue;
                         }
                     }

@@ -12,8 +12,8 @@ use crate::event_text::{ask_lines, is_question, read_questions};
 use crate::jsonl::{json_lines, title_of, transcript_header};
 use crate::source::mark;
 use crate::val::{
-    Doc, KeyMap, R, UNDEF, array_or_empty, clip, ellipsize, elem_str, empty_object,
-    find_string_value, is_s, iter_or_empty, p, squash, throw, trim_of, ts,
+    Doc, KeyMap, R, UNDEF, array_or_empty, clip, ellipsize, elem_js, elem_str, empty_object,
+    find_string_value, is_s, iter_or_empty, join_js, p, squash, throw, trim_of, ts,
 };
 
 const ERROR_LINES: usize = 8;
@@ -92,20 +92,24 @@ fn user_text(payload: &JsValue) -> R<Option<String>> {
 }
 
 fn block_text(content: &JsValue) -> R<String> {
+    Ok(block_text16(content)?.to_utf8_lossy())
+}
+
+/// `block_text` 를 UTF-16 글 그대로(라이브 사건 글).
+fn block_text16(content: &JsValue) -> R<JsStr> {
     if let Some(s) = content.as_str() {
-        return Ok(s.to_utf8_lossy());
+        return Ok(s.clone());
     }
     let mut parts = Vec::new();
     for b in array_or_empty(content)? {
         if b.truthy() {
             let ty = b.get("type");
             if is_s(ty, "input_text") || is_s(ty, "output_text") || is_s(ty, "text") {
-                let t = b.get("text");
-                parts.push(if t.is_nullish() { String::new() } else { elem_str(t) });
+                parts.push(elem_js(b.get("text")));
             }
         }
     }
-    Ok(parts.join("\n"))
+    Ok(join_js(parts, "\n"))
 }
 
 fn parse_args(raw: &JsValue) -> JsValue {
@@ -352,9 +356,9 @@ fn events_of(entries: impl Iterator<Item = JsValue>) -> R<Vec<JsValue>> {
                     out.push(ev("user", &prefix16(&t, EVENT_HEAD)));
                 }
             } else if is_s(pl.get("role"), "assistant") {
-                let t = trim(&block_text(pl.get("content"))?).to_string();
+                let t = block_text16(pl.get("content"))?.trim();
                 if !t.is_empty() {
-                    out.push(JsValue::object([("kind", JsValue::str("assistant")), ("text", JsValue::str(&t)), ("ts", ts_val)]));
+                    out.push(JsValue::object([("kind", JsValue::str("assistant")), ("text", JsValue::String(t)), ("ts", ts_val)]));
                 }
             }
         } else if is_s(ty, "response_item") && (is_s(pty, "custom_tool_call") || is_s(pty, "function_call")) && is_ask(pl) {

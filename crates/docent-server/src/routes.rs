@@ -1,8 +1,9 @@
-//! 라우트 표(`app/server.mjs:356-503`). 슬라이스 A, B, C 에 있는 것만 처리하고, 나머지는 0.x 의 404 JSON 을 돌려준다.
-//! 아직 없는 라우트(나중 슬라이스): `/api/host` POST(E), `/api/peers*`(E), `/api/update`(P3, 그때까지 없는 라우트),
-//! `/api/glossary`(D), `/api/live`(D), `/api/prefetch`(D).
+//! 라우트 표(`app/server.mjs:356-503`). 슬라이스 A~D 에 있는 것만 처리하고, 나머지는 0.x 의 404 JSON 을 돌려준다.
+//! 아직 없는 라우트(나중 슬라이스): `/api/host` POST(E), `/api/peers*`(E), `/api/update`(P3, 그때까지 없는 라우트).
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::extract::{ConnectInfo, Request, State};
@@ -10,18 +11,71 @@ use axum::http::{HeaderMap, Method, header};
 use docent_core::ask_request::parse_focus;
 use docent_core::dialogue::display_of;
 use docent_core::evidence::{is_ref_id, resolve_evidence};
-use docent_core::js::{JsValue, to_js_string};
+use docent_core::js::{JsValue, stringify, to_js_string};
+use docent_core::review::glossary;
+use docent_core::watch::{SessionWatch, Sender};
 use http_body_util::BodyExt;
 
 use crate::App;
 use crate::assets::{STATIC_ASSETS, web_file};
 use crate::error::{Error, Result};
-use crate::http::{MAX_BODY, Reply, decode_uri_component, error_reply, json, known_host, local_request, pathname, query_get, read_json_object, reply};
+use crate::http::{ConnFd, MAX_BODY, Reply, decode_uri_component, error_reply, json, known_host, local_request, pathname, peer_closed, query_get, read_json_object, reply};
 use crate::jv::{self, arr, is_str, object, s};
 use crate::ask::Opened;
 use crate::{learning, models, wiki};
 
 const NDJSON: &str = "application/x-ndjson";
+// 열어 둘 수 있는 실시간(SSE) 연결 수 상한 (ADR 0075). 넘으면 스트림을 열기 전에 503 으로 답한다.
+const MAX_LIVE_CONNECTIONS: usize = 128;
+const PING: Duration = Duration::from_secs(15);
+
+/// `/api/live` SSE. 모르는 세션 id, 잘못된 id, 구독 상한 초과는 스트림을 열기 전에 답한다 (ADR 0075, 계획 §3.3).
+/// 거절 차례: ① 서버 전체 연결 503, ② 나쁜 id·모르는 제공자 400, ③ 세션당 16·전체 128 감시 503, ④ 없는 프로필 404.
+/// 빈 profileId 는 없는 것과 같다(프로필 없는 구독, 미리 설명 없음).
+async fn live(app: &App, ctx: &Ctx) -> Result<Reply> {
+    let id = ctx.param("id").unwrap_or_default();
+    let profile_id = ctx.param("profileId").filter(|p| !p.is_empty());
+    if app.live_connections.load(Ordering::SeqCst) >= MAX_LIVE_CONNECTIONS {
+        return Err(Error::new(503, "지금은 실시간 연결이 너무 많아요. 잠시 뒤 다시 시도해 주세요."));
+    }
+    app.watch.check_watch(&id)?;
+    if let Some(profile_id) = &profile_id {
+        learning::profile(&app.store, &s(profile_id)).await?;
+    }
+    // 감시기는 제한 없는 채널에 넣기만 한다(막히지 않는다). 연결 하나의 작업이 순서대로 소켓에 쓴다.
+    let (tx, mut frames) = tokio::sync::mpsc::unbounded_channel::<axum::body::Bytes>();
+    let _ = tx.send(format!(": jev={}\n\n", app.jev.enabled()).into());
+    let send: Sender = Arc::new(move |ev| {
+        let _ = tx.send(format!("data: {}\n\n", stringify(ev).unwrap_or_default()).into());
+    });
+    // 프로필 없이 여는 구독(다른 컴퓨터의 docent)은 미리 설명을 예약하지 않는다. 버리면 구독이 끝난다.
+    let subscription: Box<dyn Send> = match &profile_id {
+        Some(profile_id) => Box::new(app.hub.subscribe(&id, profile_id, send)?),
+        None => Box::new(app.watch.watch(&id, send)?),
+    };
+    let connections = app.live_connections.clone();
+    connections.fetch_add(1, Ordering::SeqCst);
+    let (mut body, stream) = http_body_util::channel::Channel::<axum::body::Bytes>::new(16);
+    let conn = ctx.conn;
+    tokio::spawn(async move {
+        let closed = peer_closed(conn);
+        tokio::pin!(closed);
+        let mut ping = tokio::time::interval_at(tokio::time::Instant::now() + PING, PING);
+        loop {
+            let frame = tokio::select! {
+                _ = &mut closed => break,
+                Some(frame) = frames.recv() => frame,
+                _ = ping.tick() => axum::body::Bytes::from_static(b": ping\n\n"),
+            };
+            if body.send_data(frame).await.is_err() {
+                break;
+            }
+        }
+        drop(subscription);
+        connections.fetch_sub(1, Ordering::SeqCst);
+    });
+    Ok(reply(200, &[(header::CONTENT_TYPE, "text/event-stream"), (header::CACHE_CONTROL, "no-store"), (header::CONNECTION, "keep-alive")], Body::new(stream)))
+}
 
 /// NDJSON 스트림의 실패 줄.
 fn failure_line(e: &Error) -> JsValue {
@@ -136,6 +190,7 @@ struct Ctx {
     query: String,
     headers: HeaderMap,
     remote: SocketAddr,
+    conn: ConnFd,
 }
 
 impl Ctx {
@@ -172,6 +227,7 @@ pub async fn handle(State(app): State<Arc<App>>, ConnectInfo(remote): ConnectInf
         method: parts.method,
         headers: parts.headers,
         remote,
+        conn: parts.extensions.get::<ConnFd>().copied().unwrap_or(ConnFd(None)),
     };
     // 연결이 끊겨도 처리는 끝까지 한다(0.x 는 쓰기 사슬이 소켓과 무관하게 끝난다). hyper 는 연결이 닫히면 처리기 future 를 버리므로 따로 띄운다.
     // 본문도 띄우기 전에 받는다. 연결 쪽이 닫힌 뒤에는 hyper 가 본문 줄기를 더 밀어 주지 않는다.
@@ -340,6 +396,16 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         "/api/jobs" if get => {
             let profile_id = ctx.param("profileId").unwrap_or_else(|| "default".to_string());
             return ok(arr(app.ask.list(&profile_id, &ctx.param("id").unwrap_or_default()).await?));
+        }
+        "/api/glossary" if get => return ok(arr(glossary(&store.history(None, &ctx.profile_id()).await?))),
+        "/api/live" if get => return Ok(Some(live(app, ctx).await?)),
+        "/api/prefetch" if get => {
+            let profile_id = ctx.param("profileId").unwrap_or_else(|| "default".to_string());
+            let current = learning::profile(store, &s(&profile_id)).await?;
+            let mut out = docent_core::js::JsObject::new();
+            out.set("enabled", current.get("autoExplain").clone());
+            out.spread(&app.hub.status(&profile_id));
+            return ok(JsValue::Object(out));
         }
         _ => {}
     }

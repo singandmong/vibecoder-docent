@@ -6,6 +6,7 @@ use axum::Router;
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
+use crate::http::ConnFd;
 use crate::settings::{self, Settings};
 use crate::store::Store;
 use crate::{App, routes};
@@ -48,12 +49,18 @@ pub async fn accept_loop(listener: TcpListener, router: Router) {
             }
         };
         let router = router.clone();
+        // `half_close` 때문에 hyper 는 응답 중에 상대가 닫은 것을 보지 않는다. SSE 가 끊김을 알아채도록 연결 소켓 번호를 넘긴다.
+        #[cfg(unix)]
+        let conn = ConnFd(Some(std::os::fd::AsRawFd::as_raw_fd(&stream)));
+        #[cfg(not(unix))]
+        let conn = ConnFd(None);
         tokio::spawn(async move {
             let service = hyper::service::service_fn(move |req: hyper::Request<hyper::body::Incoming>| {
                 let mut router = router.clone();
                 async move {
                     let mut req = req.map(axum::body::Body::new);
                     req.extensions_mut().insert(axum::extract::ConnectInfo(remote));
+                    req.extensions_mut().insert(conn);
                     tower::Service::call(&mut router, req).await
                 }
             });
