@@ -610,3 +610,16 @@ pub fn digest(db: &Path) -> (Option<String>, Option<String>) {
     let first = (!line.is_empty()).then(|| if utf16_len(&line) > FIRST_MAX { format!("{}…", prefix16(&line, FIRST_MAX)) } else { line });
     (started, first)
 }
+
+/// `describe()` 의 최근 작업 한 줄: 마지막 답 단계들(최근 40개)에서 처음 나오는 첫 문장. 못 읽으면 빈 글.
+pub fn recent(db: &Path) -> String {
+    let Ok(tail) = read_steps(db, &format!("{STEP_COLUMNS} WHERE step_type = 15 ORDER BY idx DESC LIMIT 40"), &[]) else {
+        return String::new();
+    };
+    tail.into_iter()
+        .flatten()
+        .filter_map(|step| step.items.into_iter().find_map(|i| if let Item::Assistant(t) = i { Some(t) } else { None }))
+        .map(|text| docent_core::session_recent::first_sentence(&text))
+        .find(|s| !s.is_empty())
+        .unwrap_or_default()
+}

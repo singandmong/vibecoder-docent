@@ -6,6 +6,7 @@ pub mod dialogue;
 pub mod errors;
 pub mod event_text;
 pub mod evidence;
+pub mod herdr;
 pub mod js;
 pub mod live;
 pub mod questions;

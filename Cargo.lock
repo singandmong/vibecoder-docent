@@ -303,6 +303,7 @@ version = "0.38.4"
 dependencies = [
  "axum",
  "docent-core",
+ "docent-transcripts",
  "fancy-regex",
  "form_urlencoded",
  "http-body-util",

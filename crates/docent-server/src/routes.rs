@@ -1,7 +1,6 @@
-//! 라우트 표(`app/server.mjs:356-503`). 슬라이스 A 에 있는 것만 처리하고, 나머지는 0.x 의 404 JSON 을 돌려준다.
-//! 아직 없는 라우트(나중 슬라이스): `/api/host` POST(E), `/api/peers*`(E), `/api/update`(P3, 그때까지 없는 라우트), `/api/models`(B),
-//! `/api/evidence`, `/api/sessions*`, `/api/transcript`, `/api/session-model`(B), `/api/glossary`(D), `/api/wiki/extract`(C),
-//! `/api/live`(D), `/api/ask*`, `/api/jobs`(C), `/api/prefetch`(D).
+//! 라우트 표(`app/server.mjs:356-503`). 슬라이스 A, B 에 있는 것만 처리하고, 나머지는 0.x 의 404 JSON 을 돌려준다.
+//! 아직 없는 라우트(나중 슬라이스): `/api/host` POST(E), `/api/peers*`(E), `/api/update`(P3, 그때까지 없는 라우트),
+//! `/api/glossary`(D), `/api/wiki/extract`(C), `/api/live`(D), `/api/ask*`, `/api/jobs`(C), `/api/prefetch`(D).
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -10,6 +9,7 @@ use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderMap, Method, header};
 use docent_core::ask_request::parse_focus;
 use docent_core::dialogue::display_of;
+use docent_core::evidence::{is_ref_id, resolve_evidence};
 use docent_core::js::{JsValue, to_js_string};
 use http_body_util::BodyExt;
 
@@ -17,8 +17,58 @@ use crate::App;
 use crate::assets::{STATIC_ASSETS, web_file};
 use crate::error::{Error, Result};
 use crate::http::{MAX_BODY, Reply, decode_uri_component, error_reply, json, known_host, local_request, pathname, query_get, read_json_object, reply};
-use crate::jv::{self, arr, object, s};
-use crate::{learning, wiki};
+use crate::jv::{self, arr, is_str, object, s};
+use crate::{learning, models, wiki};
+
+const NO_EVIDENCE_SOURCE: &str = "원본 전사가 없거나 변경되어 원문을 열 수 없어요. 아래는 이 프로필의 답변에 저장된 당시 발췌예요.";
+
+/// 이 프로필이 저장한 근거만 연다. 원본이 그대로면 앞뒤 문맥과 함께, 원격 오프라인이나 원본 삭제면 저장된 당시 발췌를 준다.
+async fn evidence_for(app: &App, ctx: &Ctx) -> Result<JsValue> {
+    let session_id = ctx.param("id").filter(|id| !id.is_empty());
+    let reference = ctx.param("ref").filter(|r| is_ref_id(r));
+    let (Some(session_id), Some(reference)) = (session_id, reference) else {
+        return Err(Error::new(400, "유효한 세션과 근거 ID가 필요해요."));
+    };
+    let rows = app.store.history(Some(&session_id), &ctx.profile_id()).await?;
+    let mut saved = None;
+    // rows.flatMap((row) => row.answer?.citations ?? []).find(...)
+    'rows: for row in &rows {
+        let citations = row.get("answer").get("citations");
+        let list = match citations {
+            JsValue::Array(items) => items.as_slice(),
+            v if v.is_nullish() => &[],
+            v => std::slice::from_ref(v),
+        };
+        for citation in list {
+            if citation.is_nullish() {
+                let kind = if matches!(citation, JsValue::Null) { "null" } else { "undefined" };
+                return Err(Error::internal(format!("Cannot read properties of {kind} (reading 'id')")));
+            }
+            if is_str(citation.get("id"), &reference) && is_str(citation.get("sessionId"), &session_id) {
+                saved = Some(citation);
+                break 'rows;
+            }
+        }
+    }
+    let Some(saved) = saved else {
+        return Err(Error::new(404, "이 프로필이 저장한 근거를 찾을 수 없어요."));
+    };
+    // 원격 오프라인·원본 삭제도 저장된 근거와 구분해서 보여 준다.
+    if let Ok(md) = app.catalog.transcript(&session_id).await
+        && let Ok(result) = resolve_evidence(&md, &session_id, &reference)
+        && result.get("available").truthy()
+    {
+        return Ok(result);
+    }
+    let selected = object([
+        ("id", saved.get("id").clone()),
+        ("text", saved.get("excerpt").clone()),
+        ("role", saved.get("role").clone()),
+        ("timestamp", saved.get("timestamp").clone()),
+        ("agent", saved.get("agent").clone()),
+    ]);
+    Ok(object([("available", JsValue::Bool(false)), ("message", s(NO_EVIDENCE_SOURCE)), ("selected", selected), ("before", arr(vec![])), ("after", arr(vec![]))]))
+}
 
 const NOT_KNOWN_HOST: &str = "이 주소로는 열 수 없어요. 127.0.0.1 이나 이 컴퓨터의 테일스케일 주소로 열어 주세요.";
 const CROSS_SITE: &str = "다른 사이트에서 보낸 요청은 받지 않아요.";
@@ -148,6 +198,23 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         // 도슨트 봇은 슬라이스 P3 에서 붙는다. 토큰이 없으면 꺼진 상태 그대로다.
         "/api/bot" if get => return ok(object([("enabled", JsValue::Bool(false))])),
         "/api/host" if get => return ok(object([("tailscale", JsValue::Bool(false)), ("url", JsValue::Null)])),
+        "/api/models" if get => return ok(models::model_catalog().await?),
+        "/api/evidence" if get => return ok(evidence_for(app, ctx).await?),
+        // local=1 은 다른 컴퓨터의 도슨트가 부르는 목록이다. 다른 컴퓨터(슬라이스 E)가 붙기 전에는 둘이 같다.
+        "/api/sessions" if get => return ok(arr(app.catalog.list().await?)),
+        // 에이전트가 자기 세션 파일 경로를 알려 주면 도슨트 세션 id 로 바꾼다 (docent herdr, ADR 0044).
+        "/api/sessions/resolve" if get => return ok(object([("id", s(&app.catalog.resolve(&ctx.param("path").unwrap_or_default()).await?))])),
+        "/api/transcript" if get => {
+            let md = app.catalog.transcript(&ctx.param("id").unwrap_or_default()).await?;
+            return Ok(Some(reply(200, &[(header::CONTENT_TYPE, "text/markdown; charset=utf-8")], md.as_str().to_owned())));
+        }
+        // 프로필에서 모델을 고르지 않았을 때 설명에 쓰일 이 세션의 모델 (ADR 0069). model 이 null 이면 omp 기본 모델로 설명한다.
+        "/api/session-model" if get => {
+            let id = ctx.param("id").unwrap_or_default();
+            let host = app.catalog.provider_id(&id)?;
+            let md = app.catalog.transcript(&id).await?;
+            return ok(models::session_model(&md, host).await);
+        }
         "/api/profiles" if get => return ok(learning::profiles(store).await?),
         "/api/profiles" if post => {
             let input = read_json_object(&ctx.headers, body).await?;

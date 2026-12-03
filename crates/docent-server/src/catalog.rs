@@ -1,0 +1,797 @@
+//! 세션 목록(`app/catalog.mjs`, `repo.mjs`, `session-file.mjs`, `session-open.mjs`, `herdr-workspaces.mjs` 의 실행 부분).
+//! 이 컴퓨터의 공급자 6종(omp, claude, codex, gemini, pi, antigravity). 다른 컴퓨터(peers)는 슬라이스 E 에서 붙는다.
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::io::{self, Read, Seek, SeekFrom};
+use std::path::{Component, Path, PathBuf};
+use std::process::{ExitStatus, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use docent_core::herdr::{OpenMap, compare_sessions, herdr_entry_for, herdr_entry_for_id, map_sessions};
+use docent_core::js::{JsObject, JsValue, cmp_utf16, js_round, parse, to_iso_string, trim, trim_start};
+use docent_core::session_place::{auto_kind_of, clean_session_rules};
+use docent_core::session_recent::recent_line;
+use docent_core::session_view::is_auto;
+use docent_transcripts::{Host, antigravity, paths};
+
+use crate::error::{Error, Result};
+use crate::jv::{s, spread, string_of};
+
+// 컴퓨터마다 사람 세션과 자동 실행 세션의 목록 한도 (ADR 0085).
+const LIST_MAX: usize = 200;
+const AUTO_LIST_MAX: usize = 30;
+const PLACES_MAX: usize = 2000;
+const MAX_SESSION_BYTES: u64 = 80 * 1024 * 1024;
+const TRANSCRIPT_CACHE: usize = 8;
+// 최근 작업 한 줄은 꼬리부터 읽는다. 끝부분이 도구 결과뿐이면 한 번 더 넓게 읽는다.
+const RECENT_TAIL_BYTES: [u64; 2] = [256 * 1024, 2 * 1024 * 1024];
+const HERDR_CACHE: Duration = Duration::from_millis(3000);
+const HERDR_TIMEOUT: Duration = Duration::from_millis(1500);
+const LSOF_TTL: Duration = Duration::from_secs(5);
+const LSOF_TIMEOUT: Duration = Duration::from_secs(4);
+const PLATFORM: &str = if cfg!(target_os = "macos") {
+    "darwin"
+} else if cfg!(windows) {
+    "win32"
+} else {
+    "linux"
+};
+const ANTIGRAVITY: &str = "antigravity";
+const NOT_LISTED: &str = "이 파일은 도슨트가 읽는 세션 폴더에 없거나 아직 비어 있어요.";
+
+/// 파일 하나가 세션 하나인 호스트. 파일은 `<home>/<dir>` 아래 `depth` 단계 폴더 안에 있고 이름이 `<prefix>*.jsonl` 이다.
+struct FileKind {
+    host: Host,
+    dir: &'static str,
+    depth: usize,
+    prefix: &'static str,
+    head_bytes: u64,
+    /// 세션이 살아 있는 동안 파일을 열어 두는 호스트. 목록은 이 호스트만 "지금 열림"을 판정한다(ADR 0082).
+    holds_open: bool,
+}
+
+impl FileKind {
+    fn matches(&self, name: &str) -> bool {
+        name.len() >= self.prefix.len() + 6 && name.starts_with(self.prefix) && name.ends_with(".jsonl")
+    }
+}
+
+const KB: u64 = 1024;
+// 0.x 의 제공자 차례(`app/server.mjs:89`): omp, claude, codex, gemini, pi, 그다음 antigravity.
+const FILE_KINDS: [FileKind; 5] = [
+    FileKind { host: Host::Omp, dir: ".omp/agent/sessions", depth: 1, prefix: "", head_bytes: 256 * KB, holds_open: true },
+    FileKind { host: Host::Claude, dir: ".claude/projects", depth: 1, prefix: "", head_bytes: 256 * KB, holds_open: false },
+    FileKind { host: Host::Codex, dir: ".codex/sessions", depth: 3, prefix: "rollout-", head_bytes: 512 * KB, holds_open: false },
+    FileKind { host: Host::Gemini, dir: ".gemini/tmp", depth: 2, prefix: "session-", head_bytes: 256 * KB, holds_open: false },
+    FileKind { host: Host::Pi, dir: ".pi/agent/sessions", depth: 1, prefix: "", head_bytes: 256 * KB, holds_open: false },
+];
+
+enum Provider {
+    File { kind: &'static FileKind, root: PathBuf },
+    Antigravity,
+}
+
+impl Provider {
+    fn id(&self) -> &'static str {
+        match self {
+            Provider::File { kind, .. } => kind.host.id(),
+            Provider::Antigravity => ANTIGRAVITY,
+        }
+    }
+    fn owns(&self, sid: &str) -> bool {
+        sid.strip_prefix(self.id()).is_some_and(|rest| rest.starts_with(':'))
+    }
+}
+
+/// 작업 폴더의 git 위치.
+#[derive(Clone)]
+struct Place {
+    repo: String,
+    worktree: Option<String>,
+    gitdir: Option<PathBuf>,
+}
+
+struct Meta {
+    mtime: Option<SystemTime>,
+    size: u64,
+    full: bool,
+    m: JsValue,
+}
+
+#[derive(Default)]
+struct Caches {
+    metas: HashMap<PathBuf, Meta>,
+    recents: HashMap<PathBuf, (Option<SystemTime>, String)>,
+    /// 최근에 쓴 것이 뒤. (경로, 판, 전사)
+    transcripts: Vec<(PathBuf, String, Arc<String>)>,
+    places: HashMap<String, Option<Place>>,
+}
+
+struct Inner {
+    home: String,
+    home_path: PathBuf,
+    rules: Vec<JsValue>,
+    providers: Vec<Provider>,
+    caches: Mutex<Caches>,
+}
+
+/// 이 컴퓨터의 세션 목록. 목록, id → 전사, 파일 경로 → id 를 맡는다.
+pub struct Catalog {
+    inner: Arc<Inner>,
+    herdr: tokio::sync::Mutex<Option<(Instant, Arc<OpenMap>)>>,
+    herdr_bin: Mutex<Option<PathBuf>>,
+    lsof: tokio::sync::Mutex<Option<(Instant, Option<Arc<HashSet<PathBuf>>>)>>,
+}
+
+/// Node `path.resolve`: 절대 경로로 만들고 `.`, `..`, 끝 `/` 를 정리한다.
+pub fn resolve(path: &Path) -> PathBuf {
+    let abs = if path.is_absolute() { path.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(path) };
+    let mut out = PathBuf::new();
+    for c in abs.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Node 의 `mtimeMs`(초 * 1e3 + 나노초 / 1e6). `st.mtime` 은 이것을 `Math.round` 한 Date 다.
+fn ms_of(time: Option<SystemTime>) -> f64 {
+    time.and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0.0, |d| d.as_secs() as f64 * 1e3 + f64::from(d.subsec_nanos()) / 1e6)
+}
+
+fn now_ms() -> f64 {
+    ms_of(Some(SystemTime::now()))
+}
+
+fn lossy(path: &Path) -> String {
+    path.to_string_lossy().into_owned()
+}
+
+/// 전사 경로의 흔한 파일 오류를 Node 의 `e.message` 꼴(`CODE: 설명, syscall '경로'`)로. ENOENT 는 404, 나머지는 500(0.x 와 같다).
+fn node_io(e: io::Error, syscall: &str, path: &Path) -> Error {
+    let (code, text) = match (e.kind(), e.raw_os_error()) {
+        (io::ErrorKind::NotFound, _) => ("ENOENT", "no such file or directory"),
+        (io::ErrorKind::NotADirectory, _) => ("ENOTDIR", "not a directory"),
+        (io::ErrorKind::IsADirectory, _) => ("EISDIR", "illegal operation on a directory"),
+        (io::ErrorKind::PermissionDenied, Some(1)) => ("EPERM", "operation not permitted"),
+        (io::ErrorKind::PermissionDenied, _) => ("EACCES", "permission denied"),
+        _ => return Error::from(e),
+    };
+    let syscall = if code == "EISDIR" { "read" } else { syscall };
+    Error::new(if code == "ENOENT" { 404 } else { 500 }, format!("{code}: {text}, {syscall} '{}'", path.display()))
+}
+
+fn stat(path: &Path) -> Result<fs::Metadata> {
+    fs::metadata(path).map_err(|e| node_io(e, "stat", path))
+}
+
+/// [start, end) 바이트. 그사이 파일이 줄었으면 읽힌 만큼만.
+fn read_range(path: &Path, start: u64, end: u64) -> io::Result<Vec<u8>> {
+    let mut file = fs::File::open(path)?;
+    file.seek(SeekFrom::Start(start))?;
+    let mut buf = Vec::new();
+    file.take(end.saturating_sub(start)).read_to_end(&mut buf)?;
+    Ok(buf)
+}
+
+/// 파일 끝 `bytes` 만큼. 파일 처음부터가 아니면 잘린 첫 줄을 버린다.
+fn read_tail(path: &Path, bytes: u64, end: u64) -> io::Result<String> {
+    let start = end.saturating_sub(bytes);
+    let buf = read_range(path, start, end)?;
+    if start == 0 {
+        return Ok(String::from_utf8_lossy(&buf).into_owned());
+    }
+    Ok(buf.iter().position(|&b| b == b'\n').map_or_else(String::new, |nl| String::from_utf8_lossy(&buf[nl + 1..]).into_owned()))
+}
+
+/// 작업 폴더가 속한 git 저장소 위치(`repo.mjs` 의 `gitLocationOf`). 위로 8단계까지 `.git` 을 찾는다.
+fn git_location(cwd: &str) -> Option<Place> {
+    let mut dir = cwd.to_string();
+    for _ in 0..8 {
+        if dir.is_empty() || dir == "/" {
+            break;
+        }
+        let git = Path::new(&dir).join(".git");
+        if let Ok(st) = fs::metadata(&git) {
+            if st.is_dir() {
+                return Some(Place { repo: paths::basename(&dir, ""), worktree: None, gitdir: Some(git) });
+            }
+            let text = fs::read(&git).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+            let pointer = text.split('\n').find_map(|line| {
+                let rest = trim(trim_start(line.strip_prefix("gitdir:")?));
+                (!rest.is_empty()).then(|| rest.to_string())
+            });
+            let gitdir = pointer.map(|p| resolve(&Path::new(&dir).join(p)));
+            let common = gitdir.as_ref().and_then(|g| worktree_common(&lossy(g)));
+            let Some(common) = common else {
+                return Some(Place { repo: paths::basename(&dir, ""), worktree: None, gitdir });
+            };
+            let base = paths::basename(&common, "");
+            let repo = if base == ".git" { paths::basename(&paths::dirname(&common), "") } else { base.strip_suffix(".git").unwrap_or(&base).to_string() };
+            return Some(Place { repo, worktree: Some(paths::basename(&dir, "")), gitdir });
+        }
+        dir = paths::dirname(&dir);
+    }
+    None
+}
+
+/// `/^(.+)[\\/]worktrees[\\/][^\\/]+[\\/]?$/` 의 앞부분.
+fn worktree_common(gitdir: &str) -> Option<String> {
+    let sep = |c: char| c == '/' || c == '\\';
+    let body = gitdir.strip_suffix(sep).unwrap_or(gitdir);
+    let at = body.rfind(sep)?;
+    if at + 1 == body.len() {
+        return None;
+    }
+    let before = body[..at].strip_suffix("worktrees")?;
+    let common = before.strip_suffix(sep)?;
+    (!common.is_empty()).then(|| common.to_string())
+}
+
+/// gitdir 의 HEAD 에서 지금 브랜치(`headOf`). 커밋을 가리키면 짧은 커밋 id 와 detached.
+fn head_of(gitdir: &Path) -> JsValue {
+    let text = fs::read(gitdir.join("HEAD")).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let head = trim(&text);
+    let branch = head
+        .strip_prefix("ref:")
+        .map(trim_start)
+        .and_then(|r| r.strip_prefix("refs/heads/"))
+        .filter(|b| !b.is_empty() && !b.contains(['\n', '\r', '\u{2028}', '\u{2029}']));
+    if let Some(branch) = branch {
+        return JsValue::object([("branch", s(branch))]);
+    }
+    if (40..=64).contains(&head.len()) && head.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return JsValue::object([("branch", s(&head[..7])), ("detached", JsValue::Bool(true))]);
+    }
+    JsValue::Null
+}
+
+/// 본 파일 밖에서 Claude 전사에 들어가는 서브에이전트 파일들의 변경 표시. 전사 캐시 기준에 들어간다.
+fn subagent_stamp(session: &Path) -> String {
+    let name = session.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let root = session.with_file_name(paths::basename(&name, ".jsonl")).join("subagents");
+    fn walk(root: &Path, dir: &Path, parts: &mut Vec<String>) {
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                walk(root, &path, parts);
+            } else if entry.file_name().to_str().is_some_and(|n| n.starts_with("agent-") && (n.ends_with(".jsonl") || n.ends_with(".meta.json")))
+                && let Ok(st) = fs::metadata(&path)
+            {
+                let rel = path.strip_prefix(root).map(lossy).unwrap_or_default();
+                parts.push(format!("{rel}:{}:{:?}", st.len(), st.modified().ok()));
+            }
+        }
+    }
+    let mut parts = Vec::new();
+    walk(&root, &root, &mut parts);
+    parts.sort();
+    parts.join("|")
+}
+
+/// 명령 하나를 기다린다. 시간이 넘으면 끝내고, 표준 출력이 `max` 를 넘으면 실패다(Node `execFile` 의 timeout, maxBuffer).
+pub(crate) async fn run(mut cmd: tokio::process::Command, limit: Duration, max: usize) -> io::Result<(ExitStatus, Vec<u8>)> {
+    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+    let child = cmd.spawn()?;
+    let out = tokio::time::timeout(limit, child.wait_with_output()).await.map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "timeout"))??;
+    if out.stdout.len() > max {
+        return Err(io::Error::other("maxBuffer"));
+    }
+    Ok((out.status, out.stdout))
+}
+
+/// 지금 열려 있는 세션 파일(`lsof -c omp`). 못 알아보면 None.
+async fn lsof_open_files() -> Option<Vec<String>> {
+    if cfg!(windows) {
+        return None;
+    }
+    // launchd 서비스의 PATH 에는 /usr/sbin 이 없을 수 있어 절대 경로부터 시도한다.
+    for bin in ["/usr/sbin/lsof", "/usr/bin/lsof", "lsof"] {
+        let mut cmd = tokio::process::Command::new(bin);
+        // 한글 경로가 \xed\x95\x9c 처럼 찍히지 않게 로캘을 못박는다.
+        cmd.args(["-c", "omp", "-w", "-F", "n"]).env("LC_ALL", "en_US.UTF-8").env("LANG", "en_US.UTF-8");
+        return match run(cmd, LSOF_TIMEOUT, 32 * 1024 * 1024).await {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            // lsof 는 찾은 것이 없으면 1 로 끝난다.
+            Ok((status, out)) if status.success() || status.code() == Some(1) => Some(
+                String::from_utf8_lossy(&out)
+                    .split('\n')
+                    .filter_map(|line| line.strip_prefix('n'))
+                    .filter(|path| {
+                        let p = path.replace('\\', "/");
+                        [".omp/agent/sessions", ".claude/projects", ".codex/sessions", ".gemini/", ".pi/"].iter().any(|m| p.contains(m))
+                    })
+                    .map(str::to_string)
+                    .collect(),
+            ),
+            _ => None,
+        };
+    }
+    None
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T> {
+    tokio::task::spawn_blocking(f).await.map_err(|_| Error::internal("세션 목록을 읽지 못했어요."))
+}
+
+impl Catalog {
+    /// `home` 은 세션 폴더의 홈(`HOME`), `config` 는 config.json(자동 실행 규칙 `sessionRules`).
+    pub fn new(home: &Path, config: &JsValue) -> Self {
+        let rules = clean_session_rules(config.get("sessionRules"), |line| eprintln!("{line}"));
+        let mut providers: Vec<Provider> = FILE_KINDS.iter().map(|kind| Provider::File { kind, root: resolve(&home.join(kind.dir)) }).collect();
+        providers.push(Provider::Antigravity);
+        Self {
+            inner: Arc::new(Inner { home: lossy(home), home_path: home.to_path_buf(), rules, providers, caches: Mutex::default() }),
+            herdr: tokio::sync::Mutex::new(None),
+            herdr_bin: Mutex::new(None),
+            lsof: tokio::sync::Mutex::new(None),
+        }
+    }
+
+    /// 세션 id 의 제공자 id. 모르는 제공자, 그 제공자가 가질 수 없는 id 는 400.
+    pub fn provider_id(&self, sid: &str) -> Result<&'static str> {
+        self.inner.provider_of(sid).map(Provider::id)
+    }
+
+    /// 합친 목록: 사람 세션(Herdr 에 열린 것 먼저, 그다음 최근 활동 순) 200개, 그 뒤에 자동 실행 세션(최근 순) 30개.
+    /// 다른 컴퓨터가 붙기 전이라 `local=1` 과 같다.
+    // ponytail: 한도는 이 컴퓨터 하나만 센다. 슬라이스 E 에서 peers 가 붙으면 컴퓨터별로 센다.
+    pub async fn list(&self) -> Result<Vec<JsValue>> {
+        let open = self.herdr_sessions().await;
+        let inner = self.inner.clone();
+        let all = blocking(move || inner.list_all(&open)).await??;
+        let (mut people, mut automatic): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, s)| !is_auto(s));
+        people.sort_by(|a, b| compare_sessions(&a.1, &b.1, |_| 0.0));
+        let updated = |s: &JsValue| s.get("updated").as_str().map(|u| u.to_utf8_lossy()).unwrap_or_default();
+        automatic.sort_by(|a, b| cmp_utf16(&updated(&b.1), &updated(&a.1)));
+        let top: Vec<(usize, JsValue)> = people.into_iter().take(LIST_MAX).chain(automatic.into_iter().take(AUTO_LIST_MAX)).collect();
+        let needs_open = top.iter().any(|(p, _)| matches!(self.inner.providers[*p], Provider::File { kind, .. } if kind.holds_open));
+        let open_files = if needs_open { self.open_files().await } else { None };
+        let inner = self.inner.clone();
+        blocking(move || inner.describe_all(top, open_files.as_deref())).await
+    }
+
+    /// 정규화 전사 markdown. 같은 파일(크기, 수정 시각, 서브에이전트 표시)이면 다시 쓴다.
+    pub async fn transcript(&self, sid: &str) -> Result<Arc<String>> {
+        self.inner.provider_of(sid)?;
+        let (inner, sid) = (self.inner.clone(), sid.to_string());
+        blocking(move || inner.transcript(&sid)).await?
+    }
+
+    /// 에이전트가 알려 준 자기 세션 파일 경로 → 세션 id (docent herdr, ADR 0044).
+    pub async fn resolve(&self, path: &str) -> Result<String> {
+        let (inner, path) = (self.inner.clone(), path.to_string());
+        blocking(move || inner.id_of(&resolve(Path::new(&path)))).await?.ok_or_else(|| Error::new(404, NOT_LISTED))
+    }
+
+    /// Herdr 창에 열린 세션 자리. herdr 가 없거나 실패하거나 오래 걸리면 빈 표. 결과(실패 포함)는 3초 기억한다.
+    async fn herdr_sessions(&self) -> Arc<OpenMap> {
+        let mut cache = self.herdr.lock().await;
+        if let Some((at, map)) = cache.as_ref()
+            && at.elapsed() < HERDR_CACHE
+        {
+            return map.clone();
+        }
+        let (agents, spaces) = tokio::join!(self.herdr_exec(&["agent", "list"]), self.herdr_exec(&["workspace", "list"]));
+        let map = match (agents.map(|a| parse(&a)), spaces.map(|w| parse(&w))) {
+            (Some(Ok(a)), Some(Ok(w))) => map_sessions(&a, &w, |p| lossy(&resolve(Path::new(p)))),
+            _ => Vec::new(),
+        };
+        let map = Arc::new(map);
+        *cache = Some((Instant::now(), map.clone()));
+        map
+    }
+
+    /// PATH 의 herdr, 없으면 ~/.local/bin/herdr. 한 번 돌아간 명령은 기억한다.
+    async fn herdr_exec(&self, args: &[&str]) -> Option<String> {
+        let found = self.herdr_bin.lock().ok().and_then(|f| f.clone());
+        let candidates = match found {
+            Some(bin) => vec![bin],
+            None => vec![PathBuf::from("herdr"), self.inner.home_path.join(".local").join("bin").join("herdr")],
+        };
+        for bin in candidates {
+            let mut cmd = tokio::process::Command::new(&bin);
+            cmd.args(args);
+            match run(cmd, HERDR_TIMEOUT, 8 * 1024 * 1024).await {
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                Ok((status, out)) if status.success() => {
+                    if let Ok(mut f) = self.herdr_bin.lock() {
+                        *f = Some(bin);
+                    }
+                    return Some(String::from_utf8_lossy(&out).into_owned());
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// 열린 세션 파일의 실제 경로 집합. 실패도 5초 동안 기억해 느린 lsof 를 목록마다 다시 부르지 않는다.
+    async fn open_files(&self) -> Option<Arc<HashSet<PathBuf>>> {
+        let mut cache = self.lsof.lock().await;
+        if let Some((at, value)) = cache.as_ref()
+            && at.elapsed() < LSOF_TTL
+        {
+            return value.clone();
+        }
+        let files = lsof_open_files().await;
+        let value = match files {
+            Some(files) => blocking(move || files.into_iter().map(|f| fs::canonicalize(&f).unwrap_or_else(|_| PathBuf::from(f))).collect::<HashSet<_>>()).await.ok().map(Arc::new),
+            None => None,
+        };
+        *cache = Some((Instant::now(), value.clone()));
+        value
+    }
+}
+
+/// 한 번의 꾸미기에서 같은 gitdir, 같은 작업 폴더는 한 번만 읽는다.
+#[derive(Default)]
+struct Describe {
+    heads: HashMap<PathBuf, JsValue>,
+    gone: HashMap<String, bool>,
+}
+
+impl Describe {
+    fn head(&mut self, place: Option<&Place>) -> JsValue {
+        match place.and_then(|p| p.gitdir.as_ref()) {
+            Some(gitdir) => self.heads.entry(gitdir.clone()).or_insert_with(|| head_of(gitdir)).clone(),
+            None => JsValue::Null,
+        }
+    }
+
+    /// 작업 폴더가 지워졌는가. 절대 경로가 아니면 모른다(거짓).
+    fn missing(&mut self, cwd: &JsValue) -> bool {
+        let Some(cwd) = cwd.as_str().map(|c| c.to_utf8_lossy()).filter(|c| !c.is_empty() && Path::new(c).is_absolute()) else {
+            return false;
+        };
+        *self.gone.entry(cwd.clone()).or_insert_with(|| {
+            fs::metadata(&cwd).err().is_some_and(|e| matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory))
+        })
+    }
+}
+
+impl Inner {
+    fn provider_of(&self, sid: &str) -> Result<&Provider> {
+        let provider = self.providers.iter().find(|p| p.owns(sid)).ok_or_else(|| Error::new(400, "unknown provider"))?;
+        match provider {
+            Provider::File { kind, root } => {
+                path_of(kind, root, sid)?;
+            }
+            Provider::Antigravity => {
+                antigravity::parse_sid(sid)?;
+            }
+        }
+        Ok(provider)
+    }
+
+    /// 작업 폴더별 git 위치. 폴더 구조는 잘 바뀌지 않아 기억한다.
+    // ponytail: 넘치면 통째로 비운다(0.x 는 오래된 것부터). 목록 결과는 같고 넘친 직후 한 번 다시 읽을 뿐이다.
+    fn place_of(&self, cwd: &JsValue) -> Option<Place> {
+        let cwd = cwd.as_str().map(|c| c.to_utf8_lossy()).filter(|c| !c.is_empty())?;
+        if let Some(place) = self.caches.lock().ok()?.places.get(&cwd) {
+            return place.clone();
+        }
+        let place = git_location(&cwd);
+        let mut caches = self.caches.lock().ok()?;
+        if caches.places.len() >= PLACES_MAX {
+            caches.places.clear();
+        }
+        caches.places.insert(cwd, place.clone());
+        place
+    }
+
+    fn list_all(&self, open: &OpenMap) -> Result<Vec<(usize, JsValue)>> {
+        let now = now_ms();
+        let mut out = Vec::new();
+        for (i, provider) in self.providers.iter().enumerate() {
+            let listed = match provider {
+                Provider::File { kind, root } => self.list_files(kind, root, open, now)?,
+                Provider::Antigravity => self.list_antigravity(open, now),
+            };
+            out.extend(listed.into_iter().map(|s| (i, s)));
+        }
+        Ok(out)
+    }
+
+    /// 자동 실행 종류를 붙인다. `auto` 는 제공자가 먼저 정한 값이다.
+    fn with_auto(&self, mut session: JsObject, auto: JsValue, now: f64) -> JsValue {
+        let mut probe = session.clone();
+        probe.set("auto", auto);
+        if let Some(kind) = auto_kind_of(&JsValue::Object(probe), &self.home, &self.rules, now, PLATFORM) {
+            session.set("auto", s(&kind));
+        }
+        JsValue::Object(session)
+    }
+
+    /// 머리 읽기는 파일이 바뀐 것만. 이어 쓰는 세션은 머리가 한 번 다 찼으면 다시 읽지 않는다.
+    fn list_files(&self, kind: &FileKind, root: &Path, open: &OpenMap, now: f64) -> Result<Vec<JsValue>> {
+        fn walk(kind: &FileKind, dir: &Path, level: usize, out: &mut Vec<PathBuf>) {
+            // Node 의 readdir 은 이름 바이트순이다. 수정 시각이 같은 세션의 목록 차례가 여기서 정해진다.
+            let mut entries: Vec<_> = fs::read_dir(dir).into_iter().flatten().flatten().collect();
+            entries.sort_by_key(fs::DirEntry::file_name);
+            for entry in entries {
+                let Ok(ft) = entry.file_type() else { continue };
+                if level < kind.depth {
+                    if ft.is_dir() {
+                        walk(kind, &entry.path(), level + 1, out);
+                    }
+                } else if ft.is_file() && entry.file_name().to_str().is_some_and(|n| kind.matches(n)) {
+                    out.push(entry.path());
+                }
+            }
+        }
+        let mut paths = Vec::new();
+        walk(kind, root, 0, &mut paths);
+        // 사라진 파일의 기억은 지운다.
+        if let Ok(mut caches) = self.caches.lock() {
+            let seen: HashSet<&PathBuf> = paths.iter().collect();
+            caches.metas.retain(|path, _| !path.starts_with(root) || seen.contains(path));
+            caches.recents.retain(|path, _| !path.starts_with(root) || seen.contains(path));
+        }
+        let mut out = Vec::new();
+        for path in paths {
+            let Ok(st) = fs::metadata(&path) else { continue };
+            if st.len() == 0 {
+                continue;
+            }
+            let (mtime, size) = (st.modified().ok(), st.len());
+            let cached = self.caches.lock().ok().and_then(|c| {
+                c.metas.get(&path).filter(|m| m.mtime == mtime || (m.m.truthy() && m.full && size >= m.size)).map(|m| m.m.clone())
+            });
+            let path_str = lossy(&path);
+            let m = match cached {
+                Some(m) => m,
+                None => {
+                    let head = String::from_utf8_lossy(&read_range(&path, 0, kind.head_bytes)?).into_owned();
+                    let full = size >= kind.head_bytes;
+                    let m = kind.host.meta(&head, &path_str, full).map_err(|e| Error::internal(e.0))?;
+                    if let Ok(mut c) = self.caches.lock() {
+                        c.metas.insert(path.clone(), Meta { mtime, size, full, m: m.clone() });
+                    }
+                    m
+                }
+            };
+            if !m.truthy() {
+                continue;
+            }
+            let rel = rel_of(root, &path);
+            let cwd = m.get("cwd").clone();
+            let project = if cwd.truthy() { paths::basename(&string_of(&cwd), "") } else { rel.split('/').next().unwrap_or("").to_string() };
+            let mut session = JsObject::new();
+            session.set("id", s(&format!("{}:{rel}", kind.host.id())));
+            session.set("provider", s(kind.host.id()));
+            session.set("title", m.get("title").clone());
+            session.set("project", s(&project));
+            session.set("cwd", cwd);
+            session.set("started", m.get("started").clone());
+            session.set("updated", s(&to_iso_string(js_round(ms_of(mtime))).unwrap_or_default()));
+            session.set("bytes", JsValue::Number(size as f64));
+            session.set("first", m.get("first").or(&JsValue::Null).clone());
+            session.set("host", JsValue::Null);
+            session.set("home", s(&self.home));
+            if let Some(place) = herdr_entry_for(open, &path_str) {
+                session.set("herdr", place.clone());
+            }
+            out.push(self.with_auto(session, m.get("auto").clone(), now));
+        }
+        Ok(out)
+    }
+
+    fn list_antigravity(&self, open: &OpenMap, now: f64) -> Vec<JsValue> {
+        antigravity::list(&self.home_path, |uuid| herdr_entry_for_id(open, uuid).is_some())
+            .into_iter()
+            .map(|l| {
+                let uuid = l.id.rsplit('/').next().unwrap_or("");
+                let mut session = JsObject::new();
+                session.set("id", s(&l.id));
+                session.set("provider", s(ANTIGRAVITY));
+                session.set("title", s(&l.title));
+                session.set("project", s(&l.project));
+                session.set("cwd", l.cwd.as_deref().map_or(JsValue::Null, s));
+                session.set("started", JsValue::Null);
+                session.set("updated", s(&l.updated));
+                // 본문 db 가 없는 옛 대화는 크기를 모른다. 0 으로 두면 홈 폴더 대화가 짧은 시험으로 숨는다.
+                if let Some(bytes) = l.bytes {
+                    session.set("bytes", JsValue::Number(bytes as f64));
+                }
+                session.set("first", JsValue::Null);
+                session.set("host", JsValue::Null);
+                session.set("home", s(&self.home));
+                if let Some(place) = herdr_entry_for_id(open, uuid) {
+                    session.set("herdr", place.clone());
+                }
+                let mut probe = session.clone();
+                if let Some(open) = l.open {
+                    session.set("open", JsValue::Bool(open));
+                }
+                probe.set("auto", if l.worker { s("worker") } else { JsValue::Undefined });
+                if let Some(kind) = auto_kind_of(&JsValue::Object(probe), &self.home, &self.rules, now, PLATFORM) {
+                    session.set("auto", s(&kind));
+                }
+                JsValue::Object(session)
+            })
+            .collect()
+    }
+
+    /// 목록에 보일 세션에 저장소, 브랜치, 워크트리, 최근 작업, 닫힘, 지금 열림을 붙인다. 같은 차례로 돌려준다.
+    fn describe_all(&self, top: Vec<(usize, JsValue)>, open: Option<&HashSet<PathBuf>>) -> Vec<JsValue> {
+        let mut ctx = Describe::default();
+        top.into_iter()
+            .map(|(i, session)| match &self.providers[i] {
+                Provider::File { kind, root } => self.describe_file(kind, root, &session, open.filter(|_| kind.holds_open), &mut ctx),
+                Provider::Antigravity => self.describe_antigravity(&session, &mut ctx),
+            })
+            .collect()
+    }
+
+    /// 저장소, 워크트리, 브랜치를 펼친다(`...(cwd ? {repo} : {})`, `...(worktree ? {worktree} : {})`, `...head`).
+    fn place_fields(&self, out: &mut JsObject, session: &JsValue, ctx: &mut Describe) {
+        let place = self.place_of(session.get("cwd"));
+        let head = ctx.head(place.as_ref());
+        if session.get("cwd").truthy() {
+            out.set("repo", place.as_ref().map_or(JsValue::Null, |p| s(&p.repo)));
+        }
+        if let Some(worktree) = place.as_ref().and_then(|p| p.worktree.as_deref()).filter(|w| !w.is_empty()) {
+            out.set("worktree", s(worktree));
+        }
+        out.spread(&head);
+    }
+
+    fn describe_file(&self, kind: &FileKind, root: &Path, session: &JsValue, open: Option<&HashSet<PathBuf>>, ctx: &mut Describe) -> JsValue {
+        let sid = string_of(session.get("id"));
+        let mut out = spread(session);
+        self.place_fields(&mut out, session, ctx);
+        // 자동 실행 세션은 짧은 카드로만 보여 최근 작업 꼬리를 읽지 않는다.
+        let line = if is_auto(session) { String::new() } else { self.recent(kind, root, &sid).unwrap_or_default() };
+        if !line.is_empty() {
+            out.set("recent", s(&line));
+        }
+        if ctx.missing(session.get("cwd")) {
+            out.set("closed", JsValue::Bool(true));
+        }
+        if let Some(set) = open {
+            let real = path_of(kind, root, &sid).ok().and_then(|p| fs::canonicalize(p).ok());
+            out.set("open", JsValue::Bool(real.is_some_and(|r| set.contains(&r))));
+        }
+        JsValue::Object(out)
+    }
+
+    fn describe_antigravity(&self, session: &JsValue, ctx: &mut Describe) -> JsValue {
+        let mut out = spread(session);
+        let db = antigravity::parse_sid(&string_of(session.get("id"))).ok().and_then(|(source, uuid)| {
+            let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source)?.1;
+            Some(self.home_path.join(dir).join("conversations").join(format!("{uuid}.db"))).filter(|db| db.is_file())
+        });
+        let (started, first) = db.as_deref().map_or((None, None), antigravity::digest);
+        if let Some(started) = started.filter(|s| !s.is_empty()) {
+            out.set("started", s(&started));
+        }
+        if let Some(first) = first {
+            out.set("first", s(&first));
+        }
+        self.place_fields(&mut out, session, ctx);
+        let line = match (&db, is_auto(session)) {
+            (Some(db), false) => antigravity::recent(db),
+            _ => String::new(),
+        };
+        if !line.is_empty() {
+            out.set("recent", s(&line));
+        }
+        if ctx.missing(session.get("cwd")) {
+            out.set("closed", JsValue::Bool(true));
+        }
+        JsValue::Object(out)
+    }
+
+    /// 최근 작업 한 줄. 파일이 바뀌었을 때만 꼬리를 다시 읽는다.
+    fn recent(&self, kind: &FileKind, root: &Path, sid: &str) -> Result<String> {
+        let path = path_of(kind, root, sid)?;
+        let st = fs::metadata(&path)?;
+        let mtime = st.modified().ok();
+        if let Some(line) = self.caches.lock().ok().and_then(|c| c.recents.get(&path).filter(|(t, _)| *t == mtime).map(|(_, l)| l.clone())) {
+            return Ok(line);
+        }
+        let size = st.len();
+        let mut line = String::new();
+        for bytes in RECENT_TAIL_BYTES {
+            let tail = read_tail(&path, bytes, size)?;
+            line = recent_line(&kind.host.events(&tail).map_err(|e| Error::internal(e.0))?);
+            if !line.is_empty() || bytes >= size {
+                break;
+            }
+        }
+        if let Ok(mut c) = self.caches.lock() {
+            c.recents.insert(path, (mtime, line.clone()));
+        }
+        Ok(line)
+    }
+
+    fn transcript(&self, sid: &str) -> Result<Arc<String>> {
+        let (kind, root) = match self.provider_of(sid)? {
+            Provider::File { kind, root } => (*kind, root),
+            Provider::Antigravity => {
+                let (source, uuid) = antigravity::parse_sid(sid)?;
+                let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source).map_or("", |(_, d)| d);
+                let target = antigravity::Target { source, uuid: uuid.to_string(), root: lossy(&self.home_path.join(dir)) };
+                return Ok(Arc::new(antigravity::transcript(&target)?));
+            }
+        };
+        let path = path_of(kind, root, sid)?;
+        let st = stat(&path)?;
+        if st.len() > MAX_SESSION_BYTES {
+            return Err(Error::new(413, "session too large"));
+        }
+        let stamp = if kind.host == Host::Claude { subagent_stamp(&path) } else { String::new() };
+        let version = format!("{}:{:?}:{stamp}", st.len(), st.modified().ok());
+        if let Some(md) = self.caches.lock().ok().and_then(|c| c.transcripts.iter().find(|(p, v, _)| *p == path && *v == version).map(|(_, _, md)| md.clone())) {
+            return Ok(md);
+        }
+        let bytes = fs::read(&path).map_err(|e| node_io(e, "open", &path))?;
+        let text = String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
+        let md = Arc::new(kind.host.transcript(&text, &lossy(&path)).map_err(|e| Error::internal(e.0))?);
+        if let Ok(mut c) = self.caches.lock() {
+            c.transcripts.retain(|(p, ..)| *p != path);
+            c.transcripts.push((path, version, md.clone()));
+            if c.transcripts.len() > TRANSCRIPT_CACHE {
+                c.transcripts.remove(0);
+            }
+        }
+        Ok(md)
+    }
+
+    /// 목록이 보지 않는 자리의 파일, 아직 저장되지 않은 새 세션의 빈 파일은 None.
+    fn id_of(&self, path: &Path) -> Option<String> {
+        self.providers.iter().find_map(|provider| {
+            let Provider::File { kind, root } = provider else { return None };
+            if !listable(kind, root, path) || !fs::metadata(path).is_ok_and(|st| st.is_file() && st.len() > 0) {
+                return None;
+            }
+            Some(format!("{}:{}", kind.host.id(), rel_of(root, path)))
+        })
+    }
+}
+
+/// 목록이 보는 자리인가: root 아래 `depth` 단계 폴더 안에 있고 이름이 맞는 파일. 목록, id → 경로, 경로 → id 가 같은 규칙을 쓴다.
+fn listable(kind: &FileKind, root: &Path, path: &Path) -> bool {
+    let Ok(rel) = path.strip_prefix(root) else { return false };
+    let parts: Vec<_> = rel.components().collect();
+    parts.len() == kind.depth + 1 && parts.last().and_then(|c| c.as_os_str().to_str()).is_some_and(|n| kind.matches(n))
+}
+
+/// root 기준 상대 경로. 세션 id 에는 운영체제와 관계없이 `/` 로 쓴다.
+fn rel_of(root: &Path, path: &Path) -> String {
+    path.strip_prefix(root).map(|rel| rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")).unwrap_or_default()
+}
+
+/// 세션 id(`<제공자>:<root 기준 상대 경로>`) → 파일 경로. 목록이 보지 않는 자리면 400.
+fn path_of(kind: &FileKind, root: &Path, sid: &str) -> Result<PathBuf> {
+    let rest = &sid[kind.host.id().len() + 1..];
+    let path = resolve(&root.join(rest));
+    if listable(kind, root, &path) { Ok(path) } else { Err(Error::new(400, "bad session id")) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paths_and_git_rules() {
+        assert_eq!(resolve(Path::new("/a/b/../c/./d/")), PathBuf::from("/a/c/d"));
+        assert_eq!(worktree_common("/r/.git/worktrees/x"), Some("/r/.git".into()));
+        assert_eq!(worktree_common("/r/.git/worktrees/x/"), Some("/r/.git".into()));
+        assert_eq!(worktree_common("/r/.git/modules/x"), None);
+        let claude = &FILE_KINDS[1];
+        let root = Path::new("/h/.claude/projects");
+        assert!(listable(claude, root, Path::new("/h/.claude/projects/p/s.jsonl")));
+        assert!(!listable(claude, root, Path::new("/h/.claude/projects/s.jsonl")));
+        assert!(path_of(claude, root, "claude:p/../../x/s.jsonl").is_err());
+        assert_eq!(rel_of(root, Path::new("/h/.claude/projects/p/s.jsonl")), "p/s.jsonl");
+        assert!(FILE_KINDS[2].matches("rollout-.jsonl") && !FILE_KINDS[2].matches("x.jsonl"));
+    }
+}

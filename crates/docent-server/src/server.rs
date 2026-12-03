@@ -93,7 +93,7 @@ pub async fn serve() -> ExitCode {
         eprintln!("docent: 프롬프트를 쓰지 못했어요 ({e})");
         return ExitCode::FAILURE;
     }
-    let app = Arc::new(App { settings, store, version: env!("CARGO_PKG_VERSION") });
+    let app = Arc::new(App::new(settings, store, env!("CARGO_PKG_VERSION")));
     let router = router(app.clone());
 
     // 테일스케일 등 다른 주소에 열어도 이 컴퓨터의 `docent` 명령이 127.0.0.1 로 살아 있는지 확인하므로 loopback 은 항상 연다.
