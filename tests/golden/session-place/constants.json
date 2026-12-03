@@ -1,0 +1,12 @@
+{
+  "name": "session-place/constants",
+  "operation": "constants",
+  "input": {},
+  "expected": {
+    "PROBE_MAX_BYTES": {
+      "default": 32768,
+      "codex": 262144
+    },
+    "PROBE_IDLE_MS": 600000
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "name": "session-view/session-place-parts",
+  "operation": "session-place-parts",
+  "input": {
+    "cases": [
+      {
+        "id": "all-parts",
+        "session": {
+          "provider": "omp",
+          "repo": "docent",
+          "branch": "main",
+          "host": "book"
+        }
+      },
+      {
+        "id": "no-host-hide",
+        "session": {
+          "provider": "claude",
+          "host": null
+        },
+        "options": {
+          "showHost": false
+        }
+      },
+      {
+        "id": "this-computer-shown",
+        "session": {
+          "provider": "omp",
+          "repo": "docent",
+          "branch": "main",
+          "host": null
+        }
+      },
+      {
+        "id": "this-computer-empty-host-string",
+        "session": {
+          "provider": "omp",
+          "host": ""
+        }
+      },
+      {
+        "id": "host-hidden-by-option",
+        "session": {
+          "provider": "omp",
+          "repo": "r",
+          "host": "book"
+        },
+        "options": {
+          "showHost": false
+        }
+      },
+      {
+        "id": "unknown-agent-label",
+        "session": {
+          "provider": "zeta",
+          "repo": "r"
+        }
+      },
+      {
+        "id": "missing-agent",
+        "session": {
+          "repo": "r",
+          "branch": "b"
+        }
+      },
+      {
+        "id": "only-branch",
+        "session": {
+          "branch": "feature/x"
+        },
+        "options": {
+          "showHost": false
+        }
+      },
+      {
+        "id": "empty-everything-hidden",
+        "session": {},
+        "options": {
+          "showHost": false
+        }
+      },
+      {
+        "id": "empty-everything-shown",
+        "session": {}
+      },
+      {
+        "id": "options-empty-object",
+        "session": {
+          "provider": "pi",
+          "host": "book"
+        },
+        "options": {}
+      },
+      {
+        "id": "session-null-hidden",
+        "session": null,
+        "options": {
+          "showHost": false
+        }
+      },
+      {
+        "id": "session-null-shown",
+        "session": null
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "all-parts",
+        "result": [
+          "book",
+          "OMP",
+          "docent",
+          "main"
+        ]
+      },
+      {
+        "id": "no-host-hide",
+        "result": [
+          "Claude Code"
+        ]
+      },
+      {
+        "id": "this-computer-shown",
+        "result": [
+          "이 컴퓨터",
+          "OMP",
+          "docent",
+          "main"
+        ]
+      },
+      {
+        "id": "this-computer-empty-host-string",
+        "result": [
+          "이 컴퓨터",
+          "OMP"
+        ]
+      },
+      {
+        "id": "host-hidden-by-option",
+        "result": [
+          "OMP",
+          "r"
+        ]
+      },
+      {
+        "id": "unknown-agent-label",
+        "result": [
+          "이 컴퓨터",
+          "zeta",
+          "r"
+        ]
+      },
+      {
+        "id": "missing-agent",
+        "result": [
+          "이 컴퓨터",
+          "r",
+          "b"
+        ]
+      },
+      {
+        "id": "only-branch",
+        "result": [
+          "feature/x"
+        ]
+      },
+      {
+        "id": "empty-everything-hidden",
+        "result": []
+      },
+      {
+        "id": "empty-everything-shown",
+        "result": [
+          "이 컴퓨터"
+        ]
+      },
+      {
+        "id": "options-empty-object",
+        "result": [
+          "book",
+          "pi"
+        ]
+      },
+      {
+        "id": "session-null-hidden",
+        "result": []
+      },
+      {
+        "id": "session-null-shown",
+        "result": [
+          "이 컴퓨터"
+        ]
+      }
+    ]
+  }
+}

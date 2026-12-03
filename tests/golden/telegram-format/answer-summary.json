@@ -1,0 +1,198 @@
+{
+  "name": "telegram-format/answer-summary",
+  "operation": "answer-summary",
+  "input": {
+    "cases": [
+      {
+        "id": "raw-conclusion-and-sentence",
+        "answer": {
+          "raw": "✅ 결론이에요 정말로\n\n쉬운 설명이에요. 두 번째 문장이에요."
+        }
+      },
+      {
+        "id": "headline-explain-fields",
+        "answer": {
+          "headline": "## 헤드라인이에요 입니다",
+          "explain": "- 설명 한 문장. 둘째."
+        }
+      },
+      {
+        "id": "raw-headline-only",
+        "answer": {
+          "raw": "결론만 있어요"
+        }
+      },
+      {
+        "id": "raw-empty",
+        "answer": {
+          "raw": ""
+        }
+      },
+      {
+        "id": "answer-empty-object",
+        "answer": {}
+      },
+      {
+        "id": "answer-null",
+        "answer": null
+      },
+      {
+        "id": "fields-win-over-raw",
+        "answer": {
+          "headline": "필드 결론이에요",
+          "explain": "필드 설명이에요.",
+          "raw": "✅ 원문 결론\n\n원문 설명."
+        }
+      },
+      {
+        "id": "only-headline-field-no-raw-parse",
+        "answer": {
+          "headline": "머리만 있어요 길게"
+        }
+      },
+      {
+        "id": "only-explain-field-uses-explain-title",
+        "answer": {
+          "explain": "설명 한 줄이에요. 둘째 문장."
+        }
+      },
+      {
+        "id": "explain-equal-to-conclusion-dropped",
+        "answer": {
+          "headline": "같은 문장이에요.",
+          "explain": "같은 문장이에요."
+        }
+      },
+      {
+        "id": "conclusion-clipped-90",
+        "answer": {
+          "headline": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+          "explain": "설명이에요."
+        }
+      },
+      {
+        "id": "sentence-clipped-90",
+        "answer": {
+          "headline": "결론이에요 정말",
+          "explain": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나. 둘째."
+        }
+      },
+      {
+        "id": "raw-with-details-ignored",
+        "answer": {
+          "raw": "결론이에요 정말로\n\n설명이에요.\n\n더 자세히:\n세부 문장."
+        }
+      },
+      {
+        "id": "raw-hidden-metadata",
+        "answer": {
+          "raw": "결론이에요 정말로[ref:a]\n\n설명이에요.[ref:b]\n근거: [ref:c]"
+        }
+      },
+      {
+        "id": "markdown-stripped",
+        "answer": {
+          "headline": "**굵은 결론** `코드` 이에요",
+          "explain": "> 인용 설명이에요. [링크](https://x.y) 둘째."
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "raw-conclusion-and-sentence",
+        "result": [
+          "결론이에요 정말로",
+          "쉬운 설명이에요."
+        ]
+      },
+      {
+        "id": "headline-explain-fields",
+        "result": [
+          "헤드라인이에요 입니다",
+          "설명 한 문장."
+        ]
+      },
+      {
+        "id": "raw-headline-only",
+        "result": [
+          "결론만 있어요"
+        ]
+      },
+      {
+        "id": "raw-empty",
+        "result": []
+      },
+      {
+        "id": "answer-empty-object",
+        "result": []
+      },
+      {
+        "id": "answer-null",
+        "result": []
+      },
+      {
+        "id": "fields-win-over-raw",
+        "result": [
+          "필드 결론이에요",
+          "필드 설명이에요."
+        ]
+      },
+      {
+        "id": "only-headline-field-no-raw-parse",
+        "result": [
+          "머리만 있어요 길게"
+        ]
+      },
+      {
+        "id": "only-explain-field-uses-explain-title",
+        "result": [
+          "설명 한 줄이에요. 둘째 문장.",
+          "설명 한 줄이에요."
+        ]
+      },
+      {
+        "id": "explain-equal-to-conclusion-dropped",
+        "result": [
+          "같은 문장이에요."
+        ]
+      },
+      {
+        "id": "conclusion-clipped-90",
+        "result": [
+          "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…",
+          "설명이에요."
+        ]
+      },
+      {
+        "id": "sentence-clipped-90",
+        "result": [
+          "결론이에요 정말",
+          "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나…"
+        ]
+      },
+      {
+        "id": "raw-with-details-ignored",
+        "result": [
+          "결론이에요 정말로",
+          "설명이에요."
+        ]
+      },
+      {
+        "id": "raw-hidden-metadata",
+        "result": [
+          "결론이에요 정말로",
+          "설명이에요."
+        ]
+      },
+      {
+        "id": "markdown-stripped",
+        "result": [
+          "굵은 결론 코드 이에요",
+          "인용 설명이에요."
+        ]
+      }
+    ]
+  }
+}

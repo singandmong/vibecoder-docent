@@ -1,0 +1,1081 @@
+{
+  "name": "conversations/conversation-list",
+  "operation": "conversation-list",
+  "input": {
+    "cases": [
+      {
+        "id": "empty",
+        "rows": [],
+        "cards": []
+      },
+      {
+        "id": "whole-only-three-rows",
+        "rows": [
+          {
+            "thread": "",
+            "ts": "2026-10-12T01:00:00Z",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          },
+          {
+            "ts": "2026-10-12T01:01:00Z",
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          },
+          {
+            "thread": "",
+            "ts": "2026-10-12T01:02:00Z",
+            "answer": {
+              "headline": "결론 3",
+              "explain": "설명 3"
+            }
+          }
+        ],
+        "cards": []
+      },
+      {
+        "id": "cards-dedup-first-wins",
+        "rows": [],
+        "cards": [
+          {
+            "kind": "assistant",
+            "sub": "result",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            }
+          },
+          {
+            "kind": "assistant",
+            "sub": "result",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "다른 제목",
+              "text": "다른 본문"
+            },
+            "past": true
+          },
+          {
+            "kind": "assistant",
+            "sub": "plan",
+            "thread": "00000000000000a2",
+            "focus": {
+              "label": "다음 계획을 세웠어요",
+              "text": "다음 계획을 세웠어요"
+            }
+          }
+        ]
+      },
+      {
+        "id": "card-skipped-without-thread-or-text",
+        "rows": [],
+        "cards": [
+          {
+            "focus": {
+              "label": "스레드 없음",
+              "text": "본문"
+            }
+          },
+          {
+            "thread": "",
+            "focus": {
+              "label": "빈 스레드",
+              "text": "본문"
+            }
+          },
+          {
+            "thread": "0000000000000007",
+            "focus": {
+              "label": "본문 없음",
+              "text": ""
+            }
+          },
+          {
+            "thread": "0000000000000008",
+            "focus": {
+              "label": "초점 없음"
+            }
+          },
+          {
+            "thread": "0000000000000009"
+          },
+          null,
+          {
+            "kind": "assistant",
+            "sub": "result",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            }
+          }
+        ]
+      },
+      {
+        "id": "card-whole-conversation-collision",
+        "rows": [
+          {
+            "thread": "",
+            "ts": "t",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          }
+        ],
+        "cards": [
+          {
+            "thread": "",
+            "focus": {
+              "label": "x",
+              "text": "y"
+            }
+          }
+        ]
+      },
+      {
+        "id": "card-activity-and-last-answer",
+        "rows": [
+          {
+            "thread": "00000000000000a1",
+            "ts": "2026-10-12T01:00:00Z",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          },
+          {
+            "thread": "00000000000000a1",
+            "ts": "2026-10-12T01:05:00Z",
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          },
+          {
+            "thread": "",
+            "ts": "2026-10-12T00:30:00Z",
+            "answer": {
+              "headline": "결론 0",
+              "explain": "설명 0"
+            }
+          }
+        ],
+        "cards": [
+          {
+            "kind": "assistant",
+            "sub": "result",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            }
+          }
+        ]
+      },
+      {
+        "id": "card-focus-copies-only-label-and-text",
+        "rows": [],
+        "cards": [
+          {
+            "thread": "0000000000000005",
+            "focus": {
+              "label": "라벨",
+              "text": "본문",
+              "extra": "버림"
+            },
+            "sub": "result",
+            "extra": 1
+          }
+        ]
+      },
+      {
+        "id": "saved-order-last-activity-desc",
+        "rows": [
+          {
+            "thread": "00000000000000b1",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "옛 주제",
+              "text": "옛 주제"
+            },
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          },
+          {
+            "thread": "00000000000000b2",
+            "ts": "2026-10-12T02:00:00Z",
+            "focus": {
+              "label": "새 주제",
+              "text": "새 주제"
+            },
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          },
+          {
+            "thread": "00000000000000b3",
+            "ts": "2026-10-12T02:10:00Z",
+            "focus": {
+              "label": "중간 주제",
+              "text": "중간 주제"
+            },
+            "answer": {
+              "headline": "결론 3",
+              "explain": "설명 3"
+            }
+          },
+          {
+            "thread": "00000000000000b1",
+            "ts": "2026-10-12T03:00:00Z",
+            "focus": {
+              "label": "옛 주제",
+              "text": "옛 주제"
+            },
+            "answer": {
+              "headline": "결론 4",
+              "explain": "설명 4"
+            }
+          }
+        ],
+        "cards": []
+      },
+      {
+        "id": "saved-tie-last-ts-by-thread-id",
+        "rows": [
+          {
+            "thread": "00000000000000c3",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "셋",
+              "text": "셋"
+            }
+          },
+          {
+            "thread": "00000000000000c1",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "하나",
+              "text": "하나"
+            }
+          },
+          {
+            "thread": "00000000000000c2",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "둘",
+              "text": "둘"
+            }
+          },
+          {
+            "thread": "d4d4d4d4d4d4d4d4",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "넷",
+              "text": "넷"
+            }
+          },
+          {
+            "thread": "0123456789abcdef",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "숫자 먼저",
+              "text": "숫자 먼저"
+            }
+          }
+        ],
+        "cards": []
+      },
+      {
+        "id": "saved-missing-ts-sorts-last",
+        "rows": [
+          {
+            "thread": "00000000000000e1",
+            "focus": {
+              "label": "시각 없음",
+              "text": "본문"
+            }
+          },
+          {
+            "thread": "00000000000000e2",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "시각 있음",
+              "text": "본문"
+            }
+          }
+        ],
+        "cards": []
+      },
+      {
+        "id": "saved-without-focus-text",
+        "rows": [
+          {
+            "thread": "00000000000000f1",
+            "ts": "2026-10-12T01:00:00Z",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          },
+          {
+            "thread": "00000000000000f2",
+            "ts": "2026-10-12T01:01:00Z",
+            "focus": {
+              "label": "",
+              "text": "본문만"
+            }
+          },
+          {
+            "thread": "00000000000000f3",
+            "ts": "2026-10-12T01:02:00Z",
+            "focus": {
+              "label": "라벨만",
+              "text": ""
+            }
+          },
+          {
+            "thread": "00000000000000f4",
+            "ts": "2026-10-12T01:03:00Z",
+            "focus": {
+              "text": "라벨 없음"
+            }
+          }
+        ],
+        "cards": []
+      },
+      {
+        "id": "saved-label-and-focus-from-last-row",
+        "rows": [
+          {
+            "thread": "0000000000000091",
+            "ts": "2026-10-12T01:00:00Z",
+            "focus": {
+              "label": "처음 라벨",
+              "text": "처음 본문"
+            },
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          },
+          {
+            "thread": "0000000000000091",
+            "ts": "2026-10-12T01:01:00Z",
+            "focus": {
+              "label": "마지막 라벨",
+              "text": "마지막 본문"
+            },
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          }
+        ],
+        "cards": []
+      },
+      {
+        "id": "mixed-all-card-saved",
+        "rows": [
+          {
+            "thread": "",
+            "ts": "2026-10-12T00:00:00Z",
+            "answer": {
+              "headline": "결론 0",
+              "explain": "설명 0"
+            }
+          },
+          {
+            "thread": "00000000000000a2",
+            "ts": "2026-10-12T00:10:00Z",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          },
+          {
+            "thread": "00000000000000d1",
+            "ts": "2026-10-12T00:20:00Z",
+            "focus": {
+              "label": "지난 카드",
+              "text": "예전 결과"
+            },
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          }
+        ],
+        "cards": [
+          {
+            "kind": "assistant",
+            "sub": "result",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            }
+          },
+          {
+            "kind": "assistant",
+            "sub": "plan",
+            "thread": "00000000000000a2",
+            "focus": {
+              "label": "다음 계획을 세웠어요",
+              "text": "다음 계획을 세웠어요"
+            }
+          }
+        ]
+      },
+      {
+        "id": "row-answer-missing",
+        "rows": [
+          {
+            "thread": "00000000000000a1",
+            "ts": "2026-10-12T01:00:00Z"
+          }
+        ],
+        "cards": [
+          {
+            "kind": "assistant",
+            "sub": "result",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "empty",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          }
+        ]
+      },
+      {
+        "id": "whole-only-three-rows",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 3,
+            "lastTs": "2026-10-12T01:02:00Z",
+            "answer": {
+              "headline": "결론 3",
+              "explain": "설명 3"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cards-dedup-first-wins",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "card",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            },
+            "card": {
+              "kind": "assistant",
+              "sub": "result",
+              "thread": "00000000000000a1",
+              "focus": {
+                "label": "검색 결과를 정리했어요",
+                "text": "검색 결과를 정리했어요"
+              }
+            },
+            "label": "검색 결과를 정리했어요",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "card",
+            "thread": "00000000000000a2",
+            "focus": {
+              "label": "다음 계획을 세웠어요",
+              "text": "다음 계획을 세웠어요"
+            },
+            "card": {
+              "kind": "assistant",
+              "sub": "plan",
+              "thread": "00000000000000a2",
+              "focus": {
+                "label": "다음 계획을 세웠어요",
+                "text": "다음 계획을 세웠어요"
+              }
+            },
+            "label": "다음 계획을 세웠어요",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          }
+        ]
+      },
+      {
+        "id": "card-skipped-without-thread-or-text",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "card",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            },
+            "card": {
+              "kind": "assistant",
+              "sub": "result",
+              "thread": "00000000000000a1",
+              "focus": {
+                "label": "검색 결과를 정리했어요",
+                "text": "검색 결과를 정리했어요"
+              }
+            },
+            "label": "검색 결과를 정리했어요",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          }
+        ]
+      },
+      {
+        "id": "card-whole-conversation-collision",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 1,
+            "lastTs": "t",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          }
+        ]
+      },
+      {
+        "id": "card-activity-and-last-answer",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 1,
+            "lastTs": "2026-10-12T00:30:00Z",
+            "answer": {
+              "headline": "결론 0",
+              "explain": "설명 0"
+            }
+          },
+          {
+            "kind": "card",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            },
+            "card": {
+              "kind": "assistant",
+              "sub": "result",
+              "thread": "00000000000000a1",
+              "focus": {
+                "label": "검색 결과를 정리했어요",
+                "text": "검색 결과를 정리했어요"
+              }
+            },
+            "label": "검색 결과를 정리했어요",
+            "count": 2,
+            "lastTs": "2026-10-12T01:05:00Z",
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          }
+        ]
+      },
+      {
+        "id": "card-focus-copies-only-label-and-text",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "card",
+            "thread": "0000000000000005",
+            "focus": {
+              "label": "라벨",
+              "text": "본문"
+            },
+            "card": {
+              "thread": "0000000000000005",
+              "focus": {
+                "label": "라벨",
+                "text": "본문",
+                "extra": "버림"
+              },
+              "sub": "result",
+              "extra": 1
+            },
+            "label": "라벨",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          }
+        ]
+      },
+      {
+        "id": "saved-order-last-activity-desc",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000b1",
+            "focus": {
+              "label": "옛 주제",
+              "text": "옛 주제"
+            },
+            "card": null,
+            "label": "옛 주제",
+            "count": 2,
+            "lastTs": "2026-10-12T03:00:00Z",
+            "answer": {
+              "headline": "결론 4",
+              "explain": "설명 4"
+            }
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000b3",
+            "focus": {
+              "label": "중간 주제",
+              "text": "중간 주제"
+            },
+            "card": null,
+            "label": "중간 주제",
+            "count": 1,
+            "lastTs": "2026-10-12T02:10:00Z",
+            "answer": {
+              "headline": "결론 3",
+              "explain": "설명 3"
+            }
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000b2",
+            "focus": {
+              "label": "새 주제",
+              "text": "새 주제"
+            },
+            "card": null,
+            "label": "새 주제",
+            "count": 1,
+            "lastTs": "2026-10-12T02:00:00Z",
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          }
+        ]
+      },
+      {
+        "id": "saved-tie-last-ts-by-thread-id",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000c1",
+            "focus": {
+              "label": "하나",
+              "text": "하나"
+            },
+            "card": null,
+            "label": "하나",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000c2",
+            "focus": {
+              "label": "둘",
+              "text": "둘"
+            },
+            "card": null,
+            "label": "둘",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000c3",
+            "focus": {
+              "label": "셋",
+              "text": "셋"
+            },
+            "card": null,
+            "label": "셋",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "0123456789abcdef",
+            "focus": {
+              "label": "숫자 먼저",
+              "text": "숫자 먼저"
+            },
+            "card": null,
+            "label": "숫자 먼저",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "d4d4d4d4d4d4d4d4",
+            "focus": {
+              "label": "넷",
+              "text": "넷"
+            },
+            "card": null,
+            "label": "넷",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": null
+          }
+        ]
+      },
+      {
+        "id": "saved-missing-ts-sorts-last",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000e2",
+            "focus": {
+              "label": "시각 있음",
+              "text": "본문"
+            },
+            "card": null,
+            "label": "시각 있음",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000e1",
+            "focus": {
+              "label": "시각 없음",
+              "text": "본문"
+            },
+            "card": null,
+            "label": "시각 없음",
+            "count": 1,
+            "lastTs": null,
+            "answer": null
+          }
+        ]
+      },
+      {
+        "id": "saved-without-focus-text",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000f4",
+            "focus": {
+              "label": "질문 대상",
+              "text": "라벨 없음"
+            },
+            "card": null,
+            "label": "주제 없는 저장 대화",
+            "count": 1,
+            "lastTs": "2026-10-12T01:03:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000f3",
+            "focus": null,
+            "card": null,
+            "label": "라벨만",
+            "count": 1,
+            "lastTs": "2026-10-12T01:02:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000f2",
+            "focus": {
+              "label": "질문 대상",
+              "text": "본문만"
+            },
+            "card": null,
+            "label": "주제 없는 저장 대화",
+            "count": 1,
+            "lastTs": "2026-10-12T01:01:00Z",
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000f1",
+            "focus": null,
+            "card": null,
+            "label": "주제 없는 저장 대화",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          }
+        ]
+      },
+      {
+        "id": "saved-label-and-focus-from-last-row",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "saved",
+            "thread": "0000000000000091",
+            "focus": {
+              "label": "마지막 라벨",
+              "text": "마지막 본문"
+            },
+            "card": null,
+            "label": "마지막 라벨",
+            "count": 2,
+            "lastTs": "2026-10-12T01:01:00Z",
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          }
+        ]
+      },
+      {
+        "id": "mixed-all-card-saved",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 1,
+            "lastTs": "2026-10-12T00:00:00Z",
+            "answer": {
+              "headline": "결론 0",
+              "explain": "설명 0"
+            }
+          },
+          {
+            "kind": "card",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            },
+            "card": {
+              "kind": "assistant",
+              "sub": "result",
+              "thread": "00000000000000a1",
+              "focus": {
+                "label": "검색 결과를 정리했어요",
+                "text": "검색 결과를 정리했어요"
+              }
+            },
+            "label": "검색 결과를 정리했어요",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "card",
+            "thread": "00000000000000a2",
+            "focus": {
+              "label": "다음 계획을 세웠어요",
+              "text": "다음 계획을 세웠어요"
+            },
+            "card": {
+              "kind": "assistant",
+              "sub": "plan",
+              "thread": "00000000000000a2",
+              "focus": {
+                "label": "다음 계획을 세웠어요",
+                "text": "다음 계획을 세웠어요"
+              }
+            },
+            "label": "다음 계획을 세웠어요",
+            "count": 1,
+            "lastTs": "2026-10-12T00:10:00Z",
+            "answer": {
+              "headline": "결론 1",
+              "explain": "설명 1"
+            }
+          },
+          {
+            "kind": "saved",
+            "thread": "00000000000000d1",
+            "focus": {
+              "label": "지난 카드",
+              "text": "예전 결과"
+            },
+            "card": null,
+            "label": "지난 카드",
+            "count": 1,
+            "lastTs": "2026-10-12T00:20:00Z",
+            "answer": {
+              "headline": "결론 2",
+              "explain": "설명 2"
+            }
+          }
+        ]
+      },
+      {
+        "id": "row-answer-missing",
+        "result": [
+          {
+            "kind": "all",
+            "thread": "",
+            "focus": null,
+            "card": null,
+            "label": "세션 전체 대화",
+            "count": 0,
+            "lastTs": null,
+            "answer": null
+          },
+          {
+            "kind": "card",
+            "thread": "00000000000000a1",
+            "focus": {
+              "label": "검색 결과를 정리했어요",
+              "text": "검색 결과를 정리했어요"
+            },
+            "card": {
+              "kind": "assistant",
+              "sub": "result",
+              "thread": "00000000000000a1",
+              "focus": {
+                "label": "검색 결과를 정리했어요",
+                "text": "검색 결과를 정리했어요"
+              }
+            },
+            "label": "검색 결과를 정리했어요",
+            "count": 1,
+            "lastTs": "2026-10-12T01:00:00Z",
+            "answer": null
+          }
+        ]
+      }
+    ]
+  }
+}

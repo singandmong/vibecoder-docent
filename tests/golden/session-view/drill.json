@@ -1,0 +1,1363 @@
+{
+  "name": "session-view/drill",
+  "operation": "drill",
+  "input": {
+    "cases": [
+      {
+        "id": "single-host-skipped-agent-skipped",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "now": 1796169600000
+      },
+      {
+        "id": "vanished-scope-clears-from-that-level",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": "book",
+            "repo": "x",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d3",
+            "provider": "claude",
+            "host": null,
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "host": "",
+          "agent": "codex",
+          "project": "y"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "picked-through-agent",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": "book",
+            "repo": "x",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d3",
+            "provider": "claude",
+            "host": null,
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "host": "",
+          "agent": "claude"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "all-levels-off",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "codex",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "enabled": {
+          "host": false,
+          "agent": false,
+          "project": false
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "other-host-asks-host-first",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": "book",
+            "repo": "x",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "now": 1796169600000
+      },
+      {
+        "id": "host-picked-empty-string-is-this-computer",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": "book",
+            "repo": "x",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d3",
+            "provider": "omp",
+            "host": null,
+            "repo": "z",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "host": ""
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "host-picked-remote-single-agent-skipped",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": "book",
+            "repo": "x",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": "book",
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d3",
+            "provider": "claude",
+            "host": null,
+            "repo": "z",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "host": "book"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "project-picked-finishes",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "project": "b"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "agent-gone-resets-valid-later-project",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "claude",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "agent": "gemini",
+          "project": "b"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "empty-list",
+        "sessions": [],
+        "now": 1796169600000
+      },
+      {
+        "id": "host-off-with-other-hosts",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": "book",
+            "repo": "x",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "y",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "enabled": {
+          "host": false
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "agent-off-only",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "codex",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "enabled": {
+          "agent": false
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "scope-on-disabled-level-ignored",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "codex",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "agent": "codex"
+        },
+        "enabled": {
+          "agent": false
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "scope-nulls-explicit",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "host": null,
+          "agent": null,
+          "project": null
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "no-project-picked-by-empty-string",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "b",
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "scope": {
+          "project": ""
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "single-project-skipped-to-sessions",
+        "sessions": [
+          {
+            "id": "d1",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "d2",
+            "provider": "omp",
+            "host": null,
+            "repo": "a",
+            "updated": "2026-12-01T23:59:59.990Z"
+          }
+        ],
+        "now": 1796169600000
+      },
+      {
+        "id": "ko-host-order-asked",
+        "sessions": [
+          {
+            "id": "h1",
+            "provider": "omp",
+            "host": "나다",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h2",
+            "provider": "omp",
+            "host": "가나",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h3",
+            "provider": "omp",
+            "host": "Beta",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h4",
+            "provider": "omp",
+            "host": "alpha",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h5",
+            "provider": "omp",
+            "host": "",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h6",
+            "provider": "omp",
+            "host": "도슨트2",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h7",
+            "provider": "omp",
+            "host": "도슨트10",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h8",
+            "provider": "omp",
+            "host": "1번",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h9",
+            "provider": "omp",
+            "host": null,
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h10",
+            "provider": "omp",
+            "host": "가나",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h11",
+            "provider": "omp",
+            "host": "Alpha",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h12",
+            "provider": "omp",
+            "host": "10번",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          },
+          {
+            "id": "h13",
+            "provider": "omp",
+            "host": "2번",
+            "repo": null,
+            "updated": "2026-12-01T23:00:00.000Z"
+          }
+        ],
+        "now": 1796169600000
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "single-host-skipped-agent-skipped",
+        "result": {
+          "steps": [
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            }
+          ],
+          "level": "project",
+          "choices": [
+            {
+              "key": "a",
+              "label": "a",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "b",
+              "label": "b",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "b",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "vanished-scope-clears-from-that-level",
+        "result": {
+          "steps": [
+            {
+              "level": "host",
+              "key": "",
+              "label": "이 컴퓨터",
+              "skipped": false
+            }
+          ],
+          "level": "agent",
+          "choices": [
+            {
+              "key": "omp",
+              "label": "OMP",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "claude",
+              "label": "Claude Code",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "y",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d3",
+              "provider": "claude",
+              "host": null,
+              "repo": "y",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": "",
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "picked-through-agent",
+        "result": {
+          "steps": [
+            {
+              "level": "host",
+              "key": "",
+              "label": "이 컴퓨터",
+              "skipped": false
+            },
+            {
+              "level": "agent",
+              "key": "claude",
+              "label": "Claude Code",
+              "skipped": false
+            },
+            {
+              "level": "project",
+              "key": "y",
+              "label": "y",
+              "skipped": true
+            }
+          ],
+          "level": null,
+          "choices": [],
+          "sessions": [
+            {
+              "id": "d3",
+              "provider": "claude",
+              "host": null,
+              "repo": "y",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": "",
+            "agent": "claude",
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "all-levels-off",
+        "result": {
+          "steps": [],
+          "level": null,
+          "choices": [],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "codex",
+              "host": null,
+              "repo": "b",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "other-host-asks-host-first",
+        "result": {
+          "steps": [],
+          "level": "host",
+          "choices": [
+            {
+              "key": "",
+              "label": "이 컴퓨터",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "book",
+              "label": "book",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": "book",
+              "repo": "x",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "y",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "host-picked-empty-string-is-this-computer",
+        "result": {
+          "steps": [
+            {
+              "level": "host",
+              "key": "",
+              "label": "이 컴퓨터",
+              "skipped": false
+            },
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            }
+          ],
+          "level": "project",
+          "choices": [
+            {
+              "key": "y",
+              "label": "y",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "z",
+              "label": "z",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "y",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d3",
+              "provider": "omp",
+              "host": null,
+              "repo": "z",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": "",
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "host-picked-remote-single-agent-skipped",
+        "result": {
+          "steps": [
+            {
+              "level": "host",
+              "key": "book",
+              "label": "book",
+              "skipped": false
+            },
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            }
+          ],
+          "level": "project",
+          "choices": [
+            {
+              "key": "x",
+              "label": "x",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "y",
+              "label": "y",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": "book",
+              "repo": "x",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": "book",
+              "repo": "y",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": "book",
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "project-picked-finishes",
+        "result": {
+          "steps": [
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            },
+            {
+              "level": "project",
+              "key": "b",
+              "label": "b",
+              "skipped": false
+            }
+          ],
+          "level": null,
+          "choices": [],
+          "sessions": [
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "b",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": "b"
+          }
+        }
+      },
+      {
+        "id": "agent-gone-resets-valid-later-project",
+        "result": {
+          "steps": [],
+          "level": "agent",
+          "choices": [
+            {
+              "key": "omp",
+              "label": "OMP",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "claude",
+              "label": "Claude Code",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "claude",
+              "host": null,
+              "repo": "b",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "empty-list",
+        "result": {
+          "steps": [],
+          "level": "agent",
+          "choices": [],
+          "sessions": [],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "host-off-with-other-hosts",
+        "result": {
+          "steps": [
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            }
+          ],
+          "level": "project",
+          "choices": [
+            {
+              "key": "x",
+              "label": "x",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "y",
+              "label": "y",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": "book",
+              "repo": "x",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "y",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "agent-off-only",
+        "result": {
+          "steps": [],
+          "level": "project",
+          "choices": [
+            {
+              "key": "a",
+              "label": "a",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "b",
+              "label": "b",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "codex",
+              "host": null,
+              "repo": "b",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "scope-on-disabled-level-ignored",
+        "result": {
+          "steps": [],
+          "level": "project",
+          "choices": [
+            {
+              "key": "a",
+              "label": "a",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "b",
+              "label": "b",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "codex",
+              "host": null,
+              "repo": "b",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "scope-nulls-explicit",
+        "result": {
+          "steps": [
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            }
+          ],
+          "level": "project",
+          "choices": [
+            {
+              "key": "a",
+              "label": "a",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "b",
+              "label": "b",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "b",
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "no-project-picked-by-empty-string",
+        "result": {
+          "steps": [
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            },
+            {
+              "level": "project",
+              "key": "",
+              "label": "프로젝트 없음",
+              "skipped": false
+            }
+          ],
+          "level": null,
+          "choices": [],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": ""
+          }
+        }
+      },
+      {
+        "id": "single-project-skipped-to-sessions",
+        "result": {
+          "steps": [
+            {
+              "level": "agent",
+              "key": "omp",
+              "label": "OMP",
+              "skipped": true
+            },
+            {
+              "level": "project",
+              "key": "a",
+              "label": "a",
+              "skipped": true
+            }
+          ],
+          "level": null,
+          "choices": [],
+          "sessions": [
+            {
+              "id": "d1",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "d2",
+              "provider": "omp",
+              "host": null,
+              "repo": "a",
+              "updated": "2026-12-01T23:59:59.990Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      },
+      {
+        "id": "ko-host-order-asked",
+        "result": {
+          "steps": [],
+          "level": "host",
+          "choices": [
+            {
+              "key": "",
+              "label": "이 컴퓨터",
+              "count": 2,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "10번",
+              "label": "10번",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "1번",
+              "label": "1번",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "2번",
+              "label": "2번",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "가나",
+              "label": "가나",
+              "count": 2,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "나다",
+              "label": "나다",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "도슨트10",
+              "label": "도슨트10",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "도슨트2",
+              "label": "도슨트2",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "alpha",
+              "label": "alpha",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "Alpha",
+              "label": "Alpha",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            },
+            {
+              "key": "Beta",
+              "label": "Beta",
+              "count": 1,
+              "working": 0,
+              "latest": 1796166000000
+            }
+          ],
+          "sessions": [
+            {
+              "id": "h1",
+              "provider": "omp",
+              "host": "나다",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h2",
+              "provider": "omp",
+              "host": "가나",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h3",
+              "provider": "omp",
+              "host": "Beta",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h4",
+              "provider": "omp",
+              "host": "alpha",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h5",
+              "provider": "omp",
+              "host": "",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h6",
+              "provider": "omp",
+              "host": "도슨트2",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h7",
+              "provider": "omp",
+              "host": "도슨트10",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h8",
+              "provider": "omp",
+              "host": "1번",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h9",
+              "provider": "omp",
+              "host": null,
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h10",
+              "provider": "omp",
+              "host": "가나",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h11",
+              "provider": "omp",
+              "host": "Alpha",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h12",
+              "provider": "omp",
+              "host": "10번",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            },
+            {
+              "id": "h13",
+              "provider": "omp",
+              "host": "2번",
+              "repo": null,
+              "updated": "2026-12-01T23:00:00.000Z"
+            }
+          ],
+          "scope": {
+            "host": null,
+            "agent": null,
+            "project": null
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "name": "conversations/source-label",
+  "operation": "source-label",
+  "input": {
+    "cases": [
+      {
+        "id": "assistant-morning",
+        "entry": {
+          "role": "assistant",
+          "timestamp": "2026-09-26T11:30:00"
+        }
+      },
+      {
+        "id": "user-afternoon",
+        "entry": {
+          "role": "user",
+          "timestamp": "2026-10-12T15:07:00"
+        }
+      },
+      {
+        "id": "tool",
+        "entry": {
+          "role": "tool",
+          "timestamp": "2026-10-12T09:05:00"
+        }
+      },
+      {
+        "id": "system",
+        "entry": {
+          "role": "system",
+          "timestamp": "2026-01-05T09:05:00"
+        }
+      },
+      {
+        "id": "unknown-role",
+        "entry": {
+          "role": "robot",
+          "timestamp": "2026-10-12T09:05:00"
+        }
+      },
+      {
+        "id": "no-role",
+        "entry": {
+          "timestamp": "2026-10-12T09:05:00"
+        }
+      },
+      {
+        "id": "subagent-prefix",
+        "entry": {
+          "role": "assistant",
+          "agent": "scout",
+          "timestamp": "2026-10-12T01:02:00"
+        }
+      },
+      {
+        "id": "subagent-empty-name-no-prefix",
+        "entry": {
+          "role": "user",
+          "agent": "",
+          "timestamp": "2026-10-12T01:02:00"
+        }
+      },
+      {
+        "id": "midnight-12-05",
+        "entry": {
+          "role": "user",
+          "timestamp": "2026-10-12T00:05:00"
+        }
+      },
+      {
+        "id": "noon-12-00",
+        "entry": {
+          "role": "user",
+          "timestamp": "2026-10-12T12:00:00"
+        }
+      },
+      {
+        "id": "last-minute",
+        "entry": {
+          "role": "user",
+          "timestamp": "2026-12-31T23:59:00"
+        }
+      },
+      {
+        "id": "single-digit-hour-two-digit-minute",
+        "entry": {
+          "role": "user",
+          "timestamp": "2026-03-01T07:00:00"
+        }
+      },
+      {
+        "id": "no-timestamp",
+        "entry": {
+          "role": "assistant"
+        }
+      },
+      {
+        "id": "empty-timestamp",
+        "entry": {
+          "role": "assistant",
+          "timestamp": ""
+        }
+      },
+      {
+        "id": "garbage-timestamp",
+        "entry": {
+          "role": "assistant",
+          "timestamp": "어제"
+        }
+      },
+      {
+        "id": "null-timestamp",
+        "entry": {
+          "role": "tool",
+          "timestamp": null
+        }
+      },
+      {
+        "id": "seconds-ignored",
+        "entry": {
+          "role": "user",
+          "timestamp": "2026-10-12T11:30:59"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "assistant-morning",
+        "result": "에이전트가 쓴 메시지 (9월 26일 오전 11:30)"
+      },
+      {
+        "id": "user-afternoon",
+        "result": "사용자가 보낸 메시지 (10월 12일 오후 3:07)"
+      },
+      {
+        "id": "tool",
+        "result": "도구 실행 결과 (10월 12일 오전 9:05)"
+      },
+      {
+        "id": "system",
+        "result": "시스템 기록 (1월 5일 오전 9:05)"
+      },
+      {
+        "id": "unknown-role",
+        "result": "기록 (10월 12일 오전 9:05)"
+      },
+      {
+        "id": "no-role",
+        "result": "기록 (10월 12일 오전 9:05)"
+      },
+      {
+        "id": "subagent-prefix",
+        "result": "서브에이전트 scout의 에이전트가 쓴 메시지 (10월 12일 오전 1:02)"
+      },
+      {
+        "id": "subagent-empty-name-no-prefix",
+        "result": "사용자가 보낸 메시지 (10월 12일 오전 1:02)"
+      },
+      {
+        "id": "midnight-12-05",
+        "result": "사용자가 보낸 메시지 (10월 12일 오전 12:05)"
+      },
+      {
+        "id": "noon-12-00",
+        "result": "사용자가 보낸 메시지 (10월 12일 오후 12:00)"
+      },
+      {
+        "id": "last-minute",
+        "result": "사용자가 보낸 메시지 (12월 31일 오후 11:59)"
+      },
+      {
+        "id": "single-digit-hour-two-digit-minute",
+        "result": "사용자가 보낸 메시지 (3월 1일 오전 7:00)"
+      },
+      {
+        "id": "no-timestamp",
+        "result": "에이전트가 쓴 메시지"
+      },
+      {
+        "id": "empty-timestamp",
+        "result": "에이전트가 쓴 메시지"
+      },
+      {
+        "id": "garbage-timestamp",
+        "result": "에이전트가 쓴 메시지"
+      },
+      {
+        "id": "null-timestamp",
+        "result": "도구 실행 결과"
+      },
+      {
+        "id": "seconds-ignored",
+        "result": "사용자가 보낸 메시지 (10월 12일 오전 11:30)"
+      }
+    ]
+  }
+}

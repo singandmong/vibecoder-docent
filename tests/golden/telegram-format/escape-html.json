@@ -1,0 +1,84 @@
+{
+  "name": "telegram-format/escape-html",
+  "operation": "escape-html",
+  "input": {
+    "cases": [
+      {
+        "id": "amp-lt-gt-only",
+        "text": "a&b <c> \"d\" 'e'"
+      },
+      {
+        "id": "already-escaped-double-escaped",
+        "text": "&amp; &lt;"
+      },
+      {
+        "id": "plain-korean",
+        "text": "한글 그대로"
+      },
+      {
+        "id": "empty",
+        "text": ""
+      },
+      {
+        "id": "null",
+        "text": null
+      },
+      {
+        "id": "number",
+        "text": 5
+      },
+      {
+        "id": "only-specials",
+        "text": "<>&&<>"
+      },
+      {
+        "id": "tag-like",
+        "text": "<script>alert(1)</script>"
+      },
+      {
+        "id": "emoji-and-quotes",
+        "text": "😀 \"따옴표\" '작은'"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "amp-lt-gt-only",
+        "result": "a&amp;b &lt;c&gt; \"d\" 'e'"
+      },
+      {
+        "id": "already-escaped-double-escaped",
+        "result": "&amp;amp; &amp;lt;"
+      },
+      {
+        "id": "plain-korean",
+        "result": "한글 그대로"
+      },
+      {
+        "id": "empty",
+        "result": ""
+      },
+      {
+        "id": "null",
+        "result": ""
+      },
+      {
+        "id": "number",
+        "result": "5"
+      },
+      {
+        "id": "only-specials",
+        "result": "&lt;&gt;&amp;&amp;&lt;&gt;"
+      },
+      {
+        "id": "tag-like",
+        "result": "&lt;script&gt;alert(1)&lt;/script&gt;"
+      },
+      {
+        "id": "emoji-and-quotes",
+        "result": "😀 \"따옴표\" '작은'"
+      }
+    ]
+  }
+}

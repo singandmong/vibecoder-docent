@@ -1,0 +1,180 @@
+{
+  "name": "conversations/block-title",
+  "operation": "block-title",
+  "input": {
+    "cases": [
+      {
+        "id": "plain",
+        "text": "배포를 마쳤어요"
+      },
+      {
+        "id": "markdown-heading-bold-code",
+        "text": "## **결론**: `npm` 설치가 끝났어요"
+      },
+      {
+        "id": "bullets-and-numbers",
+        "text": "1) 첫 단계를 확인해요"
+      },
+      {
+        "id": "numbered-dot",
+        "text": "12. 열두 번째 항목이에요"
+      },
+      {
+        "id": "quote-and-list-markers",
+        "text": ">- * 겹친 표시 뒤의 글이에요"
+      },
+      {
+        "id": "status-emoji-stripped",
+        "text": "✅ 모두 끝났어요"
+      },
+      {
+        "id": "status-emoji-after-markers",
+        "text": "## ⏳ 진행 중인 작업이에요"
+      },
+      {
+        "id": "first-line-longer-than-8-wins",
+        "text": "짧은글\n이건 아홉 글자보다 긴 줄이에요\n마지막"
+      },
+      {
+        "id": "exactly-8-is-not-longer",
+        "text": "여덟글자입니다\n둘째 줄이에요 길어요"
+      },
+      {
+        "id": "only-short-lines-take-first",
+        "text": "가나\n다라"
+      },
+      {
+        "id": "blank-lines-skipped",
+        "text": "\n\n   \n실제 첫 줄이에요\n"
+      },
+      {
+        "id": "underscores-and-asterisks-removed",
+        "text": "__굵게__ 와 *기울임* 과 `코드` 문장이에요"
+      },
+      {
+        "id": "exactly-100",
+        "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+      },
+      {
+        "id": "exactly-101",
+        "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+      },
+      {
+        "id": "101-with-trailing-markdown",
+        "text": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나**가나**"
+      },
+      {
+        "id": "empty",
+        "text": ""
+      },
+      {
+        "id": "whitespace-only",
+        "text": "  \n \t "
+      },
+      {
+        "id": "markers-only",
+        "text": "## > - "
+      },
+      {
+        "id": "null",
+        "text": null
+      },
+      {
+        "id": "tabs-and-indent",
+        "text": "\t\t- 들여쓴 목록 문장이에요"
+      },
+      {
+        "id": "star-inside-kept-letters",
+        "text": "a*b*c 와 snake_case_name 문장이에요"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "plain",
+        "result": "배포를 마쳤어요"
+      },
+      {
+        "id": "markdown-heading-bold-code",
+        "result": "결론: npm 설치가 끝났어요"
+      },
+      {
+        "id": "bullets-and-numbers",
+        "result": "첫 단계를 확인해요"
+      },
+      {
+        "id": "numbered-dot",
+        "result": "열두 번째 항목이에요"
+      },
+      {
+        "id": "quote-and-list-markers",
+        "result": "겹친 표시 뒤의 글이에요"
+      },
+      {
+        "id": "status-emoji-stripped",
+        "result": "모두 끝났어요"
+      },
+      {
+        "id": "status-emoji-after-markers",
+        "result": "진행 중인 작업이에요"
+      },
+      {
+        "id": "first-line-longer-than-8-wins",
+        "result": "이건 아홉 글자보다 긴 줄이에요"
+      },
+      {
+        "id": "exactly-8-is-not-longer",
+        "result": "둘째 줄이에요 길어요"
+      },
+      {
+        "id": "only-short-lines-take-first",
+        "result": "가나"
+      },
+      {
+        "id": "blank-lines-skipped",
+        "result": "실제 첫 줄이에요"
+      },
+      {
+        "id": "underscores-and-asterisks-removed",
+        "result": "굵게 와 기울임 과 코드 문장이에요"
+      },
+      {
+        "id": "exactly-100",
+        "result": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+      },
+      {
+        "id": "exactly-101",
+        "result": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…"
+      },
+      {
+        "id": "101-with-trailing-markdown",
+        "result": "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나가…"
+      },
+      {
+        "id": "empty",
+        "result": ""
+      },
+      {
+        "id": "whitespace-only",
+        "result": ""
+      },
+      {
+        "id": "markers-only",
+        "result": ""
+      },
+      {
+        "id": "null",
+        "result": ""
+      },
+      {
+        "id": "tabs-and-indent",
+        "result": "들여쓴 목록 문장이에요"
+      },
+      {
+        "id": "star-inside-kept-letters",
+        "result": "abc 와 snakecasename 문장이에요"
+      }
+    ]
+  }
+}

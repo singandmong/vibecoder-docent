@@ -1,0 +1,116 @@
+{
+  "name": "conversations/in-thread",
+  "operation": "in-thread",
+  "input": {
+    "cases": [
+      {
+        "id": "same",
+        "row": {
+          "thread": "aa"
+        },
+        "thread": "aa"
+      },
+      {
+        "id": "different",
+        "row": {
+          "thread": "aa"
+        },
+        "thread": "bb"
+      },
+      {
+        "id": "row-empty-thread-empty",
+        "row": {
+          "thread": ""
+        },
+        "thread": ""
+      },
+      {
+        "id": "row-missing-thread-vs-empty",
+        "row": {
+          "q": 1
+        },
+        "thread": ""
+      },
+      {
+        "id": "row-missing-thread-vs-undefined",
+        "row": {
+          "q": 1
+        }
+      },
+      {
+        "id": "row-has-thread-vs-whole",
+        "row": {
+          "thread": "aa"
+        },
+        "thread": ""
+      },
+      {
+        "id": "row-has-thread-vs-undefined",
+        "row": {
+          "thread": "aa"
+        }
+      },
+      {
+        "id": "row-null-whole",
+        "row": null,
+        "thread": ""
+      },
+      {
+        "id": "row-null-thread",
+        "row": null,
+        "thread": "aa"
+      },
+      {
+        "id": "row-thread-null",
+        "row": {
+          "thread": null
+        },
+        "thread": ""
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "same",
+        "result": true
+      },
+      {
+        "id": "different",
+        "result": false
+      },
+      {
+        "id": "row-empty-thread-empty",
+        "result": true
+      },
+      {
+        "id": "row-missing-thread-vs-empty",
+        "result": true
+      },
+      {
+        "id": "row-missing-thread-vs-undefined",
+        "result": true
+      },
+      {
+        "id": "row-has-thread-vs-whole",
+        "result": false
+      },
+      {
+        "id": "row-has-thread-vs-undefined",
+        "result": false
+      },
+      {
+        "id": "row-null-whole",
+        "result": true
+      },
+      {
+        "id": "row-null-thread",
+        "result": false
+      },
+      {
+        "id": "row-thread-null",
+        "result": true
+      }
+    ]
+  }
+}

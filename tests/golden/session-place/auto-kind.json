@@ -1,0 +1,2416 @@
+{
+  "name": "session-place/auto-kind",
+  "operation": "auto-kind",
+  "input": {
+    "cases": [
+      {
+        "id": "bot:~/.orca/bots/a",
+        "session": {
+          "cwd": "/home/demo/.orca/bots/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot:~/.orca/bots",
+        "session": {
+          "cwd": "/home/demo/.orca/bots",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot:~/orca/workspaces",
+        "session": {
+          "cwd": "/home/demo/orca/workspaces",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot:~/orca/workspaces/r/b",
+        "session": {
+          "cwd": "/home/demo/orca/workspaces/r/b",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot:~/Library/Application Support/orca/bots/x",
+        "session": {
+          "cwd": "/home/demo/Library/Application Support/orca/bots/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot:~/.hermes",
+        "session": {
+          "cwd": "/home/demo/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot:~/.hermes/deep/er/dir",
+        "session": {
+          "cwd": "/home/demo/.hermes/deep/er/dir",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot:~/.grokbot/s",
+        "session": {
+          "cwd": "/home/demo/.grokbot/s",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:~/orca-docs",
+        "session": {
+          "cwd": "/home/demo/orca-docs",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:~/orca",
+        "session": {
+          "cwd": "/home/demo/orca",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:~/orca/workspaces-old",
+        "session": {
+          "cwd": "/home/demo/orca/workspaces-old",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:~/.hermes2",
+        "session": {
+          "cwd": "/home/demo/.hermes2",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:/home/other/.hermes",
+        "session": {
+          "cwd": "/home/other/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:~/.orca/skills",
+        "session": {
+          "cwd": "/home/demo/.orca/skills",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:~/work",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "near-miss:~/.orca/bots-extra",
+        "session": {
+          "cwd": "/home/demo/.orca/bots-extra",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "worker:var-folders",
+        "session": {
+          "cwd": "/var/folders/ab/T/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "worker:private-var-folders-trailing-slash",
+        "session": {
+          "cwd": "/private/var/folders/ab/T/x/",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "worker:var-folders-itself",
+        "session": {
+          "cwd": "/var/folders",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:var-foldersX",
+        "session": {
+          "cwd": "/var/foldersX/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:private-tmpx-not-folded",
+        "session": {
+          "cwd": "/private/tmpx",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:private-only",
+        "session": {
+          "cwd": "/private",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "home-under-private-var",
+        "session": {
+          "cwd": "/var/folders/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/private/var/folders/h",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "bot-home-under-var-cwd-private",
+        "session": {
+          "cwd": "/private/var/folders/h/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/var/folders/h",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:private-tmp",
+        "session": {
+          "cwd": "/private/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:double-slashes",
+        "session": {
+          "cwd": "//tmp//x//",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "no-cwd-null",
+        "session": {
+          "cwd": null,
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "no-cwd-empty",
+        "session": {
+          "cwd": "",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "no-cwd-auto-worker",
+        "session": {
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "worker"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-kept:bot",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "bot"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-kept:worker",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "worker"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-kept:orchestration",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "orchestration"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-kept:probe",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "probe"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-overrides-path",
+        "session": {
+          "cwd": "/home/demo/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "worker"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-unknown-ignored",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "nonsense"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-empty-ignored",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": ""
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "auto-unknown-then-path-rule",
+        "session": {
+          "cwd": "/home/demo/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "robot"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "herdr-is-human:/home/demo/.hermes",
+        "session": {
+          "cwd": "/home/demo/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "herdr": {
+            "number": 1
+          }
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "herdr-is-human:/var/folders/a",
+        "session": {
+          "cwd": "/var/folders/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "herdr": {
+            "number": 1
+          }
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "herdr-is-human:/tmp/a",
+        "session": {
+          "cwd": "/tmp/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "herdr": {
+            "number": 1
+          }
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "herdr-with-auto-field",
+        "session": {
+          "cwd": "/home/demo/work",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "bot",
+          "herdr": {
+            "number": 1
+          }
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/tmp",
+        "session": {
+          "cwd": "/tmp",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/tmp/x",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/home/demo/tmp/x",
+        "session": {
+          "cwd": "/home/demo/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/home/demo",
+        "session": {
+          "cwd": "/home/demo",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/home/demo/",
+        "session": {
+          "cwd": "/home/demo/",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/home/demo/Documents/CODEX/2026-12-01",
+        "session": {
+          "cwd": "/home/demo/Documents/CODEX/2026-12-01",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/home/demo/Documents/CODEX/d/sub",
+        "session": {
+          "cwd": "/home/demo/Documents/CODEX/d/sub",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe:/home/demo/Library/Application Support/Claude/scratch-workspaces/a",
+        "session": {
+          "cwd": "/home/demo/Library/Application Support/Claude/scratch-workspaces/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:/home/demo/x",
+        "session": {
+          "cwd": "/home/demo/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:/home/demo/Documents/CODEX",
+        "session": {
+          "cwd": "/home/demo/Documents/CODEX",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:/home/demo/tmpx",
+        "session": {
+          "cwd": "/home/demo/tmpx",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:/tmpx",
+        "session": {
+          "cwd": "/tmpx",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "human:/home/demo/work/tmp",
+        "session": {
+          "cwd": "/home/demo/work/tmp",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-bytes-32768",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 32768,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-bytes-32767",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 32767,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-bytes-0",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 0,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-codex-175000",
+        "session": {
+          "cwd": "/home/demo",
+          "bytes": 175000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "provider": "codex"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-codex-262143",
+        "session": {
+          "cwd": "/home/demo",
+          "bytes": 262143,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "provider": "codex"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-codex-262144",
+        "session": {
+          "cwd": "/home/demo",
+          "bytes": 262144,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "provider": "codex"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-claude-uses-default-limit",
+        "session": {
+          "cwd": "/home/demo",
+          "bytes": 175000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "provider": "claude"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-unknown-provider-default",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "provider": "zeta"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-idle-600000-not-enough",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:50:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-idle-600001",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:59.999Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-updated-future",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-02T00:01:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-updated-offset-quiet",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T20:00:00+09:00"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-bytes-missing",
+        "session": {
+          "cwd": "/tmp/x",
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-updated-missing",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-updated-garbage",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "garbage"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "tilde-cwd-expanded-bot",
+        "session": {
+          "cwd": "~/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "probe-tilde-cwd-home-itself",
+        "session": {
+          "cwd": "~",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "fold-darwin",
+        "session": {
+          "cwd": "/HOME/Demo/.Hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin"
+        }
+      },
+      {
+        "id": "fold-linux-case-sensitive",
+        "session": {
+          "cwd": "/HOME/Demo/.Hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "linux"
+        }
+      },
+      {
+        "id": "linux-exact-case",
+        "session": {
+          "cwd": "/home/demo/.hermes",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "linux"
+        }
+      },
+      {
+        "id": "linux-tmp-probe",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "linux"
+        }
+      },
+      {
+        "id": "fold-win32-backslashes",
+        "session": {
+          "cwd": "C:\\Home\\Demo\\.Hermes\\a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "c:\\home\\demo",
+          "now": 1796169600000,
+          "platform": "win32"
+        }
+      },
+      {
+        "id": "win32-forward-slash-cwd-bot",
+        "session": {
+          "cwd": "C:/home/demo/.hermes/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "C:\\home\\demo",
+          "now": 1796169600000,
+          "platform": "win32"
+        }
+      },
+      {
+        "id": "win32-drive-not-var-folders",
+        "session": {
+          "cwd": "D:\\var\\folders\\a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "win32"
+        }
+      },
+      {
+        "id": "rules:mine-null-beats-default",
+        "session": {
+          "cwd": "/home/demo/.hermes/mine/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:other-hermes-worker",
+        "session": {
+          "cwd": "/home/demo/.hermes/other",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:work-auto-star",
+        "session": {
+          "cwd": "/home/demo/work/auto/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:work-auto-star-deep-prefix",
+        "session": {
+          "cwd": "/home/demo/work/a/b/auto/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:work-auto-star-too-deep",
+        "session": {
+          "cwd": "/home/demo/work/auto/x/y",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:srv-star",
+        "session": {
+          "cwd": "/srv/a/jobs",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:srv-star-too-deep",
+        "session": {
+          "cwd": "/srv/a/b/jobs",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:falls-to-default",
+        "session": {
+          "cwd": "/home/demo/.grokbot",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:mine-null-ignores-size",
+        "session": {
+          "cwd": "/home/demo/.hermes/mine/a",
+          "bytes": 999999,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:mine-null-ignores-fresh",
+        "session": {
+          "cwd": "/home/demo/.hermes/mine/a",
+          "bytes": 1000,
+          "updated": "2026-12-02T00:00:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:first-match-wins-over-later-null",
+        "session": {
+          "cwd": "/home/demo/.hermes/mine/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:rule-with-extra-keys-still-applies",
+        "session": {
+          "cwd": "/home/demo/x/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/x/**",
+              "auto": "bot",
+              "note": "kept"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:double-star-root",
+        "session": {
+          "cwd": "/anything/at/all",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:double-star-prefix",
+        "session": {
+          "cwd": "/a/b/logs",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "**/logs",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:double-star-matches-zero",
+        "session": {
+          "cwd": "/logs",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "**/logs",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:exact-no-trailing-star",
+        "session": {
+          "cwd": "/home/demo/exact",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/exact",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:exact-does-not-match-child",
+        "session": {
+          "cwd": "/home/demo/exact/child",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/exact",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:trailing-slash-in-rule",
+        "session": {
+          "cwd": "/home/demo/exact",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/exact/",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:darwin-fold-rule-case",
+        "session": {
+          "cwd": "/home/demo/exact",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/EXACT",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:linux-fold-rule-case-miss",
+        "session": {
+          "cwd": "/home/demo/exact",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "linux",
+          "rules": [
+            {
+              "path": "~/EXACT",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:windows-drive-rule",
+        "session": {
+          "cwd": "C:\\work\\a\\b",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "C:\\home\\demo",
+          "now": 1796169600000,
+          "platform": "win32",
+          "rules": [
+            {
+              "path": "C:\\work\\**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:herdr-beats-rules",
+        "session": {
+          "cwd": "/home/demo/.hermes/other",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "herdr": {
+            "number": 2
+          }
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:provider-auto-beats-rules",
+        "session": {
+          "cwd": "/home/demo/.hermes/mine/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "auto": "bot"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/.hermes/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/work/**/auto/*",
+              "auto": "orchestration"
+            },
+            {
+              "path": "/srv/*/jobs",
+              "auto": "worker"
+            },
+            {
+              "path": "~/.hermes/**",
+              "auto": "worker"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:rule-star-matches-one-segment-only",
+        "session": {
+          "cwd": "/home/demo/a/b",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/a/*",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rules:rule-star-not-zero-segments",
+        "session": {
+          "cwd": "/home/demo/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/a/*",
+              "auto": "bot"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:scratch-probe",
+        "session": {
+          "cwd": "/home/demo/scratch/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:scratch-big",
+        "session": {
+          "cwd": "/home/demo/scratch/a",
+          "bytes": 32768,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:scratch-just-under",
+        "session": {
+          "cwd": "/home/demo/scratch/a",
+          "bytes": 32767,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:scratch-codex",
+        "session": {
+          "cwd": "/home/demo/scratch/a",
+          "bytes": 200000,
+          "updated": "2026-12-01T23:49:00.000Z",
+          "provider": "codex"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:scratch-not-quiet",
+        "session": {
+          "cwd": "/home/demo/scratch/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:50:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:mine-null-human",
+        "session": {
+          "cwd": "/home/demo/mine/a",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:mine-null-tiny",
+        "session": {
+          "cwd": "/home/demo/mine/a",
+          "bytes": 0,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:big-probe-too-large",
+        "session": {
+          "cwd": "/home/demo/big/a",
+          "bytes": 300000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:scratch-itself",
+        "session": {
+          "cwd": "/home/demo/scratch",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "~/scratch/**",
+              "auto": "probe"
+            },
+            {
+              "path": "~/mine/**",
+              "auto": null
+            },
+            {
+              "path": "~/big/**",
+              "auto": "probe"
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:user-null-over-default-probe",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "/tmp/**",
+              "auto": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "probe-rules:user-bot-over-default-probe",
+        "session": {
+          "cwd": "/tmp/x",
+          "bytes": 1000,
+          "updated": "2026-12-01T23:49:00.000Z"
+        },
+        "options": {
+          "home": "/home/demo",
+          "now": 1796169600000,
+          "platform": "darwin",
+          "rules": [
+            {
+              "path": "/tmp/**",
+              "auto": "bot"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "bot:~/.orca/bots/a",
+        "result": "bot"
+      },
+      {
+        "id": "bot:~/.orca/bots",
+        "result": "bot"
+      },
+      {
+        "id": "bot:~/orca/workspaces",
+        "result": "bot"
+      },
+      {
+        "id": "bot:~/orca/workspaces/r/b",
+        "result": "bot"
+      },
+      {
+        "id": "bot:~/Library/Application Support/orca/bots/x",
+        "result": "bot"
+      },
+      {
+        "id": "bot:~/.hermes",
+        "result": "bot"
+      },
+      {
+        "id": "bot:~/.hermes/deep/er/dir",
+        "result": "bot"
+      },
+      {
+        "id": "bot:~/.grokbot/s",
+        "result": "bot"
+      },
+      {
+        "id": "near-miss:~/orca-docs",
+        "result": null
+      },
+      {
+        "id": "near-miss:~/orca",
+        "result": null
+      },
+      {
+        "id": "near-miss:~/orca/workspaces-old",
+        "result": null
+      },
+      {
+        "id": "near-miss:~/.hermes2",
+        "result": null
+      },
+      {
+        "id": "near-miss:/home/other/.hermes",
+        "result": null
+      },
+      {
+        "id": "near-miss:~/.orca/skills",
+        "result": null
+      },
+      {
+        "id": "near-miss:~/work",
+        "result": null
+      },
+      {
+        "id": "near-miss:~/.orca/bots-extra",
+        "result": null
+      },
+      {
+        "id": "worker:var-folders",
+        "result": "worker"
+      },
+      {
+        "id": "worker:private-var-folders-trailing-slash",
+        "result": "worker"
+      },
+      {
+        "id": "worker:var-folders-itself",
+        "result": "worker"
+      },
+      {
+        "id": "human:var-foldersX",
+        "result": null
+      },
+      {
+        "id": "human:private-tmpx-not-folded",
+        "result": null
+      },
+      {
+        "id": "human:private-only",
+        "result": null
+      },
+      {
+        "id": "home-under-private-var",
+        "result": "worker"
+      },
+      {
+        "id": "bot-home-under-var-cwd-private",
+        "result": "bot"
+      },
+      {
+        "id": "probe:private-tmp",
+        "result": "probe"
+      },
+      {
+        "id": "probe:double-slashes",
+        "result": "probe"
+      },
+      {
+        "id": "no-cwd-null",
+        "result": null
+      },
+      {
+        "id": "no-cwd-empty",
+        "result": null
+      },
+      {
+        "id": "no-cwd-auto-worker",
+        "result": "worker"
+      },
+      {
+        "id": "auto-kept:bot",
+        "result": "bot"
+      },
+      {
+        "id": "auto-kept:worker",
+        "result": "worker"
+      },
+      {
+        "id": "auto-kept:orchestration",
+        "result": "orchestration"
+      },
+      {
+        "id": "auto-kept:probe",
+        "result": "probe"
+      },
+      {
+        "id": "auto-overrides-path",
+        "result": "worker"
+      },
+      {
+        "id": "auto-unknown-ignored",
+        "result": null
+      },
+      {
+        "id": "auto-empty-ignored",
+        "result": null
+      },
+      {
+        "id": "auto-unknown-then-path-rule",
+        "result": "bot"
+      },
+      {
+        "id": "herdr-is-human:/home/demo/.hermes",
+        "result": null
+      },
+      {
+        "id": "herdr-is-human:/var/folders/a",
+        "result": null
+      },
+      {
+        "id": "herdr-is-human:/tmp/a",
+        "result": null
+      },
+      {
+        "id": "herdr-with-auto-field",
+        "result": "bot"
+      },
+      {
+        "id": "probe:/tmp",
+        "result": "probe"
+      },
+      {
+        "id": "probe:/tmp/x",
+        "result": "probe"
+      },
+      {
+        "id": "probe:/home/demo/tmp/x",
+        "result": "probe"
+      },
+      {
+        "id": "probe:/home/demo",
+        "result": "probe"
+      },
+      {
+        "id": "probe:/home/demo/",
+        "result": "probe"
+      },
+      {
+        "id": "probe:/home/demo/Documents/CODEX/2026-12-01",
+        "result": "probe"
+      },
+      {
+        "id": "probe:/home/demo/Documents/CODEX/d/sub",
+        "result": "probe"
+      },
+      {
+        "id": "probe:/home/demo/Library/Application Support/Claude/scratch-workspaces/a",
+        "result": "probe"
+      },
+      {
+        "id": "human:/home/demo/x",
+        "result": null
+      },
+      {
+        "id": "human:/home/demo/Documents/CODEX",
+        "result": null
+      },
+      {
+        "id": "human:/home/demo/tmpx",
+        "result": null
+      },
+      {
+        "id": "human:/tmpx",
+        "result": null
+      },
+      {
+        "id": "human:/home/demo/work/tmp",
+        "result": null
+      },
+      {
+        "id": "probe-bytes-32768",
+        "result": null
+      },
+      {
+        "id": "probe-bytes-32767",
+        "result": "probe"
+      },
+      {
+        "id": "probe-bytes-0",
+        "result": "probe"
+      },
+      {
+        "id": "probe-codex-175000",
+        "result": "probe"
+      },
+      {
+        "id": "probe-codex-262143",
+        "result": "probe"
+      },
+      {
+        "id": "probe-codex-262144",
+        "result": null
+      },
+      {
+        "id": "probe-claude-uses-default-limit",
+        "result": null
+      },
+      {
+        "id": "probe-unknown-provider-default",
+        "result": "probe"
+      },
+      {
+        "id": "probe-idle-600000-not-enough",
+        "result": null
+      },
+      {
+        "id": "probe-idle-600001",
+        "result": "probe"
+      },
+      {
+        "id": "probe-updated-future",
+        "result": null
+      },
+      {
+        "id": "probe-updated-offset-quiet",
+        "result": "probe"
+      },
+      {
+        "id": "probe-bytes-missing",
+        "result": null
+      },
+      {
+        "id": "probe-updated-missing",
+        "result": null
+      },
+      {
+        "id": "probe-updated-garbage",
+        "result": null
+      },
+      {
+        "id": "tilde-cwd-expanded-bot",
+        "result": "bot"
+      },
+      {
+        "id": "probe-tilde-cwd-home-itself",
+        "result": "probe"
+      },
+      {
+        "id": "fold-darwin",
+        "result": "bot"
+      },
+      {
+        "id": "fold-linux-case-sensitive",
+        "result": null
+      },
+      {
+        "id": "linux-exact-case",
+        "result": "bot"
+      },
+      {
+        "id": "linux-tmp-probe",
+        "result": "probe"
+      },
+      {
+        "id": "fold-win32-backslashes",
+        "result": "bot"
+      },
+      {
+        "id": "win32-forward-slash-cwd-bot",
+        "result": "bot"
+      },
+      {
+        "id": "win32-drive-not-var-folders",
+        "result": null
+      },
+      {
+        "id": "rules:mine-null-beats-default",
+        "result": null
+      },
+      {
+        "id": "rules:other-hermes-worker",
+        "result": "worker"
+      },
+      {
+        "id": "rules:work-auto-star",
+        "result": "orchestration"
+      },
+      {
+        "id": "rules:work-auto-star-deep-prefix",
+        "result": "orchestration"
+      },
+      {
+        "id": "rules:work-auto-star-too-deep",
+        "result": null
+      },
+      {
+        "id": "rules:srv-star",
+        "result": "worker"
+      },
+      {
+        "id": "rules:srv-star-too-deep",
+        "result": null
+      },
+      {
+        "id": "rules:falls-to-default",
+        "result": "bot"
+      },
+      {
+        "id": "rules:mine-null-ignores-size",
+        "result": null
+      },
+      {
+        "id": "rules:mine-null-ignores-fresh",
+        "result": null
+      },
+      {
+        "id": "rules:first-match-wins-over-later-null",
+        "result": "worker"
+      },
+      {
+        "id": "rules:rule-with-extra-keys-still-applies",
+        "result": "bot"
+      },
+      {
+        "id": "rules:double-star-root",
+        "result": "worker"
+      },
+      {
+        "id": "rules:double-star-prefix",
+        "result": "bot"
+      },
+      {
+        "id": "rules:double-star-matches-zero",
+        "result": "bot"
+      },
+      {
+        "id": "rules:exact-no-trailing-star",
+        "result": "bot"
+      },
+      {
+        "id": "rules:exact-does-not-match-child",
+        "result": null
+      },
+      {
+        "id": "rules:trailing-slash-in-rule",
+        "result": "bot"
+      },
+      {
+        "id": "rules:darwin-fold-rule-case",
+        "result": "bot"
+      },
+      {
+        "id": "rules:linux-fold-rule-case-miss",
+        "result": null
+      },
+      {
+        "id": "rules:windows-drive-rule",
+        "result": "worker"
+      },
+      {
+        "id": "rules:herdr-beats-rules",
+        "result": null
+      },
+      {
+        "id": "rules:provider-auto-beats-rules",
+        "result": "bot"
+      },
+      {
+        "id": "rules:rule-star-matches-one-segment-only",
+        "result": "bot"
+      },
+      {
+        "id": "rules:rule-star-not-zero-segments",
+        "result": null
+      },
+      {
+        "id": "probe-rules:scratch-probe",
+        "result": "probe"
+      },
+      {
+        "id": "probe-rules:scratch-big",
+        "result": null
+      },
+      {
+        "id": "probe-rules:scratch-just-under",
+        "result": "probe"
+      },
+      {
+        "id": "probe-rules:scratch-codex",
+        "result": "probe"
+      },
+      {
+        "id": "probe-rules:scratch-not-quiet",
+        "result": null
+      },
+      {
+        "id": "probe-rules:mine-null-human",
+        "result": null
+      },
+      {
+        "id": "probe-rules:mine-null-tiny",
+        "result": null
+      },
+      {
+        "id": "probe-rules:big-probe-too-large",
+        "result": null
+      },
+      {
+        "id": "probe-rules:scratch-itself",
+        "result": "probe"
+      },
+      {
+        "id": "probe-rules:user-null-over-default-probe",
+        "result": null
+      },
+      {
+        "id": "probe-rules:user-bot-over-default-probe",
+        "result": "bot"
+      }
+    ]
+  }
+}

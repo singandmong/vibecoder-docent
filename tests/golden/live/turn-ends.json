@@ -1,0 +1,920 @@
+{
+  "name": "live/turn-ends",
+  "operation": "turn-ends",
+  "input": {
+    "cases": [
+      {
+        "id": "empty",
+        "events": []
+      },
+      {
+        "id": "users-only",
+        "events": [
+          {
+            "kind": "user",
+            "text": "하나"
+          },
+          {
+            "kind": "user",
+            "text": "둘"
+          }
+        ]
+      },
+      {
+        "id": "questions-only",
+        "events": [
+          {
+            "kind": "question",
+            "text": "어느 쪽?",
+            "options": []
+          },
+          {
+            "kind": "question",
+            "text": "다음 질문?",
+            "options": [
+              {
+                "label": "진행",
+                "description": "변경을 시작해요"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "assistant-only-pending-sent-at-end",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "지금 쓰는 답"
+          }
+        ]
+      },
+      {
+        "id": "assistant-then-user-sent",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "답"
+          },
+          {
+            "kind": "user",
+            "text": "다음 요청"
+          }
+        ]
+      },
+      {
+        "id": "user-then-assistant",
+        "events": [
+          {
+            "kind": "user",
+            "text": "요청"
+          },
+          {
+            "kind": "assistant",
+            "text": "답"
+          }
+        ]
+      },
+      {
+        "id": "only-last-assistant-of-turn",
+        "events": [
+          {
+            "kind": "user",
+            "text": "요청"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중"
+          },
+          {
+            "kind": "assistant",
+            "text": "쓰는 중"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝"
+          }
+        ]
+      },
+      {
+        "id": "tests-replay-scenario",
+        "events": [
+          {
+            "kind": "user",
+            "text": "첫 요청"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중"
+          },
+          {
+            "kind": "assistant",
+            "text": "첫 차례 끝"
+          },
+          {
+            "kind": "user",
+            "text": "둘째 요청"
+          },
+          {
+            "kind": "question",
+            "text": "어느 쪽?",
+            "options": []
+          },
+          {
+            "kind": "assistant",
+            "text": "지금 쓰는 답"
+          }
+        ]
+      },
+      {
+        "id": "question-before-pending-result-order",
+        "events": [
+          {
+            "kind": "user",
+            "text": "요청"
+          },
+          {
+            "kind": "assistant",
+            "text": "답 먼저"
+          },
+          {
+            "kind": "question",
+            "text": "중간 질문?",
+            "options": []
+          },
+          {
+            "kind": "user",
+            "text": "다음 요청"
+          }
+        ]
+      },
+      {
+        "id": "question-after-assistant-no-user-after",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "답"
+          },
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": []
+          }
+        ]
+      },
+      {
+        "id": "questions-between-assistants",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "하나"
+          },
+          {
+            "kind": "question",
+            "text": "질문 하나?",
+            "options": []
+          },
+          {
+            "kind": "assistant",
+            "text": "둘"
+          },
+          {
+            "kind": "question",
+            "text": "질문 둘?",
+            "options": []
+          },
+          {
+            "kind": "user",
+            "text": "끝"
+          }
+        ]
+      },
+      {
+        "id": "consecutive-users-do-not-flush-empty",
+        "events": [
+          {
+            "kind": "user",
+            "text": "a"
+          },
+          {
+            "kind": "user",
+            "text": "b"
+          },
+          {
+            "kind": "assistant",
+            "text": "답"
+          },
+          {
+            "kind": "user",
+            "text": "c"
+          },
+          {
+            "kind": "user",
+            "text": "d"
+          }
+        ]
+      },
+      {
+        "id": "noncandidate-kinds-ignored",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "답"
+          },
+          {
+            "kind": "error",
+            "text": "도구 오류"
+          },
+          {
+            "kind": "done",
+            "text": "세션 종료"
+          },
+          {
+            "kind": "record",
+            "text": "기록"
+          },
+          {
+            "kind": "warn",
+            "text": "경고"
+          },
+          {
+            "kind": "hello",
+            "text": "안녕"
+          },
+          {
+            "kind": "user",
+            "text": "다음"
+          }
+        ]
+      },
+      {
+        "id": "noncandidate-kinds-alone",
+        "events": [
+          {
+            "kind": "error",
+            "text": "x"
+          },
+          {
+            "kind": "done",
+            "text": "y"
+          },
+          {
+            "kind": "record",
+            "text": "z"
+          }
+        ]
+      },
+      {
+        "id": "kind-missing-ignored",
+        "events": [
+          {
+            "text": "종류 없음"
+          },
+          {
+            "kind": "assistant",
+            "text": "답"
+          }
+        ]
+      },
+      {
+        "id": "extra-fields-preserved",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "답",
+            "id": "a1",
+            "at": "2026-12-02T00:00:01.000Z",
+            "ts": "2026-12-02T00:00:02.000Z",
+            "extra": {
+              "n": 1
+            }
+          },
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "id": "q1",
+            "ref": "r",
+            "at": "2026-12-02T00:00:03.000Z"
+          }
+        ]
+      },
+      {
+        "id": "sub-and-by-and-past-overridden",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "plan",
+            "by": "jev",
+            "p": 0.9,
+            "past": true
+          },
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "sub": "result",
+            "by": "jev"
+          }
+        ]
+      },
+      {
+        "id": "question-sub-forced",
+        "events": [
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "sub": "plan"
+          },
+          {
+            "kind": "question",
+            "text": "다른 질문?",
+            "options": []
+          }
+        ]
+      },
+      {
+        "id": "question-text-kept-options-kept",
+        "events": [
+          {
+            "kind": "question",
+            "text": "진행할까요?",
+            "options": [
+              {
+                "label": "진행",
+                "description": ""
+              },
+              {
+                "label": "중단",
+                "description": "그만"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "assistant-same-text-twice-both-turns",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": "같은 글"
+          },
+          {
+            "kind": "user",
+            "text": "다음"
+          },
+          {
+            "kind": "assistant",
+            "text": "같은 글"
+          }
+        ]
+      },
+      {
+        "id": "assistant-empty-text-still-card",
+        "events": [
+          {
+            "kind": "assistant",
+            "text": ""
+          }
+        ]
+      },
+      {
+        "id": "eight-turns-24-events",
+        "events": [
+          {
+            "kind": "user",
+            "text": "요청 0",
+            "at": "2026-12-02T00:00:00.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 0",
+            "at": "2026-12-02T00:00:01.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 0",
+            "at": "2026-12-02T00:00:02.000Z"
+          },
+          {
+            "kind": "user",
+            "text": "요청 1",
+            "at": "2026-12-02T00:00:03.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 1",
+            "at": "2026-12-02T00:00:04.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 1",
+            "at": "2026-12-02T00:00:05.000Z"
+          },
+          {
+            "kind": "user",
+            "text": "요청 2",
+            "at": "2026-12-02T00:00:06.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 2",
+            "at": "2026-12-02T00:00:07.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 2",
+            "at": "2026-12-02T00:00:08.000Z"
+          },
+          {
+            "kind": "user",
+            "text": "요청 3",
+            "at": "2026-12-02T00:00:09.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 3",
+            "at": "2026-12-02T00:00:10.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 3",
+            "at": "2026-12-02T00:00:11.000Z"
+          },
+          {
+            "kind": "user",
+            "text": "요청 4",
+            "at": "2026-12-02T00:00:12.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 4",
+            "at": "2026-12-02T00:00:13.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 4",
+            "at": "2026-12-02T00:00:14.000Z"
+          },
+          {
+            "kind": "user",
+            "text": "요청 5",
+            "at": "2026-12-02T00:00:15.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 5",
+            "at": "2026-12-02T00:00:16.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 5",
+            "at": "2026-12-02T00:00:17.000Z"
+          },
+          {
+            "kind": "user",
+            "text": "요청 6",
+            "at": "2026-12-02T00:00:18.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 6",
+            "at": "2026-12-02T00:00:19.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 6",
+            "at": "2026-12-02T00:00:20.000Z"
+          },
+          {
+            "kind": "user",
+            "text": "요청 7",
+            "at": "2026-12-02T00:00:21.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "읽는 중 7",
+            "at": "2026-12-02T00:00:22.000Z"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 7",
+            "at": "2026-12-02T00:00:23.000Z"
+          }
+        ]
+      },
+      {
+        "id": "pending-survives-question-and-error",
+        "events": [
+          {
+            "kind": "user",
+            "text": "요청"
+          },
+          {
+            "kind": "assistant",
+            "text": "마지막 답"
+          },
+          {
+            "kind": "error",
+            "text": "오류"
+          },
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": []
+          },
+          {
+            "kind": "done",
+            "text": "끝"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "empty",
+        "result": []
+      },
+      {
+        "id": "users-only",
+        "result": []
+      },
+      {
+        "id": "questions-only",
+        "result": [
+          {
+            "kind": "question",
+            "text": "어느 쪽?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "question",
+            "text": "다음 질문?",
+            "options": [
+              {
+                "label": "진행",
+                "description": "변경을 시작해요"
+              }
+            ],
+            "sub": "question"
+          }
+        ]
+      },
+      {
+        "id": "assistant-only-pending-sent-at-end",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "지금 쓰는 답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "assistant-then-user-sent",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "user-then-assistant",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "only-last-assistant-of-turn",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "끝",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "tests-replay-scenario",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "첫 차례 끝",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "question",
+            "text": "어느 쪽?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "assistant",
+            "text": "지금 쓰는 답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "question-before-pending-result-order",
+        "result": [
+          {
+            "kind": "question",
+            "text": "중간 질문?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "assistant",
+            "text": "답 먼저",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "question-after-assistant-no-user-after",
+        "result": [
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "questions-between-assistants",
+        "result": [
+          {
+            "kind": "question",
+            "text": "질문 하나?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "question",
+            "text": "질문 둘?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "assistant",
+            "text": "둘",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "consecutive-users-do-not-flush-empty",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "noncandidate-kinds-ignored",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "noncandidate-kinds-alone",
+        "result": []
+      },
+      {
+        "id": "kind-missing-ignored",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "extra-fields-preserved",
+        "result": [
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "id": "q1",
+            "ref": "r",
+            "at": "2026-12-02T00:00:03.000Z",
+            "sub": "question"
+          },
+          {
+            "kind": "assistant",
+            "text": "답",
+            "id": "a1",
+            "at": "2026-12-02T00:00:01.000Z",
+            "ts": "2026-12-02T00:00:02.000Z",
+            "extra": {
+              "n": 1
+            },
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "sub-and-by-and-past-overridden",
+        "result": [
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "sub": "question",
+            "by": "jev"
+          },
+          {
+            "kind": "assistant",
+            "text": "답",
+            "sub": "result",
+            "by": "turn",
+            "p": 0.9,
+            "past": true
+          }
+        ]
+      },
+      {
+        "id": "question-sub-forced",
+        "result": [
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "question",
+            "text": "다른 질문?",
+            "options": [],
+            "sub": "question"
+          }
+        ]
+      },
+      {
+        "id": "question-text-kept-options-kept",
+        "result": [
+          {
+            "kind": "question",
+            "text": "진행할까요?",
+            "options": [
+              {
+                "label": "진행",
+                "description": ""
+              },
+              {
+                "label": "중단",
+                "description": "그만"
+              }
+            ],
+            "sub": "question"
+          }
+        ]
+      },
+      {
+        "id": "assistant-same-text-twice-both-turns",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "같은 글",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "같은 글",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "assistant-empty-text-still-card",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "eight-turns-24-events",
+        "result": [
+          {
+            "kind": "assistant",
+            "text": "끝 0",
+            "at": "2026-12-02T00:00:02.000Z",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 1",
+            "at": "2026-12-02T00:00:05.000Z",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 2",
+            "at": "2026-12-02T00:00:08.000Z",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 3",
+            "at": "2026-12-02T00:00:11.000Z",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 4",
+            "at": "2026-12-02T00:00:14.000Z",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 5",
+            "at": "2026-12-02T00:00:17.000Z",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 6",
+            "at": "2026-12-02T00:00:20.000Z",
+            "sub": "result",
+            "by": "turn"
+          },
+          {
+            "kind": "assistant",
+            "text": "끝 7",
+            "at": "2026-12-02T00:00:23.000Z",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      },
+      {
+        "id": "pending-survives-question-and-error",
+        "result": [
+          {
+            "kind": "question",
+            "text": "질문?",
+            "options": [],
+            "sub": "question"
+          },
+          {
+            "kind": "assistant",
+            "text": "마지막 답",
+            "sub": "result",
+            "by": "turn"
+          }
+        ]
+      }
+    ]
+  }
+}

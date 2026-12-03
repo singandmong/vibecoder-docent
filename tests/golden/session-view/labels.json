@@ -1,0 +1,348 @@
+{
+  "name": "session-view/labels",
+  "operation": "labels",
+  "input": {
+    "agentIds": [
+      "omp",
+      "claude",
+      "codex",
+      "antigravity",
+      "gemini",
+      "pi",
+      "zeta",
+      "",
+      null,
+      "가나"
+    ],
+    "keys": [
+      "",
+      "book",
+      "가나",
+      "omp"
+    ],
+    "sessions": [
+      {
+        "id": "full",
+        "session": {
+          "provider": "omp",
+          "host": "book",
+          "repo": "docent",
+          "auto": "bot"
+        }
+      },
+      {
+        "id": "no-auto",
+        "session": {
+          "provider": "claude"
+        }
+      },
+      {
+        "id": "auto-empty",
+        "session": {
+          "auto": ""
+        }
+      },
+      {
+        "id": "empty",
+        "session": {}
+      },
+      {
+        "id": "null",
+        "session": null
+      }
+    ],
+    "lists": [
+      {
+        "id": "none",
+        "sessions": []
+      },
+      {
+        "id": "all-local",
+        "sessions": [
+          {
+            "host": null
+          },
+          {
+            "host": ""
+          },
+          {}
+        ]
+      },
+      {
+        "id": "one-remote",
+        "sessions": [
+          {
+            "host": null
+          },
+          {
+            "host": "book"
+          }
+        ]
+      },
+      {
+        "id": "null-entry",
+        "sessions": [
+          null,
+          {
+            "host": null
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "LEVELS": [
+      "host",
+      "agent",
+      "project"
+    ],
+    "LEVEL_LABEL": {
+      "host": "기기",
+      "agent": "구동환경",
+      "project": "프로젝트"
+    },
+    "AUTO_LABEL": {
+      "bot": "봇",
+      "worker": "워커",
+      "orchestration": "오케스트레이션",
+      "probe": "짧은 시험"
+    },
+    "AUTO_KINDS": [
+      "bot",
+      "worker",
+      "orchestration",
+      "probe"
+    ],
+    "AGENT_ORDER": [
+      "omp",
+      "claude",
+      "codex",
+      "antigravity",
+      "gemini",
+      "pi"
+    ],
+    "WORKING_MS": 120000,
+    "LOCAL_HOST_LABEL": "이 컴퓨터",
+    "NO_PROJECT_LABEL": "프로젝트 없음",
+    "agentLabels": [
+      {
+        "id": "omp",
+        "label": "OMP"
+      },
+      {
+        "id": "claude",
+        "label": "Claude Code"
+      },
+      {
+        "id": "codex",
+        "label": "Codex"
+      },
+      {
+        "id": "antigravity",
+        "label": "Antigravity"
+      },
+      {
+        "id": "gemini",
+        "label": "Gemini"
+      },
+      {
+        "id": "pi",
+        "label": "pi"
+      },
+      {
+        "id": "zeta",
+        "label": "zeta"
+      },
+      {
+        "id": "",
+        "label": ""
+      },
+      {
+        "id": null,
+        "label": ""
+      },
+      {
+        "id": "가나",
+        "label": "가나"
+      }
+    ],
+    "hostLabels": [
+      {
+        "key": "",
+        "label": "이 컴퓨터"
+      },
+      {
+        "key": "book",
+        "label": "book"
+      },
+      {
+        "key": "가나",
+        "label": "가나"
+      },
+      {
+        "key": "omp",
+        "label": "omp"
+      }
+    ],
+    "projectLabels": [
+      {
+        "key": "",
+        "label": "프로젝트 없음"
+      },
+      {
+        "key": "book",
+        "label": "book"
+      },
+      {
+        "key": "가나",
+        "label": "가나"
+      },
+      {
+        "key": "omp",
+        "label": "omp"
+      }
+    ],
+    "levelValueLabels": [
+      {
+        "level": "host",
+        "key": "",
+        "label": "이 컴퓨터"
+      },
+      {
+        "level": "host",
+        "key": "book",
+        "label": "book"
+      },
+      {
+        "level": "host",
+        "key": "가나",
+        "label": "가나"
+      },
+      {
+        "level": "host",
+        "key": "omp",
+        "label": "omp"
+      },
+      {
+        "level": "agent",
+        "key": "",
+        "label": ""
+      },
+      {
+        "level": "agent",
+        "key": "book",
+        "label": "book"
+      },
+      {
+        "level": "agent",
+        "key": "가나",
+        "label": "가나"
+      },
+      {
+        "level": "agent",
+        "key": "omp",
+        "label": "OMP"
+      },
+      {
+        "level": "project",
+        "key": "",
+        "label": "프로젝트 없음"
+      },
+      {
+        "level": "project",
+        "key": "book",
+        "label": "book"
+      },
+      {
+        "level": "project",
+        "key": "가나",
+        "label": "가나"
+      },
+      {
+        "level": "project",
+        "key": "omp",
+        "label": "omp"
+      }
+    ],
+    "sessionKeys": [
+      {
+        "id": "full",
+        "auto": true,
+        "host": "book",
+        "agent": "omp",
+        "project": "docent",
+        "levelKeys": [
+          "book",
+          "omp",
+          "docent"
+        ]
+      },
+      {
+        "id": "no-auto",
+        "auto": false,
+        "host": "",
+        "agent": "claude",
+        "project": "",
+        "levelKeys": [
+          "",
+          "claude",
+          ""
+        ]
+      },
+      {
+        "id": "auto-empty",
+        "auto": false,
+        "host": "",
+        "agent": "",
+        "project": "",
+        "levelKeys": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "id": "empty",
+        "auto": false,
+        "host": "",
+        "agent": "",
+        "project": "",
+        "levelKeys": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "id": "null",
+        "auto": false,
+        "host": "",
+        "agent": "",
+        "project": "",
+        "levelKeys": [
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "hasOtherHosts": [
+      {
+        "id": "none",
+        "result": false
+      },
+      {
+        "id": "all-local",
+        "result": false
+      },
+      {
+        "id": "one-remote",
+        "result": true
+      },
+      {
+        "id": "null-entry",
+        "result": false
+      }
+    ]
+  }
+}

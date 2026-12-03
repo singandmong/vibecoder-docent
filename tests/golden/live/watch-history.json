@@ -1,0 +1,4434 @@
+{
+  "name": "live/watch-history",
+  "operation": "watch-history",
+  "input": {
+    "scenarios": [
+      {
+        "id": "late-subscriber-gets-past-except-hello-and-warn",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "early"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "hello",
+              "text": "이 세션을 지켜보고 있어요",
+              "at": "2026-12-02T00:00:00.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "첫 답",
+              "sub": "result",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "question",
+              "text": "질문?",
+              "options": [],
+              "at": "2026-12-02T00:00:03.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "warn",
+              "text": "경고예요",
+              "at": "2026-12-02T00:00:01.000Z",
+              "code": "classifier-unavailable"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "record",
+              "text": "기록",
+              "at": "2026-12-02T00:00:04.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "late"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "그 뒤 새 사건",
+              "sub": "plan",
+              "at": "2026-12-02T00:00:05.000Z"
+            }
+          }
+        ]
+      },
+      {
+        "id": "history-under-cap-replayed-in-order",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 0",
+              "sub": "result",
+              "at": "2026-12-02T00:00:00.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 1",
+              "sub": "result",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 2",
+              "sub": "result",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "history-exactly-24-all-replayed",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 0",
+              "sub": "result",
+              "at": "2026-12-02T00:00:00.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 1",
+              "sub": "result",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 2",
+              "sub": "result",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 3",
+              "sub": "result",
+              "at": "2026-12-02T00:00:03.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 4",
+              "sub": "result",
+              "at": "2026-12-02T00:00:04.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 5",
+              "sub": "result",
+              "at": "2026-12-02T00:00:05.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 6",
+              "sub": "result",
+              "at": "2026-12-02T00:00:06.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 7",
+              "sub": "result",
+              "at": "2026-12-02T00:00:07.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 8",
+              "sub": "result",
+              "at": "2026-12-02T00:00:08.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 9",
+              "sub": "result",
+              "at": "2026-12-02T00:00:09.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 10",
+              "sub": "result",
+              "at": "2026-12-02T00:00:10.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 11",
+              "sub": "result",
+              "at": "2026-12-02T00:00:11.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 12",
+              "sub": "result",
+              "at": "2026-12-02T00:00:12.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 13",
+              "sub": "result",
+              "at": "2026-12-02T00:00:13.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 14",
+              "sub": "result",
+              "at": "2026-12-02T00:00:14.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 15",
+              "sub": "result",
+              "at": "2026-12-02T00:00:15.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 16",
+              "sub": "result",
+              "at": "2026-12-02T00:00:16.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 17",
+              "sub": "result",
+              "at": "2026-12-02T00:00:17.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 18",
+              "sub": "result",
+              "at": "2026-12-02T00:00:18.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 19",
+              "sub": "result",
+              "at": "2026-12-02T00:00:19.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 20",
+              "sub": "result",
+              "at": "2026-12-02T00:00:20.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 21",
+              "sub": "result",
+              "at": "2026-12-02T00:00:21.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 22",
+              "sub": "result",
+              "at": "2026-12-02T00:00:22.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 23",
+              "sub": "result",
+              "at": "2026-12-02T00:00:23.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "history-25-drops-oldest",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 0",
+              "sub": "result",
+              "at": "2026-12-02T00:00:00.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 1",
+              "sub": "result",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 2",
+              "sub": "result",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 3",
+              "sub": "result",
+              "at": "2026-12-02T00:00:03.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 4",
+              "sub": "result",
+              "at": "2026-12-02T00:00:04.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 5",
+              "sub": "result",
+              "at": "2026-12-02T00:00:05.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 6",
+              "sub": "result",
+              "at": "2026-12-02T00:00:06.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 7",
+              "sub": "result",
+              "at": "2026-12-02T00:00:07.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 8",
+              "sub": "result",
+              "at": "2026-12-02T00:00:08.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 9",
+              "sub": "result",
+              "at": "2026-12-02T00:00:09.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 10",
+              "sub": "result",
+              "at": "2026-12-02T00:00:10.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 11",
+              "sub": "result",
+              "at": "2026-12-02T00:00:11.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 12",
+              "sub": "result",
+              "at": "2026-12-02T00:00:12.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 13",
+              "sub": "result",
+              "at": "2026-12-02T00:00:13.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 14",
+              "sub": "result",
+              "at": "2026-12-02T00:00:14.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 15",
+              "sub": "result",
+              "at": "2026-12-02T00:00:15.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 16",
+              "sub": "result",
+              "at": "2026-12-02T00:00:16.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 17",
+              "sub": "result",
+              "at": "2026-12-02T00:00:17.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 18",
+              "sub": "result",
+              "at": "2026-12-02T00:00:18.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 19",
+              "sub": "result",
+              "at": "2026-12-02T00:00:19.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 20",
+              "sub": "result",
+              "at": "2026-12-02T00:00:20.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 21",
+              "sub": "result",
+              "at": "2026-12-02T00:00:21.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 22",
+              "sub": "result",
+              "at": "2026-12-02T00:00:22.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 23",
+              "sub": "result",
+              "at": "2026-12-02T00:00:23.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 24",
+              "sub": "result",
+              "at": "2026-12-02T00:00:24.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "history-30-with-hello-first-hello-dropped",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "hello",
+              "text": "이 세션을 지켜보고 있어요",
+              "at": "2026-12-02T00:00:00.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 1",
+              "sub": "result",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 2",
+              "sub": "result",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 3",
+              "sub": "result",
+              "at": "2026-12-02T00:00:03.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 4",
+              "sub": "result",
+              "at": "2026-12-02T00:00:04.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 5",
+              "sub": "result",
+              "at": "2026-12-02T00:00:05.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 6",
+              "sub": "result",
+              "at": "2026-12-02T00:00:06.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 7",
+              "sub": "result",
+              "at": "2026-12-02T00:00:07.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 8",
+              "sub": "result",
+              "at": "2026-12-02T00:00:08.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 9",
+              "sub": "result",
+              "at": "2026-12-02T00:00:09.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 10",
+              "sub": "result",
+              "at": "2026-12-02T00:00:10.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 11",
+              "sub": "result",
+              "at": "2026-12-02T00:00:11.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 12",
+              "sub": "result",
+              "at": "2026-12-02T00:00:12.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 13",
+              "sub": "result",
+              "at": "2026-12-02T00:00:13.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 14",
+              "sub": "result",
+              "at": "2026-12-02T00:00:14.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 15",
+              "sub": "result",
+              "at": "2026-12-02T00:00:15.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 16",
+              "sub": "result",
+              "at": "2026-12-02T00:00:16.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 17",
+              "sub": "result",
+              "at": "2026-12-02T00:00:17.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 18",
+              "sub": "result",
+              "at": "2026-12-02T00:00:18.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 19",
+              "sub": "result",
+              "at": "2026-12-02T00:00:19.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 20",
+              "sub": "result",
+              "at": "2026-12-02T00:00:20.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 21",
+              "sub": "result",
+              "at": "2026-12-02T00:00:21.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 22",
+              "sub": "result",
+              "at": "2026-12-02T00:00:22.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 23",
+              "sub": "result",
+              "at": "2026-12-02T00:00:23.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 24",
+              "sub": "result",
+              "at": "2026-12-02T00:00:24.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 25",
+              "sub": "result",
+              "at": "2026-12-02T00:00:25.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 26",
+              "sub": "result",
+              "at": "2026-12-02T00:00:26.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 27",
+              "sub": "result",
+              "at": "2026-12-02T00:00:27.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 28",
+              "sub": "result",
+              "at": "2026-12-02T00:00:28.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 29",
+              "sub": "result",
+              "at": "2026-12-02T00:00:29.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "history-24-with-hello-first-hello-kept-unmarked",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "hello",
+              "text": "이 세션을 지켜보고 있어요",
+              "at": "2026-12-02T00:00:00.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 1",
+              "sub": "result",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 2",
+              "sub": "result",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 3",
+              "sub": "result",
+              "at": "2026-12-02T00:00:03.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 4",
+              "sub": "result",
+              "at": "2026-12-02T00:00:04.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 5",
+              "sub": "result",
+              "at": "2026-12-02T00:00:05.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 6",
+              "sub": "result",
+              "at": "2026-12-02T00:00:06.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 7",
+              "sub": "result",
+              "at": "2026-12-02T00:00:07.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 8",
+              "sub": "result",
+              "at": "2026-12-02T00:00:08.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 9",
+              "sub": "result",
+              "at": "2026-12-02T00:00:09.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 10",
+              "sub": "result",
+              "at": "2026-12-02T00:00:10.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 11",
+              "sub": "result",
+              "at": "2026-12-02T00:00:11.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 12",
+              "sub": "result",
+              "at": "2026-12-02T00:00:12.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 13",
+              "sub": "result",
+              "at": "2026-12-02T00:00:13.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 14",
+              "sub": "result",
+              "at": "2026-12-02T00:00:14.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 15",
+              "sub": "result",
+              "at": "2026-12-02T00:00:15.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 16",
+              "sub": "result",
+              "at": "2026-12-02T00:00:16.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 17",
+              "sub": "result",
+              "at": "2026-12-02T00:00:17.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 18",
+              "sub": "result",
+              "at": "2026-12-02T00:00:18.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 19",
+              "sub": "result",
+              "at": "2026-12-02T00:00:19.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 20",
+              "sub": "result",
+              "at": "2026-12-02T00:00:20.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 21",
+              "sub": "result",
+              "at": "2026-12-02T00:00:21.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 22",
+              "sub": "result",
+              "at": "2026-12-02T00:00:22.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 23",
+              "sub": "result",
+              "at": "2026-12-02T00:00:23.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "history-warn-in-middle-unmarked",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "앞",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "warn",
+              "text": "경고예요",
+              "at": "2026-12-02T00:00:01.000Z",
+              "code": "classifier-unavailable"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "뒤",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "past-flag-overridden-to-true-for-late",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "거짓",
+              "past": false,
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "참",
+              "past": true,
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "없음",
+              "at": "2026-12-02T00:00:03.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "late-copy-does-not-mutate-live-or-history",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "하나",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "c"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "둘",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          }
+        ]
+      },
+      {
+        "id": "first-subscriber-gets-no-replay",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "첫 사건",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sessions-have-independent-history",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a1"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s2",
+            "name": "a2"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "S1 사건",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "emit",
+            "session": "fake:s2",
+            "event": {
+              "kind": "assistant",
+              "text": "S2 사건",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b1"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s2",
+            "name": "b2"
+          }
+        ]
+      },
+      {
+        "id": "unsubscribe-one-keeps-watch-and-history",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 하나",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "unsubscribe",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 둘",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "c"
+          }
+        ]
+      },
+      {
+        "id": "last-unsubscribe-stops-and-restart-has-empty-history",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 하나",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "unsubscribe",
+            "name": "a"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "사건 둘",
+              "at": "2026-12-02T00:00:02.000Z"
+            }
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "c"
+          }
+        ]
+      },
+      {
+        "id": "unsubscribe-twice-stops-once",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "unsubscribe",
+            "name": "a"
+          },
+          {
+            "op": "unsubscribe",
+            "name": "a"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "unsubscribed-stops-receiving",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          },
+          {
+            "op": "unsubscribe",
+            "name": "b"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "b 는 못 받아요",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          }
+        ]
+      },
+      {
+        "id": "subscribers-receive-in-subscription-order-same-event",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "a"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "c"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "한 번에",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          }
+        ]
+      },
+      {
+        "id": "unknown-provider-400",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "nope:x",
+            "name": "a"
+          }
+        ]
+      },
+      {
+        "id": "provider-check-400",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:bad-id",
+            "name": "a"
+          }
+        ]
+      },
+      {
+        "id": "rejected-subscribe-does-not-start-watch",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:bad-id",
+            "name": "a"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "b"
+          }
+        ]
+      },
+      {
+        "id": "per-session-limit-16",
+        "steps": [
+          {
+            "op": "subscribe-many",
+            "session": "fake:s1",
+            "prefix": "a",
+            "count": 16
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "over"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s2",
+            "name": "other-session-ok"
+          },
+          {
+            "op": "unsubscribe",
+            "name": "a0"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "after-free"
+          }
+        ]
+      },
+      {
+        "id": "per-session-rejected-late-gets-no-replay",
+        "steps": [
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "first"
+          },
+          {
+            "op": "emit",
+            "session": "fake:s1",
+            "event": {
+              "kind": "assistant",
+              "text": "기록돼요",
+              "at": "2026-12-02T00:00:01.000Z"
+            }
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:s1",
+            "prefix": "f",
+            "count": 15
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:s1",
+            "name": "over"
+          }
+        ]
+      },
+      {
+        "id": "total-limit-128",
+        "steps": [
+          {
+            "op": "subscribe-many",
+            "session": "fake:t0",
+            "prefix": "t0-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t1",
+            "prefix": "t1-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t2",
+            "prefix": "t2-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t3",
+            "prefix": "t3-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t4",
+            "prefix": "t4-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t5",
+            "prefix": "t5-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t6",
+            "prefix": "t6-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t7",
+            "prefix": "t7-",
+            "count": 16
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:t8",
+            "name": "over"
+          },
+          {
+            "op": "unsubscribe",
+            "name": "t0-0"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:t8",
+            "name": "after-free"
+          }
+        ]
+      },
+      {
+        "id": "total-limit-double-unsubscribe-frees-one-slot",
+        "steps": [
+          {
+            "op": "subscribe-many",
+            "session": "fake:t0",
+            "prefix": "t0-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t1",
+            "prefix": "t1-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t2",
+            "prefix": "t2-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t3",
+            "prefix": "t3-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t4",
+            "prefix": "t4-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t5",
+            "prefix": "t5-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t6",
+            "prefix": "t6-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t7",
+            "prefix": "t7-",
+            "count": 16
+          },
+          {
+            "op": "unsubscribe",
+            "name": "t0-0"
+          },
+          {
+            "op": "unsubscribe",
+            "name": "t0-0"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:t8",
+            "name": "first-after-free"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:t8",
+            "name": "second-over"
+          }
+        ]
+      },
+      {
+        "id": "total-limit-existing-session-also-rejected",
+        "steps": [
+          {
+            "op": "subscribe-many",
+            "session": "fake:t0",
+            "prefix": "t0-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t1",
+            "prefix": "t1-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t2",
+            "prefix": "t2-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t3",
+            "prefix": "t3-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t4",
+            "prefix": "t4-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t5",
+            "prefix": "t5-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t6",
+            "prefix": "t6-",
+            "count": 16
+          },
+          {
+            "op": "subscribe-many",
+            "session": "fake:t7",
+            "prefix": "t7-",
+            "count": 15
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:t7",
+            "name": "last-slot"
+          },
+          {
+            "op": "subscribe",
+            "session": "fake:t7",
+            "name": "over-total-not-per-session"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "scenarios": [
+      {
+        "id": "late-subscriber-gets-past-except-hello-and-warn",
+        "result": {
+          "received": {
+            "early": [
+              {
+                "kind": "hello",
+                "text": "이 세션을 지켜보고 있어요",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "첫 답",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z"
+              },
+              {
+                "kind": "question",
+                "text": "질문?",
+                "options": [],
+                "at": "2026-12-02T00:00:03.000Z"
+              },
+              {
+                "kind": "warn",
+                "text": "경고예요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "code": "classifier-unavailable"
+              },
+              {
+                "kind": "record",
+                "text": "기록",
+                "at": "2026-12-02T00:00:04.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "그 뒤 새 사건",
+                "sub": "plan",
+                "at": "2026-12-02T00:00:05.000Z"
+              }
+            ],
+            "late": [
+              {
+                "kind": "hello",
+                "text": "이 세션을 지켜보고 있어요",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "첫 답",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              },
+              {
+                "kind": "question",
+                "text": "질문?",
+                "options": [],
+                "at": "2026-12-02T00:00:03.000Z",
+                "past": true
+              },
+              {
+                "kind": "warn",
+                "text": "경고예요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "code": "classifier-unavailable"
+              },
+              {
+                "kind": "record",
+                "text": "기록",
+                "at": "2026-12-02T00:00:04.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "그 뒤 새 사건",
+                "sub": "plan",
+                "at": "2026-12-02T00:00:05.000Z"
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "history-under-cap-replayed-in-order",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "사건 0",
+                "sub": "result",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "사건 0",
+                "sub": "result",
+                "at": "2026-12-02T00:00:00.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "history-exactly-24-all-replayed",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "사건 0",
+                "sub": "result",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 3",
+                "sub": "result",
+                "at": "2026-12-02T00:00:03.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 4",
+                "sub": "result",
+                "at": "2026-12-02T00:00:04.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 5",
+                "sub": "result",
+                "at": "2026-12-02T00:00:05.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "사건 0",
+                "sub": "result",
+                "at": "2026-12-02T00:00:00.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 3",
+                "sub": "result",
+                "at": "2026-12-02T00:00:03.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 4",
+                "sub": "result",
+                "at": "2026-12-02T00:00:04.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 5",
+                "sub": "result",
+                "at": "2026-12-02T00:00:05.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "history-25-drops-oldest",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "사건 0",
+                "sub": "result",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 3",
+                "sub": "result",
+                "at": "2026-12-02T00:00:03.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 4",
+                "sub": "result",
+                "at": "2026-12-02T00:00:04.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 5",
+                "sub": "result",
+                "at": "2026-12-02T00:00:05.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 24",
+                "sub": "result",
+                "at": "2026-12-02T00:00:24.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 3",
+                "sub": "result",
+                "at": "2026-12-02T00:00:03.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 4",
+                "sub": "result",
+                "at": "2026-12-02T00:00:04.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 5",
+                "sub": "result",
+                "at": "2026-12-02T00:00:05.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 24",
+                "sub": "result",
+                "at": "2026-12-02T00:00:24.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "history-30-with-hello-first-hello-dropped",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "hello",
+                "text": "이 세션을 지켜보고 있어요",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 3",
+                "sub": "result",
+                "at": "2026-12-02T00:00:03.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 4",
+                "sub": "result",
+                "at": "2026-12-02T00:00:04.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 5",
+                "sub": "result",
+                "at": "2026-12-02T00:00:05.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 24",
+                "sub": "result",
+                "at": "2026-12-02T00:00:24.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 25",
+                "sub": "result",
+                "at": "2026-12-02T00:00:25.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 26",
+                "sub": "result",
+                "at": "2026-12-02T00:00:26.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 27",
+                "sub": "result",
+                "at": "2026-12-02T00:00:27.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 28",
+                "sub": "result",
+                "at": "2026-12-02T00:00:28.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 29",
+                "sub": "result",
+                "at": "2026-12-02T00:00:29.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 24",
+                "sub": "result",
+                "at": "2026-12-02T00:00:24.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 25",
+                "sub": "result",
+                "at": "2026-12-02T00:00:25.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 26",
+                "sub": "result",
+                "at": "2026-12-02T00:00:26.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 27",
+                "sub": "result",
+                "at": "2026-12-02T00:00:27.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 28",
+                "sub": "result",
+                "at": "2026-12-02T00:00:28.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 29",
+                "sub": "result",
+                "at": "2026-12-02T00:00:29.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "history-24-with-hello-first-hello-kept-unmarked",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "hello",
+                "text": "이 세션을 지켜보고 있어요",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 3",
+                "sub": "result",
+                "at": "2026-12-02T00:00:03.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 4",
+                "sub": "result",
+                "at": "2026-12-02T00:00:04.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 5",
+                "sub": "result",
+                "at": "2026-12-02T00:00:05.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "hello",
+                "text": "이 세션을 지켜보고 있어요",
+                "at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 1",
+                "sub": "result",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 2",
+                "sub": "result",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 3",
+                "sub": "result",
+                "at": "2026-12-02T00:00:03.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 4",
+                "sub": "result",
+                "at": "2026-12-02T00:00:04.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 5",
+                "sub": "result",
+                "at": "2026-12-02T00:00:05.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 6",
+                "sub": "result",
+                "at": "2026-12-02T00:00:06.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 7",
+                "sub": "result",
+                "at": "2026-12-02T00:00:07.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 8",
+                "sub": "result",
+                "at": "2026-12-02T00:00:08.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 9",
+                "sub": "result",
+                "at": "2026-12-02T00:00:09.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 10",
+                "sub": "result",
+                "at": "2026-12-02T00:00:10.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 11",
+                "sub": "result",
+                "at": "2026-12-02T00:00:11.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 12",
+                "sub": "result",
+                "at": "2026-12-02T00:00:12.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 13",
+                "sub": "result",
+                "at": "2026-12-02T00:00:13.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 14",
+                "sub": "result",
+                "at": "2026-12-02T00:00:14.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 15",
+                "sub": "result",
+                "at": "2026-12-02T00:00:15.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 16",
+                "sub": "result",
+                "at": "2026-12-02T00:00:16.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 17",
+                "sub": "result",
+                "at": "2026-12-02T00:00:17.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 18",
+                "sub": "result",
+                "at": "2026-12-02T00:00:18.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 19",
+                "sub": "result",
+                "at": "2026-12-02T00:00:19.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 20",
+                "sub": "result",
+                "at": "2026-12-02T00:00:20.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 21",
+                "sub": "result",
+                "at": "2026-12-02T00:00:21.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 22",
+                "sub": "result",
+                "at": "2026-12-02T00:00:22.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 23",
+                "sub": "result",
+                "at": "2026-12-02T00:00:23.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "history-warn-in-middle-unmarked",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "앞",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "warn",
+                "text": "경고예요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "code": "classifier-unavailable"
+              },
+              {
+                "kind": "assistant",
+                "text": "뒤",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "앞",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "warn",
+                "text": "경고예요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "code": "classifier-unavailable"
+              },
+              {
+                "kind": "assistant",
+                "text": "뒤",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "past-flag-overridden-to-true-for-late",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "거짓",
+                "past": false,
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "참",
+                "past": true,
+                "at": "2026-12-02T00:00:02.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "없음",
+                "at": "2026-12-02T00:00:03.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "거짓",
+                "past": true,
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "참",
+                "past": true,
+                "at": "2026-12-02T00:00:02.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "없음",
+                "at": "2026-12-02T00:00:03.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "late-copy-does-not-mutate-live-or-history",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "하나",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "둘",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "하나",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "둘",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ],
+            "c": [
+              {
+                "kind": "assistant",
+                "text": "하나",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "둘",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "first-subscriber-gets-no-replay",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "첫 사건",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "sessions-have-independent-history",
+        "result": {
+          "received": {
+            "a1": [
+              {
+                "kind": "assistant",
+                "text": "S1 사건",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ],
+            "a2": [
+              {
+                "kind": "assistant",
+                "text": "S2 사건",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ],
+            "b1": [
+              {
+                "kind": "assistant",
+                "text": "S1 사건",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "b2": [
+              {
+                "kind": "assistant",
+                "text": "S2 사건",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1",
+            "fake:s2"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "unsubscribe-one-keeps-watch-and-history",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "사건 하나",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "사건 하나",
+                "at": "2026-12-02T00:00:01.000Z"
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 둘",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ],
+            "c": [
+              {
+                "kind": "assistant",
+                "text": "사건 하나",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              },
+              {
+                "kind": "assistant",
+                "text": "사건 둘",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "last-unsubscribe-stops-and-restart-has-empty-history",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "사건 하나",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "사건 둘",
+                "at": "2026-12-02T00:00:02.000Z"
+              }
+            ],
+            "c": [
+              {
+                "kind": "assistant",
+                "text": "사건 둘",
+                "at": "2026-12-02T00:00:02.000Z",
+                "past": true
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1",
+            "fake:s1"
+          ],
+          "stopped": [
+            "fake:s1"
+          ]
+        }
+      },
+      {
+        "id": "unsubscribe-twice-stops-once",
+        "result": {
+          "received": {
+            "a": [],
+            "b": []
+          },
+          "errors": [],
+          "started": [
+            "fake:s1",
+            "fake:s1"
+          ],
+          "stopped": [
+            "fake:s1"
+          ]
+        }
+      },
+      {
+        "id": "unsubscribed-stops-receiving",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "b 는 못 받아요",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ],
+            "b": []
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "subscribers-receive-in-subscription-order-same-event",
+        "result": {
+          "received": {
+            "a": [
+              {
+                "kind": "assistant",
+                "text": "한 번에",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ],
+            "b": [
+              {
+                "kind": "assistant",
+                "text": "한 번에",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ],
+            "c": [
+              {
+                "kind": "assistant",
+                "text": "한 번에",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ]
+          },
+          "errors": [],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "unknown-provider-400",
+        "result": {
+          "received": {
+            "a": []
+          },
+          "errors": [
+            {
+              "step": 0,
+              "name": "a",
+              "status": 400,
+              "message": "unknown provider"
+            }
+          ],
+          "started": [],
+          "stopped": []
+        }
+      },
+      {
+        "id": "provider-check-400",
+        "result": {
+          "received": {
+            "a": []
+          },
+          "errors": [
+            {
+              "step": 0,
+              "name": "a",
+              "status": 400,
+              "message": "bad id"
+            }
+          ],
+          "started": [],
+          "stopped": []
+        }
+      },
+      {
+        "id": "rejected-subscribe-does-not-start-watch",
+        "result": {
+          "received": {
+            "a": [],
+            "b": []
+          },
+          "errors": [
+            {
+              "step": 0,
+              "name": "a",
+              "status": 400,
+              "message": "bad id"
+            }
+          ],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "per-session-limit-16",
+        "result": {
+          "received": {
+            "a0": [],
+            "a1": [],
+            "a2": [],
+            "a3": [],
+            "a4": [],
+            "a5": [],
+            "a6": [],
+            "a7": [],
+            "a8": [],
+            "a9": [],
+            "a10": [],
+            "a11": [],
+            "a12": [],
+            "a13": [],
+            "a14": [],
+            "a15": [],
+            "over": [],
+            "other-session-ok": [],
+            "after-free": []
+          },
+          "errors": [
+            {
+              "step": 1,
+              "name": "over",
+              "status": 503,
+              "message": "지금은 이 세션을 지켜볼 수 없어요. 잠시 뒤 다시 시도해 주세요."
+            }
+          ],
+          "started": [
+            "fake:s1",
+            "fake:s2"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "per-session-rejected-late-gets-no-replay",
+        "result": {
+          "received": {
+            "first": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z"
+              }
+            ],
+            "f0": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f1": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f2": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f3": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f4": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f5": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f6": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f7": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f8": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f9": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f10": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f11": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f12": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f13": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "f14": [
+              {
+                "kind": "assistant",
+                "text": "기록돼요",
+                "at": "2026-12-02T00:00:01.000Z",
+                "past": true
+              }
+            ],
+            "over": []
+          },
+          "errors": [
+            {
+              "step": 3,
+              "name": "over",
+              "status": 503,
+              "message": "지금은 이 세션을 지켜볼 수 없어요. 잠시 뒤 다시 시도해 주세요."
+            }
+          ],
+          "started": [
+            "fake:s1"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "total-limit-128",
+        "result": {
+          "received": {
+            "t0-0": [],
+            "t0-1": [],
+            "t0-2": [],
+            "t0-3": [],
+            "t0-4": [],
+            "t0-5": [],
+            "t0-6": [],
+            "t0-7": [],
+            "t0-8": [],
+            "t0-9": [],
+            "t0-10": [],
+            "t0-11": [],
+            "t0-12": [],
+            "t0-13": [],
+            "t0-14": [],
+            "t0-15": [],
+            "t1-0": [],
+            "t1-1": [],
+            "t1-2": [],
+            "t1-3": [],
+            "t1-4": [],
+            "t1-5": [],
+            "t1-6": [],
+            "t1-7": [],
+            "t1-8": [],
+            "t1-9": [],
+            "t1-10": [],
+            "t1-11": [],
+            "t1-12": [],
+            "t1-13": [],
+            "t1-14": [],
+            "t1-15": [],
+            "t2-0": [],
+            "t2-1": [],
+            "t2-2": [],
+            "t2-3": [],
+            "t2-4": [],
+            "t2-5": [],
+            "t2-6": [],
+            "t2-7": [],
+            "t2-8": [],
+            "t2-9": [],
+            "t2-10": [],
+            "t2-11": [],
+            "t2-12": [],
+            "t2-13": [],
+            "t2-14": [],
+            "t2-15": [],
+            "t3-0": [],
+            "t3-1": [],
+            "t3-2": [],
+            "t3-3": [],
+            "t3-4": [],
+            "t3-5": [],
+            "t3-6": [],
+            "t3-7": [],
+            "t3-8": [],
+            "t3-9": [],
+            "t3-10": [],
+            "t3-11": [],
+            "t3-12": [],
+            "t3-13": [],
+            "t3-14": [],
+            "t3-15": [],
+            "t4-0": [],
+            "t4-1": [],
+            "t4-2": [],
+            "t4-3": [],
+            "t4-4": [],
+            "t4-5": [],
+            "t4-6": [],
+            "t4-7": [],
+            "t4-8": [],
+            "t4-9": [],
+            "t4-10": [],
+            "t4-11": [],
+            "t4-12": [],
+            "t4-13": [],
+            "t4-14": [],
+            "t4-15": [],
+            "t5-0": [],
+            "t5-1": [],
+            "t5-2": [],
+            "t5-3": [],
+            "t5-4": [],
+            "t5-5": [],
+            "t5-6": [],
+            "t5-7": [],
+            "t5-8": [],
+            "t5-9": [],
+            "t5-10": [],
+            "t5-11": [],
+            "t5-12": [],
+            "t5-13": [],
+            "t5-14": [],
+            "t5-15": [],
+            "t6-0": [],
+            "t6-1": [],
+            "t6-2": [],
+            "t6-3": [],
+            "t6-4": [],
+            "t6-5": [],
+            "t6-6": [],
+            "t6-7": [],
+            "t6-8": [],
+            "t6-9": [],
+            "t6-10": [],
+            "t6-11": [],
+            "t6-12": [],
+            "t6-13": [],
+            "t6-14": [],
+            "t6-15": [],
+            "t7-0": [],
+            "t7-1": [],
+            "t7-2": [],
+            "t7-3": [],
+            "t7-4": [],
+            "t7-5": [],
+            "t7-6": [],
+            "t7-7": [],
+            "t7-8": [],
+            "t7-9": [],
+            "t7-10": [],
+            "t7-11": [],
+            "t7-12": [],
+            "t7-13": [],
+            "t7-14": [],
+            "t7-15": [],
+            "over": [],
+            "after-free": []
+          },
+          "errors": [
+            {
+              "step": 8,
+              "name": "over",
+              "status": 503,
+              "message": "지금은 이 세션을 지켜볼 수 없어요. 잠시 뒤 다시 시도해 주세요."
+            }
+          ],
+          "started": [
+            "fake:t0",
+            "fake:t1",
+            "fake:t2",
+            "fake:t3",
+            "fake:t4",
+            "fake:t5",
+            "fake:t6",
+            "fake:t7",
+            "fake:t8"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "total-limit-double-unsubscribe-frees-one-slot",
+        "result": {
+          "received": {
+            "t0-0": [],
+            "t0-1": [],
+            "t0-2": [],
+            "t0-3": [],
+            "t0-4": [],
+            "t0-5": [],
+            "t0-6": [],
+            "t0-7": [],
+            "t0-8": [],
+            "t0-9": [],
+            "t0-10": [],
+            "t0-11": [],
+            "t0-12": [],
+            "t0-13": [],
+            "t0-14": [],
+            "t0-15": [],
+            "t1-0": [],
+            "t1-1": [],
+            "t1-2": [],
+            "t1-3": [],
+            "t1-4": [],
+            "t1-5": [],
+            "t1-6": [],
+            "t1-7": [],
+            "t1-8": [],
+            "t1-9": [],
+            "t1-10": [],
+            "t1-11": [],
+            "t1-12": [],
+            "t1-13": [],
+            "t1-14": [],
+            "t1-15": [],
+            "t2-0": [],
+            "t2-1": [],
+            "t2-2": [],
+            "t2-3": [],
+            "t2-4": [],
+            "t2-5": [],
+            "t2-6": [],
+            "t2-7": [],
+            "t2-8": [],
+            "t2-9": [],
+            "t2-10": [],
+            "t2-11": [],
+            "t2-12": [],
+            "t2-13": [],
+            "t2-14": [],
+            "t2-15": [],
+            "t3-0": [],
+            "t3-1": [],
+            "t3-2": [],
+            "t3-3": [],
+            "t3-4": [],
+            "t3-5": [],
+            "t3-6": [],
+            "t3-7": [],
+            "t3-8": [],
+            "t3-9": [],
+            "t3-10": [],
+            "t3-11": [],
+            "t3-12": [],
+            "t3-13": [],
+            "t3-14": [],
+            "t3-15": [],
+            "t4-0": [],
+            "t4-1": [],
+            "t4-2": [],
+            "t4-3": [],
+            "t4-4": [],
+            "t4-5": [],
+            "t4-6": [],
+            "t4-7": [],
+            "t4-8": [],
+            "t4-9": [],
+            "t4-10": [],
+            "t4-11": [],
+            "t4-12": [],
+            "t4-13": [],
+            "t4-14": [],
+            "t4-15": [],
+            "t5-0": [],
+            "t5-1": [],
+            "t5-2": [],
+            "t5-3": [],
+            "t5-4": [],
+            "t5-5": [],
+            "t5-6": [],
+            "t5-7": [],
+            "t5-8": [],
+            "t5-9": [],
+            "t5-10": [],
+            "t5-11": [],
+            "t5-12": [],
+            "t5-13": [],
+            "t5-14": [],
+            "t5-15": [],
+            "t6-0": [],
+            "t6-1": [],
+            "t6-2": [],
+            "t6-3": [],
+            "t6-4": [],
+            "t6-5": [],
+            "t6-6": [],
+            "t6-7": [],
+            "t6-8": [],
+            "t6-9": [],
+            "t6-10": [],
+            "t6-11": [],
+            "t6-12": [],
+            "t6-13": [],
+            "t6-14": [],
+            "t6-15": [],
+            "t7-0": [],
+            "t7-1": [],
+            "t7-2": [],
+            "t7-3": [],
+            "t7-4": [],
+            "t7-5": [],
+            "t7-6": [],
+            "t7-7": [],
+            "t7-8": [],
+            "t7-9": [],
+            "t7-10": [],
+            "t7-11": [],
+            "t7-12": [],
+            "t7-13": [],
+            "t7-14": [],
+            "t7-15": [],
+            "first-after-free": [],
+            "second-over": []
+          },
+          "errors": [
+            {
+              "step": 11,
+              "name": "second-over",
+              "status": 503,
+              "message": "지금은 이 세션을 지켜볼 수 없어요. 잠시 뒤 다시 시도해 주세요."
+            }
+          ],
+          "started": [
+            "fake:t0",
+            "fake:t1",
+            "fake:t2",
+            "fake:t3",
+            "fake:t4",
+            "fake:t5",
+            "fake:t6",
+            "fake:t7",
+            "fake:t8"
+          ],
+          "stopped": []
+        }
+      },
+      {
+        "id": "total-limit-existing-session-also-rejected",
+        "result": {
+          "received": {
+            "t0-0": [],
+            "t0-1": [],
+            "t0-2": [],
+            "t0-3": [],
+            "t0-4": [],
+            "t0-5": [],
+            "t0-6": [],
+            "t0-7": [],
+            "t0-8": [],
+            "t0-9": [],
+            "t0-10": [],
+            "t0-11": [],
+            "t0-12": [],
+            "t0-13": [],
+            "t0-14": [],
+            "t0-15": [],
+            "t1-0": [],
+            "t1-1": [],
+            "t1-2": [],
+            "t1-3": [],
+            "t1-4": [],
+            "t1-5": [],
+            "t1-6": [],
+            "t1-7": [],
+            "t1-8": [],
+            "t1-9": [],
+            "t1-10": [],
+            "t1-11": [],
+            "t1-12": [],
+            "t1-13": [],
+            "t1-14": [],
+            "t1-15": [],
+            "t2-0": [],
+            "t2-1": [],
+            "t2-2": [],
+            "t2-3": [],
+            "t2-4": [],
+            "t2-5": [],
+            "t2-6": [],
+            "t2-7": [],
+            "t2-8": [],
+            "t2-9": [],
+            "t2-10": [],
+            "t2-11": [],
+            "t2-12": [],
+            "t2-13": [],
+            "t2-14": [],
+            "t2-15": [],
+            "t3-0": [],
+            "t3-1": [],
+            "t3-2": [],
+            "t3-3": [],
+            "t3-4": [],
+            "t3-5": [],
+            "t3-6": [],
+            "t3-7": [],
+            "t3-8": [],
+            "t3-9": [],
+            "t3-10": [],
+            "t3-11": [],
+            "t3-12": [],
+            "t3-13": [],
+            "t3-14": [],
+            "t3-15": [],
+            "t4-0": [],
+            "t4-1": [],
+            "t4-2": [],
+            "t4-3": [],
+            "t4-4": [],
+            "t4-5": [],
+            "t4-6": [],
+            "t4-7": [],
+            "t4-8": [],
+            "t4-9": [],
+            "t4-10": [],
+            "t4-11": [],
+            "t4-12": [],
+            "t4-13": [],
+            "t4-14": [],
+            "t4-15": [],
+            "t5-0": [],
+            "t5-1": [],
+            "t5-2": [],
+            "t5-3": [],
+            "t5-4": [],
+            "t5-5": [],
+            "t5-6": [],
+            "t5-7": [],
+            "t5-8": [],
+            "t5-9": [],
+            "t5-10": [],
+            "t5-11": [],
+            "t5-12": [],
+            "t5-13": [],
+            "t5-14": [],
+            "t5-15": [],
+            "t6-0": [],
+            "t6-1": [],
+            "t6-2": [],
+            "t6-3": [],
+            "t6-4": [],
+            "t6-5": [],
+            "t6-6": [],
+            "t6-7": [],
+            "t6-8": [],
+            "t6-9": [],
+            "t6-10": [],
+            "t6-11": [],
+            "t6-12": [],
+            "t6-13": [],
+            "t6-14": [],
+            "t6-15": [],
+            "t7-0": [],
+            "t7-1": [],
+            "t7-2": [],
+            "t7-3": [],
+            "t7-4": [],
+            "t7-5": [],
+            "t7-6": [],
+            "t7-7": [],
+            "t7-8": [],
+            "t7-9": [],
+            "t7-10": [],
+            "t7-11": [],
+            "t7-12": [],
+            "t7-13": [],
+            "t7-14": [],
+            "last-slot": [],
+            "over-total-not-per-session": []
+          },
+          "errors": [
+            {
+              "step": 9,
+              "name": "over-total-not-per-session",
+              "status": 503,
+              "message": "지금은 이 세션을 지켜볼 수 없어요. 잠시 뒤 다시 시도해 주세요."
+            }
+          ],
+          "started": [
+            "fake:t0",
+            "fake:t1",
+            "fake:t2",
+            "fake:t3",
+            "fake:t4",
+            "fake:t5",
+            "fake:t6",
+            "fake:t7"
+          ],
+          "stopped": []
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,370 @@
+{
+  "name": "session-view/is-working",
+  "operation": "is-working",
+  "input": {
+    "cases": [
+      {
+        "id": "claude-60s",
+        "session": {
+          "id": "a",
+          "provider": "claude",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:00.000Z"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "claude-180s",
+        "session": {
+          "id": "a",
+          "provider": "claude",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:57:00.000Z"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "edge-120000",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:58:00.000Z"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "edge-120001",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:57:59.999Z"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "edge-119999",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:58:00.001Z"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "future-updated",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-02T00:00:05.000Z"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "open-true-fresh",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:00.000Z",
+          "open": true
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "open-true-stale",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:00:00.000Z",
+          "open": true
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "open-false-fresh",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "open": false
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "open-null-fresh",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "open": null
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "open-string-false",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "open": "false"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "closed-true-fresh",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "closed": true
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "closed-true-open-true",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "closed": true,
+          "open": true
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "closed-string-true",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "closed": "true"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "auto-bot-open",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "auto": "bot",
+          "open": true
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "auto-empty-string",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "auto": ""
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "auto-unknown-kind-still-auto",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-01T23:59:50.000Z",
+          "auto": "nonsense"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "updated-missing",
+        "session": {
+          "id": "a",
+          "provider": "omp"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "updated-garbage",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "not-a-date"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "updated-offset-same-instant",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-02T08:59:00+09:00"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "updated-offset-stale",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": "2026-12-02T08:57:00+09:00"
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "updated-null",
+        "session": {
+          "id": "a",
+          "provider": "omp",
+          "host": null,
+          "repo": null,
+          "updated": null
+        },
+        "now": 1796169600000
+      },
+      {
+        "id": "session-null",
+        "session": null,
+        "now": 1796169600000
+      },
+      {
+        "id": "session-empty-object",
+        "session": {},
+        "now": 1796169600000
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "claude-60s",
+        "result": true
+      },
+      {
+        "id": "claude-180s",
+        "result": false
+      },
+      {
+        "id": "edge-120000",
+        "result": true
+      },
+      {
+        "id": "edge-120001",
+        "result": false
+      },
+      {
+        "id": "edge-119999",
+        "result": true
+      },
+      {
+        "id": "future-updated",
+        "result": true
+      },
+      {
+        "id": "open-true-fresh",
+        "result": true
+      },
+      {
+        "id": "open-true-stale",
+        "result": false
+      },
+      {
+        "id": "open-false-fresh",
+        "result": false
+      },
+      {
+        "id": "open-null-fresh",
+        "result": true
+      },
+      {
+        "id": "open-string-false",
+        "result": true
+      },
+      {
+        "id": "closed-true-fresh",
+        "result": false
+      },
+      {
+        "id": "closed-true-open-true",
+        "result": false
+      },
+      {
+        "id": "closed-string-true",
+        "result": true
+      },
+      {
+        "id": "auto-bot-open",
+        "result": false
+      },
+      {
+        "id": "auto-empty-string",
+        "result": true
+      },
+      {
+        "id": "auto-unknown-kind-still-auto",
+        "result": false
+      },
+      {
+        "id": "updated-missing",
+        "result": false
+      },
+      {
+        "id": "updated-garbage",
+        "result": false
+      },
+      {
+        "id": "updated-offset-same-instant",
+        "result": true
+      },
+      {
+        "id": "updated-offset-stale",
+        "result": false
+      },
+      {
+        "id": "updated-null",
+        "result": false
+      },
+      {
+        "id": "session-null",
+        "result": false
+      },
+      {
+        "id": "session-empty-object",
+        "result": false
+      }
+    ]
+  }
+}
