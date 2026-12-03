@@ -1,6 +1,7 @@
 //! 라이브 감시(`app/live.mjs`, `app/session-file.mjs` 의 이어 읽기, `app/antigravity.mjs` 의 `watch`).
 //! 세션 파일을 1초마다 보고 새로 끝난 줄만 읽어 사건 카드로 바꾼다. 처음에는 꼬리의 최근 카드를 past 로 재생하고 hello 를 보낸다.
 //! 분류 모드(Jev)는 감시자를 만들 때 정한다(`app/live.mjs:100`). 키가 없으면 차례 끝의 마지막 AI 글을 결과 카드로 보낸다.
+//! 키가 늦게 들어오면(`secret.rs`) 도는 감시자는 다음 틱에 분류 모드로 바뀐다(감시자를 새로 만들지 않아 구독자와 미리 설명 허브가 끊기지 않는다).
 //! 감시자는 세션마다 하나이고 `docent_core::watch::WatchRegistry`(계획 §10 `SessionWatch`)가 구독을 나눈다.
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -229,6 +230,21 @@ impl Watcher {
     }
 
     async fn tick(&mut self) {
+        if !self.classify && self.jev.enabled() {
+            // 늦은 키: 끝나지 않은 마지막 답은 이전 모드의 결과 카드로 내보내고, 이 감시자의 분류 경고도 새로 센다.
+            self.flush();
+            self.classify = true;
+            self.reduced_reported = false;
+            // 화면의 "키가 없어요" 안내를 같은 warn 사건으로 바꿔 놓는다(웹과 터미널이 warn 의 text 를 그대로 띄운다).
+            // `resolved` 는 장부가 같은 code 의 앞 경고를 지우는 표시다. 새 구독은 이 알림도, 지난 경고도 받지 않는다.
+            self.emit(JsValue::object([
+                ("kind", JsValue::str("warn")),
+                ("code", JsValue::str("classifier-unavailable")),
+                ("resolved", JsValue::Bool(true)),
+                ("text", JsValue::str("의미 분류(Jev)가 켜졌어요. 이제부터 AI 글은 분류해서 카드로 보여요.")),
+                at(),
+            ]));
+        }
         if !self.classify {
             self.warn_reduced();
         }

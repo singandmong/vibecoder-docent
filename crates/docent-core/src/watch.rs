@@ -71,9 +71,15 @@ struct Shared {
 fn emit(shared: &Shared, ev: &JsValue) {
     let subscribers: Vec<Sender> = {
         let mut data = lock(&shared.data);
-        data.history.push(ev.clone());
-        let extra = data.history.len().saturating_sub(LIVE_HISTORY);
-        data.history.drain(..extra);
+        if is_kind(ev, "warn") && ev.get("resolved").truthy() && ev.get("code").as_str().is_some() {
+            // 풀린 경고(`resolved`): 같은 code 의 앞 경고를 장부에서 지워 새 구독이 재생받지 않게 한다. 이 알림은 지금 보는 화면에만 간다.
+            let code = ev.get("code");
+            data.history.retain(|h| !(is_kind(h, "warn") && h.get("code") == code));
+        } else {
+            data.history.push(ev.clone());
+            let extra = data.history.len().saturating_sub(LIVE_HISTORY);
+            data.history.drain(..extra);
+        }
         data.subscribers.iter().map(|(_, s)| s.clone()).collect()
     };
     for send in subscribers {

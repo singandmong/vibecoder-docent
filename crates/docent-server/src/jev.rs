@@ -1,7 +1,7 @@
 //! TypeSafe Jev 판정 클라이언트(`app/jev.mjs`)와 답 속 용어 거르기(`app/review.mjs` 의 `filterTerms`).
-//! 키는 환경변수 `TYPESAFE_API_KEY` 로만 받는다(비밀 저장소는 P3). 리다이렉트와 환경 프록시를 쓰지 않는다(계획 §3.7).
-use std::fmt;
-use std::sync::LazyLock;
+//! 키는 `secret.rs` 가 정한다(환경변수 먼저, 저장소는 늦게 올 수 있다). 시작 때는 없고 `Jev::set_key` 로 들어온다.
+//! 리다이렉트와 환경 프록시를 쓰지 않는다(계획 §3.7).
+use std::sync::{LazyLock, PoisonError, RwLock};
 use std::time::Duration;
 
 use docent_core::js::{JsObject, JsStr, JsValue, parse, stringify};
@@ -13,36 +13,23 @@ const DEFAULT_MODEL: &str = "jev-latest";
 const TIMEOUT: Duration = Duration::from_millis(8000);
 const STATE_MAX: i64 = 12_000;
 
-/// Jev 설정. 키는 `Debug` 로도 찍지 않는다.
-#[derive(Clone)]
+/// Jev 설정(키 빼고).
+#[derive(Clone, Debug)]
 pub struct JevConfig {
-    key: Option<String>,
     url: String,
     model: String,
 }
 
-impl fmt::Debug for JevConfig {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("JevConfig").field("key", &self.key.as_ref().map(|_| "***")).field("url", &self.url).field("model", &self.model).finish()
-    }
-}
-
 impl JevConfig {
-    /// `KEY = TYPESAFE_API_KEY`(빈 글은 꺼짐), `URL`, `MODEL` 은 변수가 있으면(빈 글이어도) 그대로 쓴다(`??`).
+    /// `URL`, `MODEL` 은 변수가 있으면(빈 글이어도) 그대로 쓴다(`??`).
     pub fn from_env(env: Env) -> Self {
-        Self {
-            key: env("TYPESAFE_API_KEY").filter(|k| !k.is_empty()),
-            url: env("TYPESAFE_URL").unwrap_or_else(|| DEFAULT_URL.to_string()),
-            model: env("TYPESAFE_MODEL").unwrap_or_else(|| DEFAULT_MODEL.to_string()),
-        }
-    }
-
-    pub fn enabled(&self) -> bool {
-        self.key.is_some()
+        Self { url: env("TYPESAFE_URL").unwrap_or_else(|| DEFAULT_URL.to_string()), model: env("TYPESAFE_MODEL").unwrap_or_else(|| DEFAULT_MODEL.to_string()) }
     }
 }
 
+/// 키는 `Debug` 로 찍을 길이 없다(이 타입은 `Debug` 가 없다).
 pub struct Jev {
+    key: RwLock<Option<String>>,
     config: JevConfig,
     client: reqwest::Client,
 }
@@ -50,17 +37,24 @@ pub struct Jev {
 impl Jev {
     pub fn new(config: JevConfig) -> Self {
         let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).no_proxy().timeout(TIMEOUT).build().expect("http client");
-        Self { config, client }
+        Self { key: RwLock::new(None), config, client }
     }
 
-    /// 감시자를 만들 때 분류 모드를 정한다(`app/live.mjs:100`). P3 의 늦은 키 읽기가 이 값을 바꾼다.
+    /// 키를 넣어 Jev 를 켠다. 빈 글은 키가 아니다.
+    pub fn set_key(&self, key: String) {
+        if !key.is_empty() {
+            *self.key.write().unwrap_or_else(PoisonError::into_inner) = Some(key);
+        }
+    }
+
+    /// 감시자는 이 값으로 분류 모드를 정한다(`app/live.mjs:100`). 키가 늦게 들어오면 감시자가 다음 틱에 모드를 바꾼다.
     pub fn enabled(&self) -> bool {
-        self.config.enabled()
+        self.key.read().unwrap_or_else(PoisonError::into_inner).is_some()
     }
 
     /// state 에 대해 questions 를 한 번에 묻는다. 실패, 미설정이면 None. 응답의 `answers ?? null`.
     pub async fn judge(&self, state: &JsStr, questions: &JsValue) -> Option<JsValue> {
-        let key = self.config.key.as_ref()?;
+        let key = self.key.read().unwrap_or_else(PoisonError::into_inner).clone()?;
         let body = JsValue::object([("state", JsValue::String(state.slice(0, Some(STATE_MAX)))), ("model", JsValue::str(&self.config.model)), ("questions", questions.clone())]);
         let res = self
             .client

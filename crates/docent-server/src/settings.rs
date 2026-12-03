@@ -1,4 +1,4 @@
-//! 서버 설정과 환경변수(계획 §3.6). `DOCENT_HOME`, `DOCENT_PORT`, `DOCENT_HOST`, `DOCENT_PEERS`, `TYPESAFE_API_KEY`, `HOME`.
+//! 서버 설정과 환경변수(계획 §3.6). `DOCENT_HOME`, `DOCENT_PORT`, `DOCENT_HOST`, `DOCENT_PEERS`, `HOME`. 비밀값(`TYPESAFE_API_KEY` 등)은 `secret.rs` 가 읽는다.
 //! 값은 환경변수가 `config.json` 보다 앞서고, 둘 다 없으면 기본값이다(`app/server.mjs:59-71`).
 use std::path::PathBuf;
 
@@ -45,8 +45,7 @@ pub struct Settings {
     pub env_peers: JsObject,
     /// `DOCENT_HOST` 가 정해졌는가. 옛 config host=tailscale 을 옮길지 볼 때 쓴다.
     pub env_host: bool,
-    pub jev: bool,
-    /// `TYPESAFE_API_KEY`, `TYPESAFE_URL`, `TYPESAFE_MODEL`.
+    /// `TYPESAFE_URL`, `TYPESAFE_MODEL`.
     pub jev_config: JevConfig,
     pub open_on_listen: bool,
 }
@@ -115,7 +114,6 @@ impl Settings {
             port: port_of(port)?,
             env_peers: env_peers(env("DOCENT_PEERS").as_deref()),
             env_host: env("DOCENT_HOST").is_some(),
-            jev: env("TYPESAFE_API_KEY").is_some_and(|k| !k.is_empty()),
             jev_config: JevConfig::from_env(env),
             open_on_listen: env("DOCENT_ON_LISTEN").as_deref() == Some("open"),
             docent_home,

@@ -21,3 +21,16 @@ tempfile = "3"
 tower = { version = "0.5", default-features = false }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 uuid = { version = "1", features = ["v4"] }
+
+# 비밀 저장소(계획 §2, §6). 백엔드는 OS 별로 고른다. Linux 는 순수 Rust 판(async-secret-service)을 먼저 쓰고,
+# 안 빌드되면 sync-secret-service + crypto-rust + vendored, 그것도 안 되면 환경변수만 쓴다(P6 CI 에서 확인).
+keyring = { version = "3", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["async-secret-service", "tokio", "crypto-rust"] }

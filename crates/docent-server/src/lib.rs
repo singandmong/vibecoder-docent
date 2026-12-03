@@ -17,6 +17,7 @@ pub mod peers;
 pub mod prefetch;
 mod routes;
 pub mod runner;
+pub mod secret;
 mod server;
 pub mod settings;
 pub mod share;
@@ -24,9 +25,10 @@ mod ssh_aliases;
 pub mod store;
 pub mod wiki;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
-use std::sync::{Arc, OnceLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use std::time::Duration;
 
 use ask::{Ask, Prompts};
@@ -41,10 +43,13 @@ use share::Share;
 use ssh_aliases::SshAliases;
 use store::Store;
 
-pub use server::{accept_loop, router, serve};
+pub use server::{accept_loop, open, router, serve};
 
 /// omp 한 번의 실행 한도.
 const OMP_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// 서버가 한 줄씩 남기는 로그(표준 출력).
+pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// 요청마다 쓰는 공유 상태.
 pub struct App {
@@ -67,6 +72,9 @@ pub struct App {
     pub share: Share,
     /// 준비 줄에 쓰는 프롬프트 파일.
     pub prompt: PathBuf,
+    /// 서버 줄 출력. 시험이 바꿔 잡는다.
+    pub log: Log,
+    secret_failures: Mutex<HashMap<String, String>>,
 }
 
 impl App {
@@ -97,6 +105,34 @@ impl App {
         let ask = Ask::new(Arc::new(runner.clone()), store.clone(), catalog.clone(), prompts, notify, jev.clone());
         let hub = Hub::new(watch.clone(), ask.clone(), store.clone());
         let _ = hub_slot.set(Arc::downgrade(&hub));
-        Ok(Self { settings, store, catalog, runner, ask, jev, watch, hub, live_connections: Arc::default(), version, peers, share: Share::default(), prompt: docent })
+        Ok(Self {
+            settings,
+            store,
+            catalog,
+            runner,
+            ask,
+            jev,
+            watch,
+            hub,
+            live_connections: Arc::default(),
+            version,
+            peers,
+            share: Share::default(),
+            prompt: docent,
+            log: Arc::new(|line| println!("{line}")),
+            secret_failures: Mutex::default(),
+        })
     }
+
+    /// 저장소에서 `name` 을 읽지 못한 이유(값은 없다). `/api/bot` 의 이유 필드와 `docent doctor` 가 읽는다(슬라이스 D1, C).
+    pub fn secret_failure(&self, name: &str, reason: String) {
+        self.secret_failures.lock().unwrap_or_else(PoisonError::into_inner).insert(name.to_string(), reason);
+    }
+
+    pub fn secret_failure_reason(&self, name: &str) -> Option<String> {
+        self.secret_failures.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned()
+    }
+
+    /// 봇 시작 훅. 토큰은 환경변수나 저장소에서 온다(`secret.rs`). 슬라이스 D1 이 채운다.
+    pub fn start_bot(&self, _token: String) {}
 }

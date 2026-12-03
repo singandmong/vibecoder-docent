@@ -1,6 +1,7 @@
 //! 듣기, 준비 줄, 종료(`app/server.mjs:660-693`). 주소마다 리스너는 `share.rs` 가 연다.
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use docent_core::js::JsValue;
@@ -8,7 +9,8 @@ use tokio::net::TcpListener;
 use tokio::sync::watch;
 
 use crate::http::ConnFd;
-use crate::settings::{self, Settings};
+use crate::secret::{self, SecretStore};
+use crate::settings::{self, Env, Settings};
 use crate::share::Share;
 use crate::store::Store;
 use crate::{App, routes};
@@ -114,25 +116,10 @@ pub async fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let router = router(app.clone());
-    app.share.set_router(router);
-
-    // 테일스케일 등 다른 주소에 열어도 이 컴퓨터의 `docent` 명령이 127.0.0.1 로 살아 있는지 확인하므로 loopback 은 항상 연다.
-    let port = app.settings.port;
-    for host in app.settings.listen_hosts() {
-        if let Err(e) = app.share.listen_on(&app, &host).await {
-            eprintln!("docent: {host}:{port} 을 열 수 없어요 ({e})");
-            return ExitCode::FAILURE;
-        }
-        if host == "127.0.0.1" && app.settings.open_on_listen {
-            open_browser(&format!("http://{host}:{port}/"));
-        }
+    if let Err(message) = open(&app, &env, Arc::new(secret::Keyring), secret::DEADLINE).await {
+        eprintln!("docent: {message}");
+        return ExitCode::FAILURE;
     }
-    // 옛 host=tailscale 설정이나 설정창에서 켜 둔 공유(tailscale 참)는 loopback 과 따로 연다. 실패해도 loopback 은 살아 있다.
-    if app.settings.host_input == "tailscale" || app.settings.config.get("tailscale") == &JsValue::Bool(true) {
-        Share::keep_opening(app.clone());
-    }
-    // 봇은 모든 리스너가 열린 뒤에 시작한다(슬라이스 P3).
 
     wait_for_signal().await;
     // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(P3).
@@ -143,6 +130,28 @@ pub async fn serve() -> ExitCode {
     let _writes = app.store.quiesce().await;
     let _ = tmp.close();
     std::process::exit(0);
+}
+
+/// 서버를 연다. 차례(계획 §6): ① 환경변수 비밀값을 적용하고(Jev 키는 곧바로 켜진다) ② 귀를 열어 준비 줄을 쓰고
+/// ③ 모든 리스너가 열린 뒤 봇 훅을 부르고 OS 저장소를 백그라운드에서 한 번 읽는다. 저장소가 막혀도 ②는 기다리지 않는다.
+/// `serve` 와 통합 시험이 같은 길을 쓴다. 듣기 실패 글은 그대로 오류로 돌려준다.
+pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, deadline: Duration) -> Result<(), String> {
+    let boot = secret::from_environment(app, env);
+    app.share.set_router(router(app.clone()));
+    // 테일스케일 등 다른 주소에 열어도 이 컴퓨터의 `docent` 명령이 127.0.0.1 로 살아 있는지 확인하므로 loopback 은 항상 연다.
+    let port = app.settings.port;
+    for host in app.settings.listen_hosts() {
+        app.share.listen_on(app, &host).await.map_err(|e| format!("{host}:{port} 을 열 수 없어요 ({e})"))?;
+        if host == "127.0.0.1" && app.settings.open_on_listen {
+            open_browser(&format!("http://{host}:{port}/"));
+        }
+    }
+    // 옛 host=tailscale 설정이나 설정창에서 켜 둔 공유(tailscale 참)는 loopback 과 따로 연다. 실패해도 loopback 은 살아 있다.
+    if app.settings.host_input == "tailscale" || app.settings.config.get("tailscale") == &JsValue::Bool(true) {
+        Share::keep_opening(app.clone());
+    }
+    boot.start(app, store, deadline);
+    Ok(())
 }
 
 /// SIGTERM 과 SIGINT 둘 다 같은 종료다.
