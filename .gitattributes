@@ -1,0 +1,2 @@
+# 골든 자료는 OS 와 상관없이 바이트가 같아야 한다(Windows 체크아웃에서 CRLF 로 바뀌지 않게).
+tests/golden/** text eol=lf

@@ -434,7 +434,7 @@ test("http mode (--home) refuses the real HOME with exit 2", async (t) => {
 	assertNoLeak(res.stdout + res.stderr, home);
 });
 
-test("SIGTERM to http mode kills both spawned servers", async (t) => {
+test("SIGTERM to http mode kills both spawned servers", { skip: process.platform === "win32" && "POSIX signals and pgrep only" }, async (t) => {
 	const { home } = await createSyntheticHome(t);
 	const script = spawn(process.execPath, [PARITY, "http", "--home", home, "--bin", DOCENT_NODE], {
 		cwd: ROOT,

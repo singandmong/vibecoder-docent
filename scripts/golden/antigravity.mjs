@@ -243,7 +243,8 @@ export async function evalProviderGolden(golden) {
 	const home = await mkdtemp(join(tmpdir(), "docent-golden-agy-"));
 	try {
 		await materializeFixture(input, home);
-		const rules = (input.rules ?? []).map((r) => ({ ...r, path: expandHome(r.path, home) }));
+		// 사용자 규칙이 기본 규칙보다 먼저다. 임시 home 이 /tmp(Linux) 나 /var/folders(macOS) 아래라 기본 규칙이 OS 마다 다른 auto 를 주므로, 끝에 home 전체를 사람 세션으로 둔다. auto 규칙 자체는 session-place 골든이 고정한다.
+		const rules = [...(input.rules ?? []).map((r) => ({ ...r, path: expandHome(r.path, home) })), { path: `${home}/**`, auto: null }];
 		const herdrEntries = Object.entries(input.herdr ?? {}).map(([id, entry]) => [`id:${id}`, entry]);
 		const herdr = herdrEntries.length ? { sessions: async () => new Map(herdrEntries) } : null;
 		const placeOf = async (cwd) => {
