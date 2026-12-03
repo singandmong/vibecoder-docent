@@ -1,5 +1,5 @@
 //! 세션 목록(`app/catalog.mjs`, `repo.mjs`, `session-file.mjs`, `session-open.mjs`, `herdr-workspaces.mjs` 의 실행 부분).
-//! 이 컴퓨터의 공급자 6종(omp, claude, codex, gemini, pi, antigravity). 다른 컴퓨터(peers)는 슬라이스 E 에서 붙는다.
+//! 이 컴퓨터의 공급자 6종(omp, claude, codex, gemini, pi, antigravity) 뒤에 다른 컴퓨터(peers, `peers.rs`)가 붙는다.
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -16,7 +16,8 @@ use docent_core::session_view::is_auto;
 use docent_transcripts::{Host, antigravity, paths};
 
 use crate::error::{Error, Result};
-use crate::jv::{s, spread, string_of};
+use crate::jv::{is_str, s, spread, string_of};
+use crate::peers::PeerProvider;
 
 // 컴퓨터마다 사람 세션과 자동 실행 세션의 목록 한도 (ADR 0085).
 const LIST_MAX: usize = 200;
@@ -116,9 +117,10 @@ struct Inner {
     caches: Mutex<Caches>,
 }
 
-/// 이 컴퓨터의 세션 목록. 목록, id → 전사, 파일 경로 → id 를 맡는다.
+/// 세션 목록. 목록, id → 전사, 파일 경로 → id 를 맡는다. 다른 컴퓨터 제공자는 이 컴퓨터 제공자 뒤에 둔다.
 pub struct Catalog {
     inner: Arc<Inner>,
+    peers: std::sync::RwLock<Vec<Arc<PeerProvider>>>,
     herdr: tokio::sync::Mutex<Option<(Instant, Arc<OpenMap>)>>,
     herdr_bin: Mutex<Option<PathBuf>>,
     lsof: tokio::sync::Mutex<Option<(Instant, Option<Arc<HashSet<PathBuf>>>)>>,
@@ -335,15 +337,37 @@ impl Catalog {
         providers.push(Provider::Antigravity);
         Self {
             inner: Arc::new(Inner { home: lossy(home), home_path: home.to_path_buf(), rules, providers, caches: Mutex::default() }),
+            peers: std::sync::RwLock::default(),
             herdr: tokio::sync::Mutex::new(None),
             herdr_bin: Mutex::new(None),
             lsof: tokio::sync::Mutex::new(None),
         }
     }
 
-    /// 세션 id 의 제공자 id. 모르는 제공자, 그 제공자가 가질 수 없는 id 는 400.
-    pub fn provider_id(&self, sid: &str) -> Result<&'static str> {
-        self.inner.provider_of(sid).map(Provider::id)
+    /// 지금 붙어 있는 다른 컴퓨터 제공자들.
+    pub fn peers(&self) -> Vec<Arc<PeerProvider>> {
+        self.peers.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+
+    /// 다른 컴퓨터 제공자만 바꾼다. 이 컴퓨터 제공자는 그대로 앞에 있어 정렬 순서가 바뀌지 않는다.
+    pub fn replace_peers(&self, next: Vec<Arc<PeerProvider>>) {
+        *self.peers.write().unwrap_or_else(std::sync::PoisonError::into_inner) = next;
+    }
+
+    /// 이 세션을 가진 다른 컴퓨터. 이 컴퓨터 제공자가 먼저다(0.x 의 `providers.find`).
+    fn peer_of(&self, sid: &str) -> Option<Arc<PeerProvider>> {
+        if self.inner.providers.iter().any(|p| p.owns(sid)) {
+            return None;
+        }
+        self.peers().into_iter().find(|p| p.owns(sid))
+    }
+
+    /// 세션 id 의 제공자 id(`claude`, `@book`). 모르는 제공자, 그 제공자가 가질 수 없는 id 는 400.
+    pub fn provider_id(&self, sid: &str) -> Result<String> {
+        if let Some(peer) = self.peer_of(sid) {
+            return Ok(peer.id());
+        }
+        self.inner.provider_of(sid).map(|p| p.id().to_string())
     }
 
     /// 이 컴퓨터 제공자 id, 0.x 의 차례 그대로.
@@ -363,26 +387,60 @@ impl Catalog {
         }
     }
 
-    /// 합친 목록: 사람 세션(Herdr 에 열린 것 먼저, 그다음 최근 활동 순) 200개, 그 뒤에 자동 실행 세션(최근 순) 30개.
-    /// 다른 컴퓨터가 붙기 전이라 `local=1` 과 같다.
-    // ponytail: 한도는 이 컴퓨터 하나만 센다. 슬라이스 E 에서 peers 가 붙으면 컴퓨터별로 센다.
-    pub async fn list(&self) -> Result<Vec<JsValue>> {
+    /// 합친 목록: 사람 세션(Herdr 에 열린 것 먼저, 그다음 최근 활동 순) 컴퓨터마다 200개, 그 뒤에 자동 실행 세션(최근 순) 컴퓨터마다 30개.
+    /// `local_only` 면 이 컴퓨터 세션만(다른 컴퓨터의 도슨트가 부르는 목록, ADR 0080). 다른 컴퓨터 세션은 그쪽이 꾸며 보냈다.
+    pub async fn list(&self, local_only: bool) -> Result<Vec<JsValue>> {
+        let peers = if local_only { Vec::new() } else { self.peers() };
+        let lists: Vec<_> = peers
+            .iter()
+            .map(|p| {
+                let p = p.clone();
+                tokio::spawn(async move { p.list().await })
+            })
+            .collect();
         let open = self.herdr_sessions().await;
         let inner = self.inner.clone();
-        let all = blocking(move || inner.list_all(&open)).await??;
+        let mut all = blocking(move || inner.list_all(&open)).await??;
+        let local = self.inner.providers.len();
+        for (j, list) in lists.into_iter().enumerate() {
+            all.extend(list.await.unwrap_or_default().into_iter().map(|s| (local + j, s)));
+        }
+        let host_order = |host: &JsValue| peers.iter().position(|p| is_str(host, &p.name)).map_or(-1.0, |j| (local + j) as f64);
         let (mut people, mut automatic): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, s)| !is_auto(s));
-        people.sort_by(|a, b| compare_sessions(&a.1, &b.1, |_| 0.0));
+        people.sort_by(|a, b| compare_sessions(&a.1, &b.1, host_order));
         let updated = |s: &JsValue| s.get("updated").as_str().map(|u| u.to_utf8_lossy()).unwrap_or_default();
         automatic.sort_by(|a, b| cmp_utf16(&updated(&b.1), &updated(&a.1)));
-        let top: Vec<(usize, JsValue)> = people.into_iter().take(LIST_MAX).chain(automatic.into_iter().take(AUTO_LIST_MAX)).collect();
-        let needs_open = top.iter().any(|(p, _)| matches!(self.inner.providers[*p], Provider::File { kind, .. } if kind.holds_open));
+        // 컴퓨터마다 따로 센다. 세션이 많은 컴퓨터가 다른 컴퓨터 몫을, 자동 실행이 사람 세션 몫을 가져가지 않는다 (ADR 0080, 0085).
+        let capped = |entries: Vec<(usize, JsValue)>, max: usize| {
+            let mut counts: HashMap<usize, usize> = HashMap::new();
+            entries.into_iter().filter(move |(p, _)| {
+                let count = counts.entry(if *p < local { 0 } else { *p }).or_default();
+                *count += 1;
+                *count <= max
+            })
+        };
+        let mut out: Vec<Option<JsValue>> = Vec::new();
+        let mut own = Vec::new();
+        for (p, session) in capped(people, LIST_MAX).chain(capped(automatic, AUTO_LIST_MAX)) {
+            if p < local {
+                out.push(None);
+                own.push((p, session));
+            } else {
+                out.push(Some(session));
+            }
+        }
+        let needs_open = own.iter().any(|(p, _)| matches!(self.inner.providers[*p], Provider::File { kind, .. } if kind.holds_open));
         let open_files = if needs_open { self.open_files().await } else { None };
         let inner = self.inner.clone();
-        blocking(move || inner.describe_all(top, open_files.as_deref())).await
+        let mut described = blocking(move || inner.describe_all(own, open_files.as_deref())).await?.into_iter();
+        Ok(out.into_iter().map(|session| session.or_else(|| described.next()).unwrap_or_default()).collect())
     }
 
     /// 정규화 전사 markdown. 같은 파일(크기, 수정 시각, 서브에이전트 표시)이면 다시 쓴다.
     pub async fn transcript(&self, sid: &str) -> Result<Arc<String>> {
+        if let Some(peer) = self.peer_of(sid) {
+            return peer.transcript(sid).await.map(Arc::new);
+        }
         self.inner.provider_of(sid)?;
         let (inner, sid) = (self.inner.clone(), sid.to_string());
         blocking(move || inner.transcript(&sid)).await?

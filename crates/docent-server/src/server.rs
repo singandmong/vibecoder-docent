@@ -1,13 +1,15 @@
-//! 듣기, 준비 줄, 종료(`app/server.mjs:660-693`).
+//! 듣기, 준비 줄, 종료(`app/server.mjs:660-693`). 주소마다 리스너는 `share.rs` 가 연다.
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use axum::Router;
+use docent_core::js::JsValue;
 use tokio::net::TcpListener;
-use tokio::task::JoinHandle;
+use tokio::sync::watch;
 
 use crate::http::ConnFd;
 use crate::settings::{self, Settings};
+use crate::share::Share;
 use crate::store::Store;
 use crate::{App, routes};
 
@@ -27,10 +29,6 @@ fn open_browser(url: &str) {
     }
 }
 
-async fn bind(host: &str, port: u16) -> std::io::Result<TcpListener> {
-    TcpListener::bind((host, port)).await
-}
-
 /// 라우트 표를 가진 axum 라우터. `serve` 와 통합 시험이 같은 것을 쓴다.
 pub fn router(app: Arc<App>) -> Router {
     Router::new().fallback(routes::handle).with_state(app)
@@ -39,6 +37,11 @@ pub fn router(app: Arc<App>) -> Router {
 /// 연결을 받아 라우터로 처리한다. 상대가 보낸 뒤 바로 닫아도(쓰기 쪽만 닫아도) 요청을 끝까지 처리하도록 `half_close` 를 켠다.
 /// 그렇지 않으면 hyper 가 EOF 를 보고 처리기 future 를 시작도 하기 전에 버린다(0.x 는 요청이 도착하면 처리기를 부른다).
 pub async fn accept_loop(listener: TcpListener, router: Router) {
+    accept_until(listener, router, None).await
+}
+
+/// `accept_loop` 에 더해, `closed` 의 보내는 쪽이 버려지면 이 리스너로 열린 연결을 모두 닫는다(`closeAllConnections`).
+pub(crate) async fn accept_until(listener: TcpListener, router: Router, closed: Option<watch::Receiver<()>>) {
     loop {
         let (stream, remote) = match listener.accept().await {
             Ok(accepted) => accepted,
@@ -54,6 +57,7 @@ pub async fn accept_loop(listener: TcpListener, router: Router) {
         let conn = ConnFd(Some(std::os::fd::AsRawFd::as_raw_fd(&stream)));
         #[cfg(not(unix))]
         let conn = ConnFd(None);
+        let mut closed = closed.clone();
         tokio::spawn(async move {
             let service = hyper::service::service_fn(move |req: hyper::Request<hyper::body::Incoming>| {
                 let mut router = router.clone();
@@ -64,7 +68,15 @@ pub async fn accept_loop(listener: TcpListener, router: Router) {
                     tower::Service::call(&mut router, req).await
                 }
             });
-            let _ = hyper::server::conn::http1::Builder::new().half_close(true).serve_connection(hyper_util::rt::TokioIo::new(stream), service).await;
+            let conn = hyper::server::conn::http1::Builder::new().half_close(true).serve_connection(hyper_util::rt::TokioIo::new(stream), service);
+            match closed.as_mut() {
+                Some(closed) => {
+                    tokio::select! { _ = conn => {}, _ = closed.changed() => {} }
+                }
+                None => {
+                    let _ = conn.await;
+                }
+            }
         });
     }
 }
@@ -95,7 +107,6 @@ pub async fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let prompt = tmp.path().join("docent.md");
     let app = match App::new(settings, store, env!("CARGO_PKG_VERSION"), tmp.path()) {
         Ok(app) => Arc::new(app),
         Err(e) => {
@@ -104,39 +115,29 @@ pub async fn serve() -> ExitCode {
         }
     };
     let router = router(app.clone());
+    app.share.set_router(router);
 
     // 테일스케일 등 다른 주소에 열어도 이 컴퓨터의 `docent` 명령이 127.0.0.1 로 살아 있는지 확인하므로 loopback 은 항상 연다.
-    let mut listeners: Vec<JoinHandle<()>> = Vec::new();
     let port = app.settings.port;
     for host in app.settings.listen_hosts() {
-        let listener = match bind(&host, port).await {
-            Ok(listener) => listener,
-            Err(e) => {
-                eprintln!("docent: {host}:{port} 을 열 수 없어요 ({e})");
-                return ExitCode::FAILURE;
-            }
-        };
-        let peers = &app.settings.peer_names;
-        println!(
-            "docent: http://{host}:{port}/  (prompt: {}, jev: {}, telegram: off{})",
-            prompt.display(),
-            if app.settings.jev { "on" } else { "off" },
-            if peers.is_empty() { String::new() } else { format!(", peers: {}", peers.join(" ")) },
-        );
+        if let Err(e) = app.share.listen_on(&app, &host).await {
+            eprintln!("docent: {host}:{port} 을 열 수 없어요 ({e})");
+            return ExitCode::FAILURE;
+        }
         if host == "127.0.0.1" && app.settings.open_on_listen {
             open_browser(&format!("http://{host}:{port}/"));
         }
-        let router = router.clone();
-        listeners.push(tokio::spawn(accept_loop(listener, router)));
     }
-    // 봇은 모든 리스너가 열린 뒤에 시작한다(슬라이스 P3). 테일스케일 공유 켜기(host=tailscale, config.tailscale)는 슬라이스 E.
+    // 옛 host=tailscale 설정이나 설정창에서 켜 둔 공유(tailscale 참)는 loopback 과 따로 연다. 실패해도 loopback 은 살아 있다.
+    if app.settings.host_input == "tailscale" || app.settings.config.get("tailscale") == &JsValue::Bool(true) {
+        Share::keep_opening(app.clone());
+    }
+    // 봇은 모든 리스너가 열린 뒤에 시작한다(슬라이스 P3).
 
     wait_for_signal().await;
     // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(P3).
     // ③ 작업을 먼저 중단해 요청이 실패가 아니라 중단으로 남게 하고, ④ 설명 프로세스를 함께 정리한다. ⑤ 끝낸다.
-    for listener in &listeners {
-        listener.abort();
-    }
+    app.share.stop_listening();
     tokio::join!(app.ask.close(), app.runner.close());
     // 쓰는 도중인 변경이 끝나기를 기다린 뒤 나간다. 반쯤 쓴 임시 파일을 두고 exit 하지 않는다.
     let _writes = app.store.quiesce().await;

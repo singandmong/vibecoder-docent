@@ -41,8 +41,10 @@ pub struct Settings {
     /// config.json 의 host. Host 헤더를 알아보는 데 쓴다.
     pub config_host: Option<String>,
     pub config: JsValue,
-    /// 환경변수 `DOCENT_PEERS` 가 config.json 의 같은 이름보다 앞선다. 준비 줄에 이름만 쓴다.
-    pub peer_names: Vec<String>,
+    /// 환경변수 `DOCENT_PEERS`. config.json 의 같은 이름보다 앞선다.
+    pub env_peers: JsObject,
+    /// `DOCENT_HOST` 가 정해졌는가. 옛 config host=tailscale 을 옮길지 볼 때 쓴다.
+    pub env_host: bool,
     pub jev: bool,
     /// `TYPESAFE_API_KEY`, `TYPESAFE_URL`, `TYPESAFE_MODEL`.
     pub jev_config: JevConfig,
@@ -80,20 +82,17 @@ fn port_of(value: f64) -> Result<u16, String> {
     }
 }
 
-/// `{...config.peers, ...DOCENT_PEERS}` 의 이름 차례. 환경변수는 "이름=URL,이름=URL" 꼴이다(`parsePeers`).
-fn peer_names(env_peers: Option<&str>, from_config: &JsValue) -> Vec<String> {
+/// 환경변수 `DOCENT_PEERS` 의 "이름=URL,이름=URL"(`parsePeers(env, {})`).
+fn env_peers(text: Option<&str>) -> JsObject {
     let mut peers = JsObject::new();
-    if let Some(o) = from_config.as_object() {
-        peers.spread(&JsValue::Object(o.clone()));
-    }
-    for part in env_peers.unwrap_or("").split(',') {
+    for part in text.unwrap_or("").split(',') {
         let Some((name, url)) = part.split_once('=') else { continue };
         let name = trim(name);
         if !name.is_empty() {
             peers.set(name, JsValue::str(trim(url)));
         }
     }
-    peers.iter().map(|(k, _)| k.to_utf8_lossy()).collect()
+    peers
 }
 
 impl Settings {
@@ -114,7 +113,8 @@ impl Settings {
         Ok(Self {
             sessions_home: env("HOME").map(PathBuf::from).or_else(|| os_home(env)),
             port: port_of(port)?,
-            peer_names: peer_names(env("DOCENT_PEERS").as_deref(), config.get("peers")),
+            env_peers: env_peers(env("DOCENT_PEERS").as_deref()),
+            env_host: env("DOCENT_HOST").is_some(),
             jev: env("TYPESAFE_API_KEY").is_some_and(|k| !k.is_empty()),
             jev_config: JevConfig::from_env(env),
             open_on_listen: env("DOCENT_ON_LISTEN").as_deref() == Some("open"),
@@ -174,8 +174,8 @@ mod tests {
     }
 
     #[test]
-    fn peer_names_put_config_first_and_env_overrides_in_place() {
-        let s = resolve(&[("HOME", "/h"), ("DOCENT_PEERS", "b=http://x, c = http://y=z,junk")], r#"{"peers":{"a":"u","b":"v"}}"#).unwrap();
-        assert_eq!(s.peer_names, ["a", "b", "c"]);
+    fn env_peers_keep_first_equals_and_skip_junk() {
+        let s = resolve(&[("HOME", "/h"), ("DOCENT_PEERS", "b=http://x, c = http://y=z,junk,=u")], "{}").unwrap();
+        assert_eq!(docent_core::js::stringify(&JsValue::Object(s.env_peers)).unwrap(), r#"{"b":"http://x","c":"http://y=z"}"#);
     }
 }

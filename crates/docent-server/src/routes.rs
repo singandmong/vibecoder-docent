@@ -1,5 +1,5 @@
-//! 라우트 표(`app/server.mjs:356-503`). 슬라이스 A~D 에 있는 것만 처리하고, 나머지는 0.x 의 404 JSON 을 돌려준다.
-//! 아직 없는 라우트(나중 슬라이스): `/api/host` POST(E), `/api/peers*`(E), `/api/update`(P3, 그때까지 없는 라우트).
+//! 라우트 표(`app/server.mjs:356-503`). 없는 라우트는 0.x 의 404 JSON 을 돌려준다.
+//! P3 몫: `/api/update`(그때까지 없는 라우트), `/api/bot`(토큰이 없으니 `{enabled:false}`).
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -22,7 +22,7 @@ use crate::error::{Error, Result};
 use crate::http::{ConnFd, MAX_BODY, Reply, decode_uri_component, error_reply, json, known_host, local_request, pathname, peer_closed, query_get, read_json_object, reply};
 use crate::jv::{self, arr, is_str, object, s};
 use crate::ask::Opened;
-use crate::{learning, models, wiki};
+use crate::{learning, models, peers, wiki};
 
 const NDJSON: &str = "application/x-ndjson";
 // 열어 둘 수 있는 실시간(SSE) 연결 수 상한 (ADR 0075). 넘으면 스트림을 열기 전에 503 으로 답한다.
@@ -208,7 +208,6 @@ impl Ctx {
         self.param("id").filter(|id| !id.is_empty())
     }
 
-    #[allow(dead_code)] // 로컬 전용 라우트(`POST /api/peers` 등)가 붙는 슬라이스에서 쓴다.
     fn local(&self) -> bool {
         local_request(self.remote, &self.headers)
     }
@@ -261,7 +260,7 @@ async fn buffer_body(mut body: Body) -> Body {
 async fn guarded(app: &App, ctx: &Ctx, body: Body) -> Reply {
     // 다른 사이트가 DNS 를 자기 도메인으로 돌린 뒤 이 컴퓨터로 요청을 보내는 것을 막는다(ADR 0075).
     let host = ctx.headers.get(header::HOST).map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned());
-    if !known_host(host.as_deref(), &app.settings.host, app.settings.config_host.as_deref()) {
+    if !known_host(host.as_deref(), &app.settings.host, app.share.config_host(app)) {
         return error_reply(&Error::new(403, NOT_KNOWN_HOST));
     }
     // 다른 사이트의 페이지가 보낸 요청은 받지 않는다(CSRF). 브라우저가 붙이는 표시라 Host·Content-Type 과 별개로 한 겹 더 막는다.
@@ -309,11 +308,28 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         "/api/health" if get => return ok(object([("app", s("vibecoder-docent")), ("version", s(app.version)), ("pid", JsValue::Number(f64::from(std::process::id())))])),
         // 도슨트 봇은 슬라이스 P3 에서 붙는다. 토큰이 없으면 꺼진 상태 그대로다.
         "/api/bot" if get => return ok(object([("enabled", JsValue::Bool(false))])),
-        "/api/host" if get => return ok(object([("tailscale", JsValue::Bool(false)), ("url", JsValue::Null)])),
+        "/api/host" if get => return ok(app.share.status(app.settings.port)),
+        // 0.x 결함 그대로(장부): 테일스케일 공유 켜고 끄기에는 localRequest 가드가 없다. 고칠 일은 0.x main 이 먼저다.
+        "/api/host" if post => {
+            let input = read_json_object(&ctx.headers, body).await?;
+            let JsValue::Bool(on) = input.get("tailscale") else { return Err(Error::new(400, "tailscale 는 참/거짓이어야 해요.")) };
+            return ok(app.share.set(app, *on).await?);
+        }
+        "/api/peers" if get => return ok(app.peers.status(app, ctx.local()).await),
+        // 붙이기·떼기·찾기는 서버를 켠 컴퓨터의 화면에서만 한다. 테일스케일로 연 화면이 이 서버에게 아무 주소나 부르게 하면 안 된다.
+        "/api/peers" if post => {
+            peers::require_local(ctx.local())?;
+            let input = read_json_object(&ctx.headers, body).await?;
+            return ok(app.peers.set(app, &input).await?);
+        }
+        "/api/peers/discover" if get => {
+            peers::require_local(ctx.local())?;
+            return ok(app.peers.discover().await?);
+        }
         "/api/models" if get => return ok(models::model_catalog().await?),
         "/api/evidence" if get => return ok(evidence_for(app, ctx).await?),
-        // local=1 은 다른 컴퓨터의 도슨트가 부르는 목록이다. 다른 컴퓨터(슬라이스 E)가 붙기 전에는 둘이 같다.
-        "/api/sessions" if get => return ok(arr(app.catalog.list().await?)),
+        // local=1 은 다른 컴퓨터의 도슨트가 부르는 목록이다. 이 컴퓨터 세션만 준다. 서로 붙인 두 컴퓨터가 끝없이 서로 묻지 않게 한다 (ADR 0080).
+        "/api/sessions" if get => return ok(arr(app.catalog.list(ctx.param("local").as_deref() == Some("1")).await?)),
         // 에이전트가 자기 세션 파일 경로를 알려 주면 도슨트 세션 id 로 바꾼다 (docent herdr, ADR 0044).
         "/api/sessions/resolve" if get => return ok(object([("id", s(&app.catalog.resolve(&ctx.param("path").unwrap_or_default()).await?))])),
         "/api/transcript" if get => {
@@ -325,7 +341,7 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             let id = ctx.param("id").unwrap_or_default();
             let host = app.catalog.provider_id(&id)?;
             let md = app.catalog.transcript(&id).await?;
-            return ok(models::session_model(&md, host).await);
+            return ok(models::session_model(&md, &host).await);
         }
         "/api/profiles" if get => return ok(learning::profiles(store).await?),
         "/api/profiles" if post => {

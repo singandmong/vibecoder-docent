@@ -1,4 +1,5 @@
-//! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진, D: 라이브. HTTP 계약은 0.x 와 같고 바깥 시험(`DOCENT_BIN serve`)으로 본다.
+//! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진, D: 라이브, E: 다른 컴퓨터(peers)와 테일스케일 공유.
+//! HTTP 계약은 0.x 와 같고 바깥 시험(`DOCENT_BIN serve`)으로 본다.
 pub mod ask;
 mod assets;
 pub mod capacity;
@@ -12,26 +13,32 @@ pub mod jv;
 pub mod learning;
 pub mod live;
 pub mod models;
+pub mod peers;
 pub mod prefetch;
 mod routes;
 pub mod runner;
 mod server;
 pub mod settings;
+pub mod share;
+mod ssh_aliases;
 pub mod store;
 pub mod wiki;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
 use ask::{Ask, Prompts};
 use catalog::Catalog;
-use docent_core::watch::WatchRegistry;
+use docent_core::watch::{WatchProvider, WatchRegistry};
 use jev::Jev;
 use prefetch::Hub;
+use peers::Peers;
 use runner::Runner;
 use settings::Settings;
+use share::Share;
+use ssh_aliases::SshAliases;
 use store::Store;
 
 pub use server::{accept_loop, router, serve};
@@ -54,20 +61,31 @@ pub struct App {
     pub live_connections: Arc<AtomicUsize>,
     /// `/api/health` 와 화면의 버전. 0.x 는 package.json 의 `X.Y.Z` 다.
     pub version: &'static str,
+    /// 다른 컴퓨터 장부(설정창의 붙이기·떼기).
+    pub peers: Peers,
+    /// 듣는 주소와 테일스케일 공유.
+    pub share: Share,
+    /// 준비 줄에 쓰는 프롬프트 파일.
+    pub prompt: PathBuf,
 }
 
 impl App {
     /// 세션 목록은 `HOME` 의 세션 폴더와 config.json 의 `sessionRules` 로 만든다.
     /// 프롬프트와 omp 격리 설정은 `tmp_root` 에 쓴다(`docent.md` 포함). tokio 런타임 안에서 부른다.
     pub fn new(settings: Settings, store: Store, version: &'static str, tmp_root: &Path) -> std::io::Result<Self> {
-        let catalog = Arc::new(Catalog::new(&settings.sessions_home.clone().unwrap_or_default(), &settings.config));
+        let home = settings.sessions_home.clone().unwrap_or_default();
+        let catalog = Arc::new(Catalog::new(&home, &settings.config));
+        let peers = Peers::new(settings.env_peers.clone(), settings.config.get("peers"), Arc::new(SshAliases::new(home)));
+        catalog.replace_peers(peers.providers(&[]));
         let store = Arc::new(store);
         let docent = tmp_root.join("docent.md");
         std::fs::write(&docent, assets::prompt())?;
         let prompts = Prompts::write(tmp_root, &docent)?;
         let runner = Runner::new(tmp_root, OMP_TIMEOUT)?;
         let jev = Arc::new(Jev::new(settings.jev_config.clone()));
-        let watch = Arc::new(WatchRegistry::new(live::local_providers(&catalog, &jev), jv::now_iso));
+        let mut providers = live::local_providers(&catalog, &jev);
+        providers.extend(catalog.peers().into_iter().map(|p| p as Arc<dyn WatchProvider>));
+        let watch = Arc::new(WatchRegistry::new(providers, jv::now_iso));
         // 뒤늦은 학습 분류를 라이브 허브(`hub.notify`)로 보고 있는 화면에 알린다. 허브는 설명 엔진 뒤에 만들어진다.
         let hub_slot: Arc<OnceLock<Weak<Hub>>> = Arc::default();
         let slot = hub_slot.clone();
@@ -79,6 +97,6 @@ impl App {
         let ask = Ask::new(Arc::new(runner.clone()), store.clone(), catalog.clone(), prompts, notify, jev.clone());
         let hub = Hub::new(watch.clone(), ask.clone(), store.clone());
         let _ = hub_slot.set(Arc::downgrade(&hub));
-        Ok(Self { settings, store, catalog, runner, ask, jev, watch, hub, live_connections: Arc::default(), version })
+        Ok(Self { settings, store, catalog, runner, ask, jev, watch, hub, live_connections: Arc::default(), version, peers, share: Share::default(), prompt: docent })
     }
 }

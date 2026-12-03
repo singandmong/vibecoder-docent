@@ -345,10 +345,11 @@ impl<E: Explainer> Ask<E> {
         let (source, records) = tokio::join!(self.session_source(&session_id), store.history(Some(&session_id), &input.profile_id));
         let (source, records) = (source?, records?);
         // 프로필에서 고른 모델이 없으면 설명 대상 세션의 모델을 쓴다. 카탈로그에서 못 찾으면 omp 기본 모델로 가고 답에 그렇게 남긴다 (ADR 0069).
-        let from_session = if chosen.truthy() { JsValue::Null } else { models::session_model(&source.original, provider).await.get("model").clone() };
+        let from_session = if chosen.truthy() { JsValue::Null } else { models::session_model(&source.original, &provider).await.get("model").clone() };
         let model_source = if chosen.truthy() { "profile" } else if from_session.truthy() { "session" } else { "default" };
         let model = if chosen.truthy() { chosen } else { from_session };
-        let scope = learning::source_scope(&session_id, None, &source.original);
+        // 0.x `sourceScope(id, provider.host, …)`: 다른 컴퓨터 세션은 `project:<peer>:<cwd>`, 이 컴퓨터는 `project:local:<cwd>`.
+        let scope = learning::source_scope(&session_id, provider.strip_prefix('@'), &source.original);
         let thread = s(&input.thread);
         let own = thread_rows(&records, &thread);
         let focus = focus_js(ask);
@@ -409,7 +410,7 @@ impl<E: Explainer> Ask<E> {
         answer.set("thread", thread.clone());
         let cwd = scope.get("cwd");
         let project = if cwd.truthy() { s(Path::new(&string_of(cwd)).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().as_str()) } else { JsValue::Null };
-        let mut entry = object([("provider", s(provider)), ("project", project), ("terms", terms), ("termsBy", s(terms_by))]);
+        let mut entry = object([("provider", s(&provider)), ("project", project), ("terms", terms), ("termsBy", s(terms_by))]);
         let steers = job.steers();
         if !steers.is_empty() {
             jv::set(&mut entry, "steers", arr(steers.iter().map(|m| s(m)).collect()));
