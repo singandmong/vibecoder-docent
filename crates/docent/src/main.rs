@@ -7,6 +7,7 @@ mod server_process;
 mod service;
 mod setup;
 mod telegram;
+mod tui;
 mod uninstall;
 mod update;
 
@@ -72,9 +73,10 @@ fn main() -> ExitCode {
         Some("setup") => setup::run(rest),
         Some("secret") => secret_cli::run(rest),
         Some("uninstall") => uninstall::run(rest),
-        // 슬라이스 P4(tui)가 채운다. 별칭 `docent-tui`, `docent-mobile` 도 여기로 온다.
-        Some(name @ ("tui" | "mobile")) => {
-            eprintln!("docent {name}: 아직 이 빌드에 없어요.");
+        Some("tui") => tui::run(rest),
+        // 슬라이스 P4-D2 가 채운다. 별칭 `docent-mobile` 도 여기로 온다.
+        Some("mobile") => {
+            eprintln!("docent mobile: 아직 이 빌드에 없어요.");
             ExitCode::FAILURE
         }
         _ if args.iter().any(|a| a == "-h" || a == "--help") => {

@@ -20,7 +20,7 @@ flowchart TD
   core[docent-core<br/>순수 규칙, js 의미론] --> tr[docent-transcripts<br/>호스트 어댑터]
   core --> srv[docent-server<br/>axum, 설명, 저장, 라이브, peers, 봇, 업데이트]
   tr --> srv
-  core --> tui[docent-tui<br/>ratatui]
+  core --> tui[docent-tui<br/>줄 렌더러]
   srv --> bin[docent 바이너리<br/>clap 하위 명령]
   tui --> bin
   bin -- 앱 안에 담겨 LaunchAgent 로 실행 --> app[docent-app<br/>Tauri 2, 4747 에 붙는 화면]
@@ -32,7 +32,7 @@ flowchart TD
 | `docent-core` | `session-view`, `session-place`, `session-model`, `conversations`, `dialogue`, `thread`, `depth`, `slots`, `trim`, `errors`, `evidence` 키 규칙, `event-text`(질문 도구 읽기 포함), `telegram-format`, `session-recent`, `js` 모듈(3장 1번) | `serde_json`(preserve_order), `sha2`, `fancy-regex`, `icu_collator`(한국어 정렬), 한국어 현지 시각 서식(`Intl.DateTimeFormat("ko-KR")` 대응) |
 | `docent-transcripts` | `scripts/transcript-*`, `transcript-source`, `transcript-jsonl`, `session-file`, `antigravity` | `rusqlite`(`bundled`, 읽기 전용, WAL, `busy_timeout`), protobuf 는 직접 해석 |
 | `docent-server` | `server`, `ask`, `jobs`, `runner`, `conversation`, `capacity`, `prefetch`, `store`, `learning`, `review`, `wiki`, `models`, `jev`, `catalog`, `live`, `peers`, `ssh-aliases`, `omp-bin`, `session-open`, `repo`, `herdr-workspaces`, `update`, `telegram-api`, `telegram-bot` | `axum`, `tokio`, `tokio-util`(CancellationToken), `reqwest`(rustls), `rust-embed`, `tempfile`, `flate2` + `tar` + `zip`(압축 풀기. 경로 이탈 항목은 거절), `keyring`(비밀값 저장소: macOS 키체인, Windows 자격 증명 관리자, Linux 는 순수 Rust(zbus)인 `async-secret-service` + `tokio` + `crypto-rust`, 또는 libdbus 를 정적으로 묶는 `sync-secret-service` + `crypto-rust` + `vendored` 를 쓴다. 둘 다 시스템 libdbus 와 OpenSSL 이 필요 없다. 둘 다 안 빌드되면 Linux 는 환경변수만 쓴다) |
-| `docent-tui` | `terminal-*`, `session-client`, `transport` 의 Rust 판 | `ratatui`, `crossterm`(원시 모드와 크기만), `unicode-width`, `unicode-segmentation`, `comrak` |
+| `docent-tui` | `terminal-*`, `session-client`, `transport` 의 Rust 판 | `crossterm`(원시 모드와 크기만), `unicode-segmentation`, `comrak`, `reqwest`. 화면은 0.x 와 같은 줄 렌더러(바뀐 줄만 다시 쓰기)로 그리고 ratatui 는 쓰지 않는다(P4 결정: 바이트 계약, 캐럿, 넓은 글자 처리를 0.x 와 같게 지키기 위해) |
 | `docent` (bin) | `bin/docent.mjs`, `docent-tui`, `docent-mobile`, `server-process`, `doctor`, `install-omp`, `herdr-launch`, `service`, `setup`, `secret`, `uninstall` | `clap`, `nix`(setsid), Windows 는 `windows` crate |
 | `docent-app` | `desktop/main.cjs`, `updater.cjs`, `build-macos.mjs` | `tauri` 2, single-instance, opener, dialog |
 
@@ -47,7 +47,7 @@ flowchart TD
 | (명령 없이) `docent [--no-open] [--port N] [--host H] [--peer 이름=URL]` | 0.x 와 같다. 서버를 앞에서 실행하고 브라우저를 연다. 이미 떠 있으면 0 으로 끝낸다. `-v/--version`, `-h` 도 있다 |
 | `serve` (숨김) | 서버를 앞에서 실행. 시험 도우미 `DOCENT_BIN` 이 쓴다 |
 | `start`, `stop`, `open` | 서버 켜기, 끄기, 브라우저 열기. `start` 는 서비스 정의가 있고 `--port/--host/--peer` 옵션이 없고 다른 `DOCENT_PORT`/`DOCENT_HOME` 이 주어지지 않았을 때만 서비스를 켜고, 그 밖에는 0.x 처럼 떼어 낸 백그라운드 프로세스로 띄운다. `stop` 은 `/api/health` 의 pid 로 관리 서비스를 찾아(`launchctl list` 의 PID 열, `systemctl --user status <pid>`) 그 이름으로 이번 로그인 동안 서비스를 멈추고 "`service uninstall` 이 영구로 끈다"고 알린다. 못 찾으면 SIGTERM 을 보내고 보고한다 |
-| `tui` | 0.x 와 같다. 떠 있는 서버에만 붙는다. 서버를 켜는 방법을 알려 줄 수는 있지만 직접 켜지 않는다 |
+| `tui` | 0.x 의 `docent-tui`(`bin/docent-tui.mjs`)와 같다(0.x `docent` 에는 `tui` 하위 명령이 없었다). 떠 있는 서버에만 붙는다. 서버를 켜는 방법을 알려 줄 수는 있지만 직접 켜지 않는다 |
 | `mobile`, `herdr`, `telegram pair` | 휴대폰 접속, Herdr 연동, 텔레그램 짝짓기 |
 | `doctor`, `update`, `install-omp` | 점검, 업데이트, omp 확장 설치 |
 | `service install\|uninstall\|status` | LaunchAgent, systemd 사용자 유닛, Windows 로그인 시작 |
@@ -127,7 +127,7 @@ flowchart TD
 2. **시험 53개마다 운명을 하나씩 정한다.** 표(파일, 운명: 그대로, 골든, 다시 쓰기, 폐기)를 P0 에서 만든다. 1.0 에서 기대값이 바뀌는 단언도 줄 번호와 새 값으로 표에 올린다: `tests/update.test.mjs:81` 과 `tests/telegram-server.test.mjs:234`(`/npm 전역/`), `release()` 도우미의 자산 이름. P0 이 이들을 `DOCENT_BIN` 으로 매개변수화한다. 1.0 `doctor --json` 은 `node` 를 뺀다(INSTALL-AGENT.md 는 P6 에서 고친다). `docent --no-open` 안내는 그대로다(`tests/doctor.test.mjs:38`).
 3. **새 바깥 시험 파일 하나로 빈 라우트를 채운다.** 대상: host, peers/discover, learning GET/PATCH, evidence, sessions/resolve, glossary, wiki, wiki/extract, prefetch, 정적 파일(허용 목록, 헤더, MIME, `__DOCENT_VERSION__`), 413, `HOME` 과 `DOCENT_HOME` 분리. 라이브 시험도 더한다: 늦게 붙은 구독자가 지난 사건과 `hello` 를 받는다, SSE 가 닫힌 뒤에도 미리 설명이 대기열에 남는다, `profileId` 없는 `/api/live`, `/api/live` 거절 네 단계(3장 3번)의 순서.
 4. **순수 로직 시험은 골든 벡터로 바꾼다.** `tests/golden/<영역>/*.json` 에 입력과 기대 출력을 두고, JS(`node --test`)와 Rust(`cargo test`)가 같은 파일을 읽는다. 브라우저 JS 모듈과 Rust 구현의 어긋남도 여기서 잡힌다. 대상: 전사 6종과 근거 키, `session-view`, `session-place`, `conversations`, `slots`, `evidence`, `telegram-format`, `live` 의 재생과 차례 끝, 질문 도구, JS 의미론(`tests/golden/js-semantics/`), Antigravity(fixture DB 를 만드는 스크립트로). 골든은 합성 자료이고(실제 경로, 이름, 호스트, 토큰 없음), 시간대와 "지금"을 입력으로 받고, 정렬 골든은 한글, 영문, 숫자만 쓴다.
-5. **다시 써야 하는 시험:** `terminal.test`(바이트 프레임 계약, `vt100` 가상 화면이나 ratatui `TestBackend` 로), `mac-updater`(Tauri 판으로), `telegram-bot`(가짜 Telegram 서버를 띄우는 바깥 시험으로).
+5. **다시 써야 하는 시험:** `terminal.test`(바이트 프레임 계약. 0.x 시험의 프레임 파서를 Rust 로 옮겨 쓴다), `mac-updater`(Tauri 판으로), `telegram-bot`(가짜 Telegram 서버를 띄우는 바깥 시험으로).
 6. **화면 검사:** `npm run check:design` 은 서버 실행만 `DOCENT_BIN serve` 로 바꿔 그대로 쓴다. 웹 화면이 그대로이므로 19개 규칙이 그대로 통과해야 한다.
 7. **parity-diff:** `scripts/parity-diff.mjs` 는 두 방식이다. 파일 방식(P1): 같은 세션 파일을 `node scripts/transcript-<host>.mjs` 와 숨은 `docent __transcript <host> <file>` 에 넣어 sha256 을 견준다(Antigravity 는 DB 경로로). HTTP 방식(P2 부터): 같은 HOME 복사본에서 Node 서버와 Rust 서버를 비교한다. `/api/sessions`(`open` 과 `herdr` 는 제외), 모든 `/api/transcript` 의 sha256, 저장된 모든 인용의 `/api/evidence` 의 `available` 을 본다. 개수와 id 만 출력한다. 맥미니와 맥북에서 돌린다.
 
@@ -136,9 +136,9 @@ flowchart TD
 - **PiP:** macOS WKWebView 에는 Document Picture-in-Picture 가 없다. 1.0 의 macOS 앱에는 작은 창이 없다. PiP 단추는 PiP 를 지원하지 않는 브라우저와 똑같이 기존 "지원하지 않음" 안내를 보여 준다. 앱 메뉴의 "브라우저에서 열기"로 Chrome 에서 PiP 를 그대로 쓴다. P0 의 Tauri 점검 결과 0.x Electron 앱은 `documentPictureInPicture` 를 노출한다. 동작을 잃는 것이므로 1.0 변경 기록에 적는다. 점검 결과 전체는 [Tauri 점검](rust-spike-tauri.md)(키체인 비대화형 읽기 실패 포함).
 - **WKWebView:** `light-dark()` 때문에 macOS 최소 버전은 14.5 다(`LSMinimumSystemVersion` 14.5). Electron 의 localStorage(글자 크기, 테마, 마지막 세션)는 한 번 초기화된다. 첫 실행 안내로 알린다.
 - **터미널:**
-  - Markdown: `pulldown-cmark` 는 U+FEFF 보정을 쓸 수 없으므로 `comrak` 의 `cjk_friendly_emphasis` 를 쓰거나 CJK 친화 flanking 규칙을 직접 구현한다. P4 의 첫 골든은 `tests/terminal-markdown.test.mjs` 의 `DIFFERENTIAL_CASES` 다.
+  - Markdown: `comrak` 의 `cjk_friendly_emphasis` 를 쓴다(U+FEFF 보정 대신). P4 의 첫 골든은 `tests/terminal-markdown.test.mjs` 의 `DIFFERENTIAL_CASES` 다(`tests/golden/terminal-markdown/`).
   - 입력: 원시 바이트를 읽고 0.x 해석기(`terminal-input.mjs`: ESC 80ms, SS3 화살표, 괄호 붙여넣기, SGR 마우스)를 옮긴다. crossterm 은 원시 모드와 크기에만 쓴다.
-  - 폭: 함수 하나로 합치고 값은 ratatui 가 고정한 `unicode-width` 판과 같게 한다. 0.x 표와 다른 글자(1F000-1FAFF, 한글 자모 1160-11FF, NFD 한글, `terminal-status.mjs` 의 상태 아이콘)는 골든을 쓰기 전에 값을 정한다.
+  - 폭: 함수 하나로 합치고 값은 0.x 가 실제로 그리는 쪽인 pi-tui `visibleWidth` 와 같게 한다(표는 Node 생성기가 만든다). 0.x 자체 표와 다른 글자는 `tests/golden/README.md` 터미널 절의 표에 적었다.
   - 마우스는 crossterm 의 `EnableMouseCapture` 대신 지금과 같은 `?1000 ?1002 ?1006` 을 직접 보낸다(Herdr 와의 동작 유지). 동기화 출력 `?2026`, 실제 커서 위치(한글 IME), OSC 52 와 `pbcopy` 를 지킨다.
 - **Windows:** 서버 시작(WMI 우회), 열림 상태 없음(lsof 없음), 경로 대소문자. CI 의 Windows 잡을 유지한다. macOS 앱만 Tauri 로 만들고 Windows 앱은 만들지 않는다.
 - **launchd와 비밀값:** 업데이트 뒤 재시작이 키체인 잠김으로 Jev 키를 잃은 일(0.38.3)이 있다. 1.0 은 비밀값을 다음 순서로 읽는다.

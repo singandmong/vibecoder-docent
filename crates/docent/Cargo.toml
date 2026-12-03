@@ -14,6 +14,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 docent-core.workspace = true
 docent-server.workspace = true
 docent-transcripts.workspace = true
+docent-tui = { path = "../docent-tui" }
 libc = "0.2"
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "process", "time"] }

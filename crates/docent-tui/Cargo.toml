@@ -6,11 +6,15 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+crossterm = { version = "0.29", default-features = false, features = ["windows"] }
 comrak = { version = "1", default-features = false }
 docent-core.workspace = true
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
-tokio = { version = "1", features = ["process", "sync", "time", "rt"] }
+tokio = { version = "1", features = ["macros", "process", "sync", "time", "rt"] }
 unicode-segmentation = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 docent-server.workspace = true

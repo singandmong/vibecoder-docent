@@ -98,6 +98,40 @@
 | 204 끊긴 연결은 설명을 지키고, 재합류는 한 번만 보이며 대기 질문이 이어짐 | `a_dropped_connection_keeps_the_explanation_resuming_replays_it_once_and_then_sends_the_queued_question` | 옮김 | 끊김은 본문 도중에 연결을 닫아 만든다(chunked 끝 표시 없이) |
 | 230 실시간 사건은 세션을 따라가고 스트림이 닫히면 다시 붙음 | `live_events_follow_the_session_and_reconnect_after_the_stream_closes` | 옮김 | 다시 붙는 지연을 시험이 줄여 쓴다(`Timing`). 두 번 열림 알림은 기다려서 본다 |
 
+## terminal.test.mjs 화면 본체 (슬라이스 D1: 마우스가 아닌 123~664행 25건, 마우스는 D2)
+
+가짜 omp(sh)를 쓰는 Rust 서버를 임시 HOME 으로 같은 프로세스 안에 띄우고(`tests/common/mod.rs` 의 `Fixture`), 화면을 따로 도는 스레드에서 `run_terminal` 로 붙인다. 출력은 0.x `tests/terminal.test.mjs:14-78` 의 프레임 파서를 옮긴 `Frames` 가 읽는다(`?2026h` 덩어리, `\e[2J\e[H` 전체, `\e[n;1H\e[0m\e[2K` 패치, CUP, `?25h|l`). `OMP_BIN` 은 프로세스 전체 값이라 서버를 쓰는 시험은 한 파일 안에서 하나씩 돈다. 목록 모양만 필요한 시험은 가짜 서버(`Stub`)를 쓴다.
+
+| 0.x 시험 | Rust | 운명 | 이유 |
+|---|---|---|---|
+| 123 세션 카드 시간 단위 경계 | 단위 `app::util::tests::session_card_time_switches_unit_at_the_hour_day_and_week_boundaries` | 옮김 | 같다. 시계를 인자로 받는다 |
+| 135 중단하면 질문이 입력창에 돌아오고 재전송 답이 보임 | `tests/app_flow.rs::cancelling_restores_the_question_and_a_resent_answer_stays_visible` | 옮김 | 가짜 omp 가 조각 사이에 쉰다(`slow` 파일) |
+| 153 설명 중 Enter 는 대기 질문 | `enter_during_an_explanation_becomes_a_queued_question_sent_after_the_answer` | 옮김 | 같다 |
+| 168 끊긴 설명은 같은 요청에 다시 붙고 대기 질문은 차례 | `a_disconnected_explanation_rejoins_the_same_request_and_a_question_typed_meanwhile_waits_its_turn` | 옮김 | 서버 앞의 중계(`CutProxy`)가 첫 `/api/ask` 응답을 첫 조각만 주고 끊는다. 설명 횟수는 가짜 omp 의 `calls.log` 로 센다 |
+| 213 글자 하나 입력 때 바뀐 줄만 다시 쓰고 커서가 따라감 | `typing_a_letter_rewrites_only_the_changed_rows_and_the_real_cursor_follows_the_caret` | 옮김 | 같다(`patched_rows ≤ 2`, 커서 보임, 열 4) |
+| 231 입력창 글자는 그대로, 선택창 취소는 초안과 커서 보존 | `composer_letters_stay_literal_and_picker_cancellation_keeps_the_draft_and_caret` | 옮김 | 같다 |
+| 248 대화별 초안 분리, 저장 답 선택은 모델을 부르지 않음 | `conversation_drafts_stay_separate_and_a_saved_answer_selection_neither_calls_the_model_nor_changes_its_thread` | 옮김 | 설명 횟수는 `calls.log` |
+| 279 바로잡기 | `steering_restores_the_next_question_draft_and_keeps_the_correction_in_the_original_record` | 옮김 | 가짜 omp 가 `바로잡기` 가 든 요청에 보정 문구를 붙인다 |
+| 312 프로필 전환 시 초안 안 섞임 | `switching_profiles_restores_each_composers_draft_without_sending_it_under_the_other_profile` | 옮김 | 같다 |
+| 330 줄바꿈과 크기 변경 때 커서가 편집 자리에 | `the_real_cursor_stays_on_the_editing_point_through_soft_wraps_and_resize` | 옮김 | 같다(열 `2+2×(500%41)`, 좁히면 `2+2×(500%19)`) |
+| 346 세션 전체 대화의 답 선택에서 카드 스레드 답 제외 | `the_whole_session_answer_picker_excludes_answers_from_card_threads` | 옮김 | 같다 |
+| 361 세션 전체 대화는 다시 설명한 답을 보이고 별도 저장 대화를 만들지 않음 | `the_whole_session_conversation_shows_its_re_explained_answer_and_lists_no_separate_saved_conversation` | 옮김 | 같다 |
+| 377 중단이 더 새로운 미전송 초안을 덮지 않음 | `cancelling_does_not_overwrite_a_newer_unsent_composer_draft` | 옮김 | 같다 |
+| 392 `@ # $` 트리거 메뉴가 질문으로 보내지 않음 | `trigger_menus_switch_conversation_and_settings_in_place_and_never_send_the_trigger_as_a_question` | 옮김 | 같다 |
+| 413 명령은 한글과 영문 이름 둘 다 | `commands_show_korean_and_english_names_and_either_name_runs_the_command` | 옮김 | 같다 |
+| 426 `/재시작` 은 `{restart:true, session}` | `restart_closes_the_terminal_and_asks_the_launcher_to_reopen_the_same_session` | 옮김 | 같다 |
+| 435 `/복습` 은 모델을 안 부름 | `the_review_command_opens_the_searchable_glossary_selector_without_calling_the_model` | 옮김 | 같다 |
+| 446 앞 `@#$` 는 선택창, 앞 공백은 글자 | `a_leading_at_hash_dollar_opens_its_selector_instead_of_entering_the_draft_and_a_leading_space_keeps_it_literal` | 옮김 | 같다(커서 행 7) |
+| 464 @ 세션 선택창에 Herdr 작업 공간 이름 | `tests/app_pickers.rs::the_session_picker_shows_the_herdr_workspace_name_on_the_session_card_and_searches_it` | 옮김 | 0.x 는 서버 응답을 고치는 중계였다. 여기서는 정해 둔 JSON 으로 답하는 가짜 서버(`Stub`) |
+| 497 세션 고르면 최신 카드가 고른 상태, 미리 보기, Enter 로 열기 | `picking_a_session_opens_the_conversation_selector_on_the_newest_card_previews_its_ai_output_and_enter_reads_it` | 옮김 | 같다(세션 파일에 `AskUserQuestion` 두 줄을 더한다) |
+| 519 선택창 한글 검색, 쪽 단위 이동, 검색창 커서 | `a_selector_searches_hangul_pages_by_screen_and_keeps_the_real_cursor_in_its_search_field` | 옮김 | 0.x 는 목록 응답을 30개로 부풀리는 중계였다. 여기서는 세션 파일 29개를 더 둔다(전체 31 = 30 + 종료 보기 항목) |
+| 562 설정 고르면 창이 남고 ✓ 이 옮겨짐 | `choosing_a_setting_keeps_the_selector_open_and_moves_the_check_mark` | 옮김 | 같다 |
+| 572 Esc 는 현재 대화를 고른 채 목록 | `esc_in_a_conversation_opens_the_list_with_the_current_conversation_selected` | 옮김 | 같다 |
+| 582 설정: 세션 모델이 기본, 모델 범위로 목록 줄임 | `the_settings_selector_defaults_to_the_sessions_model_and_a_model_scope_narrows_the_model_list` | 옮김 | 같다 |
+| 608 3일 넘은 세션은 종료 목록, 검색에는 나옴, 자동 세션 제외 | `tests/app_pickers.rs::sessions_idle_for_over_three_days_are_kept_out_of_the_list_shown_by_the_last_row_and_still_found_by_search` | 옮김 | 목록 응답을 정해 둔 가짜 서버로 |
+
+0.x 시험 298(테마)은 슬라이스 A 가 골든으로 옮겼다. 마우스 시험 674, 686, 709, 723, 745 는 D2 가 더한다.
+
 ## 새로 더한 시험 (0.x 대응 없음)
 
 | 대상 | Rust | 이유 |
@@ -110,3 +144,13 @@
 | 짝 없는 서로게이트 | cargo `tests/session_client.rs::lone_surrogates_in_server_json_reach_the_caller`, `a_rejoined_focus_keeps_its_lone_surrogate_on_the_way_back_to_the_server`, `live_events_with_a_lone_surrogate_reach_the_screen`, 단위 `transport::tests::sse_keeps_events_with_lone_surrogates` | 서버(`block_title16`)가 싣는 `\ud83d` 가 SSE, JSON, NDJSON 에서 사라지지 않고 호출자와 되돌려 보내는 본문까지 닿는다 |
 | 다시 붙기 지연, 바로잡기, 버려짐 | cargo `tests/session_client.rs::live_reconnect_waits_longer_each_time_the_server_refuses`, `a_steer_is_shown_once_and_the_focus_goes_out_as_an_excerpt`, `a_stop_or_steer_dropped_while_waiting_clears_its_in_progress_mark`, `the_live_loop_ends_when_the_screen_drops_its_receiver_without_closing`, `the_job_state_is_a_copy_so_holding_it_never_blocks_the_client`, 단위 `session_client::tests::*`(지연 500 에서 8000, 요청 번호) | 0.x 에 없던 직접 시험. `excerpt`, `cards_payload` 는 docent-core 것을 쓰므로 그쪽 시험이 지킨다 |
 | Rust 서버 연기 | cargo `tests/transport_smoke.rs` | 가짜 omp 와 임시 HOME 의 Rust 서버에 `profiles`, `sessions`, `health`, `events`(SSE hello), `ask`(NDJSON answer, 같은 requestId 재합류), 세션 클라이언트 질문을 실제로 왕복 |
+| 화면 시작과 끝 | cargo `tests/app_terminal.rs::the_terminal_modes_are_switched_on_at_start_and_restored_at_the_end`, `without_a_term_or_with_mouse_off_the_title_and_mouse_sequences_are_left_out`, `the_end_of_input_and_a_termination_signal_both_restore_the_terminal_and_finish` | 0.x 는 시작 시퀀스(1904행)와 `finally` 복구(1750~1758행)를 직접 시험하지 않았다. 제목, 대체 화면, 붙여넣기, 마우스 켬과 끔, 입력 끝, 종료 신호 |
+| 서버 연결 실패 | cargo `tests/app_terminal.rs::a_server_that_is_not_running_fails_before_the_screen_is_touched`, `a_server_without_profiles_or_with_a_bad_session_list_is_refused` | 연결 실패 문구와 빈 프로필, 잘못된 세션 목록 문구(0.x 111~117행). 연결하기 전에는 화면을 건드리지 않는다 |
+| Herdr 보고 연결 | cargo `tests/app_terminal.rs::herdr_is_told_idle_then_working_while_explaining_then_idle_and_released_at_the_end`, `outside_herdr_nothing_is_reported` | `syncHerdr`(1761~1766행)가 idle, working 을 보고하고 끝에 release 한다. 재개 명령은 `docent-tui --url <주소>`. blocked(연결 끊김)는 D2 가 본다 |
+| `/마우스` 켜고 끄기 | cargo `tests/app_terminal.rs::the_mouse_command_turns_reporting_off_and_on_again` | 켜기와 끄기 시퀀스(0.x 674행의 앞부분). 휠, 클릭, 복사는 D2 |
+| 한글 조합 글자의 커서 칸 | cargo `tests/app_flow.rs::the_cursor_column_advances_two_cells_per_composed_hangul_syllable_and_hides_when_asked` | 넓은 글자는 두 칸씩, 한 칸 글자는 한 칸, 왼쪽 이동도 칸 단위. `DOCENT_HARDWARE_CURSOR=0` 이면 진짜 커서를 숨긴다 |
+| 즐겨찾기 | cargo `tests/app_flow.rs::favorites_show_at_once_are_saved_on_the_server_and_toggle_from_the_selector_too` | 0.x 직접 시험이 없던 낙관적 갱신, 저장, 선택창 Ctrl+F |
+| 긴 대화 PageUp, PageDown | cargo `tests/app_flow.rs::a_long_conversation_scrolls_by_pages_and_follows_the_bottom_again` | 0.x 직접 시험이 없던 쪽 단위 스크롤과 맨 아래 따라가기(휠은 D2) |
+| 현재 폴더의 세션이 기본 | cargo `tests/app_pickers.rs::the_session_picker_starts_on_the_session_of_the_current_folder` | 0.x 직접 시험이 없던 `defaultIndex`(893행) |
+| `docent tui` 인자와 종료 코드 | cargo `crates/docent/tests/tui_cli.rs`(7건)와 단위 `crates/docent/src/tui.rs` 의 `only_http_origins_are_accepted_and_default_ports_vanish` | usage 2, 나쁜 주소 2, 값 없는 옵션 2, TTY 아님 1, 도움말 0, 별칭 `docent-tui` |
+| 단위 | `app::util::tests`(상대 시각, 위아래 이동, 줄임, 제어열 지움), `app::tests::base64_matches_the_standard_alphabet_and_padding` | 0.x 의 순수 도우미 |
