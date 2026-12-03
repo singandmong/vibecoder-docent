@@ -67,6 +67,41 @@ impl JsObject {
             .find(|(k, _)| k.eq_str(key))
             .map(|(_, v)| v)
     }
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut JsValue> {
+        self.entries
+            .iter_mut()
+            .find(|(k, _)| k.eq_str(key))
+            .map(|(_, v)| v)
+    }
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&JsStr, &mut JsValue)> {
+        self.entries.iter_mut().map(|(k, v)| (&*k, v))
+    }
+    /// `delete obj[key]`. 지운 값을 돌려준다.
+    pub fn remove(&mut self, key: &str) -> Option<JsValue> {
+        let at = self.entries.iter().position(|(k, _)| k.eq_str(key))?;
+        Some(self.entries.remove(at).1)
+    }
+    /// `{...v}` 를 이 객체 뒤에 펼친다. 객체는 키 그대로, 배열과 글은 인덱스를 키로 한다. 그 밖의 값은 아무것도 더하지 않는다.
+    pub fn spread(&mut self, v: &JsValue) {
+        match v {
+            JsValue::Object(o) => {
+                for (k, val) in o.iter() {
+                    self.insert(k.clone(), val.clone());
+                }
+            }
+            JsValue::Array(items) => {
+                for (i, val) in items.iter().enumerate() {
+                    self.set(&i.to_string(), val.clone());
+                }
+            }
+            JsValue::String(s) => {
+                for (i, &unit) in s.units().iter().enumerate() {
+                    self.set(&i.to_string(), JsValue::String(JsStr::from_units(vec![unit])));
+                }
+            }
+            _ => {}
+        }
+    }
     pub fn len(&self) -> usize {
         self.entries.len()
     }
@@ -145,6 +180,22 @@ impl JsValue {
             JsValue::Array(a) => Some(a),
             _ => None,
         }
+    }
+    pub fn as_object_mut(&mut self) -> Option<&mut JsObject> {
+        match self {
+            JsValue::Object(o) => Some(o),
+            _ => None,
+        }
+    }
+    pub fn as_array_mut(&mut self) -> Option<&mut Vec<JsValue>> {
+        match self {
+            JsValue::Array(a) => Some(a),
+            _ => None,
+        }
+    }
+    /// 객체의 키에 해당하는 값을 고칠 수 있게 준다. 객체가 아니거나 키가 없으면 None.
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut JsValue> {
+        self.as_object_mut()?.get_mut(key)
     }
     pub fn is_nullish(&self) -> bool {
         matches!(self, JsValue::Undefined | JsValue::Null)

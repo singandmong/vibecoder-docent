@@ -172,9 +172,30 @@ fn local_offset_at(utc_ms: f64) -> i64 {
     }
 }
 
-#[cfg(not(unix))]
-fn local_offset_at(_utc_ms: f64) -> i64 {
-    0
+/// Windows 는 `TZ` 가 아니라 OS 의 현재 시간대를 따른다. 그 시각이 속한 해의 서머타임 규칙(동적 시간대)으로 바꾼다.
+#[cfg(windows)]
+fn local_offset_at(utc_ms: f64) -> i64 {
+    use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
+    use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTimeEx};
+    // FILETIME: 1601-01-01 부터 100ns 단위.
+    const UNIX_TO_FILETIME_SECS: i64 = 11_644_473_600;
+    let secs = (utc_ms / 1000.0).floor() as i64;
+    let Some(ticks) = secs.checked_add(UNIX_TO_FILETIME_SECS).and_then(|s| u64::try_from(s).ok()).and_then(|s| s.checked_mul(10_000_000)) else {
+        return 0;
+    };
+    let ft = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+    let zero = SYSTEMTIME { wYear: 0, wMonth: 0, wDayOfWeek: 0, wDay: 0, wHour: 0, wMinute: 0, wSecond: 0, wMilliseconds: 0 };
+    let (mut utc, mut local) = (zero, zero);
+    // SAFETY: 두 SYSTEMTIME 은 우리가 준 값에만 쓰고, null 시간대는 현재 시간대를 뜻한다.
+    let ok = unsafe { FileTimeToSystemTime(&ft, &mut utc) != 0 && SystemTimeToTzSpecificLocalTimeEx(std::ptr::null(), &utc, &mut local) != 0 };
+    if !ok {
+        return 0;
+    }
+    let wall = days_from_civil(i64::from(local.wYear), i64::from(local.wMonth), i64::from(local.wDay)) * 86_400
+        + i64::from(local.wHour) * 3600
+        + i64::from(local.wMinute) * 60
+        + i64::from(local.wSecond);
+    (wall - secs) / 60
 }
 
 /// 오프셋 없는 날짜+시각은 JS 와 같이 지역 시간으로 읽는다. `wall_ms` 는 그 시각을 UTC 로 본 ms.

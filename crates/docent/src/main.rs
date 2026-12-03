@@ -18,14 +18,29 @@ enum Command {
     /// 전사 한 건을 찍는다(parity-diff 파일 방식이 쓴다).
     #[command(name = "__transcript", hide = true)]
     Transcript { host: String, file: PathBuf },
+    /// 서버를 앞에서 실행한다(시험 도우미 `DOCENT_BIN` 이 쓴다).
+    #[command(hide = true)]
+    Serve,
 }
 
 fn main() -> ExitCode {
     match Cli::parse().command {
         Some(Command::Transcript { host, file }) => transcript(&host, &file),
+        Some(Command::Serve) => serve(),
         None => {
             let _ = Cli::command().print_help();
             ExitCode::SUCCESS
+        }
+    }
+}
+
+/// 서버는 신호를 받을 때까지 돈다. 스레드 수는 기본값이고 작업은 대부분 기다림이다.
+fn serve() -> ExitCode {
+    match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
+        Ok(runtime) => runtime.block_on(docent_server::serve()),
+        Err(e) => {
+            eprintln!("docent: 비동기 실행기를 만들지 못했어요 ({e})");
+            ExitCode::FAILURE
         }
     }
 }

@@ -88,13 +88,31 @@ fn write_start<'a>(v: &'a JsValue, out: &mut String, stack: &mut Vec<Open<'a>>) 
 
 /// `JSON.stringify(v)`. 최상위가 `undefined` 면 None. 깊이 제한은 두지 않는다.
 pub fn stringify(v: &JsValue) -> Option<String> {
+    stringify_with(v, "")
+}
+
+/// `JSON.stringify(v, null, gap)`. `gap` 은 들여쓰기 한 단계의 글(`"  "`).
+pub fn stringify_indent(v: &JsValue, gap: &str) -> Option<String> {
+    stringify_with(v, gap)
+}
+
+fn stringify_with(v: &JsValue, gap: &str) -> Option<String> {
     if matches!(v, JsValue::Undefined) {
         return None;
     }
+    let newline = |out: &mut String, depth: usize| {
+        if !gap.is_empty() {
+            out.push('\n');
+            for _ in 0..depth {
+                out.push_str(gap);
+            }
+        }
+    };
     let mut out = String::new();
     let mut stack = Vec::new();
     write_start(v, &mut out, &mut stack);
-    while let Some(top) = stack.last_mut() {
+    while let Some(depth) = stack.len().checked_sub(1) {
+        let Some(top) = stack.last_mut() else { break };
         match top {
             Open::Array(iter, first) => match iter.next() {
                 Some(item) => {
@@ -102,9 +120,13 @@ pub fn stringify(v: &JsValue) -> Option<String> {
                         out.push(',');
                     }
                     *first = false;
+                    newline(&mut out, depth + 1);
                     write_start(item, &mut out, &mut stack);
                 }
                 None => {
+                    if !*first {
+                        newline(&mut out, depth);
+                    }
                     out.push(']');
                     stack.pop();
                 }
@@ -115,6 +137,9 @@ pub fn stringify(v: &JsValue) -> Option<String> {
                     .find(|(_, item)| !matches!(item, JsValue::Undefined))
                     .map(|(k, v)| (k, v))
                 else {
+                    if !*first {
+                        newline(&mut out, depth);
+                    }
                     out.push('}');
                     stack.pop();
                     continue;
@@ -123,8 +148,12 @@ pub fn stringify(v: &JsValue) -> Option<String> {
                     out.push(',');
                 }
                 *first = false;
+                newline(&mut out, depth + 1);
                 quote_units(k.units(), &mut out);
                 out.push(':');
+                if !gap.is_empty() {
+                    out.push(' ');
+                }
                 write_start(item, &mut out, &mut stack);
             }
         }

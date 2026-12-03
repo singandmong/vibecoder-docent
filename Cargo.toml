@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/docent-core", "crates/docent-transcripts", "crates/docent"]
+members = ["crates/docent-core", "crates/docent-transcripts", "crates/docent-server", "crates/docent"]
 
 [workspace.package]
 version = "0.38.4"
@@ -11,3 +11,4 @@ publish = false
 [workspace.dependencies]
 docent-core = { path = "crates/docent-core" }
 docent-transcripts = { path = "crates/docent-transcripts" }
+docent-server = { path = "crates/docent-server" }

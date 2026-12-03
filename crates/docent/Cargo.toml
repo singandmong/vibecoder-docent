@@ -12,4 +12,6 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
 docent-core.workspace = true
+docent-server.workspace = true
 docent-transcripts.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread"] }
