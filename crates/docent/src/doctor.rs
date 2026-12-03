@@ -42,6 +42,8 @@ struct Report {
     telegram: Option<Telegram>,
     probe: Option<Probe>,
     jev: bool,
+    jev_server: Option<bool>,
+    secret_reason: Option<String>,
     ok: bool,
     next: Vec<String>,
 }
@@ -113,6 +115,22 @@ fn telegram(port: u16) -> Telegram {
     }
 }
 
+/// 서버가 알려 준 비밀 저장소 상태(`/api/health` 의 `jev`, `secretStore`; 값은 없다). (Jev 켜짐 여부, 읽지 못한 비밀의 이유). 0.x 서버는 알려 주지 않는다.
+/// 업데이트 뒤 서비스가 비밀값을 갖는지, 못 가졌다면 왜인지 알리는 자리다.
+pub fn secret_state(port: u16) -> (Option<bool>, Option<String>) {
+    let Some(health) = get_json(port, "/api/health", Duration::from_secs(3)) else { return (None, None) };
+    let jev_on = match health.get("jev") {
+        JsValue::Bool(on) => Some(*on),
+        _ => None,
+    };
+    let store = health.get("secretStore");
+    let failures: Vec<String> = [("jev", "Jev 키"), ("telegram", "텔레그램 토큰")]
+        .iter()
+        .filter_map(|(key, name)| store.get(key).as_str().map(|reason| format!("{name}: {}", reason.to_utf8_lossy())))
+        .collect();
+    (jev_on, (!failures.is_empty()).then(|| failures.join(", ")))
+}
+
 fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| format!("비동기 실행기를 만들지 못했어요 ({e})"))?;
     let omp_version = runtime.block_on(run_omp(&["--version"], Duration::from_secs(15))).filter(|v| !v.is_empty());
@@ -123,9 +141,10 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
     });
     let server = server(port);
     let telegram = server.running.then(|| telegram(port));
+    let (jev_server, secret_reason) = if server.running { secret_state(port) } else { (None, None) };
     let probe = (want_probe && omp_version.is_some()).then(|| runtime.block_on(probe()));
     // ponytail: 폴더 권한 창 때문에 세션 목록이 멈추면 "권한 창 대기 중"으로 보고하는 자리(계획 §6). 서버가 그 상태를 알려 주는 필드는 아직 없다.
-    let jev = std::env::var("TYPESAFE_API_KEY").is_ok_and(|key| !key.is_empty());
+    let jev = std::env::var("TYPESAFE_API_KEY").is_ok_and(|key| !key.is_empty()) || jev_server == Some(true);
     let mut next = vec![];
     if omp_version.is_none() {
         next.push("omp를 설치하세요 (https://omp.sh). 설치 뒤 omp를 한 번 실행해 로그인하세요.".to_string());
@@ -158,7 +177,10 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
         }
     }
     let ok = omp_version.is_some() && chat_models.is_some_and(|n| n > 0) && probe.as_ref().is_none_or(|p| matches!(p, Probe::Ok(_)));
-    Ok(Report { omp_version, chat_models, server, telegram, probe, jev, ok, next })
+    if secret_reason.is_some() {
+        next.push("서버가 비밀 저장소(키체인 등)를 읽지 못했어요. 키체인 허용 창이 떠 있으면 허용하고 서버를 다시 켜세요(docent stop, docent start). 저장하지 않았다면 docent secret set jev|telegram.".to_string());
+    }
+    Ok(Report { omp_version, chat_models, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
 }
 
 fn null_or(text: &Option<String>) -> JsValue {
@@ -201,7 +223,8 @@ impl Report {
             ("server", JsValue::Object(server)),
             ("telegram", telegram),
             ("probe", probe),
-            ("jev", JsValue::object([("configured", JsValue::Bool(self.jev))])),
+            ("jev", JsValue::object([("configured", JsValue::Bool(self.jev)), ("server", self.jev_server.map_or(JsValue::Null, JsValue::Bool))])),
+            ("secretStore", self.secret_reason.as_deref().map_or(JsValue::Null, |reason| JsValue::object([("reason", JsValue::str(reason))]))),
             ("ok", JsValue::Bool(self.ok)),
             ("next", JsValue::Array(self.next.iter().map(|step| JsValue::str(step)).collect())),
         ])
@@ -241,7 +264,11 @@ impl Report {
                 "[!!] 텔레그램 봇 켜짐, 아직 연결 안 됨: docent telegram pair".to_string()
             });
         }
-        lines.push(format!("[--] Jev 자동 선별 키 {}, 이 셸의 환경변수 기준", if self.jev { "있음" } else { "없음 (선택 사항)" }));
+        let server_jev = self.jev_server.map_or(String::new(), |on| format!(", 서버는 Jev {}", if on { "켜짐" } else { "꺼짐" }));
+        lines.push(format!("[--] Jev 자동 선별 키 {}, 이 셸의 환경변수 기준{server_jev}", if self.jev { "있음" } else { "없음 (선택 사항)" }));
+        if let Some(reason) = &self.secret_reason {
+            lines.push(format!("[!!] 서버가 비밀 저장소를 읽지 못했어요 ({reason}). 그 키 없이 돌고 있어요."));
+        }
         if self.next.is_empty() {
             lines.extend([String::new(), "준비됐어요. docent 를 실행하면 브라우저가 열려요.".to_string()]);
         } else {

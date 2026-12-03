@@ -301,6 +301,18 @@ fn tail<'a>(path: &'a str, prefix: &str) -> Option<&'a str> {
     path.strip_prefix(prefix).filter(|rest| !rest.is_empty() && !rest.contains('/'))
 }
 
+/// `/api/health`. 0.x 의 키 순서(app, version, pid) 뒤에 새 키를 붙인다: Jev 가 켜졌는지, 저장소에서 읽지 못한 비밀의 이유(값은 없다, 없으면 null).
+fn health(app: &App) -> JsValue {
+    let reason = |name: &str| app.secret_failure_reason(name).map_or(JsValue::Null, |reason| s(&reason));
+    object([
+        ("app", s("vibecoder-docent")),
+        ("version", s(app.version)),
+        ("pid", JsValue::Number(f64::from(std::process::id()))),
+        ("jev", JsValue::Bool(app.jev.enabled())),
+        ("secretStore", object([("jev", reason(crate::secret::JEV_KEY)), ("telegram", reason(crate::secret::TELEGRAM_TOKEN))])),
+    ])
+}
+
 async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
     if let Some(res) = static_reply(ctx, app) {
         return Ok(Some(res));
@@ -310,7 +322,7 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
     let path = ctx.path.as_str();
     let ok = |value: JsValue| Ok(Some(json(200, &value)));
     match path {
-        "/api/health" if get => return ok(object([("app", s("vibecoder-docent")), ("version", s(app.version)), ("pid", JsValue::Number(f64::from(std::process::id())))])),
+        "/api/health" if get => return ok(health(app)),
         "/api/bot" if get => return ok(app.bot_status()),
         "/api/host" if get => return ok(app.share.status(app.settings.port)),
         // 0.x 결함 그대로(장부): 테일스케일 공유 켜고 끄기에는 localRequest 가드가 없다. 고칠 일은 0.x main 이 먼저다.

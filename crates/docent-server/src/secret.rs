@@ -24,6 +24,11 @@ pub const DEADLINE: Duration = Duration::from_secs(5);
 pub trait SecretStore: Send + Sync + 'static {
     /// 없는 항목은 `Ok(None)`. `Err` 의 글에는 값이 들어 있으면 안 된다.
     fn read(&self, name: &str) -> Result<Option<String>, String>;
+
+    /// 값을 저장한다(`docent secret set`). 쓰기를 모르는 저장소는 오류. `Err` 의 글에 값이 들어 있으면 안 된다.
+    fn store(&self, _name: &str, _value: &str) -> Result<(), String> {
+        Err("이 저장소는 쓰기를 지원하지 않아요".to_string())
+    }
 }
 
 /// 실제 저장소(`keyring` crate: macOS 키체인, Windows 자격 증명 관리자, Linux Secret Service).
@@ -36,6 +41,10 @@ impl SecretStore for Keyring {
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(e.to_string()),
         }
+    }
+
+    fn store(&self, name: &str, value: &str) -> Result<(), String> {
+        keyring::Entry::new(SERVICE, name).and_then(|entry| entry.set_password(value)).map_err(|e| e.to_string())
     }
 }
 

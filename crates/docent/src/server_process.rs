@@ -47,7 +47,7 @@ pub struct Health {
     pub pid: Option<u32>,
 }
 
-fn health_of(port: u16) -> Option<Health> {
+pub fn health_of(port: u16) -> Option<Health> {
     let health = get_json(port, "/api/health", Duration::from_secs(1))?;
     if !health.get("app").as_str().is_some_and(|app| app.to_utf8_lossy() == "vibecoder-docent") {
         return None;
@@ -179,6 +179,11 @@ pub fn stop_server(port: u16) -> Result<Stopped, String> {
     let Some(health) = server_at(port) else { return Ok(Stopped::NotRunning) };
     let Some(pid) = health.pid else { return Ok(Stopped::NoPid) };
     terminate(pid)?;
+    wait_stopped(port, pid)
+}
+
+/// 프로세스 `pid` 의 서버가 꺼지기를 기다린다. 다른 프로세스 번호로 다시 켜지면 `Restarted`.
+pub fn wait_stopped(port: u16, pid: u32) -> Result<Stopped, String> {
     let deadline = Instant::now() + STOP_WAIT;
     while Instant::now() < deadline {
         sleep(POLL);
@@ -189,6 +194,18 @@ pub fn stop_server(port: u16) -> Result<Stopped, String> {
         }
     }
     Err(format!("서버(프로세스 {pid})가 {}초 안에 꺼지지 않았어요.", STOP_WAIT.as_secs()))
+}
+
+/// 서버가 `wait` 안에 `/api/health` 에 답하면 true.
+pub fn wait_started(port: u16, wait: Duration) -> bool {
+    let deadline = Instant::now() + wait;
+    while Instant::now() < deadline {
+        sleep(POLL);
+        if health_of(port).is_some() {
+            return true;
+        }
+    }
+    false
 }
 
 /// `--port` 값과 서버에 넘길 나머지 옵션(`--host`, `--peer`)으로 나눈다. 포트가 틀리면 메시지를 찍고 2.
@@ -215,7 +232,10 @@ pub fn start(args: &[String]) -> ExitCode {
         Ok(parsed) => parsed,
         Err(code) => return code,
     };
-    // 슬라이스 E: 서비스 정의가 있고 옵션과 다른 DOCENT_PORT/DOCENT_HOME 이 없으면 서비스를 켠다(계획 §2). 지금은 늘 떼어 낸 프로세스다.
+    // 계획 §2: 서비스 정의가 있고 옵션이 없고 다른 DOCENT_PORT/DOCENT_HOME 이 없으면 서비스를 켠다. 그 밖에는 떼어 낸 프로세스다.
+    if let Some(code) = crate::service::start_managed(port, !args.is_empty()) {
+        return code;
+    }
     match start_server(port, &rest) {
         Ok(result) if result.started => {
             println!("docent: 백그라운드로 켰어요 → {}\n  기록: {}\n  끄기: docent stop", result.url, result.log.display());
@@ -239,6 +259,9 @@ pub fn stop(args: &[String]) -> ExitCode {
         Err(code) => return code,
     };
     let url = format!("http://127.0.0.1:{port}/");
+    if let Some(code) = crate::service::stop_managed(port) {
+        return code;
+    }
     match stop_server(port) {
         Ok(Stopped::NoPid) => {
             eprintln!("docent stop: {url} 의 서버는 0.23.0 이전 버전이라 이 명령으로 끌 수 없어요. 서버를 켠 창에서 Ctrl+C 로 끄세요.");

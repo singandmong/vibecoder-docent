@@ -350,6 +350,23 @@ async fn read_failure_means_no_key_and_keeps_the_reason_without_a_value() {
     assert_eq!(server.app.secret_failure_reason(secret::TELEGRAM_TOKEN), None);
 }
 
+#[tokio::test]
+async fn health_keeps_the_0x_keys_first_then_reports_jev_and_the_read_failure_reason_without_a_value() {
+    let store = Fake::new(0, Err("저장소가 잠겨 있어요"));
+    let (server, _) = start(&[], store.clone(), secret::DEADLINE, "http://127.0.0.1:1/").await;
+    assert!(server.wait_log("읽지 못해 키 없이 가요", Duration::from_secs(3)).await);
+    let mut health = TcpStream::connect(("127.0.0.1", server.port)).await.unwrap();
+    health.write_all(format!("GET /api/health HTTP/1.1\r\nhost: 127.0.0.1:{}\r\nconnection: close\r\n\r\n", server.port).as_bytes()).await.unwrap();
+    let mut reply = String::new();
+    tokio::time::timeout(Duration::from_secs(2), health.read_to_string(&mut reply)).await.unwrap().unwrap();
+    let body = reply.split_once("\r\n\r\n").unwrap().1;
+    assert!(body.starts_with(r#"{"app":"vibecoder-docent","version":""#), "{body}");
+    let (head, tail) = body.split_once(r#","pid":"#).unwrap();
+    assert!(!head.contains("jev"), "0.x keys first: {body}");
+    assert!(tail.ends_with(r#","jev":false,"secretStore":{"jev":"저장소가 잠겨 있어요","telegram":null}}"#), "{tail}");
+    assert!(!body.contains(KEY));
+}
+
 // 읽기 횟수 자리: 이름마다 한 번이고 다시 시도하지 않는다.
 #[tokio::test]
 async fn store_is_read_once_per_name() {

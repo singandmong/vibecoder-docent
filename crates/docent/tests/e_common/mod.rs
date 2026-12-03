@@ -1,0 +1,87 @@
+//! 슬라이스 E 시험 공통: 임시 HOME, 가짜 서비스 실행기(실제 launchctl/systemctl 은 절대 부르지 않는다), 가짜 도슨트 서버.
+//! 이 폴더의 시험은 실제 `~/Library/LaunchAgents`, `~/.config/systemd`, `~/.local/bin`, `~/.omp` 에 쓰지 않는다. HOME 과 설치 폴더는 모두 임시 폴더다.
+#![allow(dead_code)]
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+pub struct Sandbox {
+    pub dir: tempfile::TempDir,
+}
+
+impl Sandbox {
+    pub fn new() -> Self {
+        Sandbox { dir: tempfile::tempdir().unwrap() }
+    }
+
+    pub fn home(&self) -> PathBuf {
+        self.dir.path().join("home")
+    }
+
+    /// 가짜 실행기의 기록 파일. 명령이 하나도 안 불렸으면 없다.
+    pub fn runner_log(&self) -> PathBuf {
+        self.dir.path().join("runner.log")
+    }
+
+    pub fn bin_dir(&self) -> PathBuf {
+        self.dir.path().join("bin")
+    }
+
+    pub fn runner_calls(&self) -> Vec<String> {
+        std::fs::read_to_string(self.runner_log()).unwrap_or_default().lines().map(String::from).collect()
+    }
+
+    /// `docent` 실행. 환경은 모두 비우고 임시 HOME, 가짜 실행기, 가짜 플랫폼만 준다.
+    pub fn docent(&self, platform: &str, port: u16, args: &[&str]) -> Command {
+        assert!(cfg!(debug_assertions), "이 시험은 디버그 빌드에서만 돌아요: 릴리스 빌드는 가짜 실행기와 저장소를 무시하고 실제 launchctl, 키체인, 레지스트리를 건드려요");
+        std::fs::create_dir_all(self.home()).unwrap();
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_docent"));
+        cmd.args(args)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", self.home())
+            .env("DOCENT_HOME", self.home().join(".docent"))
+            .env("DOCENT_NO_KEYRING", "1")
+            .env("DOCENT_PORT", port.to_string())
+            .env("DOCENT_INSTALL_DIR", self.bin_dir())
+            .env("OMP_BIN", "true")
+            .env("DOCENT_TEST_SERVICE_FAKE", self.runner_log())
+            .env("DOCENT_TEST_PLATFORM", platform)
+            .current_dir(self.dir.path());
+        cmd
+    }
+
+    pub fn run(&self, platform: &str, port: u16, args: &[&str]) -> Output {
+        self.docent(platform, port, args).output().unwrap()
+    }
+}
+
+pub fn text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
+pub fn free_port() -> u16 {
+    TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+}
+
+pub fn plist_path(home: &Path, label: &str) -> PathBuf {
+    home.join("Library/LaunchAgents").join(format!("{label}.plist"))
+}
+
+/// `/api/health` 에 `pid` 를 답하는 가짜 도슨트 서버. `gone_after` 기록에 그 글이 생기면 연결을 바로 닫는다(서버가 내려간 것처럼).
+pub fn fake_server(pid: u32, gone_after: Option<(PathBuf, &'static str)>) -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let _ = stream.read(&mut [0u8; 2048]);
+            let gone = gone_after.as_ref().is_some_and(|(log, needle)| std::fs::read_to_string(log).unwrap_or_default().contains(needle));
+            if !gone {
+                let body = format!(r#"{{"app":"vibecoder-docent","version":"1.0.0","pid":{pid}}}"#);
+                let _ = stream.write_all(format!("HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n{body}").as_bytes());
+            }
+        }
+    });
+    port
+}

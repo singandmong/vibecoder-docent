@@ -1,8 +1,13 @@
 mod cli;
 mod doctor;
 mod herdr;
+mod install_omp;
+mod secret_cli;
 mod server_process;
+mod service;
+mod setup;
 mod telegram;
+mod uninstall;
 mod update;
 
 use std::fs;
@@ -62,6 +67,11 @@ fn main() -> ExitCode {
         Some("telegram") => telegram::run(rest),
         Some("herdr") => herdr::run(rest),
         Some("__respawn") => server_process::respawn(rest),
+        Some("install-omp") => install_omp::run(rest),
+        Some("service") => service::run(rest),
+        Some("setup") => setup::run(rest),
+        Some("secret") => secret_cli::run(rest),
+        Some("uninstall") => uninstall::run(rest),
         // 슬라이스 P4(tui)가 채운다. 별칭 `docent-tui`, `docent-mobile` 도 여기로 온다.
         Some(name @ ("tui" | "mobile")) => {
             eprintln!("docent {name}: 아직 이 빌드에 없어요.");

@@ -18,6 +18,11 @@ pub const HELP: &str = "usage: docent [--no-open] [--port N] [--host <ip|tailsca
        docent doctor [--json] [--probe] [--port N]   설치 상태 점검. --probe 는 모델을 한 번 불러 로그인까지 확인
        docent telegram pair [--port N]   텔레그램 도슨트 봇을 내 계정에 연결하는 링크를 만듦. 서버에 DOCENT_TELEGRAM_TOKEN 필요
        docent herdr [--split] [--session <id> | --session-file <경로>] [--cwd <폴더>] [--port N]   이 터미널 창에서 바로 도슨트 TUI 를 엶. --split 이면 Herdr 창 오른쪽에 띄움
+       docent install-omp [--project]   omp 서브에이전트 정의와 /docent 명령 설치. 코어나 확장을 고친 뒤에도 다시 실행
+       docent service install|uninstall|status   로그인할 때 서버가 켜지는 서비스(LaunchAgent, systemd 사용자 유닛, Windows 로그인 시작) 등록, 해제, 확인
+       docent setup [--yes] [--service] [--open]   첫 설정: omp 확인, omp 연동 설치, 서비스 등록, 키 안내. --yes 는 묻지 않고 기본값(서비스와 브라우저는 옵션으로만)
+       docent secret set <jev|telegram>   Jev 키나 텔레그램 토큰을 OS 비밀 저장소에 저장. 값은 숨김 입력이나 표준 입력으로만 받음
+       docent uninstall [--purge]   서비스와 설치한 명령을 지움. --purge 는 ~/.docent(기록)도 지움
   --host tailscale     이 컴퓨터의 테일스케일 주소에도 열어 다른 컴퓨터의 docent 가 읽어 가게 한다
   --peer book=http://peer-host.example:4747   그 컴퓨터의 세션을 내 목록에 합친다
   ~/.docent/config.json  {\"host\":\"tailscale\",\"peers\":{\"book\":\"http://peer-host.example:4747\"}}
@@ -68,7 +73,7 @@ pub fn parse_options(command: &str, usage: &str, args: &[String], values: &[&str
 }
 
 /// omp 가 실행되는지(`omp --version`). 모델은 부르지 않는다. 다른 스레드를 만들지 않는 실행기를 잠깐 쓴다.
-fn omp_missing() -> bool {
+pub fn omp_missing() -> bool {
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return true };
     runtime.block_on(async {
         let mut cmd = docent_server::models::omp_command(&["--version"]);

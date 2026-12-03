@@ -7,15 +7,37 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use docent_core::js::{self, JsValue};
+use docent_server::secret;
+use docent_server::settings::process_env;
 use docent_server::update::{self, NOT_INSTALLABLE_REASON};
 
 use crate::cli::parse_options;
+use crate::doctor::secret_state;
 use crate::server_process::{get_json, port_from, server_at};
 
 const USAGE: &str = "usage: docent update [--check] [--port N]";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 /// 서비스 관리자(launchd)가 다시 켜는 서버는 Time Machine 백업 같은 디스크 부하 중에 몇 분 걸릴 수 있다.
 const RESTART_WAIT: Duration = Duration::from_secs(300);
+
+/// 업데이트로 코드 해시가 바뀌면 macOS 키체인이 허용을 다시 묻는다. 새 서버가 비밀을 갖게 됐는지, 못 읽었다면 왜인지 알린다(읽기 마감 뒤까지 기다림).
+fn report_secrets(port: u16) {
+    if !secret::store_allowed(&process_env) {
+        return;
+    }
+    let deadline = Instant::now() + secret::DEADLINE + Duration::from_secs(1);
+    let mut state = secret_state(port);
+    while state.0 != Some(true) && state.1.is_none() && Instant::now() < deadline {
+        sleep(Duration::from_secs(1));
+        state = secret_state(port);
+    }
+    match state {
+        (_, Some(reason)) => println!("docent: 새 서버가 비밀 저장소를 읽지 못했어요 ({reason}).\n  그 키 없이 돌고 있어요. 키체인 허용 창이 떠 있으면 허용한 뒤 docent stop, docent start 로 다시 켜세요."),
+        (Some(true), None) => println!("docent: 새 서버가 Jev 키를 갖고 켜졌어요."),
+        (Some(false), None) => println!("docent: 새 서버에 Jev 키가 없어요. 저장소에 키가 없거나 환경변수가 없는 거예요(읽기 실패는 없어요). 저장하려면 docent secret set jev."),
+        (None, None) => println!("docent: 새 서버가 비밀 저장소 상태를 알려 주지 않아요. docent doctor 로 확인하세요."),
+    }
+}
 
 /// 켜 둔 서버에 설치를 맡긴다(`POST /api/update {"apply":true}`). 본문은 (상태, JSON). 연결하지 못하거나 답이 JSON 이 아니면 None.
 fn post_apply(port: u16) -> Option<(u16, JsValue)> {
@@ -71,6 +93,7 @@ fn update_running_server(port: u16) -> Result<(), String> {
         .to_string());
     }
     println!("docent: v{to} 서버가 켜졌어요. 열려 있는 터미널은 /재시작, 웹은 새로고침하세요.");
+    report_secrets(port);
     Ok(())
 }
 
