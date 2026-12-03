@@ -16,7 +16,7 @@ use crate::store::Store;
 use crate::{App, routes};
 
 /// 브라우저 열기. Windows 의 start 는 명령이 아니라 cmd 의 내장 명령이므로 cmd 로 부른다.
-fn open_browser(url: &str) {
+pub fn open_browser(url: &str) {
     let (program, args): (&str, Vec<&str>) = if cfg!(target_os = "macos") {
         ("open", vec![url])
     } else if cfg!(windows) {

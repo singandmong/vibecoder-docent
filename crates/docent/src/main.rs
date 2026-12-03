@@ -1,16 +1,21 @@
+mod cli;
+mod herdr;
+mod server_process;
+
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::{CommandFactory, Parser, Subcommand};
+use clap::{Parser, Subcommand};
 use docent_transcripts::Host;
 
+/// 숨은 하위 명령(`serve`, `__transcript`)만 clap 이 읽는다. 나머지는 0.x 의 옵션 검사와 문구를 지키려고 직접 해석한다.
 #[derive(Parser)]
-#[command(name = "docent", version, about)]
+#[command(name = "docent", about)]
 struct Cli {
     #[command(subcommand)]
-    command: Option<Command>,
+    command: Command,
 }
 
 #[derive(Subcommand)]
@@ -23,14 +28,49 @@ enum Command {
     Serve,
 }
 
+/// `docent-tui`, `docent-mobile` 로 불리면(링크, argv0) 같은 이름의 하위 명령으로 본다.
+fn alias() -> Option<&'static str> {
+    let program = std::env::args_os().next()?;
+    match Path::new(&program).file_stem()?.to_str()? {
+        "docent-tui" => Some("tui"),
+        "docent-mobile" => Some("mobile"),
+        _ => None,
+    }
+}
+
 fn main() -> ExitCode {
-    match Cli::parse().command {
-        Some(Command::Transcript { host, file }) => transcript(&host, &file),
-        Some(Command::Serve) => serve(),
-        None => {
-            let _ = Cli::command().print_help();
+    let args: Vec<String> = alias().map(String::from).into_iter().chain(std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned())).collect();
+    // 0.x 와 같은 차례: 버전, 숨은 명령, 하위 명령, 도움말, 명령 없음.
+    if args.iter().any(|a| a == "-v" || a == "--version") {
+        println!("{}", cli::version());
+        return ExitCode::SUCCESS;
+    }
+    let rest = args.get(1..).unwrap_or_default();
+    match args.first().map(String::as_str) {
+        Some("serve" | "__transcript") => match Cli::parse().command {
+            Command::Transcript { host, file } => transcript(&host, &file),
+            Command::Serve => serve(),
+        },
+        Some("start") => server_process::start(rest),
+        Some("stop") => server_process::stop(rest),
+        Some("open") => server_process::open(rest),
+        Some("herdr") => herdr::run(rest),
+        Some("__respawn") => server_process::respawn(rest),
+        // 슬라이스 P4(tui)가 채운다. 별칭 `docent-tui`, `docent-mobile` 도 여기로 온다.
+        Some(name @ ("tui" | "mobile")) => {
+            eprintln!("docent {name}: 아직 이 빌드에 없어요.");
+            ExitCode::FAILURE
+        }
+        _ if args.iter().any(|a| a == "-h" || a == "--help") => {
+            println!("{}", cli::HELP);
             ExitCode::SUCCESS
         }
+        Some(first) if !first.starts_with('-') => {
+            // 모르는 하위 명령은 clap 이 오류로 알린다(2).
+            Cli::parse();
+            ExitCode::from(2)
+        }
+        _ => cli::bare(&args),
     }
 }
 

@@ -626,6 +626,8 @@ dependencies = [
  "docent-core",
  "docent-server",
  "docent-transcripts",
+ "libc",
+ "tempfile",
  "tokio",
 ]
 

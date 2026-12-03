@@ -43,7 +43,7 @@ use share::Share;
 use ssh_aliases::SshAliases;
 use store::Store;
 
-pub use server::{accept_loop, open, router, serve};
+pub use server::{accept_loop, open, open_browser, router, serve};
 
 /// omp 한 번의 실행 한도.
 const OMP_TIMEOUT: Duration = Duration::from_secs(180);
