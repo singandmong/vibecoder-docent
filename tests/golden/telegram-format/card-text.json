@@ -1,0 +1,910 @@
+{
+  "name": "telegram-format/card-text",
+  "operation": "card-text",
+  "input": {
+    "cases": [
+      {
+        "id": "question-options-0",
+        "card": {
+          "sub": "question",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "어떤 DB 를 쓸까요?",
+            "text": "어떤 DB 를 쓸까요?"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "question-options-2-em-dash",
+        "card": {
+          "sub": "question",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "어떤 DB 를 쓸까요?",
+            "text": "어떤 DB 를 쓸까요?\n\n선택지:\nSQLite — 파일 하나\nPostgres"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "question-options-5",
+        "card": {
+          "sub": "question",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "어떤 DB 를 쓸까요?",
+            "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA — 가\nB — 나\nC — 다\nD\nE"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "question-option-clipped",
+        "card": {
+          "sub": "question",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "어떤 DB 를 쓸까요?",
+            "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB\nC — 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 \nD"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "question-sentence-no-session",
+        "card": {
+          "sub": "question",
+          "focus": {
+            "label": "설명이 먼저예요",
+            "text": "설명이 먼저예요. 진행할까요?\n\n선택지:\n네"
+          }
+        }
+      },
+      {
+        "id": "em-dash-never-in-output",
+        "card": {
+          "sub": "question",
+          "focus": {
+            "label": "x",
+            "text": "x?\n\n선택지:\n— 설명"
+          }
+        }
+      },
+      {
+        "id": "result-at-fallback-no-host",
+        "card": {
+          "sub": "result",
+          "at": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "로그인 오류를 고쳤어요",
+            "text": "로그인 오류를 고쳤어요\n쿠키 만료를 늘렸어요. 시험도 더했어요."
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        }
+      },
+      {
+        "id": "plan-label-only",
+        "card": {
+          "sub": "plan",
+          "focus": {
+            "label": "계획"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        }
+      },
+      {
+        "id": "plan-label-500-clipped",
+        "card": {
+          "sub": "plan",
+          "focus": {
+            "label": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+            "text": "x"
+          }
+        }
+      },
+      {
+        "id": "old-server-no-ts-no-session",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "old-server-session-id-only",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "sessionId": "x"
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "old-server-title-only",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "sessionId": "x",
+          "title": "옛 세션"
+        }
+      },
+      {
+        "id": "title-only-showhost",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "sessionId": "x",
+          "title": "옛 세션"
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "host-only-showhost",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "sessionId": "x",
+          "host": "book"
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "host-only-hidden",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "sessionId": "x",
+          "host": "book"
+        }
+      },
+      {
+        "id": "escape-html-in-focus",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "a<b",
+            "text": "x & y > z"
+          }
+        }
+      },
+      {
+        "id": "answer-lines-replace-summary",
+        "card": {
+          "sub": "question",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "어떤 DB 를 쓸까요?",
+            "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB"
+          }
+        },
+        "lines": [
+          "결론 <b>",
+          "설명 &",
+          "셋째"
+        ],
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        }
+      },
+      {
+        "id": "answer-lines-first-form-for-comparison",
+        "card": {
+          "sub": "question",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "어떤 DB 를 쓸까요?",
+            "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        }
+      },
+      {
+        "id": "lines-empty-array-no-summary",
+        "card": {
+          "sub": "result",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "결과",
+            "text": "본문"
+          }
+        },
+        "lines": [],
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        }
+      },
+      {
+        "id": "lines-one",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "lines": [
+          "한 줄"
+        ]
+      },
+      {
+        "id": "lines-null-falls-back-to-focus",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "lines": null
+      },
+      {
+        "id": "lines-clipped-90-each",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "lines": [
+          "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+          "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+        ]
+      },
+      {
+        "id": "lines-whitespace-collapsed",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "lines": [
+          "여러   칸\t공백\n줄바꿈"
+        ]
+      },
+      {
+        "id": "unknown-sub-new-card",
+        "card": {
+          "sub": "odd",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "missing-sub-new-card",
+        "card": {
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "sub-question-label",
+        "card": {
+          "sub": "question",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "질문입니다?"
+          }
+        }
+      },
+      {
+        "id": "sub-plan-clock",
+        "card": {
+          "sub": "plan",
+          "ts": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "계획"
+          }
+        }
+      },
+      {
+        "id": "ts-wins-over-at",
+        "card": {
+          "sub": "result",
+          "ts": "2026-12-02T23:59:00",
+          "at": "2026-12-02T01:00:00",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "ts-midnight",
+        "card": {
+          "sub": "result",
+          "ts": "2026-12-02T00:00:00",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "ts-seconds-ignored",
+        "card": {
+          "sub": "result",
+          "ts": "2026-12-02T09:05:59",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "ts-garbage-no-clock",
+        "card": {
+          "sub": "result",
+          "ts": "어제",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "ts-null-falls-to-at",
+        "card": {
+          "sub": "result",
+          "ts": null,
+          "at": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "ts-empty-string-no-clock",
+        "card": {
+          "sub": "result",
+          "ts": "",
+          "at": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "결과"
+          }
+        }
+      },
+      {
+        "id": "card-without-focus",
+        "card": {
+          "sub": "result"
+        }
+      },
+      {
+        "id": "card-empty",
+        "card": {}
+      },
+      {
+        "id": "title-clipped-90",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "title": "긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴"
+        }
+      },
+      {
+        "id": "title-escaped",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "title": "<a> & b"
+        }
+      },
+      {
+        "id": "title-whitespace-collapsed",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "title": "  여러   칸\n줄  "
+        }
+      },
+      {
+        "id": "place-clipped-90",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "provider": "omp",
+          "repo": "저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저",
+          "branch": "b"
+        }
+      },
+      {
+        "id": "place-escaped",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "provider": "omp",
+          "repo": "a<b>&c",
+          "branch": "x"
+        }
+      },
+      {
+        "id": "place-unknown-provider",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "provider": "zeta",
+          "repo": "r"
+        }
+      },
+      {
+        "id": "place-repo-only",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "repo": "r"
+        }
+      },
+      {
+        "id": "place-branch-only",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "branch": "main"
+        }
+      },
+      {
+        "id": "place-host-null-showhost-this-computer",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "provider": "omp",
+          "host": null
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "place-host-null-only-showhost",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "host": null
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "place-host-empty-string-showhost",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "host": ""
+        },
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "place-host-absent-showhost-none",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {},
+        "options": {
+          "showHost": true
+        }
+      },
+      {
+        "id": "place-host-hidden-with-provider",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "provider": "omp",
+          "host": "book"
+        },
+        "options": {
+          "showHost": false
+        }
+      },
+      {
+        "id": "session-null",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": null
+      },
+      {
+        "id": "options-empty-object",
+        "card": {
+          "sub": "result",
+          "focus": {
+            "label": "결과"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "로그인 고치기",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        },
+        "options": {}
+      },
+      {
+        "id": "full-question-with-title-host",
+        "card": {
+          "sub": "question",
+          "at": "2026-12-02T09:05:00",
+          "focus": {
+            "label": "배포할까요?",
+            "text": "배포할까요?\n\n선택지:\n- 지금 — 바로\n- 나중에"
+          }
+        },
+        "session": {
+          "sessionId": "claude:x",
+          "title": "배포 <v2> & 확인",
+          "host": "book",
+          "provider": "claude",
+          "repo": "shop",
+          "branch": "fix/login"
+        },
+        "options": {
+          "showHost": true
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "question-options-0",
+        "result": "<b>로그인 고치기</b>\nbook / Claude Code / shop / fix/login\n질문 09:05\n어떤 DB 를 쓸까요?"
+      },
+      {
+        "id": "question-options-2-em-dash",
+        "result": "<b>로그인 고치기</b>\nbook / Claude Code / shop / fix/login\n질문 09:05\n어떤 DB 를 쓸까요?\n- SQLite: 파일 하나\n- Postgres"
+      },
+      {
+        "id": "question-options-5",
+        "result": "<b>로그인 고치기</b>\nbook / Claude Code / shop / fix/login\n질문 09:05\n어떤 DB 를 쓸까요?\n- A: 가\n- B: 나\n- C: 다 외 2개"
+      },
+      {
+        "id": "question-option-clipped",
+        "result": "<b>로그인 고치기</b>\nbook / Claude Code / shop / fix/login\n질문 09:05\n어떤 DB 를 쓸까요?\n- A\n- B\n- C: 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명… 외 1개"
+      },
+      {
+        "id": "question-sentence-no-session",
+        "result": "질문\n진행할까요?\n- 네"
+      },
+      {
+        "id": "em-dash-never-in-output",
+        "result": "질문\nx?\n- 설명"
+      },
+      {
+        "id": "result-at-fallback-no-host",
+        "result": "<b>로그인 고치기</b>\nClaude Code / shop / fix/login\n결과 09:05\n로그인 오류를 고쳤어요\n쿠키 만료를 늘렸어요."
+      },
+      {
+        "id": "plan-label-only",
+        "result": "<b>로그인 고치기</b>\nClaude Code / shop / fix/login\n계획\n계획"
+      },
+      {
+        "id": "plan-label-500-clipped",
+        "result": "계획\n가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…\nx"
+      },
+      {
+        "id": "old-server-no-ts-no-session",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "old-server-session-id-only",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "old-server-title-only",
+        "result": "<b>옛 세션</b>\n결과\n결과"
+      },
+      {
+        "id": "title-only-showhost",
+        "result": "<b>옛 세션</b>\n결과\n결과"
+      },
+      {
+        "id": "host-only-showhost",
+        "result": "book\n결과\n결과"
+      },
+      {
+        "id": "host-only-hidden",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "escape-html-in-focus",
+        "result": "결과\na&lt;b\nx &amp; y &gt; z"
+      },
+      {
+        "id": "answer-lines-replace-summary",
+        "result": "<b>로그인 고치기</b>\nClaude Code / shop / fix/login\n질문 09:05\n결론 &lt;b&gt;\n설명 &amp;"
+      },
+      {
+        "id": "answer-lines-first-form-for-comparison",
+        "result": "<b>로그인 고치기</b>\nClaude Code / shop / fix/login\n질문 09:05\n어떤 DB 를 쓸까요?\n- A\n- B"
+      },
+      {
+        "id": "lines-empty-array-no-summary",
+        "result": "<b>로그인 고치기</b>\nClaude Code / shop / fix/login\n결과 09:05"
+      },
+      {
+        "id": "lines-one",
+        "result": "결과\n한 줄"
+      },
+      {
+        "id": "lines-null-falls-back-to-focus",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "lines-clipped-90-each",
+        "result": "결과\n가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…\n나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나…"
+      },
+      {
+        "id": "lines-whitespace-collapsed",
+        "result": "결과\n여러 칸 공백 줄바꿈"
+      },
+      {
+        "id": "unknown-sub-new-card",
+        "result": "새 카드 09:05\n결과"
+      },
+      {
+        "id": "missing-sub-new-card",
+        "result": "새 카드 09:05\n결과"
+      },
+      {
+        "id": "sub-question-label",
+        "result": "질문 09:05\n질문입니다?"
+      },
+      {
+        "id": "sub-plan-clock",
+        "result": "계획 09:05\n계획"
+      },
+      {
+        "id": "ts-wins-over-at",
+        "result": "결과 23:59\n결과"
+      },
+      {
+        "id": "ts-midnight",
+        "result": "결과 00:00\n결과"
+      },
+      {
+        "id": "ts-seconds-ignored",
+        "result": "결과 09:05\n결과"
+      },
+      {
+        "id": "ts-garbage-no-clock",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "ts-null-falls-to-at",
+        "result": "결과 09:05\n결과"
+      },
+      {
+        "id": "ts-empty-string-no-clock",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "card-without-focus",
+        "result": "결과"
+      },
+      {
+        "id": "card-empty",
+        "result": "새 카드"
+      },
+      {
+        "id": "title-clipped-90",
+        "result": "<b>긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴긴…</b>\n결과\n결과"
+      },
+      {
+        "id": "title-escaped",
+        "result": "<b>&lt;a&gt; &amp; b</b>\n결과\n결과"
+      },
+      {
+        "id": "title-whitespace-collapsed",
+        "result": "<b>여러 칸 줄</b>\n결과\n결과"
+      },
+      {
+        "id": "place-clipped-90",
+        "result": "OMP / 저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저저…\n결과\n결과"
+      },
+      {
+        "id": "place-escaped",
+        "result": "OMP / a&lt;b&gt;&amp;c / x\n결과\n결과"
+      },
+      {
+        "id": "place-unknown-provider",
+        "result": "zeta / r\n결과\n결과"
+      },
+      {
+        "id": "place-repo-only",
+        "result": "r\n결과\n결과"
+      },
+      {
+        "id": "place-branch-only",
+        "result": "main\n결과\n결과"
+      },
+      {
+        "id": "place-host-null-showhost-this-computer",
+        "result": "이 컴퓨터 / OMP\n결과\n결과"
+      },
+      {
+        "id": "place-host-null-only-showhost",
+        "result": "이 컴퓨터\n결과\n결과"
+      },
+      {
+        "id": "place-host-empty-string-showhost",
+        "result": "이 컴퓨터\n결과\n결과"
+      },
+      {
+        "id": "place-host-absent-showhost-none",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "place-host-hidden-with-provider",
+        "result": "OMP\n결과\n결과"
+      },
+      {
+        "id": "session-null",
+        "result": "결과\n결과"
+      },
+      {
+        "id": "options-empty-object",
+        "result": "<b>로그인 고치기</b>\nClaude Code / shop / fix/login\n결과\n결과"
+      },
+      {
+        "id": "full-question-with-title-host",
+        "result": "<b>배포 &lt;v2&gt; &amp; 확인</b>\nbook / Claude Code / shop / fix/login\n질문 09:05\n배포할까요?\n- 지금: 바로\n- 나중에"
+      }
+    ]
+  }
+}

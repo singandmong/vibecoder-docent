@@ -1,0 +1,650 @@
+{
+  "name": "telegram-format/focus-summary",
+  "operation": "focus-summary",
+  "input": {
+    "cases": [
+      {
+        "id": "options-0",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-2-em-dash",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nSQLite — 파일 하나\nPostgres"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-5-and-more",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA — 가\nB — 나\nC — 다\nD\nE"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-3-exact-no-more",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB\nC"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-4-more-1",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB\nC\nD"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-line-clipped-with-more",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB\nC — 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 \nD"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-line-clipped-last-no-more",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB — 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 "
+        },
+        "sub": "question"
+      },
+      {
+        "id": "question-sentence-picked",
+        "focus": {
+          "label": "설명이 먼저예요",
+          "text": "설명이 먼저예요. 진행할까요?\n\n선택지:\n네"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "empty-label-option-only-description",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\n — 설명만 있어요"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-markdown-stripped",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\n**추천** `npm` — 빠름"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-dash-without-spaces",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\nA—B"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-bullets-continuation-joined",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\n- A — 첫 줄\n둘째 줄\n- B"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-bullet-kinds",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\n- 하나\n* 둘\n+ 셋\n• 넷"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-no-bullets-line-each",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\n하나\n둘\n1. 셋"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "option-first-line-not-bullet-then-bullets",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\n머리글\n- 하나\n- 둘"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-block-empty-falls-through",
+        "focus": {
+          "label": "고를까요?",
+          "text": "고를까요?\n\n선택지:\n\n  \n"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-mark-without-newline-ignored",
+        "focus": {
+          "label": "라벨",
+          "text": "본문\n선택지:"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "last-options-mark-wins",
+        "focus": {
+          "label": "라벨",
+          "text": "앞 질문일까요?\n선택지:\n하나\n\n뒤 질문일까요?\n선택지:\n둘\n셋"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-ignored-when-not-question",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB"
+        },
+        "sub": "result"
+      },
+      {
+        "id": "options-ignored-when-sub-missing",
+        "focus": {
+          "label": "어떤 DB 를 쓸까요?",
+          "text": "어떤 DB 를 쓸까요?\n\n선택지:\nA\nB"
+        }
+      },
+      {
+        "id": "question-fullwidth-mark",
+        "focus": {
+          "label": "라벨",
+          "text": "정말 그럴까？ 아닐까.\n선택지:\n네"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "question-no-question-sentence-uses-label",
+        "focus": {
+          "label": "라벨 문장",
+          "text": "서술문만 있어요.\n선택지:\n네"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "question-skips-fence-and-table",
+        "focus": {
+          "label": "라벨",
+          "text": "```\n코드는 질문일까?\n```\n| 표는 질문일까? |\n진짜 질문이에요?\n선택지:\n네"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-header-with-fullwidth-colon-not-mark",
+        "focus": {
+          "label": "라벨",
+          "text": "질문일까요?\n선택지：\n하나"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "options-mark-at-text-start",
+        "focus": {
+          "label": "라벨",
+          "text": "선택지:\n하나\n둘"
+        },
+        "sub": "question"
+      },
+      {
+        "id": "label-and-next-differing-line",
+        "focus": {
+          "label": "제목이에요",
+          "text": "\n# 제목이에요\n```js\nconst a = 1;\n```\n\n선택지:\n- **둘째 줄** 내용\n> 인용"
+        }
+      },
+      {
+        "id": "label-only-text",
+        "focus": {
+          "label": "제목이에요",
+          "text": "제목이에요"
+        }
+      },
+      {
+        "id": "options-header-skipped-then-bullet",
+        "focus": {
+          "label": "제목",
+          "text": "선택지:\n\n- 첫째\n- 둘째"
+        }
+      },
+      {
+        "id": "link-flattened",
+        "focus": {
+          "label": "a",
+          "text": "- [링크](https://x.y) 설명"
+        }
+      },
+      {
+        "id": "empty-everything",
+        "focus": {
+          "label": "",
+          "text": ""
+        }
+      },
+      {
+        "id": "focus-null",
+        "focus": null
+      },
+      {
+        "id": "focus-missing-fields",
+        "focus": {}
+      },
+      {
+        "id": "label-and-text-both-clipped-90",
+        "focus": {
+          "label": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+          "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가\n나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나"
+        }
+      },
+      {
+        "id": "label-exactly-90",
+        "focus": {
+          "label": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+          "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+        }
+      },
+      {
+        "id": "label-91-clipped-to-89-plus-ellipsis",
+        "focus": {
+          "label": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+          "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+        }
+      },
+      {
+        "id": "label-clipped-ellipsis-prefix-line-skipped",
+        "focus": {
+          "label": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…",
+          "text": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가\n다음 줄이에요."
+        }
+      },
+      {
+        "id": "label-ellipsis-natural",
+        "focus": {
+          "label": "자연스러운…",
+          "text": "자연스러운…\n다음 줄"
+        }
+      },
+      {
+        "id": "label-markdown-stripped",
+        "focus": {
+          "label": "## ✅ **굵은** 제목",
+          "text": "굵은 제목\n본문 문장이에요. 둘째예요."
+        }
+      },
+      {
+        "id": "next-line-first-sentence-only",
+        "focus": {
+          "label": "라벨",
+          "text": "라벨\n첫 문장이에요. 둘째 문장이에요."
+        }
+      },
+      {
+        "id": "next-line-equal-to-label-sentence-dropped",
+        "focus": {
+          "label": "같은 문장이에요.",
+          "text": "다른 줄이에요 같은 문장이에요.\n같은 문장이에요."
+        }
+      },
+      {
+        "id": "fence-open-hides-rest",
+        "focus": {
+          "label": "라벨",
+          "text": "```js\n안 보이는 줄\n"
+        }
+      },
+      {
+        "id": "table-and-quote-lines",
+        "focus": {
+          "label": "라벨",
+          "text": "| 표 | 줄 |\n> 인용 줄이에요"
+        }
+      },
+      {
+        "id": "tilde-fence-toggles",
+        "focus": {
+          "label": "라벨",
+          "text": "~~~\n숨김\n~~~\n보이는 줄이에요"
+        }
+      },
+      {
+        "id": "whitespace-collapsed-in-line",
+        "focus": {
+          "label": "라벨",
+          "text": "라벨\n여러   칸\t공백이에요"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "options-0",
+        "result": [
+          "어떤 DB 를 쓸까요?"
+        ]
+      },
+      {
+        "id": "options-2-em-dash",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "- SQLite: 파일 하나",
+          "- Postgres"
+        ]
+      },
+      {
+        "id": "options-5-and-more",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "- A: 가",
+          "- B: 나",
+          "- C: 다 외 2개"
+        ]
+      },
+      {
+        "id": "options-3-exact-no-more",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "- A",
+          "- B",
+          "- C"
+        ]
+      },
+      {
+        "id": "options-4-more-1",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "- A",
+          "- B",
+          "- C 외 1개"
+        ]
+      },
+      {
+        "id": "option-line-clipped-with-more",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "- A",
+          "- B",
+          "- C: 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명… 외 1개"
+        ]
+      },
+      {
+        "id": "option-line-clipped-last-no-more",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "- A",
+          "- B: 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명 긴 설명…"
+        ]
+      },
+      {
+        "id": "question-sentence-picked",
+        "result": [
+          "진행할까요?",
+          "- 네"
+        ]
+      },
+      {
+        "id": "empty-label-option-only-description",
+        "result": [
+          "고를까요?",
+          "- 설명만 있어요"
+        ]
+      },
+      {
+        "id": "option-markdown-stripped",
+        "result": [
+          "고를까요?",
+          "- 추천 npm: 빠름"
+        ]
+      },
+      {
+        "id": "option-dash-without-spaces",
+        "result": [
+          "고를까요?",
+          "- A: B"
+        ]
+      },
+      {
+        "id": "option-bullets-continuation-joined",
+        "result": [
+          "고를까요?",
+          "- A: 첫 줄 둘째 줄",
+          "- B"
+        ]
+      },
+      {
+        "id": "option-bullet-kinds",
+        "result": [
+          "고를까요?",
+          "- 하나",
+          "- 둘",
+          "- 셋 외 1개"
+        ]
+      },
+      {
+        "id": "option-no-bullets-line-each",
+        "result": [
+          "고를까요?",
+          "- 하나",
+          "- 둘",
+          "- 셋"
+        ]
+      },
+      {
+        "id": "option-first-line-not-bullet-then-bullets",
+        "result": [
+          "고를까요?",
+          "- 머리글",
+          "- 하나",
+          "- 둘"
+        ]
+      },
+      {
+        "id": "options-block-empty-falls-through",
+        "result": [
+          "고를까요?"
+        ]
+      },
+      {
+        "id": "options-mark-without-newline-ignored",
+        "result": [
+          "라벨",
+          "본문"
+        ]
+      },
+      {
+        "id": "last-options-mark-wins",
+        "result": [
+          "앞 질문일까요?",
+          "- 둘",
+          "- 셋"
+        ]
+      },
+      {
+        "id": "options-ignored-when-not-question",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "A"
+        ]
+      },
+      {
+        "id": "options-ignored-when-sub-missing",
+        "result": [
+          "어떤 DB 를 쓸까요?",
+          "A"
+        ]
+      },
+      {
+        "id": "question-fullwidth-mark",
+        "result": [
+          "정말 그럴까？",
+          "- 네"
+        ]
+      },
+      {
+        "id": "question-no-question-sentence-uses-label",
+        "result": [
+          "라벨 문장",
+          "- 네"
+        ]
+      },
+      {
+        "id": "question-skips-fence-and-table",
+        "result": [
+          "진짜 질문이에요?",
+          "- 네"
+        ]
+      },
+      {
+        "id": "options-header-with-fullwidth-colon-not-mark",
+        "result": [
+          "라벨",
+          "질문일까요?"
+        ]
+      },
+      {
+        "id": "options-mark-at-text-start",
+        "result": [
+          "라벨",
+          "- 하나",
+          "- 둘"
+        ]
+      },
+      {
+        "id": "label-and-next-differing-line",
+        "result": [
+          "제목이에요",
+          "둘째 줄 내용"
+        ]
+      },
+      {
+        "id": "label-only-text",
+        "result": [
+          "제목이에요"
+        ]
+      },
+      {
+        "id": "options-header-skipped-then-bullet",
+        "result": [
+          "제목",
+          "첫째"
+        ]
+      },
+      {
+        "id": "link-flattened",
+        "result": [
+          "a",
+          "링크 설명"
+        ]
+      },
+      {
+        "id": "empty-everything",
+        "result": []
+      },
+      {
+        "id": "focus-null",
+        "result": []
+      },
+      {
+        "id": "focus-missing-fields",
+        "result": []
+      },
+      {
+        "id": "label-and-text-both-clipped-90",
+        "result": [
+          "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…",
+          "나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나나…"
+        ]
+      },
+      {
+        "id": "label-exactly-90",
+        "result": [
+          "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+        ]
+      },
+      {
+        "id": "label-91-clipped-to-89-plus-ellipsis",
+        "result": [
+          "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…"
+        ]
+      },
+      {
+        "id": "label-clipped-ellipsis-prefix-line-skipped",
+        "result": [
+          "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…",
+          "다음 줄이에요."
+        ]
+      },
+      {
+        "id": "label-ellipsis-natural",
+        "result": [
+          "자연스러운…",
+          "다음 줄"
+        ]
+      },
+      {
+        "id": "label-markdown-stripped",
+        "result": [
+          "굵은 제목",
+          "본문 문장이에요."
+        ]
+      },
+      {
+        "id": "next-line-first-sentence-only",
+        "result": [
+          "라벨",
+          "첫 문장이에요."
+        ]
+      },
+      {
+        "id": "next-line-equal-to-label-sentence-dropped",
+        "result": [
+          "같은 문장이에요.",
+          "다른 줄이에요 같은 문장이에요."
+        ]
+      },
+      {
+        "id": "fence-open-hides-rest",
+        "result": [
+          "라벨"
+        ]
+      },
+      {
+        "id": "table-and-quote-lines",
+        "result": [
+          "라벨",
+          "인용 줄이에요"
+        ]
+      },
+      {
+        "id": "tilde-fence-toggles",
+        "result": [
+          "라벨",
+          "보이는 줄이에요"
+        ]
+      },
+      {
+        "id": "whitespace-collapsed-in-line",
+        "result": [
+          "라벨",
+          "여러 칸 공백이에요"
+        ]
+      }
+    ]
+  }
+}

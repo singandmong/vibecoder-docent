@@ -1,0 +1,427 @@
+{
+  "name": "session-place/clean-rules",
+  "operation": "clean-rules",
+  "input": {
+    "cases": [
+      {
+        "id": "good-all-kept",
+        "value": [
+          {
+            "path": "~/a/**",
+            "auto": "bot"
+          },
+          {
+            "path": "~",
+            "auto": null
+          }
+        ]
+      },
+      {
+        "id": "mixed-keeps-good-logs-once",
+        "value": [
+          {
+            "path": "~/a/**",
+            "auto": "bot"
+          },
+          {
+            "path": "~",
+            "auto": null
+          },
+          null,
+          "x",
+          {
+            "path": "",
+            "auto": "bot"
+          },
+          {
+            "path": "relative",
+            "auto": "bot"
+          },
+          {
+            "path": "~/b",
+            "auto": "robot"
+          },
+          {
+            "path": "~/c"
+          },
+          {
+            "path": 3,
+            "auto": "bot"
+          }
+        ]
+      },
+      {
+        "id": "all-bad",
+        "value": [
+          null,
+          "x",
+          {
+            "path": "",
+            "auto": "bot"
+          },
+          {
+            "path": "relative",
+            "auto": "bot"
+          },
+          {
+            "path": "~/b",
+            "auto": "robot"
+          },
+          {
+            "path": "~/c"
+          },
+          {
+            "path": 3,
+            "auto": "bot"
+          }
+        ]
+      },
+      {
+        "id": "empty-array",
+        "value": []
+      },
+      {
+        "id": "absent"
+      },
+      {
+        "id": "null",
+        "value": null
+      },
+      {
+        "id": "object-not-array",
+        "value": {
+          "path": "~/a"
+        }
+      },
+      {
+        "id": "string-not-array",
+        "value": "~/a"
+      },
+      {
+        "id": "number-zero-not-array",
+        "value": 0
+      },
+      {
+        "id": "false-not-array",
+        "value": false
+      },
+      {
+        "id": "path-prefixes",
+        "value": [
+          {
+            "path": "~",
+            "auto": "bot"
+          },
+          {
+            "path": "~/a",
+            "auto": "bot"
+          },
+          {
+            "path": "~\\a",
+            "auto": "bot"
+          },
+          {
+            "path": "~x",
+            "auto": "bot"
+          },
+          {
+            "path": "/abs",
+            "auto": "worker"
+          },
+          {
+            "path": "\\abs",
+            "auto": "worker"
+          },
+          {
+            "path": "**",
+            "auto": "probe"
+          },
+          {
+            "path": "**/x",
+            "auto": "probe"
+          },
+          {
+            "path": "C:\\x",
+            "auto": "bot"
+          },
+          {
+            "path": "c:/x",
+            "auto": "bot"
+          },
+          {
+            "path": "C:x",
+            "auto": "bot"
+          },
+          {
+            "path": "1:/x",
+            "auto": "bot"
+          },
+          {
+            "path": "*",
+            "auto": "bot"
+          },
+          {
+            "path": " ~/a",
+            "auto": "bot"
+          }
+        ]
+      },
+      {
+        "id": "auto-kinds",
+        "value": [
+          {
+            "path": "~/a",
+            "auto": "bot"
+          },
+          {
+            "path": "~/a",
+            "auto": "worker"
+          },
+          {
+            "path": "~/a",
+            "auto": "orchestration"
+          },
+          {
+            "path": "~/a",
+            "auto": "probe"
+          },
+          {
+            "path": "~/a",
+            "auto": null
+          },
+          {
+            "path": "~/a",
+            "auto": "human"
+          },
+          {
+            "path": "~/a",
+            "auto": ""
+          },
+          {
+            "path": "~/a",
+            "auto": 0
+          },
+          {
+            "path": "~/a",
+            "auto": false
+          }
+        ]
+      },
+      {
+        "id": "extra-keys-preserved-and-order",
+        "value": [
+          {
+            "auto": "bot",
+            "path": "~/a",
+            "note": "x"
+          },
+          [],
+          [
+            [
+              "~/a",
+              "bot"
+            ]
+          ],
+          true,
+          1
+        ]
+      },
+      {
+        "id": "duplicates-kept",
+        "value": [
+          {
+            "path": "~/a",
+            "auto": "bot"
+          },
+          {
+            "path": "~/a",
+            "auto": "bot"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "good-all-kept",
+        "result": [
+          {
+            "path": "~/a/**",
+            "auto": "bot"
+          },
+          {
+            "path": "~",
+            "auto": null
+          }
+        ],
+        "logs": []
+      },
+      {
+        "id": "mixed-keeps-good-logs-once",
+        "result": [
+          {
+            "path": "~/a/**",
+            "auto": "bot"
+          },
+          {
+            "path": "~",
+            "auto": null
+          }
+        ],
+        "logs": [
+          "docent: config.json 의 sessionRules 중 형식이 틀린 7개를 버렸어요. 항목은 { \"path\": \"~/폴더/**\", \"auto\": \"bot\" 또는 null } 모양이에요."
+        ]
+      },
+      {
+        "id": "all-bad",
+        "result": [],
+        "logs": [
+          "docent: config.json 의 sessionRules 중 형식이 틀린 7개를 버렸어요. 항목은 { \"path\": \"~/폴더/**\", \"auto\": \"bot\" 또는 null } 모양이에요."
+        ]
+      },
+      {
+        "id": "empty-array",
+        "result": [],
+        "logs": []
+      },
+      {
+        "id": "absent",
+        "result": [],
+        "logs": []
+      },
+      {
+        "id": "null",
+        "result": [],
+        "logs": []
+      },
+      {
+        "id": "object-not-array",
+        "result": [],
+        "logs": [
+          "docent: config.json 의 sessionRules 는 배열이어야 해요. 무시하고 계속해요."
+        ]
+      },
+      {
+        "id": "string-not-array",
+        "result": [],
+        "logs": [
+          "docent: config.json 의 sessionRules 는 배열이어야 해요. 무시하고 계속해요."
+        ]
+      },
+      {
+        "id": "number-zero-not-array",
+        "result": [],
+        "logs": [
+          "docent: config.json 의 sessionRules 는 배열이어야 해요. 무시하고 계속해요."
+        ]
+      },
+      {
+        "id": "false-not-array",
+        "result": [],
+        "logs": [
+          "docent: config.json 의 sessionRules 는 배열이어야 해요. 무시하고 계속해요."
+        ]
+      },
+      {
+        "id": "path-prefixes",
+        "result": [
+          {
+            "path": "~",
+            "auto": "bot"
+          },
+          {
+            "path": "~/a",
+            "auto": "bot"
+          },
+          {
+            "path": "~\\a",
+            "auto": "bot"
+          },
+          {
+            "path": "/abs",
+            "auto": "worker"
+          },
+          {
+            "path": "\\abs",
+            "auto": "worker"
+          },
+          {
+            "path": "**",
+            "auto": "probe"
+          },
+          {
+            "path": "**/x",
+            "auto": "probe"
+          },
+          {
+            "path": "C:\\x",
+            "auto": "bot"
+          },
+          {
+            "path": "c:/x",
+            "auto": "bot"
+          }
+        ],
+        "logs": [
+          "docent: config.json 의 sessionRules 중 형식이 틀린 5개를 버렸어요. 항목은 { \"path\": \"~/폴더/**\", \"auto\": \"bot\" 또는 null } 모양이에요."
+        ]
+      },
+      {
+        "id": "auto-kinds",
+        "result": [
+          {
+            "path": "~/a",
+            "auto": "bot"
+          },
+          {
+            "path": "~/a",
+            "auto": "worker"
+          },
+          {
+            "path": "~/a",
+            "auto": "orchestration"
+          },
+          {
+            "path": "~/a",
+            "auto": "probe"
+          },
+          {
+            "path": "~/a",
+            "auto": null
+          }
+        ],
+        "logs": [
+          "docent: config.json 의 sessionRules 중 형식이 틀린 4개를 버렸어요. 항목은 { \"path\": \"~/폴더/**\", \"auto\": \"bot\" 또는 null } 모양이에요."
+        ]
+      },
+      {
+        "id": "extra-keys-preserved-and-order",
+        "result": [
+          {
+            "auto": "bot",
+            "path": "~/a",
+            "note": "x"
+          }
+        ],
+        "logs": [
+          "docent: config.json 의 sessionRules 중 형식이 틀린 4개를 버렸어요. 항목은 { \"path\": \"~/폴더/**\", \"auto\": \"bot\" 또는 null } 모양이에요."
+        ]
+      },
+      {
+        "id": "duplicates-kept",
+        "result": [
+          {
+            "path": "~/a",
+            "auto": "bot"
+          },
+          {
+            "path": "~/a",
+            "auto": "bot"
+          }
+        ],
+        "logs": []
+      }
+    ]
+  }
+}

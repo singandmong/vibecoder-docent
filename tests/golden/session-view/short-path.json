@@ -1,0 +1,179 @@
+{
+  "name": "session-view/short-path",
+  "operation": "short-path",
+  "input": {
+    "cases": [
+      {
+        "id": "home-itself",
+        "session": {
+          "cwd": "/home/demo",
+          "home": "/home/demo"
+        }
+      },
+      {
+        "id": "under-home-trailing-slash-home",
+        "session": {
+          "cwd": "/home/demo/dev/x",
+          "home": "/home/demo/"
+        }
+      },
+      {
+        "id": "home-many-trailing-slashes",
+        "session": {
+          "cwd": "/home/demo/dev",
+          "home": "/home/demo///"
+        }
+      },
+      {
+        "id": "sibling-prefix-not-home",
+        "session": {
+          "cwd": "/home/demo2/x",
+          "home": "/home/demo"
+        }
+      },
+      {
+        "id": "windows-separators",
+        "session": {
+          "cwd": "C:\\home\\demo\\x",
+          "home": "C:\\home\\demo"
+        }
+      },
+      {
+        "id": "windows-vs-posix-home",
+        "session": {
+          "cwd": "C:\\home\\demo\\x",
+          "home": "C:/home/demo"
+        }
+      },
+      {
+        "id": "windows-case-differs-not-shortened",
+        "session": {
+          "cwd": "c:\\home\\demo\\x",
+          "home": "C:\\home\\demo"
+        }
+      },
+      {
+        "id": "no-home",
+        "session": {
+          "cwd": "/srv/work"
+        }
+      },
+      {
+        "id": "empty-home",
+        "session": {
+          "cwd": "/srv/work",
+          "home": ""
+        }
+      },
+      {
+        "id": "empty-cwd",
+        "session": {
+          "cwd": "",
+          "home": "/home/demo"
+        }
+      },
+      {
+        "id": "no-cwd",
+        "session": {
+          "home": "/home/demo"
+        }
+      },
+      {
+        "id": "cwd-null-home-null",
+        "session": {
+          "cwd": null,
+          "home": null
+        }
+      },
+      {
+        "id": "root-home",
+        "session": {
+          "cwd": "/x",
+          "home": "/"
+        }
+      },
+      {
+        "id": "backslash-cwd-no-home",
+        "session": {
+          "cwd": "a\\b"
+        }
+      },
+      {
+        "id": "session-null",
+        "session": null
+      },
+      {
+        "id": "session-empty",
+        "session": {}
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "home-itself",
+        "result": "~"
+      },
+      {
+        "id": "under-home-trailing-slash-home",
+        "result": "~/dev/x"
+      },
+      {
+        "id": "home-many-trailing-slashes",
+        "result": "~/dev"
+      },
+      {
+        "id": "sibling-prefix-not-home",
+        "result": "/home/demo2/x"
+      },
+      {
+        "id": "windows-separators",
+        "result": "~/x"
+      },
+      {
+        "id": "windows-vs-posix-home",
+        "result": "~/x"
+      },
+      {
+        "id": "windows-case-differs-not-shortened",
+        "result": "c:/home/demo/x"
+      },
+      {
+        "id": "no-home",
+        "result": "/srv/work"
+      },
+      {
+        "id": "empty-home",
+        "result": "/srv/work"
+      },
+      {
+        "id": "empty-cwd",
+        "result": ""
+      },
+      {
+        "id": "no-cwd",
+        "result": ""
+      },
+      {
+        "id": "cwd-null-home-null",
+        "result": ""
+      },
+      {
+        "id": "root-home",
+        "result": "/x"
+      },
+      {
+        "id": "backslash-cwd-no-home",
+        "result": "a/b"
+      },
+      {
+        "id": "session-null",
+        "result": ""
+      },
+      {
+        "id": "session-empty",
+        "result": ""
+      }
+    ]
+  }
+}

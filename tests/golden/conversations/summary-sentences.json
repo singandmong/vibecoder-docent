@@ -1,0 +1,160 @@
+{
+  "name": "conversations/summary-sentences",
+  "operation": "summary-sentences",
+  "input": {
+    "cases": [
+      {
+        "id": "three-default",
+        "text": "첫째 문장이에요. 둘째 문장이에요. 셋째 문장이에요. 넷째 문장이에요."
+      },
+      {
+        "id": "code-fence-removed",
+        "text": "앞 문장이에요.\n```js\nconst a = 1;\n```\n뒤 문장이에요."
+      },
+      {
+        "id": "unclosed-fence-kept",
+        "text": "앞 문장이에요.\n```js\nconst a = 1;"
+      },
+      {
+        "id": "table-lines-skipped",
+        "text": "문장이에요.\n| a | b |\n| - | - |\n끝 문장이에요."
+      },
+      {
+        "id": "links-flattened",
+        "text": "[문서](https://example.com/a) 를 보세요. **굵게** 와 __또__ 와 `코드` 예요."
+      },
+      {
+        "id": "heading-bullets-markers",
+        "text": "## 흐름\n- 첫째예요. 둘째예요.\n> 인용이에요!\n1. 번호예요?"
+      },
+      {
+        "id": "cjk-full-stop-needs-space",
+        "text": "끝났어요。다음 문장이에요。 또 다음이에요."
+      },
+      {
+        "id": "question-and-bang",
+        "text": "맞나요? 네! 그래요. 끝"
+      },
+      {
+        "id": "no-terminal-punct",
+        "text": "구두점 없는 한 줄"
+      },
+      {
+        "id": "empty",
+        "text": ""
+      },
+      {
+        "id": "null",
+        "text": null
+      },
+      {
+        "id": "blank-only",
+        "text": "\n  \n"
+      },
+      {
+        "id": "image-link-partial",
+        "text": "![그림](x.png) 설명이에요."
+      },
+      {
+        "id": "unclosed-link-kept",
+        "text": "[링크 닫지 않음(x 설명이에요."
+      },
+      {
+        "id": "max-1",
+        "text": "하나예요. 둘이에요. 셋이에요.",
+        "max": 1
+      },
+      {
+        "id": "max-2",
+        "text": "하나예요. 둘이에요. 셋이에요.",
+        "max": 2
+      },
+      {
+        "id": "max-0",
+        "text": "하나예요. 둘이에요.",
+        "max": 0
+      },
+      {
+        "id": "max-bigger-than-sentences",
+        "text": "하나예요. 둘이에요.",
+        "max": 10
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "three-default",
+        "result": "첫째 문장이에요. 둘째 문장이에요. 셋째 문장이에요."
+      },
+      {
+        "id": "code-fence-removed",
+        "result": "앞 문장이에요. 뒤 문장이에요."
+      },
+      {
+        "id": "unclosed-fence-kept",
+        "result": "앞 문장이에요. js const a = 1;"
+      },
+      {
+        "id": "table-lines-skipped",
+        "result": "문장이에요. 끝 문장이에요."
+      },
+      {
+        "id": "links-flattened",
+        "result": "문서 를 보세요. 굵게 와 또 와 코드 예요."
+      },
+      {
+        "id": "heading-bullets-markers",
+        "result": "흐름 첫째예요. 둘째예요."
+      },
+      {
+        "id": "cjk-full-stop-needs-space",
+        "result": "끝났어요。다음 문장이에요。 또 다음이에요."
+      },
+      {
+        "id": "question-and-bang",
+        "result": "맞나요? 네! 그래요."
+      },
+      {
+        "id": "no-terminal-punct",
+        "result": "구두점 없는 한 줄"
+      },
+      {
+        "id": "empty",
+        "result": ""
+      },
+      {
+        "id": "null",
+        "result": ""
+      },
+      {
+        "id": "blank-only",
+        "result": ""
+      },
+      {
+        "id": "image-link-partial",
+        "result": "!그림 설명이에요."
+      },
+      {
+        "id": "unclosed-link-kept",
+        "result": "[링크 닫지 않음(x 설명이에요."
+      },
+      {
+        "id": "max-1",
+        "result": "하나예요."
+      },
+      {
+        "id": "max-2",
+        "result": "하나예요. 둘이에요."
+      },
+      {
+        "id": "max-0",
+        "result": ""
+      },
+      {
+        "id": "max-bigger-than-sentences",
+        "result": "하나예요. 둘이에요."
+      }
+    ]
+  }
+}

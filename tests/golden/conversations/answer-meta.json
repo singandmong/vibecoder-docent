@@ -1,0 +1,307 @@
+{
+  "name": "conversations/answer-meta",
+  "operation": "answer-meta",
+  "input": {
+    "cases": [
+      {
+        "id": "case-00",
+        "record": {
+          "difficulty": "EASY",
+          "difficultySource": "question",
+          "model": "fixture/other",
+          "modelSource": "session",
+          "ms": 2400
+        }
+      },
+      {
+        "id": "case-01",
+        "record": {
+          "difficulty": "EASY",
+          "difficultySource": "domain",
+          "model": "fixture/a",
+          "ms": 1000
+        }
+      },
+      {
+        "id": "case-02",
+        "record": {
+          "difficulty": "MEDIUM",
+          "difficultySource": "profile",
+          "model": null,
+          "ms": 0
+        }
+      },
+      {
+        "id": "case-03",
+        "record": {
+          "difficulty": "HARD",
+          "difficultySource": "unknown-source",
+          "model": "m",
+          "modelSource": "default"
+        }
+      },
+      {
+        "id": "case-04",
+        "record": {
+          "difficulty": "EASY"
+        }
+      },
+      {
+        "id": "case-05",
+        "record": {
+          "model": "fixture/a"
+        }
+      },
+      {
+        "id": "case-06",
+        "record": {
+          "model": "fixture/a",
+          "modelSource": "session"
+        }
+      },
+      {
+        "id": "case-07",
+        "record": {
+          "model": "fixture/a",
+          "modelSource": "default"
+        }
+      },
+      {
+        "id": "case-08",
+        "record": {
+          "model": null
+        }
+      },
+      {
+        "id": "case-09",
+        "record": {
+          "model": null,
+          "modelSource": "default"
+        }
+      },
+      {
+        "id": "case-10",
+        "record": {
+          "model": null,
+          "modelSource": "session"
+        }
+      },
+      {
+        "id": "case-11",
+        "record": {
+          "model": ""
+        }
+      },
+      {
+        "id": "case-12",
+        "record": {
+          "model": 5
+        }
+      },
+      {
+        "id": "case-13",
+        "record": {
+          "ms": 2499
+        }
+      },
+      {
+        "id": "case-14",
+        "record": {
+          "ms": 2500
+        }
+      },
+      {
+        "id": "case-15",
+        "record": {
+          "ms": 500
+        }
+      },
+      {
+        "id": "case-16",
+        "record": {
+          "ms": 499
+        }
+      },
+      {
+        "id": "case-17",
+        "record": {
+          "ms": 1500
+        }
+      },
+      {
+        "id": "case-18",
+        "record": {
+          "ms": -500
+        }
+      },
+      {
+        "id": "case-19",
+        "record": {
+          "ms": -1500
+        }
+      },
+      {
+        "id": "case-20",
+        "record": {
+          "ms": -2500
+        }
+      },
+      {
+        "id": "case-21",
+        "record": {
+          "ms": 0
+        }
+      },
+      {
+        "id": "case-22",
+        "record": {
+          "ms": "2400"
+        }
+      },
+      {
+        "id": "case-23",
+        "record": {
+          "ms": null
+        }
+      },
+      {
+        "id": "case-24",
+        "record": {
+          "ms": 3600000
+        }
+      },
+      {
+        "id": "case-25",
+        "record": {
+          "difficulty": "",
+          "model": "m",
+          "ms": 1000
+        }
+      },
+      {
+        "id": "case-26",
+        "record": {}
+      },
+      {
+        "id": "case-27",
+        "record": null
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "case-00",
+        "result": "설명 모드 EASY (바로 질문), 요청 모델: fixture/other (세션 모델), 2초 걸림"
+      },
+      {
+        "id": "case-01",
+        "result": "설명 모드 EASY (영역별 설정), 요청 모델: fixture/a, 1초 걸림"
+      },
+      {
+        "id": "case-02",
+        "result": "설명 모드 MEDIUM (기본값), 요청 모델: omp 기본 모델, 0초 걸림"
+      },
+      {
+        "id": "case-03",
+        "result": "설명 모드 HARD, 요청 모델: m"
+      },
+      {
+        "id": "case-04",
+        "result": "설명 모드 EASY"
+      },
+      {
+        "id": "case-05",
+        "result": "요청 모델: fixture/a"
+      },
+      {
+        "id": "case-06",
+        "result": "요청 모델: fixture/a (세션 모델)"
+      },
+      {
+        "id": "case-07",
+        "result": "요청 모델: fixture/a"
+      },
+      {
+        "id": "case-08",
+        "result": "요청 모델: omp 기본 모델"
+      },
+      {
+        "id": "case-09",
+        "result": "요청 모델: omp 기본 모델 (세션 모델을 알 수 없음)"
+      },
+      {
+        "id": "case-10",
+        "result": "요청 모델: omp 기본 모델"
+      },
+      {
+        "id": "case-11",
+        "result": ""
+      },
+      {
+        "id": "case-12",
+        "result": ""
+      },
+      {
+        "id": "case-13",
+        "result": "2초 걸림"
+      },
+      {
+        "id": "case-14",
+        "result": "3초 걸림"
+      },
+      {
+        "id": "case-15",
+        "result": "1초 걸림"
+      },
+      {
+        "id": "case-16",
+        "result": "0초 걸림"
+      },
+      {
+        "id": "case-17",
+        "result": "2초 걸림"
+      },
+      {
+        "id": "case-18",
+        "result": "0초 걸림"
+      },
+      {
+        "id": "case-19",
+        "result": "-1초 걸림"
+      },
+      {
+        "id": "case-20",
+        "result": "-2초 걸림"
+      },
+      {
+        "id": "case-21",
+        "result": "0초 걸림"
+      },
+      {
+        "id": "case-22",
+        "result": ""
+      },
+      {
+        "id": "case-23",
+        "result": ""
+      },
+      {
+        "id": "case-24",
+        "result": "3600초 걸림"
+      },
+      {
+        "id": "case-25",
+        "result": "요청 모델: m, 1초 걸림"
+      },
+      {
+        "id": "case-26",
+        "result": ""
+      },
+      {
+        "id": "case-27",
+        "result": ""
+      }
+    ]
+  }
+}

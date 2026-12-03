@@ -1,0 +1,127 @@
+{
+  "name": "conversations/constants",
+  "operation": "constants",
+  "input": {
+    "ids": [
+      "simple",
+      "quick",
+      "context",
+      "쉽게",
+      "SIMPLE",
+      "",
+      "nope"
+    ]
+  },
+  "expected": {
+    "FOCUS_MAX": 7800,
+    "DOMAINS": {
+      "frontend": "프론트엔드",
+      "backend": "백엔드",
+      "server": "서버",
+      "database": "데이터베이스",
+      "design": "디자인",
+      "service": "서비스",
+      "other": "기타"
+    },
+    "EXPLAIN_ACTIONS": [
+      {
+        "label": "초등학생도 이해할 수 있는 설명",
+        "name": [
+          "쉽게",
+          "simple"
+        ],
+        "prompt": "초등학생도 이해할 수 있게 쉬운 단어와 친숙한 예시로 설명해줘. 사용자를 어린이로 취급하지 말고 정확한 의미와 중요한 조건은 유지해줘.",
+        "difficulty": "EASY"
+      },
+      {
+        "label": "10초 안에 이해가능하게 설명",
+        "name": [
+          "10초",
+          "quick"
+        ],
+        "prompt": "10초 안에 읽고 핵심을 이해할 수 있도록 중요한 결론과 이유를 2~3개의 짧은 문장으로 설명해줘. 생성 시간을 약속하는 뜻은 아니고, 읽는 분량을 짧게 해줘.",
+        "difficulty": "EASY"
+      },
+      {
+        "label": "앞뒤 맥락이랑 같이 설명",
+        "name": [
+          "맥락",
+          "context"
+        ],
+        "prompt": "이 내용 앞에 무슨 일이 있었고 왜 지금 이 이야기가 나왔는지, 다음 단계와 어떻게 이어지는지 쉬운 말로 설명해줘. 현재 전사로 확인한 사실과 추측을 구분해줘.",
+        "difficulty": "EASY"
+      }
+    ],
+    "FOLLOWUP_ACTIONS": [
+      {
+        "name": "더 쉽게",
+        "prompt": "방금 설명이 아직 어려워요. 방금 답을 더 쉬운 단어와 친숙한 비유로 다시 설명해줘. 정확한 의미와 중요한 조건은 유지해줘.",
+        "difficulty": "EASY"
+      },
+      {
+        "name": "요약하기",
+        "prompt": "방금 설명을 핵심 결론과 이유만 2~3개의 짧은 문장으로 요약해줘.",
+        "difficulty": "EASY"
+      },
+      {
+        "name": "앞뒤 맥락도",
+        "prompt": "방금 설명한 내용 앞에 무슨 일이 있었고 왜 이 이야기가 나왔는지, 다음 단계와 어떻게 이어지는지 덧붙여 설명해줘. 현재 전사로 확인한 사실과 추측을 구분해줘.",
+        "difficulty": "EASY"
+      }
+    ],
+    "explainStyles": [
+      {
+        "id": "simple",
+        "action": {
+          "label": "초등학생도 이해할 수 있는 설명",
+          "name": [
+            "쉽게",
+            "simple"
+          ],
+          "prompt": "초등학생도 이해할 수 있게 쉬운 단어와 친숙한 예시로 설명해줘. 사용자를 어린이로 취급하지 말고 정확한 의미와 중요한 조건은 유지해줘.",
+          "difficulty": "EASY"
+        }
+      },
+      {
+        "id": "quick",
+        "action": {
+          "label": "10초 안에 이해가능하게 설명",
+          "name": [
+            "10초",
+            "quick"
+          ],
+          "prompt": "10초 안에 읽고 핵심을 이해할 수 있도록 중요한 결론과 이유를 2~3개의 짧은 문장으로 설명해줘. 생성 시간을 약속하는 뜻은 아니고, 읽는 분량을 짧게 해줘.",
+          "difficulty": "EASY"
+        }
+      },
+      {
+        "id": "context",
+        "action": {
+          "label": "앞뒤 맥락이랑 같이 설명",
+          "name": [
+            "맥락",
+            "context"
+          ],
+          "prompt": "이 내용 앞에 무슨 일이 있었고 왜 지금 이 이야기가 나왔는지, 다음 단계와 어떻게 이어지는지 쉬운 말로 설명해줘. 현재 전사로 확인한 사실과 추측을 구분해줘.",
+          "difficulty": "EASY"
+        }
+      },
+      {
+        "id": "쉽게",
+        "action": null
+      },
+      {
+        "id": "SIMPLE",
+        "action": null
+      },
+      {
+        "id": "",
+        "action": null
+      },
+      {
+        "id": "nope",
+        "action": null
+      }
+    ]
+  }
+}

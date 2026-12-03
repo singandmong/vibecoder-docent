@@ -1,0 +1,169 @@
+{
+  "name": "conversations/thread-rows",
+  "operation": "thread-rows",
+  "input": {
+    "cases": [
+      {
+        "id": "whole",
+        "rows": [
+          {
+            "question": "전체",
+            "thread": ""
+          },
+          {
+            "question": "카드",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "누락"
+          },
+          {
+            "question": "다시",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "또 전체",
+            "thread": ""
+          }
+        ],
+        "thread": ""
+      },
+      {
+        "id": "whole-undefined",
+        "rows": [
+          {
+            "question": "전체",
+            "thread": ""
+          },
+          {
+            "question": "카드",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "누락"
+          },
+          {
+            "question": "다시",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "또 전체",
+            "thread": ""
+          }
+        ]
+      },
+      {
+        "id": "card",
+        "rows": [
+          {
+            "question": "전체",
+            "thread": ""
+          },
+          {
+            "question": "카드",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "누락"
+          },
+          {
+            "question": "다시",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "또 전체",
+            "thread": ""
+          }
+        ],
+        "thread": "0000000000000001"
+      },
+      {
+        "id": "unknown-thread",
+        "rows": [
+          {
+            "question": "전체",
+            "thread": ""
+          },
+          {
+            "question": "카드",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "누락"
+          },
+          {
+            "question": "다시",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "또 전체",
+            "thread": ""
+          }
+        ],
+        "thread": "0000000000000009"
+      },
+      {
+        "id": "empty-rows",
+        "rows": [],
+        "thread": ""
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "whole",
+        "result": [
+          {
+            "question": "전체",
+            "thread": ""
+          },
+          {
+            "question": "누락"
+          },
+          {
+            "question": "또 전체",
+            "thread": ""
+          }
+        ]
+      },
+      {
+        "id": "whole-undefined",
+        "result": [
+          {
+            "question": "전체",
+            "thread": ""
+          },
+          {
+            "question": "누락"
+          },
+          {
+            "question": "또 전체",
+            "thread": ""
+          }
+        ]
+      },
+      {
+        "id": "card",
+        "result": [
+          {
+            "question": "카드",
+            "thread": "0000000000000001"
+          },
+          {
+            "question": "다시",
+            "thread": "0000000000000001"
+          }
+        ]
+      },
+      {
+        "id": "unknown-thread",
+        "result": []
+      },
+      {
+        "id": "empty-rows",
+        "result": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "name": "conversations/card-display",
+  "operation": "card-display",
+  "input": {
+    "cases": [
+      {
+        "id": "no-answer-uses-label",
+        "answer": null,
+        "label": "원래 제목"
+      },
+      {
+        "id": "no-answer-empty-label",
+        "answer": null,
+        "label": ""
+      },
+      {
+        "id": "headline-and-explain-three-sentences",
+        "answer": {
+          "headline": "**결론**: 검색 상태는 서버가 들고 있어요.",
+          "explain": "## 흐름\n- 첫째 문장이에요. 둘째 문장이에요. 셋째 문장이에요. 넷째 문장이에요.\n```js\nconst code = 1;\n```"
+        },
+        "label": "원래 제목"
+      },
+      {
+        "id": "explicit-title-moves-conclusion-to-summary",
+        "answer": {
+          "title": "짧은 제목",
+          "headline": "결론 한 줄입니다."
+        },
+        "label": "x"
+      },
+      {
+        "id": "explicit-title-with-explain",
+        "answer": {
+          "title": "명시한 제목",
+          "headline": "**결론**: 서버가 들고 있어요.",
+          "explain": "첫 문장이에요. 둘째 문장이에요."
+        },
+        "label": "x"
+      },
+      {
+        "id": "empty-title-falls-to-headline",
+        "answer": {
+          "title": "",
+          "headline": "헤드라인이 제목이에요",
+          "explain": "설명이에요."
+        },
+        "label": "라벨"
+      },
+      {
+        "id": "details-first-used-when-no-explain",
+        "answer": {
+          "headline": "헤드라인이에요 정말로",
+          "details": [
+            "자세한 첫 섹션이에요. 둘째 문장이에요.",
+            "둘째 섹션"
+          ]
+        },
+        "label": "라벨"
+      },
+      {
+        "id": "explain-beats-details",
+        "answer": {
+          "headline": "헤드라인이에요 정말로",
+          "explain": "설명이 먼저예요.",
+          "details": [
+            "자세한 섹션이에요."
+          ]
+        },
+        "label": "라벨"
+      },
+      {
+        "id": "empty-headline-falls-to-label",
+        "answer": {
+          "headline": "",
+          "explain": "설명만 있어요."
+        },
+        "label": "라벨 제목"
+      },
+      {
+        "id": "empty-answer-object",
+        "answer": {},
+        "label": "라벨 제목"
+      },
+      {
+        "id": "long-headline-clipped-100",
+        "answer": {
+          "headline": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+          "explain": "설명이에요."
+        },
+        "label": "라벨"
+      },
+      {
+        "id": "title-without-headline",
+        "answer": {
+          "title": "제목만",
+          "explain": "설명이에요."
+        },
+        "label": "라벨"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "no-answer-uses-label",
+        "result": {
+          "title": "원래 제목",
+          "summary": ""
+        }
+      },
+      {
+        "id": "no-answer-empty-label",
+        "result": {
+          "title": "",
+          "summary": ""
+        }
+      },
+      {
+        "id": "headline-and-explain-three-sentences",
+        "result": {
+          "title": "결론: 검색 상태는 서버가 들고 있어요.",
+          "summary": "흐름 첫째 문장이에요. 둘째 문장이에요."
+        }
+      },
+      {
+        "id": "explicit-title-moves-conclusion-to-summary",
+        "result": {
+          "title": "짧은 제목",
+          "summary": "결론 한 줄입니다."
+        }
+      },
+      {
+        "id": "explicit-title-with-explain",
+        "result": {
+          "title": "명시한 제목",
+          "summary": "결론: 서버가 들고 있어요. 첫 문장이에요. 둘째 문장이에요."
+        }
+      },
+      {
+        "id": "empty-title-falls-to-headline",
+        "result": {
+          "title": "헤드라인이 제목이에요",
+          "summary": "설명이에요."
+        }
+      },
+      {
+        "id": "details-first-used-when-no-explain",
+        "result": {
+          "title": "헤드라인이에요 정말로",
+          "summary": "자세한 첫 섹션이에요. 둘째 문장이에요."
+        }
+      },
+      {
+        "id": "explain-beats-details",
+        "result": {
+          "title": "헤드라인이에요 정말로",
+          "summary": "설명이 먼저예요."
+        }
+      },
+      {
+        "id": "empty-headline-falls-to-label",
+        "result": {
+          "title": "라벨 제목",
+          "summary": "설명만 있어요."
+        }
+      },
+      {
+        "id": "empty-answer-object",
+        "result": {
+          "title": "라벨 제목",
+          "summary": ""
+        }
+      },
+      {
+        "id": "long-headline-clipped-100",
+        "result": {
+          "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가…",
+          "summary": "설명이에요."
+        }
+      },
+      {
+        "id": "title-without-headline",
+        "result": {
+          "title": "제목만",
+          "summary": "설명이에요."
+        }
+      }
+    ]
+  }
+}

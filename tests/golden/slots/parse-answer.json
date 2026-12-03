@@ -1,0 +1,1033 @@
+{
+  "name": "slots/parse-answer",
+  "operation": "parse-answer",
+  "input": {
+    "cases": [
+      {
+        "id": "detail-sections-keep-markdown",
+        "raw": "입력 확인이 생겼어요\n저장 전에 잘못된 값을 걸러요.\n\n기존 값은 그대로 남아요.\n더 자세히:\n### 바뀐 흐름\n\n1. 입력을 확인해요.\n   - 빈 값은 보내지 않아요.\n     - 공백만 있는 값도 포함해요.\n   - 다음 문장은 목록 내용이에요.\n     이렇게 말하면 돼요:\n2. 확인된 값만 저장해요.\n\n| 조건 | 결과 |\n| --- | --- |\n| 빈 입력 | 안내 표시 |\n| 정상 입력 | 저장 |\n\n> 주의: 이전 값은 지우지 않아요.\n>\n> 실제 변경 범위만 설명해요.\n\n```js\nfunction save(value) {\n  return { value };\n}\n```"
+      },
+      {
+        "id": "literal-fences-and-hidden-metadata",
+        "raw": "표식의 차이를 설명해요\n본문 근거[ref:hidden]와 `[ref:inline-literal]`은 달라요.\n<!-- docent-learning\n{\"private\": true}\n-->\n더 자세히:\n````md\n더 자세히:\n이렇게 말하면 돼요:\n```text\n근거: [ref:literal]\n```\n<!-- docent-learning literal -->\n````\n\n> ~~~md\n> [ref:quoted-literal]\n> <!-- docent-source literal -->\n> ~~~\n\n더 자세히:\n| 뜻 | 예 |\n| --- | --- |\n| 본문 | 확인됨[ref:table-hidden] |\n근거: [ref:footer-hidden]\n<!-- docent-source {\"private\":true} -->"
+      },
+      {
+        "id": "status-done",
+        "raw": "✅ 끝났어요\n\n설명이에요."
+      },
+      {
+        "id": "status-running-no-space",
+        "raw": "⏳하는 중이에요\n설명"
+      },
+      {
+        "id": "status-blocked",
+        "raw": "⛔  막혔어요  \n설명"
+      },
+      {
+        "id": "status-only-emoji",
+        "raw": "✅"
+      },
+      {
+        "id": "status-only-emoji-then-explain",
+        "raw": "✅\n설명이 이어져요"
+      },
+      {
+        "id": "status-emoji-not-first-char",
+        "raw": "결론 ✅ 끝\n설명"
+      },
+      {
+        "id": "other-emoji-is-text",
+        "raw": "🙂 안녕하세요\n설명"
+      },
+      {
+        "id": "leading-blank-lines-skipped",
+        "raw": "\n \t\n  결론이에요  \n설명이에요"
+      },
+      {
+        "id": "indented-status-line",
+        "raw": "   ✅ 들여쓴 결론\n설명"
+      },
+      {
+        "id": "no-status-concept",
+        "raw": "캐시는 임시 저장소예요\n\n자주 쓰는 값을 가까이 둬요"
+      },
+      {
+        "id": "empty",
+        "raw": ""
+      },
+      {
+        "id": "whitespace-only",
+        "raw": "  \n\n \t"
+      },
+      {
+        "id": "headline-only",
+        "raw": "결론만 있어요"
+      },
+      {
+        "id": "headline-with-ref-stripped",
+        "raw": "결론이에요[ref:a1]\n설명"
+      },
+      {
+        "id": "crlf-line-endings",
+        "raw": "✅ 결론이에요\r\n\r\n설명 첫 줄\r\n설명 둘째 줄\r\n더 자세히:\r\n자세한 내용\r\n"
+      },
+      {
+        "id": "surrogate-first-char",
+        "raw": "😀 이모지로 시작\n설명"
+      },
+      {
+        "id": "explain-trimmed-inner-blank-kept",
+        "raw": "결론\n\n\n첫 문단\n\n\n둘째 문단\n\n"
+      },
+      {
+        "id": "details-single",
+        "raw": "결론\n설명\n더 자세히:\n세부 내용이에요."
+      },
+      {
+        "id": "details-two-sections",
+        "raw": "결론\n설명\n더 자세히:\n첫 세부\n더 자세히:\n둘째 세부"
+      },
+      {
+        "id": "details-empty-section-dropped",
+        "raw": "결론\n설명\n더 자세히:\n더 자세히:\n둘째만 남아요\n더 자세히:\n   \n"
+      },
+      {
+        "id": "details-head-space-before-colon",
+        "raw": "결론\n설명\n더 자세히 :\n세부"
+      },
+      {
+        "id": "details-head-trailing-spaces",
+        "raw": "결론\n설명\n더 자세히:   \n세부"
+      },
+      {
+        "id": "details-head-fullwidth-colon-is-text",
+        "raw": "결론\n더 자세히：\n세부"
+      },
+      {
+        "id": "details-head-with-text-is-not-slot",
+        "raw": "결론\n더 자세히: 바로 이어 쓴 글\n더 자세히:\n세부"
+      },
+      {
+        "id": "details-head-indented-is-not-slot",
+        "raw": "결론\n  더 자세히:\n세부"
+      },
+      {
+        "id": "details-head-as-first-line-is-headline",
+        "raw": "더 자세히:\n설명\n세부"
+      },
+      {
+        "id": "details-leading-trailing-newlines-trimmed",
+        "raw": "결론\n설명\n더 자세히:\n\n\n세부 하나\n\n세부 둘\n\n\n"
+      },
+      {
+        "id": "details-before-explain-order",
+        "raw": "결론\n더 자세히:\n세부\n설명처럼 보이는 줄"
+      },
+      {
+        "id": "details-only-no-explain",
+        "raw": "결론\n더 자세히:\n세부만 있어요"
+      },
+      {
+        "id": "details-inside-fence-not-slot",
+        "raw": "결론\n설명\n```md\n더 자세히:\n세부처럼 보이는 글\n```\n끝"
+      },
+      {
+        "id": "details-inside-unclosed-fence-not-slot",
+        "raw": "결론\n설명\n```md\n더 자세히:\n끝나지 않은 펜스"
+      },
+      {
+        "id": "details-inside-tilde-fence-not-slot",
+        "raw": "결론\n~~~\n더 자세히:\n~~~\n뒤 글"
+      },
+      {
+        "id": "details-after-fence-closed",
+        "raw": "결론\n```\ncode\n```\n더 자세히:\n세부"
+      },
+      {
+        "id": "details-fence-spans-into-section",
+        "raw": "결론\n설명\n더 자세히:\n```\n더 자세히:\n```\n세부 끝"
+      },
+      {
+        "id": "fence-longer-closing-closes",
+        "raw": "결론\n```\ncode\n````\n더 자세히:\n세부"
+      },
+      {
+        "id": "fence-shorter-closing-does-not-close",
+        "raw": "결론\n````\ncode\n```\n더 자세히:\n아직 펜스 안\n````\n더 자세히:\n세부"
+      },
+      {
+        "id": "fence-closing-with-info-does-not-close",
+        "raw": "결론\n```\ncode\n```js\n더 자세히:\n펜스 안\n```\n더 자세히:\n세부"
+      },
+      {
+        "id": "fence-different-marker-does-not-close",
+        "raw": "결론\n```\ncode\n~~~\n더 자세히:\n펜스 안\n```\n끝"
+      },
+      {
+        "id": "fence-in-quote-opens-and-closes",
+        "raw": "결론\n> ```js\n> code\n> ```\n더 자세히:\n세부"
+      },
+      {
+        "id": "fence-nested-quote-markers",
+        "raw": "결론\n> > ~~~\n> > text\n> > ~~~\n더 자세히:\n세부"
+      },
+      {
+        "id": "fence-indented",
+        "raw": "결론\n    ```\n더 자세히:\n    ```\n끝"
+      },
+      {
+        "id": "fence-two-backticks-not-fence",
+        "raw": "결론\n``\n더 자세히:\n세부"
+      },
+      {
+        "id": "fence-with-info-opens",
+        "raw": "결론\n```js title=x\n더 자세히:\n```\n끝"
+      },
+      {
+        "id": "metadata-multiline-hidden",
+        "raw": "결론\n설명\n<!-- docent-learning\n{\"a\":1}\n더 자세히:\n-->\n뒤 글"
+      },
+      {
+        "id": "metadata-single-line-hidden",
+        "raw": "결론\n<!-- docent-source {\"x\":1} -->\n설명"
+      },
+      {
+        "id": "metadata-closing-tag-line",
+        "raw": "결론\n<!-- /docent-learning -->\n설명"
+      },
+      {
+        "id": "metadata-no-space-after-open",
+        "raw": "결론\n<!--docent-source x -->\n설명"
+      },
+      {
+        "id": "metadata-indented",
+        "raw": "결론\n   <!-- docent-learning x -->\n설명"
+      },
+      {
+        "id": "metadata-suffixed-name-still-matches-word-boundary",
+        "raw": "결론\n<!-- docent-learning-extra x -->\n설명"
+      },
+      {
+        "id": "metadata-name-continues-letters-not-matched",
+        "raw": "결론\n<!-- docent-sources x -->\n설명"
+      },
+      {
+        "id": "metadata-other-comment-kept",
+        "raw": "결론\n<!-- 그냥 주석 -->\n설명"
+      },
+      {
+        "id": "metadata-unterminated-swallows-rest",
+        "raw": "결론\n설명\n<!-- docent-learning\n영원히 숨겨져요\n더 자세히:\n세부"
+      },
+      {
+        "id": "metadata-inside-fence-kept",
+        "raw": "결론\n```html\n<!-- docent-learning x -->\n```\n끝"
+      },
+      {
+        "id": "metadata-not-at-line-start-kept",
+        "raw": "결론\n앞글 <!-- docent-learning x --> 뒷글"
+      },
+      {
+        "id": "footer-ref-line-hidden",
+        "raw": "결론\n설명\n근거: [ref:a1]"
+      },
+      {
+        "id": "footer-ref-line-with-spaces",
+        "raw": "결론\n설명\n  근거 :  [ref:a1] [ref:a2]"
+      },
+      {
+        "id": "footer-none-hidden",
+        "raw": "결론\n설명\n근거: 없음"
+      },
+      {
+        "id": "footer-none-trailing-spaces",
+        "raw": "결론\n설명\n근거: 없음   "
+      },
+      {
+        "id": "footer-none-with-more-text-kept",
+        "raw": "결론\n설명\n근거: 없음 그리고 더"
+      },
+      {
+        "id": "footer-without-ref-kept",
+        "raw": "결론\n설명\n근거: 어딘가에 있어요"
+      },
+      {
+        "id": "footer-fullwidth-colon-kept",
+        "raw": "결론\n근거： [ref:a1]"
+      },
+      {
+        "id": "footer-inside-details-hidden",
+        "raw": "결론\n설명\n더 자세히:\n세부\n근거: [ref:z]"
+      },
+      {
+        "id": "footer-inside-fence-kept",
+        "raw": "결론\n```\n근거: [ref:literal]\n```"
+      },
+      {
+        "id": "inline-ref-stripped",
+        "raw": "결론\n앞[ref:a1]뒤 [ref:b2:3] 끝"
+      },
+      {
+        "id": "inline-ref-in-code-kept",
+        "raw": "결론\n`[ref:keep]` 와 [ref:drop] 와 ``[ref:keep2]``"
+      },
+      {
+        "id": "inline-ref-in-unclosed-code-stripped",
+        "raw": "결론\n`[ref:x] 닫히지 않은 코드"
+      },
+      {
+        "id": "inline-ref-empty-name-kept",
+        "raw": "결론\n[ref:] 와 [ref:a b]"
+      },
+      {
+        "id": "inline-ref-multiline-not-matched",
+        "raw": "결론\n[ref:a\nb] 줄바꿈"
+      },
+      {
+        "id": "inline-ref-in-fence-kept",
+        "raw": "결론\n```\n[ref:literal]\n```\n[ref:gone]"
+      },
+      {
+        "id": "inline-ref-in-quote-stripped",
+        "raw": "결론\n> 인용[ref:q] 글"
+      },
+      {
+        "id": "inline-ref-in-headline-stripped",
+        "raw": "결론[ref:h]이에요\n설명"
+      },
+      {
+        "id": "inline-ref-adjacent-code-parts",
+        "raw": "결론\n`a`[ref:x]`b`"
+      },
+      {
+        "id": "long-explain-and-details",
+        "raw": "긴 결론이에요\n설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. \n더 자세히:\n세부 0번 줄이에요.\n세부 1번 줄이에요.\n세부 2번 줄이에요.\n세부 3번 줄이에요.\n세부 4번 줄이에요.\n세부 5번 줄이에요.\n세부 6번 줄이에요.\n세부 7번 줄이에요.\n세부 8번 줄이에요.\n세부 9번 줄이에요.\n세부 10번 줄이에요.\n세부 11번 줄이에요.\n세부 12번 줄이에요.\n세부 13번 줄이에요.\n세부 14번 줄이에요.\n세부 15번 줄이에요.\n세부 16번 줄이에요.\n세부 17번 줄이에요.\n세부 18번 줄이에요.\n세부 19번 줄이에요."
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "detail-sections-keep-markdown",
+        "result": {
+          "status": null,
+          "headline": "입력 확인이 생겼어요",
+          "explain": "저장 전에 잘못된 값을 걸러요.\n\n기존 값은 그대로 남아요.",
+          "details": [
+            "### 바뀐 흐름\n\n1. 입력을 확인해요.\n   - 빈 값은 보내지 않아요.\n     - 공백만 있는 값도 포함해요.\n   - 다음 문장은 목록 내용이에요.\n     이렇게 말하면 돼요:\n2. 확인된 값만 저장해요.\n\n| 조건 | 결과 |\n| --- | --- |\n| 빈 입력 | 안내 표시 |\n| 정상 입력 | 저장 |\n\n> 주의: 이전 값은 지우지 않아요.\n>\n> 실제 변경 범위만 설명해요.\n\n```js\nfunction save(value) {\n  return { value };\n}\n```"
+          ]
+        }
+      },
+      {
+        "id": "literal-fences-and-hidden-metadata",
+        "result": {
+          "status": null,
+          "headline": "표식의 차이를 설명해요",
+          "explain": "본문 근거와 `[ref:inline-literal]`은 달라요.",
+          "details": [
+            "````md\n더 자세히:\n이렇게 말하면 돼요:\n```text\n근거: [ref:literal]\n```\n<!-- docent-learning literal -->\n````\n\n> ~~~md\n> [ref:quoted-literal]\n> <!-- docent-source literal -->\n> ~~~",
+            "| 뜻 | 예 |\n| --- | --- |\n| 본문 | 확인됨 |"
+          ]
+        }
+      },
+      {
+        "id": "status-done",
+        "result": {
+          "status": "done",
+          "headline": "끝났어요",
+          "explain": "설명이에요.",
+          "details": []
+        }
+      },
+      {
+        "id": "status-running-no-space",
+        "result": {
+          "status": "running",
+          "headline": "하는 중이에요",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "status-blocked",
+        "result": {
+          "status": "blocked",
+          "headline": "막혔어요",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "status-only-emoji",
+        "result": {
+          "status": "done",
+          "headline": "",
+          "explain": "",
+          "details": []
+        }
+      },
+      {
+        "id": "status-only-emoji-then-explain",
+        "result": {
+          "status": "done",
+          "headline": "",
+          "explain": "설명이 이어져요",
+          "details": []
+        }
+      },
+      {
+        "id": "status-emoji-not-first-char",
+        "result": {
+          "status": null,
+          "headline": "결론 ✅ 끝",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "other-emoji-is-text",
+        "result": {
+          "status": null,
+          "headline": "🙂 안녕하세요",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "leading-blank-lines-skipped",
+        "result": {
+          "status": null,
+          "headline": "결론이에요",
+          "explain": "설명이에요",
+          "details": []
+        }
+      },
+      {
+        "id": "indented-status-line",
+        "result": {
+          "status": "done",
+          "headline": "들여쓴 결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "no-status-concept",
+        "result": {
+          "status": null,
+          "headline": "캐시는 임시 저장소예요",
+          "explain": "자주 쓰는 값을 가까이 둬요",
+          "details": []
+        }
+      },
+      {
+        "id": "empty",
+        "result": {
+          "status": null,
+          "headline": "",
+          "explain": "",
+          "details": []
+        }
+      },
+      {
+        "id": "whitespace-only",
+        "result": {
+          "status": null,
+          "headline": "",
+          "explain": "",
+          "details": []
+        }
+      },
+      {
+        "id": "headline-only",
+        "result": {
+          "status": null,
+          "headline": "결론만 있어요",
+          "explain": "",
+          "details": []
+        }
+      },
+      {
+        "id": "headline-with-ref-stripped",
+        "result": {
+          "status": null,
+          "headline": "결론이에요",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "crlf-line-endings",
+        "result": {
+          "status": "done",
+          "headline": "결론이에요",
+          "explain": "설명 첫 줄\r\n설명 둘째 줄",
+          "details": [
+            "자세한 내용\r"
+          ]
+        }
+      },
+      {
+        "id": "surrogate-first-char",
+        "result": {
+          "status": null,
+          "headline": "😀 이모지로 시작",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "explain-trimmed-inner-blank-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "첫 문단\n\n\n둘째 문단",
+          "details": []
+        }
+      },
+      {
+        "id": "details-single",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "세부 내용이에요."
+          ]
+        }
+      },
+      {
+        "id": "details-two-sections",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "첫 세부",
+            "둘째 세부"
+          ]
+        }
+      },
+      {
+        "id": "details-empty-section-dropped",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "둘째만 남아요"
+          ]
+        }
+      },
+      {
+        "id": "details-head-space-before-colon",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "details-head-trailing-spaces",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "details-head-fullwidth-colon-is-text",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "더 자세히：\n세부",
+          "details": []
+        }
+      },
+      {
+        "id": "details-head-with-text-is-not-slot",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "더 자세히: 바로 이어 쓴 글",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "details-head-indented-is-not-slot",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "더 자세히:\n세부",
+          "details": []
+        }
+      },
+      {
+        "id": "details-head-as-first-line-is-headline",
+        "result": {
+          "status": null,
+          "headline": "더 자세히:",
+          "explain": "설명\n세부",
+          "details": []
+        }
+      },
+      {
+        "id": "details-leading-trailing-newlines-trimmed",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "세부 하나\n\n세부 둘"
+          ]
+        }
+      },
+      {
+        "id": "details-before-explain-order",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "",
+          "details": [
+            "세부\n설명처럼 보이는 줄"
+          ]
+        }
+      },
+      {
+        "id": "details-only-no-explain",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "",
+          "details": [
+            "세부만 있어요"
+          ]
+        }
+      },
+      {
+        "id": "details-inside-fence-not-slot",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명\n```md\n더 자세히:\n세부처럼 보이는 글\n```\n끝",
+          "details": []
+        }
+      },
+      {
+        "id": "details-inside-unclosed-fence-not-slot",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명\n```md\n더 자세히:\n끝나지 않은 펜스",
+          "details": []
+        }
+      },
+      {
+        "id": "details-inside-tilde-fence-not-slot",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "~~~\n더 자세히:\n~~~\n뒤 글",
+          "details": []
+        }
+      },
+      {
+        "id": "details-after-fence-closed",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```\ncode\n```",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "details-fence-spans-into-section",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "```\n더 자세히:\n```\n세부 끝"
+          ]
+        }
+      },
+      {
+        "id": "fence-longer-closing-closes",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```\ncode\n````",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "fence-shorter-closing-does-not-close",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "````\ncode\n```\n더 자세히:\n아직 펜스 안\n````",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "fence-closing-with-info-does-not-close",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```\ncode\n```js\n더 자세히:\n펜스 안\n```",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "fence-different-marker-does-not-close",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```\ncode\n~~~\n더 자세히:\n펜스 안\n```\n끝",
+          "details": []
+        }
+      },
+      {
+        "id": "fence-in-quote-opens-and-closes",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "> ```js\n> code\n> ```",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "fence-nested-quote-markers",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "> > ~~~\n> > text\n> > ~~~",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "fence-indented",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```\n더 자세히:\n    ```\n끝",
+          "details": []
+        }
+      },
+      {
+        "id": "fence-two-backticks-not-fence",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "``",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "fence-with-info-opens",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```js title=x\n더 자세히:\n```\n끝",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-multiline-hidden",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명\n뒤 글",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-single-line-hidden",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-closing-tag-line",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-no-space-after-open",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-indented",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-suffixed-name-still-matches-word-boundary",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-name-continues-letters-not-matched",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "<!-- docent-sources x -->\n설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-other-comment-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "<!-- 그냥 주석 -->\n설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-unterminated-swallows-rest",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-inside-fence-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```html\n<!-- docent-learning x -->\n```\n끝",
+          "details": []
+        }
+      },
+      {
+        "id": "metadata-not-at-line-start-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "앞글 <!-- docent-learning x --> 뒷글",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-ref-line-hidden",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-ref-line-with-spaces",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-none-hidden",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-none-trailing-spaces",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-none-with-more-text-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명\n근거: 없음 그리고 더",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-without-ref-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명\n근거: 어딘가에 있어요",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-fullwidth-colon-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "근거：",
+          "details": []
+        }
+      },
+      {
+        "id": "footer-inside-details-hidden",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "설명",
+          "details": [
+            "세부"
+          ]
+        }
+      },
+      {
+        "id": "footer-inside-fence-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```\n근거: [ref:literal]\n```",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-stripped",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "앞뒤  끝",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-in-code-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "`[ref:keep]` 와  와 ``[ref:keep2]``",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-in-unclosed-code-stripped",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "` 닫히지 않은 코드",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-empty-name-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "[ref:] 와",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-multiline-not-matched",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "[ref:a\nb] 줄바꿈",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-in-fence-kept",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "```\n[ref:literal]\n```",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-in-quote-stripped",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "> 인용 글",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-in-headline-stripped",
+        "result": {
+          "status": null,
+          "headline": "결론이에요",
+          "explain": "설명",
+          "details": []
+        }
+      },
+      {
+        "id": "inline-ref-adjacent-code-parts",
+        "result": {
+          "status": null,
+          "headline": "결론",
+          "explain": "`a``b`",
+          "details": []
+        }
+      },
+      {
+        "id": "long-explain-and-details",
+        "result": {
+          "status": null,
+          "headline": "긴 결론이에요",
+          "explain": "설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요. 설명 문장이에요.",
+          "details": [
+            "세부 0번 줄이에요.\n세부 1번 줄이에요.\n세부 2번 줄이에요.\n세부 3번 줄이에요.\n세부 4번 줄이에요.\n세부 5번 줄이에요.\n세부 6번 줄이에요.\n세부 7번 줄이에요.\n세부 8번 줄이에요.\n세부 9번 줄이에요.\n세부 10번 줄이에요.\n세부 11번 줄이에요.\n세부 12번 줄이에요.\n세부 13번 줄이에요.\n세부 14번 줄이에요.\n세부 15번 줄이에요.\n세부 16번 줄이에요.\n세부 17번 줄이에요.\n세부 18번 줄이에요.\n세부 19번 줄이에요."
+          ]
+        }
+      }
+    ]
+  }
+}
