@@ -1,7 +1,10 @@
-use std::path::PathBuf;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand};
+use docent_transcripts::Host;
 
 #[derive(Parser)]
 #[command(name = "docent", version, about)]
@@ -19,13 +22,46 @@ enum Command {
 
 fn main() -> ExitCode {
     match Cli::parse().command {
-        Some(Command::Transcript { .. }) => {
-            eprintln!("docent: __transcript: not implemented yet");
-            ExitCode::from(2)
-        }
+        Some(Command::Transcript { host, file }) => transcript(&host, &file),
         None => {
             let _ = Cli::command().print_help();
             ExitCode::SUCCESS
+        }
+    }
+}
+
+const TRANSCRIPT_USAGE: &str = "usage: docent __transcript <omp|pi|claude|codex|gemini> <file>";
+
+/// `node scripts/transcript-<host>.mjs <file>` 과 바이트가 같은 stdout. 읽지 못하는 파일이나 0.x 가 던지던 입력은 1.
+fn transcript(host: &str, file: &Path) -> ExitCode {
+    let Some(host) = Host::parse(host).filter(|_| !file.as_os_str().is_empty()) else {
+        eprintln!("{TRANSCRIPT_USAGE}");
+        return ExitCode::from(2);
+    };
+    let bytes = match fs::read(file) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("docent __transcript: {}: {e}", file.display());
+            return ExitCode::from(1);
+        }
+    };
+    let text = String::from_utf8_lossy(&bytes);
+    let Some(path) = file.to_str() else {
+        eprintln!("docent __transcript: 경로가 UTF-8 이 아니에요");
+        return ExitCode::from(1);
+    };
+    match host.transcript(&text, path) {
+        Ok(md) => match std::io::stdout().lock().write_all(md.as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("docent __transcript: {e}");
+                ExitCode::from(1)
+            }
+        },
+        Err(e) => {
+            eprintln!("docent __transcript: {e}");
+            ExitCode::from(1)
         }
     }
 }

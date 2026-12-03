@@ -208,6 +208,7 @@ name = "docent-transcripts"
 version = "0.38.4"
 dependencies = [
  "docent-core",
+ "fancy-regex",
 ]
 
 [[package]]

@@ -7,3 +7,4 @@ publish.workspace = true
 
 [dependencies]
 docent-core.workspace = true
+fancy-regex = "0.20.2"

@@ -1,1 +1,77 @@
-//! Transcript host adapters (S2).
+//! 호스트 어댑터(S2): omp, pi, claude, codex, gemini 세션 파일 → 전사 markdown, 목록 메타, 사건 카드 후보.
+//! 0.x 의 `scripts/transcript-*.mjs` 와 바이트 단위로 같은 결과를 낸다. 글을 만지는 곳은 `docent_core::js` 만 쓴다.
+pub mod claude;
+pub mod codex;
+pub mod event_text;
+pub mod gemini;
+pub mod jsonl;
+pub mod omp;
+pub mod paths;
+pub mod source;
+pub mod val;
+
+use docent_core::js::JsValue;
+pub use val::{R, Thrown};
+
+/// 파일 하나로 전사를 찍는 호스트. Antigravity 는 DB 라서 S3 에서 따로 붙는다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Host {
+    Omp,
+    Pi,
+    Claude,
+    Codex,
+    Gemini,
+}
+
+pub const ANTIGRAVITY_DEFERRED: &str = "Antigravity 는 SQLite DB 와 protobuf 라서 S3(p1/s3-antigravity)에서 다룬다";
+
+impl Host {
+    pub const ALL: [Host; 5] = [Host::Omp, Host::Pi, Host::Claude, Host::Codex, Host::Gemini];
+
+    pub fn parse(name: &str) -> Option<Host> {
+        Self::ALL.into_iter().find(|h| h.id() == name)
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Host::Omp => "omp",
+            Host::Pi => "pi",
+            Host::Claude => "claude",
+            Host::Codex => "codex",
+            Host::Gemini => "gemini",
+        }
+    }
+
+    /// 전사 markdown. `path` 는 머리말의 원본 표시이자 서브에이전트·`.project_root` 를 찾는 기준.
+    pub fn transcript(self, text: &str, path: &str) -> R<String> {
+        match self {
+            Host::Omp => omp::transcript(omp::OMP, text, path),
+            Host::Pi => omp::transcript(omp::PI, text, path),
+            Host::Claude => claude::transcript(text, path),
+            Host::Codex => codex::transcript(text, path),
+            Host::Gemini => gemini::transcript(text, path),
+        }
+    }
+
+    /// 목록 메타 `{title, cwd, started, first}`. 숨길 세션이면 `null`. `head_full` 은 omp 계열만 쓴다.
+    pub fn meta(self, head: &str, path: &str, head_full: bool) -> R<JsValue> {
+        match self {
+            Host::Omp => omp::meta(omp::OMP, head, head_full),
+            Host::Pi => omp::meta(omp::PI, head, head_full),
+            Host::Claude => claude::meta(head),
+            Host::Codex => codex::meta(head),
+            Host::Gemini => Ok(gemini::meta(head, path)),
+        }
+    }
+
+    /// 새로 끝난 줄들에서 사건 카드 후보.
+    pub fn events(self, chunk: &str) -> R<Vec<JsValue>> {
+        match self {
+            Host::Omp => omp::events(omp::OMP, chunk),
+            Host::Pi => omp::events(omp::PI, chunk),
+            Host::Claude => claude::events(chunk),
+            Host::Codex => codex::events(chunk),
+            Host::Gemini => gemini::events(chunk),
+        }
+    }
+}
