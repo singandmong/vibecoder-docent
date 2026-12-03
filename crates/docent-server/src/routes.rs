@@ -139,7 +139,12 @@ async fn evidence_for(app: &App, ctx: &Ctx) -> Result<JsValue> {
     let (Some(session_id), Some(reference)) = (session_id, reference) else {
         return Err(Error::new(400, "유효한 세션과 근거 ID가 필요해요."));
     };
-    let rows = app.store.history(Some(&session_id), &ctx.profile_id()).await?;
+    evidence(app, &session_id, &reference, &ctx.profile_id()).await
+}
+
+/// 세션 하나의 근거 하나. 텔레그램 봇의 원문 버튼도 같은 규칙으로 연다.
+pub(crate) async fn evidence(app: &App, session_id: &str, reference: &str, profile_id: &JsValue) -> Result<JsValue> {
+    let rows = app.store.history(Some(session_id), profile_id).await?;
     let mut saved = None;
     // rows.flatMap((row) => row.answer?.citations ?? []).find(...)
     'rows: for row in &rows {

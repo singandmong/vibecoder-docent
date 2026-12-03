@@ -1,14 +1,17 @@
 //! `telegram.json`(`app/telegram-bot.mjs` 의 `loadState`/`save`). 필드 이름과 배열 모양은 0.x 와 같다.
 //! 값은 `JsValue` 그대로 들고 있어 모르는 필드를 잃지 않는다. 읽을 때 모양이 틀린 알려진 필드만 기본값으로 되돌린다.
-//! 이 슬라이스(D1)가 다루는 필드: `offset`, `following`, 짝지은 주인이 바뀔 때 비우는 `messages`, `focuses`, `buttons`. 나머지(`style`,
-//! `lastCardAt`, `notifiedVersion`, `update`, `version`)의 해석은 D2 가 `get`/`set` 으로 한다.
+//! 알려진 필드: `offset`, `following`, `style`, `lastCardAt`, `messages`, `focuses`, `buttons`, `next`, `version`, `notifiedVersion`, `update`.
 use std::path::Path;
 
+use docent_core::conversations::explain_style;
 use docent_core::js::{JsObject, JsValue, parse, stringify_indent};
 
 use crate::jv::{object, s};
 use crate::store::write_atomic;
 
+const MESSAGES_MAX: usize = 300;
+const FOCUSES_MAX: usize = 50;
+const BUTTONS_MAX: usize = 300;
 /// 안전한 정수(`Number.isSafeInteger`). 텔레그램의 `update_id` 와 사용자 번호가 이 범위다.
 pub(crate) fn safe_int(v: &JsValue) -> Option<i64> {
     match v {
@@ -44,11 +47,38 @@ fn normalize(obj: &mut JsObject) {
         Some(JsValue::Array(list)) => list.retain(|m| m.as_array().is_some_and(|pair| pair.get(1).is_some_and(|r| r.get("sessionId").as_str().is_some()))),
         _ => obj.set("messages", JsValue::Array(Vec::new())),
     }
-    for key in ["style", "notifiedVersion", "update"] {
-        if obj.get(key).is_none() {
-            obj.set(key, JsValue::Null);
-        }
+    // 설명 방식은 `explain_style` 이 아는 이름만, 버전과 설치 표식은 모양이 맞을 때만 둔다. `version` 은 없으면 키를 두지 않는다.
+    let style_ok = obj.get("style").and_then(JsValue::as_str).is_some_and(|id| explain_style(&id.to_utf8_lossy()).is_some());
+    if !style_ok {
+        obj.set("style", JsValue::Null);
     }
+    if !obj.get("notifiedVersion").is_some_and(is_version) {
+        obj.set("notifiedVersion", JsValue::Null);
+    }
+    let update_ok = obj.get("update").is_some_and(|u| is_version(u.get("from")) && is_version(u.get("to")) && matches!(u.get("at"), JsValue::Number(n) if n.is_finite()));
+    if update_ok {
+        let u = obj.get("update").map(|u| JsValue::object([("from", u.get("from").clone()), ("to", u.get("to").clone()), ("at", u.get("at").clone())]));
+        obj.set("update", u.unwrap_or(JsValue::Null));
+    } else {
+        obj.set("update", JsValue::Null);
+    }
+    if !obj.get("version").is_some_and(is_version) {
+        obj.remove("version");
+    }
+}
+
+/// `^\d+\.\d+\.\d+$`.
+fn is_version(v: &JsValue) -> bool {
+    v.as_str().is_some_and(|s| {
+        let text = s.to_utf8_lossy();
+        let parts: Vec<&str> = text.split('.').collect();
+        parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+    })
+}
+
+
+fn text_of(v: &JsValue) -> Option<String> {
+    v.as_str().map(|s| s.to_utf8_lossy())
 }
 
 impl State {
@@ -105,6 +135,114 @@ impl State {
 
     pub fn set_following(&mut self, following: Option<(&str, bool)>) {
         self.set("following", following.map_or(JsValue::Null, |(id, explicit)| JsValue::object([("sessionId", s(id)), ("explicit", JsValue::Bool(explicit))])));
+    }
+
+    /// 보낸 메시지가 어느 세션과 스레드의 것인지 기억한다(답장으로 이어 묻기). 최근 300개.
+    pub fn remember(&mut self, message_id: i64, session_id: &str, thread: &str) {
+        let entry = JsValue::Array(vec![JsValue::Number(message_id as f64), object([("sessionId", s(session_id)), ("thread", s(thread))])]);
+        if let Some(JsValue::Array(list)) = self.value.as_object_mut().and_then(|o| o.get_mut("messages")) {
+            list.retain(|m| m.as_array().and_then(|p| p.first()).and_then(safe_int) != Some(message_id));
+            list.push(entry);
+            if list.len() > MESSAGES_MAX {
+                list.drain(..list.len() - MESSAGES_MAX);
+            }
+        }
+    }
+
+    /// `(sessionId, thread)`.
+    pub fn message_ref(&self, message_id: i64) -> Option<(String, String)> {
+        let found = self.get("messages").as_array()?.iter().find(|m| m.as_array().and_then(|p| p.first()).and_then(safe_int) == Some(message_id))?;
+        let r = found.as_array()?.get(1)?;
+        Some((text_of(r.get("sessionId"))?, text_of(r.get("thread")).unwrap_or_default()))
+    }
+
+    /// 카드의 질문 대상 `{label, text}` 를 스레드별로 기억한다. 최근 50개.
+    pub fn set_focus(&mut self, thread: &str, focus: &JsValue) {
+        let record = object([("label", focus.get("label").clone()), ("text", focus.get("text").clone())]);
+        if let Some(JsValue::Object(focuses)) = self.value.as_object_mut().and_then(|o| o.get_mut("focuses")) {
+            focuses.remove(thread);
+            focuses.set(thread, record);
+            let all: Vec<String> = focuses.iter().map(|(k, _)| k.to_utf8_lossy()).collect();
+            for key in all.iter().take(all.len().saturating_sub(FOCUSES_MAX)) {
+                focuses.remove(key);
+            }
+        }
+    }
+
+    pub fn focus(&self, thread: &str) -> Option<JsValue> {
+        self.get("focuses").as_object()?.get(thread).cloned()
+    }
+
+    /// 다음에 쓸 번호를 돌려주고 올린다. 버튼과 메뉴가 같은 번호표를 쓴다.
+    pub fn take_next(&mut self) -> u64 {
+        let n = safe_int(self.get("next")).filter(|n| *n > 0).unwrap_or(1);
+        self.set("next", JsValue::Number((n + 1) as f64));
+        n as u64
+    }
+
+    /// 버튼 하나를 기록하고 번호를 돌려준다. 최근 300개만 남긴다.
+    pub fn add_button(&mut self, record: JsValue) -> u64 {
+        let n = self.take_next();
+        if let Some(JsValue::Object(buttons)) = self.value.as_object_mut().and_then(|o| o.get_mut("buttons")) {
+            buttons.set(&n.to_string(), record);
+            let mut all: Vec<u64> = buttons.iter().filter_map(|(k, _)| k.to_utf8_lossy().parse().ok()).collect();
+            all.sort_unstable();
+            for key in all.iter().take(all.len().saturating_sub(BUTTONS_MAX)) {
+                buttons.remove(&key.to_string());
+            }
+        }
+        n
+    }
+
+    pub fn button(&self, n: &str) -> Option<JsValue> {
+        self.get("buttons").as_object()?.get(n).cloned()
+    }
+
+    /// 세션별로 마지막으로 알린 카드의 시각(ms).
+    pub fn last_card_at(&self, session_id: &str) -> Option<f64> {
+        super::bot::valid_ms(self.get("lastCardAt").as_object()?.get(session_id)?)
+    }
+
+    pub fn set_last_card_at(&mut self, session_id: &str, iso: &str) {
+        if let Some(JsValue::Object(map)) = self.value.as_object_mut().and_then(|o| o.get_mut("lastCardAt")) {
+            map.set(session_id, s(iso));
+        }
+    }
+
+    /// 고른 설명 방식 이름(`simple`, `quick`, `context`).
+    pub fn style(&self) -> Option<String> {
+        text_of(self.get("style"))
+    }
+
+    pub fn set_style(&mut self, id: Option<&str>) {
+        self.set("style", id.map_or(JsValue::Null, s));
+    }
+
+    pub fn version(&self) -> Option<String> {
+        text_of(self.get("version"))
+    }
+
+    pub fn set_version(&mut self, version: &str) {
+        self.set("version", s(version));
+    }
+
+    pub fn notified_version(&self) -> Option<String> {
+        text_of(self.get("notifiedVersion"))
+    }
+
+    pub fn set_notified_version(&mut self, version: &str) {
+        self.set("notifiedVersion", s(version));
+    }
+
+    /// 설치 표식 `(from, to, at)`.
+    pub fn update(&self) -> Option<(String, String, f64)> {
+        let u = self.get("update");
+        let JsValue::Number(at) = u.get("at") else { return None };
+        Some((text_of(u.get("from"))?, text_of(u.get("to"))?, *at))
+    }
+
+    pub fn set_update(&mut self, update: Option<(&str, &str, f64)>) {
+        self.set("update", update.map_or(JsValue::Null, |(from, to, at)| object([("from", s(from)), ("to", s(to)), ("at", JsValue::Number(at))])));
     }
 
     /// 주인이 바뀌면 이전 주인에게 보낸 메시지와 버튼은 새 주인과 무관하다.

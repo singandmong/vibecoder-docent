@@ -1,27 +1,30 @@
-//! 봇 수명(`app/telegram-bot.mjs` 의 `start`/`stop`/`pollLoop`/`handleMessage`/`tryPair`). 슬라이스 D1.
-//! 하는 일: `getMe`, 명령 등록, `getUpdates` 긴 폴링, `/start <코드>` 짝짓기, 주인 확인, 처음 시작과 짝지은 직후의 세션 따라가기(구독만).
-//! 주인이 아닌 사람의 메시지는 무시한다. 토큰은 로그, 상태, 오류 어디에도 쓰지 않는다(`redact_token`).
-//! D2 가 채우는 자리: `on_owner_message`(설명 답, 명령, 메뉴, `/update`, `/설정`), `follow_subscription`(구독 사건 → 카드),
-//! `handle_update` 의 `callback_query`·`stopped_message_generation`, 따라가기 반복과 업데이트 알림 반복, 시작 때 버전 알림.
+//! 도슨트 봇 본체(`app/telegram-bot.mjs`, ADR 0076). 이 파일: 수명(시작, 긴 폴링, 종료), 받은 업데이트 가르기, 짝짓기, 명령과 버튼 분기.
+//! 질문과 설명은 `ask.rs`, 따라가기와 카드는 `follow.rs`, 세션 메뉴는 `menu.rs`, 설정 화면은 `settings.rs`, 업데이트는 `update.rs`.
+//! 모델은 부르지 않는다. 설명은 서버의 `Ask` 로만 만들고, 카드와 스레드는 서버가 준 값만 쓴다.
+//! 토큰은 로그, 상태, 오류 어디에도 쓰지 않는다(`redact_token`). 주인이 아닌 사람의 메시지와 버튼은 무시한다.
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
-use docent_core::js::{JsValue, trim};
+use docent_core::conversations::{FOLLOWUP_ACTIONS, explain_style};
+use docent_core::dialogue::EVENT_REQUEST;
+use docent_core::js::{JsObject, JsValue, date_parse, trim};
 use docent_core::session_view::is_auto;
-use docent_core::watch::Sender;
+use docent_core::telegram_format::{MAX_DEFAULT, source_text};
 use tokio::sync::Mutex as AsyncMutex;
 use tokio::task::JoinSet;
 
 use super::api::{CALL_TIMEOUT, Stop, TelegramApi, redact_token};
+use super::ask::{Active, Item};
+use super::follow::Followed;
+use super::menu::Menu;
 use super::pair;
 use super::state::{State, safe_int};
-use crate::Log;
-use crate::catalog::Catalog;
-use crate::jv::{arr, object, s, spread, string_or_empty};
-use crate::prefetch::{Hub, HubSubscription};
-use crate::store::Store;
+use super::update::UpdatePort;
+use crate::jv::{arr, is_str, object, s, spread, string_or_empty};
+use crate::{App, Log};
 
 const ALLOWED_UPDATES: [&str; 3] = ["message", "callback_query", "stopped_message_generation"];
 /// 종료할 때 진행 중인 일을 기다리는 상한. 어떤 이유로든 정리가 멈추지 않게 한다.
@@ -55,6 +58,21 @@ const COMMANDS: [(&str, &str); 10] = [
     ("help", "쓰는 방법 보기"),
     ("update", "새 버전 확인하고 올리기"),
 ];
+const HELP: &str = "도슨트 봇이에요. 글로 물어보면 따라가는 세션을 설명해 드려요.
+설명 방식(쉽게, 10초, 맥락)은 /style 로 미리 골라 두면 물어보는 설명에 모두 써요.
+답이 어려우면 답 아래 버튼(더 쉽게, 요약하기, 앞뒤 맥락도)으로 이어서 물어요.
+카드 알림의 답장이나 버튼으로 그 카드에 대해 이어서 물을 수 있어요.
+
+/session 따라갈 세션 고르기
+/cards 받은 카드 다시 보기
+/style 설명 방식 고르기
+/stop 지금 설명 멈추기
+/steer 문장: 지금 설명 바로잡기
+/status 지금 상태 보기
+/settings 설정: 다른 기기에서 열기, 다른 컴퓨터 연결, 세션, 설명 방식
+/help 이 안내
+/update 새 버전 확인하고 올리기";
+const BUTTON_KINDS: [char; 16] = ['s', 'e', 'x', 'v', 'f', 'o', 'r', 'u', 'c', 'y', 't', 'p', 'g', 'a', 'd', 'w'];
 
 /// 시험이 줄일 수 있는 시간 값. 기본값이 운영 값이다.
 #[derive(Clone)]
@@ -69,6 +87,15 @@ pub struct Timing {
     pub poll_timeout: u32,
     /// `getUpdates` 요청 시간 제한.
     pub request_timeout: Duration,
+    /// 따라가는 세션을 다시 보는 간격.
+    pub follow: Duration,
+    /// 긴 답을 나눠 보낼 때 조각 사이 간격.
+    pub chunk_gap: Duration,
+    /// 초안 갱신 최소 간격.
+    pub draft: Duration,
+    /// 시작하고 첫 업데이트 확인까지, 그 뒤 확인 간격.
+    pub update_first: Duration,
+    pub update: Duration,
 }
 
 impl Default for Timing {
@@ -79,28 +106,111 @@ impl Default for Timing {
             retry_unit: Duration::from_secs(1),
             poll_timeout: 50,
             request_timeout: Duration::from_secs(65),
+            follow: Duration::from_secs(60),
+            chunk_gap: Duration::from_millis(1100),
+            draft: Duration::from_millis(1500),
+            update_first: Duration::from_secs(60),
+            update: Duration::from_secs(86_400),
         }
     }
 }
 
 /// `/api/bot` 이 보여 주는 값과 주인.
-struct Shown {
-    username: Option<String>,
-    last_error: Option<String>,
-    owner: Option<i64>,
-    following: bool,
-    profile_id: String,
+pub(super) struct Shown {
+    pub username: Option<String>,
+    pub last_error: Option<String>,
+    pub owner: Option<i64>,
+    pub following: bool,
+    pub profile_id: String,
 }
 
-/// 지금 따라가는 세션. 버리면 구독이 끝난다.
-struct Followed {
-    session_id: String,
-    _subscription: HubSubscription,
+/// 질문과 설명의 진행(`active`, `queue`, `epoch`). 주인이 바뀌면 `epoch` 를 올려 이전 주인의 출력을 버린다.
+#[derive(Default)]
+pub(super) struct Run {
+    pub epoch: u64,
+    pub draft_seq: u64,
+    pub active: Option<Arc<Active>>,
+    pub queue: VecDeque<Item>,
+    pub installing: bool,
 }
 
-struct Command {
-    name: String,
-    arg: String,
+/// 카드와 메뉴 기록.
+#[derive(Default)]
+pub(super) struct Cards {
+    /// 이미 알린 스레드.
+    pub seen: HashSet<String>,
+    /// 이번 실행에서 받은 카드(최근 100).
+    pub received: Vec<JsValue>,
+    /// 열린 세션 고르기 메뉴(오래된 것부터, 최대 10).
+    pub menus: Vec<Menu>,
+    pub failed_auto: HashSet<String>,
+    /// 마지막 세션 목록에 다른 컴퓨터가 있었는가.
+    pub multi_host: bool,
+    pub started_at: f64,
+    pub last_check_at: f64,
+}
+
+pub(super) struct Command {
+    pub name: String,
+    pub arg: String,
+}
+
+pub struct Bot {
+    pub(super) api: TelegramApi,
+    pub(super) token: String,
+    pub(super) app: Weak<App>,
+    pub(super) log: Log,
+    pub(super) home: PathBuf,
+    pub(super) timing: Timing,
+    pub(super) stop: Stop,
+    pub(super) updates: Arc<dyn UpdatePort>,
+    pub(super) shown: Mutex<Shown>,
+    pub(super) state: AsyncMutex<State>,
+    /// 따라가기를 바꾸는 일은 한 번에 하나(`followLock`). 구독은 여기에 산다.
+    pub(super) follow: AsyncMutex<Option<Followed>>,
+    /// 지금 따라가는 세션의 읽기용 모습.
+    pub(super) current: Mutex<Option<Arc<super::follow::SubShared>>>,
+    pub(super) run: Mutex<Run>,
+    pub(super) cards: Mutex<Cards>,
+    tasks: Mutex<JoinSet<()>>,
+    /// 상태 파일을 읽은 뒤에만 종료할 때 저장한다(읽기 전에 멈추면 빈 상태로 덮어쓰지 않는다).
+    loaded: AtomicBool,
+}
+
+pub(super) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+pub(super) fn now() -> f64 {
+    pair::now_ms()
+}
+
+/// 글자 수로 자르고 넘치면 `…` 를 붙인다.
+pub(super) fn clip(text: &str, max: usize) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    if chars.len() > max { format!("{}…", chars[..max].iter().collect::<String>()) } else { text.to_string() }
+}
+
+/// 숫자(ms)나 날짜 글의 ms. 읽지 못하면 None.
+pub(super) fn valid_ms(v: &JsValue) -> Option<f64> {
+    match v {
+        JsValue::Number(n) if n.is_finite() => Some(*n),
+        JsValue::String(t) => date_parse(&t.to_utf8_lossy()).filter(|n| n.is_finite()),
+        _ => None,
+    }
+}
+
+pub(super) fn button(text: &str, data: &str) -> JsValue {
+    object([("text", s(text)), ("callback_data", s(data))])
+}
+
+/// `{reply_markup: {inline_keyboard: rows}}`. `send_text` 의 덧붙이는 값으로 쓴다.
+pub(super) fn keyboard(rows: Vec<Vec<JsValue>>) -> JsValue {
+    object([("reply_markup", object([("inline_keyboard", arr(rows.into_iter().map(arr).collect()))]))])
+}
+
+fn number(n: i64) -> JsValue {
+    JsValue::Number(n as f64)
 }
 
 /// `/이름@봇 인자` 를 가른다(`parseCommand`). 한글 별칭은 영문 명령으로 바꾼다.
@@ -124,49 +234,36 @@ fn parse_command(text: &JsValue) -> Option<Command> {
     Some(Command { name, arg: trim(rest).to_string() })
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-pub struct Bot {
-    api: TelegramApi,
-    token: String,
-    store: Arc<Store>,
-    catalog: Arc<Catalog>,
-    hub: Arc<Hub>,
-    log: Log,
-    home: PathBuf,
-    timing: Timing,
-    stop: Stop,
-    shown: Mutex<Shown>,
-    state: AsyncMutex<State>,
-    /// 따라가기를 바꾸는 일은 한 번에 하나(`followLock`).
-    follow: AsyncMutex<Option<Followed>>,
-    tasks: AsyncMutex<JoinSet<()>>,
-    /// 상태 파일을 읽은 뒤에만 종료할 때 저장한다(읽기 전에 멈추면 빈 상태로 덮어쓰지 않는다).
-    loaded: AtomicBool,
+/// `x:123` 꼴의 버튼 데이터. 소문자 한 글자, 콜론, 숫자.
+fn parse_button(data: &str) -> Option<(char, &str)> {
+    let (kind, n) = data.split_once(':')?;
+    let mut chars = kind.chars();
+    let kind = chars.next().filter(|c| c.is_ascii_lowercase() && chars.next().is_none())?;
+    (!n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())).then_some((kind, n))
 }
 
 impl Bot {
     /// 봇을 만들고 시작한다. 시작은 기다리지 않는다(`getMe` 가 실패해도 서버는 계속 돈다). tokio 런타임 안에서 부른다.
-    pub fn spawn(token: String, base: Option<String>, store: Arc<Store>, catalog: Arc<Catalog>, hub: Arc<Hub>, log: Log, timing: Timing) -> Arc<Self> {
+    pub fn spawn(token: String, base: Option<String>, app: &Arc<App>, updates: Arc<dyn UpdatePort>, timing: Timing) -> Arc<Self> {
         let bot = Arc::new(Self {
             api: TelegramApi::new(token.clone(), base),
             token,
-            home: store.home().to_path_buf(),
-            store,
-            catalog,
-            hub,
-            log,
+            app: Arc::downgrade(app),
+            home: app.store.home().to_path_buf(),
+            log: app.log.clone(),
             timing,
             stop: Stop::new(),
+            updates,
             shown: Mutex::new(Shown { username: None, last_error: None, owner: None, following: false, profile_id: "default".to_string() }),
             state: AsyncMutex::new(State::empty()),
             follow: AsyncMutex::default(),
-            tasks: AsyncMutex::default(),
+            current: Mutex::default(),
+            run: Mutex::default(),
+            cards: Mutex::default(),
+            tasks: Mutex::default(),
             loaded: AtomicBool::new(false),
         });
-        bot.tasks.try_lock().expect("new task set").spawn(bot.clone().run());
+        lock(&bot.tasks).spawn(bot.clone().run());
         bot
     }
 
@@ -183,15 +280,27 @@ impl Bot {
         ])
     }
 
-    fn stopped(&self) -> bool {
+    pub(super) fn app(&self) -> Option<Arc<App>> {
+        self.app.upgrade()
+    }
+
+    pub(super) fn stopped(&self) -> bool {
         self.stop.is_set()
     }
 
-    fn log_line(&self, text: &str) {
+    pub(super) fn owner(&self) -> Option<i64> {
+        lock(&self.shown).owner
+    }
+
+    pub(super) fn profile_id(&self) -> String {
+        lock(&self.shown).profile_id.clone()
+    }
+
+    pub(super) fn log_line(&self, text: &str) {
         (self.log)(&redact_token(text, &self.token));
     }
 
-    fn log_error(&self, what: &str, message: &str) {
+    pub(super) fn log_error(&self, what: &str, message: &str) {
         self.log_line(&format!("docent: 텔레그램 {what}: {message}"));
     }
 
@@ -199,8 +308,17 @@ impl Bot {
         lock(&self.shown).last_error = error;
     }
 
+    /// 따로 도는 일은 모두 여기를 거친다. 끝난 것은 때마다 치우고, 종료할 때 한꺼번에 기다린다.
+    pub(super) fn detach(&self, work: impl Future<Output = ()> + Send + 'static) {
+        let mut tasks = lock(&self.tasks);
+        while tasks.try_join_next().is_some() {}
+        if !self.stopped() {
+            tasks.spawn(work);
+        }
+    }
+
     /// 종료 신호가 오면 바로 깨어나는 잠.
-    async fn sleep(&self, wait: Duration) {
+    pub(super) async fn sleep(&self, wait: Duration) {
         tokio::select! { () = tokio::time::sleep(wait) => {}, () = self.stop.wait() => {} }
     }
 
@@ -209,20 +327,29 @@ impl Bot {
     }
 
     /// 429 의 `retry_after`(없으면 1) 만큼.
-    fn retry_wait(&self, retry_after: Option<f64>) -> Duration {
+    pub(super) fn retry_wait(&self, retry_after: Option<f64>) -> Duration {
         Duration::try_from_secs_f64(retry_after.unwrap_or(1.0) * self.timing.retry_unit.as_secs_f64()).unwrap_or(LONGEST_WAIT).min(LONGEST_WAIT)
     }
 
-    async fn save(&self) {
-        let result = self.state.lock().await.save(&self.home.join("telegram.json")).await;
-        if let Err(e) = result {
+    /// 실패는 로그만 남긴다.
+    pub(super) async fn save(&self) {
+        if let Err(e) = self.save_checked().await {
             self.log_error("상태 파일을 저장하지 못했어요", &e.to_string());
         }
     }
 
+    /// 쓰지 못하면 오류를 돌려준다(설치 표식처럼 실패를 알아야 하는 곳).
+    pub(super) async fn save_checked(&self) -> std::io::Result<()> {
+        self.state.lock().await.save(&self.home.join("telegram.json")).await
+    }
+
     // 수명 ------------------------------------------------------------------
     async fn run(self: Arc<Self>) {
-        let config = self.store.config().await;
+        let app = self.app();
+        let config = match &app {
+            Some(app) => app.store.config().await,
+            None => JsValue::Undefined,
+        };
         let telegram = config.get("telegram");
         {
             let mut shown = lock(&self.shown);
@@ -230,6 +357,11 @@ impl Bot {
             if let Some(id) = telegram.get("profileId").as_str() {
                 shown.profile_id = id.to_utf8_lossy();
             }
+        }
+        {
+            let mut cards = lock(&self.cards);
+            cards.started_at = now();
+            cards.last_check_at = cards.started_at;
         }
         let (state, problem) = State::load(&self.home.join("telegram.json")).await;
         *self.state.lock().await = state;
@@ -272,8 +404,13 @@ impl Bot {
         if let Err(error) = self.api.call("setMyCommands", &object([("commands", arr(commands))]), Some(&self.stop), CALL_TIMEOUT).await {
             self.log_error("명령 등록 실패", &error.message);
         }
-        self.tasks.lock().await.spawn(self.clone().poll_loop());
-        self.resume_follow().await;
+        self.report_version().await;
+        self.detach(self.clone().poll_loop());
+        self.detach(self.clone().follow_loop());
+        self.detach(self.clone().update_loop());
+        if self.owner().is_some() {
+            self.resume_follow().await;
+        }
     }
 
     /// 종료 신호를 켜고 진행 중인 요청과 반복을 끝낸다(3초 상한). 한 번만 한다. 종료가 시작된 봇은 다시 켜지 않는다.
@@ -282,11 +419,14 @@ impl Bot {
             return;
         }
         self.stop.trigger();
-        let mut tasks = std::mem::take(&mut *self.tasks.lock().await);
-        let _ = tokio::time::timeout(STOP_WAIT, async { while tasks.join_next().await.is_some() {} }).await;
-        tasks.abort_all();
-        *self.follow.lock().await = None;
+        // 구독부터 놓아야 사건을 기다리는 작업이 끝난다. 다른 일이 잠금을 쥐고 있으면 상한까지만 기다린다.
+        let deadline = tokio::time::Instant::now() + STOP_WAIT;
+        let _ = tokio::time::timeout_at(deadline, async { *self.follow.lock().await = None }).await;
+        *lock(&self.current) = None;
         lock(&self.shown).following = false;
+        let mut tasks = std::mem::take(&mut *lock(&self.tasks));
+        let _ = tokio::time::timeout_at(deadline, async { while tasks.join_next().await.is_some() {} }).await;
+        tasks.abort_all();
         if self.loaded.load(Ordering::SeqCst) {
             self.save().await;
         }
@@ -298,7 +438,7 @@ impl Bot {
         while !self.stopped() {
             let offset = self.state.lock().await.offset();
             let params = object([
-                ("offset", JsValue::Number(offset as f64)),
+                ("offset", number(offset)),
                 ("timeout", JsValue::Number(f64::from(self.timing.poll_timeout))),
                 ("allowed_updates", arr(ALLOWED_UPDATES.map(s).to_vec())),
             ]);
@@ -351,17 +491,32 @@ impl Bot {
         }
     }
 
-    async fn handle_update(&self, update: &JsValue) {
-        // D2: `callback_query`(버튼), `stopped_message_generation`(초안 멈춤)도 여기서 가른다.
-        let message = update.get("message");
-        if message.truthy() {
+    async fn handle_update(self: &Arc<Self>, update: &JsValue) {
+        let (callback, stopped, message) = (update.get("callback_query"), update.get("stopped_message_generation"), update.get("message"));
+        if callback.truthy() {
+            self.handle_callback(callback).await;
+        } else if stopped.truthy() {
+            self.handle_stopped(stopped).await;
+        } else if message.truthy() {
             self.handle_message(message).await;
         }
     }
 
-    async fn handle_message(&self, message: &JsValue) {
+    /// 사용자가 초안의 멈춤 버튼을 눌렀다. 지금 설명의 초안일 때만 멈춘다.
+    async fn handle_stopped(self: &Arc<Self>, info: &JsValue) {
+        let owner = self.owner();
+        if owner.is_none() || !is_str(info.get("chat").get("type"), "private") || safe_int(info.get("chat").get("id")) != owner {
+            return;
+        }
+        let active = lock(&self.run).active.clone();
+        if active.is_some_and(|a| safe_int(info.get("draft_id")) == Some(a.draft_id as i64)) {
+            self.stop_current().await;
+        }
+    }
+
+    async fn handle_message(self: &Arc<Self>, message: &JsValue) {
         let from = message.get("from");
-        if !from.truthy() || !crate::jv::is_str(message.get("chat").get("type"), "private") {
+        if !from.truthy() || !is_str(message.get("chat").get("type"), "private") {
             return;
         }
         let command = parse_command(message.get("text"));
@@ -370,34 +525,137 @@ impl Bot {
             return;
         }
         // 주인이 아닌 사람의 메시지는 무시한다. 답도 하지 않는다.
-        let owner = lock(&self.shown).owner;
+        let owner = self.owner();
         if owner.is_none() || safe_int(from.get("id")) != owner {
             return;
         }
-        self.on_owner_message(message, command.as_ref()).await;
+        if let Some(command) = &command {
+            return self.command(command).await;
+        }
+        let text = message.get("text").as_str().map(|t| t.to_utf8_lossy()).filter(|t| !trim(t).is_empty());
+        let Some(text) = text else {
+            self.send_text("글로 물어봐 주세요.", JsValue::Undefined).await;
+            return;
+        };
+        let question = trim(&text).to_string();
+        let reply_to = safe_int(message.get("message_id"));
+        let replied = safe_int(message.get("reply_to_message").get("message_id"));
+        let reference = match replied {
+            Some(id) => self.state.lock().await.message_ref(id),
+            None => None,
+        };
+        let (style, difficulty) = self.styled().await;
+        if let Some((session_id, thread)) = reference {
+            return self.ask_about(&session_id, &thread, &question, difficulty, style, reply_to).await;
+        }
+        let current = lock(&self.current).clone();
+        let Some(current) = current else {
+            self.send_text("따라가는 세션이 없어요. /session 으로 골라 주세요.", JsValue::Undefined).await;
+            return;
+        };
+        self.ask(Item { session_id: current.session_id.clone(), question, focus: None, difficulty, style, reply_to }).await;
     }
 
-    /// 주인이 보낸 개인 채팅 글 한 건. D2 가 채운다: 설명 답, 명령(`/session`, `/cards`, `/style`, `/stop`, `/steer`, `/status`, `/settings`, `/help`, `/update`),
-    /// 카드 답장, 따라가는 세션이 없을 때의 안내.
-    async fn on_owner_message(&self, _message: &JsValue, _command: Option<&Command>) {}
+    async fn command(self: &Arc<Self>, command: &Command) {
+        match command.name.as_str() {
+            "session" => self.show_sessions().await,
+            "cards" => self.show_cards().await,
+            "style" => self.show_styles().await,
+            "stop" => {
+                if !self.stop_current().await {
+                    self.send_text("지금 진행 중인 설명이 없어요.", JsValue::Undefined).await;
+                }
+            }
+            "steer" => self.steer_current(&command.arg).await,
+            "update" => self.update_command().await,
+            "status" => self.show_status().await,
+            "settings" => self.show_settings(None).await,
+            _ => {
+                self.send_text(HELP, JsValue::Undefined).await;
+            }
+        }
+    }
 
-    /// 따라가는 세션의 구독 사건을 받는 자리. D2 가 카드 알림으로 바꾼다. D1 은 구독만 유지하고 사건은 버린다.
-    fn follow_subscription(&self) -> Sender {
-        Arc::new(|_event| {})
+    async fn handle_callback(self: &Arc<Self>, query: &JsValue) {
+        let (from, chat) = (query.get("from"), query.get("message").get("chat"));
+        let owner = self.owner();
+        if owner.is_none() || !from.truthy() || safe_int(from.get("id")) != owner || !is_str(chat.get("type"), "private") {
+            return;
+        }
+        let data = string_or_empty(query.get("data"));
+        if data.starts_with("m:") {
+            return self.handle_menu(query, &data).await;
+        }
+        let found = match parse_button(&data) {
+            Some((kind, n)) => self.state.lock().await.button(n).filter(|b| is_str(b.get("kind"), &kind.to_string()) && BUTTON_KINDS.contains(&kind)).map(|b| (kind, b)),
+            None => None,
+        };
+        let Some((kind, button)) = found else {
+            self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone()), ("text", s("오래된 버튼이에요. 다시 물어봐 주세요."))])).await;
+            return;
+        };
+        self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone())])).await;
+        let reply_to = safe_int(query.get("message").get("message_id"));
+        let session_id = string_or_empty(button.get("sessionId"));
+        let thread = string_or_empty(button.get("thread"));
+        let event_request = || EVENT_REQUEST[match button.get("sub").as_str().map(|v| v.to_utf8_lossy()).as_deref() {
+            Some("result") => 1,
+            Some("plan") => 2,
+            _ => 0,
+        }];
+        match kind {
+            's' => self.pick(&button).await,
+            'e' => self.explain_easy(&button, reply_to).await,
+            'x' => self.ask_about(&session_id, &thread, event_request(), Some("EASY".to_string()), Some("context".to_string()), reply_to).await,
+            'v' => self.show_sessions().await,
+            'f' => {
+                let action = safe_int(button.get("action")).and_then(|i| usize::try_from(i).ok()).and_then(|i| FOLLOWUP_ACTIONS.get(i));
+                if let Some(action) = action {
+                    self.ask_about(&session_id, &thread, action.prompt, Some(action.difficulty.to_string()), None, reply_to).await;
+                }
+            }
+            'y' => {
+                let style = button.get("style").as_str().map(|v| v.to_utf8_lossy()).filter(|id| explain_style(id).is_some());
+                self.state.lock().await.set_style(style.as_deref());
+                self.save().await;
+                let name = self.style_name().await;
+                self.send_text(&format!("앞으로 설명은 {name} 방식으로 해요. 답이 어려우면 답 아래 버튼으로 더 쉽게 물어보세요."), JsValue::Undefined).await;
+            }
+            'w' => self.show_styles().await,
+            'p' => self.show_peers(None).await,
+            'g' => self.show_found().await,
+            't' => self.toggle_tailscale().await,
+            'a' | 'd' => self.change_peer(&button, kind == 'a').await,
+            'o' => {
+                if let Some(Some(focus)) = self.focus_for(&session_id, &thread).await {
+                    let parts = source_text(&string_or_empty(focus.get("text")), MAX_DEFAULT);
+                    self.send_parts(parts, super::ask::Parts { reply_to, buttons: None, session_id: Some(&session_id), thread: &thread, epoch: None }).await;
+                }
+            }
+            'r' => self.show_source(&session_id, &string_or_empty(button.get("ref")), reply_to).await,
+            'u' => {
+                let version = string_or_empty(button.get("version"));
+                let me = self.clone();
+                self.detach(async move { me.install_from_button(&version).await });
+            }
+            'c' => self.show_again(&button).await,
+            _ => {}
+        }
     }
 
     // 짝짓기 ----------------------------------------------------------------
     /// `config.json` 의 `telegram.owner`. 같은 `telegram` 객체의 다른 필드는 그대로 둔다.
     async fn save_owner(&self, id: i64) -> Result<(), String> {
-        let config = self.store.config().await;
+        let app = self.app().ok_or("서버가 이미 내려가는 중이에요")?;
+        let config = app.store.config().await;
         let mut telegram = spread(config.get("telegram"));
-        telegram.set("owner", JsValue::Number(id as f64));
-        self.store.save_config(&object([("telegram", JsValue::Object(telegram))])).await.map_err(|e| e.message)?;
+        telegram.set("owner", number(id));
+        app.store.save_config(&object([("telegram", JsValue::Object(telegram))])).await.map_err(|e| e.message)?;
         Ok(())
     }
 
     /// `/start <코드>`. 맞으면 보낸 사람을 주인으로 저장한다. 틀리거나 만료됐으면 아무 답도 하지 않는다.
-    async fn try_pair(&self, message: &JsValue, code: &str) {
+    async fn try_pair(self: &Arc<Self>, message: &JsValue, code: &str) {
         let Some(pair) = pair::read(&self.home).await else { return };
         if !pair.accepts(code, pair::now_ms()) {
             return;
@@ -410,17 +668,31 @@ impl Bot {
         if let Err(e) = pair::remove(&self.home).await {
             self.log_error("짝짓기 파일을 지우지 못했어요", &e.to_string());
         }
-        let changed = lock(&self.shown).owner != Some(id);
-        {
-            let mut state = self.state.lock().await;
-            if changed {
-                // D2: 이전 주인의 진행 중 설명은 멈추고 그 출력은 새 주인에게 가지 않게 한다(`epoch`), 큐와 받은 카드, 메뉴도 비운다.
-                state.reset_for_new_owner();
+        let changed = self.owner() != Some(id);
+        if changed {
+            // 이전 주인의 작업은 멈추고, 그 출력은 epoch 가 달라 새 주인에게 가지 않는다.
+            let old = {
+                let mut run = lock(&self.run);
+                run.epoch += 1;
+                run.queue.clear();
+                run.active.take()
+            };
+            {
+                let mut cards = lock(&self.cards);
+                cards.received.clear();
+                cards.menus.clear();
             }
-            state.set_following(None);
+            self.state.lock().await.reset_for_new_owner();
+            if let Some(old) = old {
+                old.cancel_requested.store(true, Ordering::SeqCst);
+                if old.opened.load(Ordering::SeqCst) {
+                    self.cancel_job(&old.request_id).await;
+                }
+            }
         }
         lock(&self.shown).owner = Some(id);
-        let list = self.sessions().await;
+        self.state.lock().await.set_following(None);
+        let list = self.read_sessions().await;
         let top = list.as_ref().and_then(|list| list.iter().find(|session| !is_auto(session)));
         let text = match top {
             Some(top) => {
@@ -430,96 +702,17 @@ impl Bot {
             }
             None => "연결했어요. 아직 따라갈 세션이 없어요. 세션이 생기면 자동으로 따라가요. /session 으로 바꿀 수 있어요.".to_string(),
         };
-        self.send("sendMessage", object([("chat_id", message.get("chat").get("id").clone()), ("text", s(&text))])).await;
+        self.send_to(message.get("chat").get("id"), &text, JsValue::Undefined).await;
         {
             let mut slot = self.follow.lock().await;
-            self.auto_follow(&mut slot, list).await;
+            self.auto_follow(&mut slot, true, false, list).await;
         }
         self.save().await;
-    }
-
-    // 따라가기 --------------------------------------------------------------
-    /// 세션 목록. 읽지 못하면 로그만 남기고 None.
-    async fn sessions(&self) -> Option<Vec<JsValue>> {
-        match self.catalog.list(false).await {
-            Ok(list) => Some(list),
-            Err(e) => {
-                self.log_error("세션 목록을 읽지 못했어요", &e.message);
-                None
-            }
-        }
-    }
-
-    /// 새 세션을 구독하고 이전 구독을 끝낸다. 구독하지 못하면 이전 세션을 그대로 둔다.
-    async fn switch_to(&self, slot: &mut Option<Followed>, session: &JsValue, explicit: bool) -> bool {
-        let id = string_or_empty(session.get("id"));
-        let profile_id = lock(&self.shown).profile_id.clone();
-        let subscription = match self.hub.subscribe(&id, &profile_id, self.follow_subscription()) {
-            Ok(subscription) => subscription,
-            Err(e) => {
-                // D2: 처음 한 번은 "이 세션을 지금 따라갈 수 없어요. 잠시 뒤 다시 골라 주세요." 를 주인에게 보낸다(`failedAuto`).
-                self.log_error("세션을 구독하지 못했어요", &e.message);
-                return false;
-            }
-        };
-        if self.stopped() {
-            return false;
-        }
-        *slot = Some(Followed { session_id: id.clone(), _subscription: subscription });
-        lock(&self.shown).following = true;
-        self.state.lock().await.set_following(Some((&id, explicit)));
-        self.save().await;
-        true
-    }
-
-    /// 사람이 연 첫 세션(자동 실행 제외)을 따라간다. 이미 그 세션이면 저장된 표시만 맞춘다.
-    async fn auto_follow(&self, slot: &mut Option<Followed>, given: Option<Vec<JsValue>>) {
-        let Some(list) = (match given {
-            Some(list) => Some(list),
-            None => self.sessions().await,
-        }) else {
-            return;
-        };
-        if self.stopped() {
-            return;
-        }
-        let Some(top) = list.iter().find(|session| !is_auto(session)) else { return };
-        let id = string_or_empty(top.get("id"));
-        if slot.as_ref().is_some_and(|f| f.session_id == id) {
-            let missing = self.state.lock().await.following().is_none();
-            if missing {
-                self.state.lock().await.set_following(Some((&id, false)));
-                self.save().await;
-            }
-            return;
-        }
-        self.switch_to(slot, top, false).await;
-    }
-
-    /// 시작할 때. 직접 고른(`explicit`) 세션이 저장돼 있으면 그것을 되살리고, 없으면 자동으로 따라간다.
-    async fn resume_follow(&self) {
-        let owner = lock(&self.shown).owner;
-        let Some(owner) = owner.filter(|_| !self.stopped()) else { return };
-        let mut slot = self.follow.lock().await;
-        let saved = self.state.lock().await.following();
-        if let Some((saved_id, true)) = saved {
-            let list = self.sessions().await.unwrap_or_default();
-            if let Some(session) = list.iter().find(|session| string_or_empty(session.get("id")) == saved_id)
-                && self.switch_to(&mut slot, session, true).await
-            {
-                return;
-            }
-            self.state.lock().await.set_following(None);
-            self.send("sendMessage", object([("chat_id", JsValue::Number(owner as f64)), ("text", s("이 세션을 찾지 못했어요. /session 으로 다시 골라 주세요."))])).await;
-            self.auto_follow(&mut slot, Some(list)).await;
-            return;
-        }
-        self.auto_follow(&mut slot, None).await;
     }
 
     // 보내기 ----------------------------------------------------------------
     /// 429 면 `retry_after` 만큼 기다려 같은 호출을 한 번 더 한다. 실패는 로그만 하고 None.
-    async fn send(&self, method: &str, params: JsValue) -> Option<JsValue> {
+    pub(super) async fn send(&self, method: &str, params: JsValue) -> Option<JsValue> {
         for attempt in 0..2 {
             if self.stopped() {
                 return None;
@@ -540,6 +733,20 @@ impl Bot {
         }
         None
     }
+
+    /// 주인에게 보낸다. `extra` 의 필드(`parse_mode`, `reply_markup` 등)를 덧붙인다.
+    pub(super) async fn send_text(&self, text: &str, extra: JsValue) -> Option<JsValue> {
+        let owner = self.owner()?;
+        self.send_to(&number(owner), text, extra).await
+    }
+
+    pub(super) async fn send_to(&self, chat: &JsValue, text: &str, extra: JsValue) -> Option<JsValue> {
+        let mut params = JsObject::new();
+        params.set("chat_id", chat.clone());
+        params.set("text", s(text));
+        params.spread(&extra);
+        self.send("sendMessage", JsValue::Object(params)).await
+    }
 }
 
 #[cfg(test)]
@@ -557,5 +764,19 @@ mod tests {
             assert_eq!(parse(plain), None, "{plain:?}");
         }
         assert_eq!(parse_command(&JsValue::Null).map(|c| c.name), None);
+    }
+
+    #[test]
+    fn button_data_is_one_lowercase_letter_and_digits() {
+        assert_eq!(parse_button("e:12"), Some(('e', "12")));
+        for bad in ["e:", "E:1", "ee:1", ":1", "e:1x", "m:1:a:2", "e"] {
+            assert_eq!(parse_button(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn clip_counts_characters() {
+        assert_eq!(clip("가나다라", 3), "가나다…");
+        assert_eq!(clip("가나다", 3), "가나다");
     }
 }

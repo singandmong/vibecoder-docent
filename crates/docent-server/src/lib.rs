@@ -81,6 +81,8 @@ pub struct App {
     pub shutdown: Arc<tokio::sync::Notify>,
     secret_failures: Mutex<HashMap<String, String>>,
     bot: Mutex<BotSlot>,
+    /// 자기 자신에 대한 약한 참조. `open` 이 채우고, 봇이 서버의 기능(설명, 허브, 업데이트, 설정)을 부를 때 쓴다.
+    me: OnceLock<Weak<App>>,
 }
 
 impl App {
@@ -131,6 +133,7 @@ impl App {
             log: Arc::new(|line| println!("{line}")),
             secret_failures: Mutex::default(),
             bot: Mutex::new(BotSlot::Off),
+            me: OnceLock::new(),
             shutdown: Arc::default(),
         })
     }
@@ -151,8 +154,10 @@ impl App {
         if matches!(*slot, BotSlot::Running(_) | BotSlot::Stopped) {
             return;
         }
+        let Some(app) = self.me.get().and_then(Weak::upgrade) else { return };
         let base = settings::process_env("DOCENT_TELEGRAM_API");
-        *slot = BotSlot::Running(telegram::Bot::spawn(token, base, self.store.clone(), self.catalog.clone(), self.hub.clone(), self.log.clone(), telegram::Timing::default()));
+        let updates = Arc::new(telegram::update::AppUpdates(Arc::downgrade(&app)));
+        *slot = BotSlot::Running(telegram::Bot::spawn(token, base, &app, updates, telegram::Timing::default()));
     }
 
     /// 환경변수에 토큰이 있어 곧 켤 봇이 있다는 표시(준비 줄이 `telegram: on` 으로 보고한다).

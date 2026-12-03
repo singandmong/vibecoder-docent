@@ -137,6 +137,7 @@ pub async fn serve() -> ExitCode {
 /// ③ 모든 리스너가 열린 뒤 봇 훅을 부르고 OS 저장소를 백그라운드에서 한 번 읽는다. 저장소가 막혀도 ②는 기다리지 않는다.
 /// `serve` 와 통합 시험이 같은 길을 쓴다. 듣기 실패 글은 그대로 오류로 돌려준다.
 pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, deadline: Duration) -> Result<(), String> {
+    let _ = app.me.set(Arc::downgrade(app));
     let boot = secret::from_environment(app, env);
     if env(secret::TELEGRAM_TOKEN).is_some_and(|token| !token.is_empty()) {
         app.expect_bot();
