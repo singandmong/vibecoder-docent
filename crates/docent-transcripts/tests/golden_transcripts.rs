@@ -7,7 +7,7 @@ use std::path::Path;
 
 use common::*;
 use docent_core::js::JsValue;
-use docent_transcripts::{ANTIGRAVITY_DEFERRED, Host};
+use docent_transcripts::Host;
 
 fn check(file: &Path, host_dir: &str) {
     let doc = load(file);
@@ -62,7 +62,7 @@ fn every_transcript_golden_matches() {
     let mut per_host: BTreeMap<String, usize> = BTreeMap::new();
     for (host, file) in golden_cases() {
         if host == "antigravity" {
-            continue;
+            continue; // golden_antigravity.rs 가 맡는다(DB 픽스처)
         }
         check(&file, &host);
         *per_host.entry(host).or_default() += 1;
@@ -72,13 +72,4 @@ fn every_transcript_golden_matches() {
     let mut want: Vec<&str> = Host::ALL.iter().map(|h| h.id()).collect();
     want.sort_unstable();
     assert_eq!(hosts, want, "골든이 없는 호스트가 있어요");
-}
-
-#[test]
-fn antigravity_goldens_wait_for_s3() {
-    let dir = golden_root().join("antigravity");
-    let n = fs::read_dir(&dir).unwrap().count();
-    assert!(n > 0, "antigravity 골든이 사라졌어요");
-    assert!(Host::parse("antigravity").is_none(), "antigravity 는 S3 에서 붙는다: {ANTIGRAVITY_DEFERRED}");
-    eprintln!("antigravity goldens deferred to S3 ({n} files): {ANTIGRAVITY_DEFERRED}");
 }

@@ -1,5 +1,6 @@
 //! 호스트 어댑터(S2): omp, pi, claude, codex, gemini 세션 파일 → 전사 markdown, 목록 메타, 사건 카드 후보.
 //! 0.x 의 `scripts/transcript-*.mjs` 와 바이트 단위로 같은 결과를 낸다. 글을 만지는 곳은 `docent_core::js` 만 쓴다.
+pub mod antigravity;
 pub mod claude;
 pub mod codex;
 pub mod event_text;
@@ -13,7 +14,7 @@ pub mod val;
 use docent_core::js::JsValue;
 pub use val::{R, Thrown};
 
-/// 파일 하나로 전사를 찍는 호스트. Antigravity 는 DB 라서 S3 에서 따로 붙는다.
+/// 파일 하나로 전사를 찍는 호스트. Antigravity 는 DB 라서 `antigravity` 모듈이 따로 맡는다.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Host {
     Omp,
@@ -22,8 +23,6 @@ pub enum Host {
     Codex,
     Gemini,
 }
-
-pub const ANTIGRAVITY_DEFERRED: &str = "Antigravity 는 SQLite DB 와 protobuf 라서 S3(p1/s3-antigravity)에서 다룬다";
 
 impl Host {
     pub const ALL: [Host; 5] = [Host::Omp, Host::Pi, Host::Claude, Host::Codex, Host::Gemini];

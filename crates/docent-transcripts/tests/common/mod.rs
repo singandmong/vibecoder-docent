@@ -91,3 +91,5 @@ pub fn golden_cases() -> Vec<(String, PathBuf)> {
     }
     out
 }
+
+pub mod agy;
