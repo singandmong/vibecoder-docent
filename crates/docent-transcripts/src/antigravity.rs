@@ -8,14 +8,15 @@ use std::time::Duration;
 
 use docent_core::errors::HttpError;
 use docent_core::evidence::{MarkOpts, SourceWriter};
+use docent_core::event_text::question_event;
 use docent_core::js::{
-    JsValue, number_to_string, parse, parse_iso_date, prefix16, to_iso_string, trim, utf16_len,
+    JsValue, iso_or_epoch, number_to_string, parse, prefix16, to_iso_string, trim, utf16_len,
 };
 use docent_core::questions::{Question, ask_question_lines};
 use rusqlite::types::{Value, ValueRef};
 use rusqlite::{Connection, OpenFlags};
 
-use crate::event_text::{question_event, read_questions};
+use crate::event_text::read_questions;
 use crate::jsonl::transcript_header;
 use crate::val::{Doc, clip, find_string_value, flat};
 
@@ -389,47 +390,9 @@ pub fn summary_rows(path: &Path) -> Vec<SummaryRow> {
 
 // ───────── 날짜 ─────────
 
-#[cfg(unix)]
-unsafe extern "C" {
-    fn tzset();
-}
-
-/// 오프셋 없는 날짜+시각은 JS 와 같이 지역 시간으로 읽는다(TZ 환경 변수를 따른다). `wall_ms` 는 그 시각을 UTC 로 본 ms.
-#[cfg(unix)]
-fn local_offset_min(wall_ms: f64) -> i64 {
-    /// UTC `utc_ms` 순간의 지역 오프셋(분).
-    fn at(utc_ms: f64) -> i64 {
-        // SAFETY: localtime_r 는 우리가 준 tm 에만 쓴다.
-        unsafe {
-            static INIT: std::sync::Once = std::sync::Once::new();
-            INIT.call_once(|| tzset());
-            let t = (utc_ms / 1000.0).floor() as libc::time_t;
-            let mut tm: libc::tm = std::mem::zeroed();
-            if libc::localtime_r(&t, &mut tm).is_null() { 0 } else { tm.tm_gmtoff / 60 }
-        }
-    }
-    // 전환 앞뒤 하루의 오프셋 중 그 시각이 되는 것을 고른다. 겹치면 이른 쪽(큰 오프셋), 건너뛴 시각이면 전환 전 오프셋(V8 과 같다).
-    const DAY: f64 = 86_400_000.0;
-    let (before, after) = (at(wall_ms - DAY), at(wall_ms + DAY));
-    let fits = |o: i64| at(wall_ms - o as f64 * 60_000.0) == o;
-    match (fits(before), fits(after)) {
-        (true, true) => before.max(after),
-        (false, true) => after,
-        _ => before,
-    }
-}
-
-#[cfg(not(unix))]
-fn local_offset_min(_wall_ms: f64) -> i64 {
-    0
-}
-
 /// `new Date(String(v ?? "").replace(" ", "T")).toISOString()`, 읽지 못하면 epoch.
 fn iso_of(v: &Value) -> String {
-    let s = cell_string(v).replacen(' ', "T", 1);
-    parse_iso_date(&s, local_offset_min)
-        .and_then(to_iso_string)
-        .unwrap_or_else(|| "1970-01-01T00:00:00.000Z".into())
+    iso_or_epoch(&cell_string(v).replacen(' ', "T", 1))
 }
 
 // ───────── 요약 행 → 제목, 작업 폴더 ─────────
@@ -646,30 +609,4 @@ pub fn digest(db: &Path) -> (Option<String>, Option<String>) {
         .unwrap_or_default();
     let first = (!line.is_empty()).then(|| if utf16_len(&line) > FIRST_MAX { format!("{}…", prefix16(&line, FIRST_MAX)) } else { line });
     (started, first)
-}
-
-#[cfg(all(test, unix))]
-mod tests {
-    use super::*;
-
-    /// 오프셋 없는 `last_modified_time` 은 지역 시간(node 와 같다). TZ 를 바꾸는 시험은 이것 하나뿐이라 다른 시험과 겹치지 않는다.
-    /// 기대값은 `TZ=<zone> node -e 'new Date(s.replace(" ","T")).toISOString()'` 의 출력이다.
-    #[test]
-    fn offsetless_time_follows_tz() {
-        let inputs = ["2026-03-01 09:00:00", "2026-07-01 09:00:00.5", "2026-03-08 02:30:00", "2026-11-01 01:30:00", "2026-03-01 09:00:00+02:00", "2026-03-01"];
-        let cases: [(&str, [&str; 6]); 3] = [
-            ("Asia/Seoul", ["2026-03-01T00:00:00.000Z", "2026-07-01T00:00:00.500Z", "2026-03-07T17:30:00.000Z", "2026-10-31T16:30:00.000Z", "2026-03-01T07:00:00.000Z", "2026-03-01T00:00:00.000Z"]),
-            ("America/New_York", ["2026-03-01T14:00:00.000Z", "2026-07-01T13:00:00.500Z", "2026-03-08T07:30:00.000Z", "2026-11-01T05:30:00.000Z", "2026-03-01T07:00:00.000Z", "2026-03-01T00:00:00.000Z"]),
-            ("UTC", ["2026-03-01T09:00:00.000Z", "2026-07-01T09:00:00.500Z", "2026-03-08T02:30:00.000Z", "2026-11-01T01:30:00.000Z", "2026-03-01T07:00:00.000Z", "2026-03-01T00:00:00.000Z"]),
-        ];
-        for (tz, want) in cases {
-            // SAFETY: 이 프로세스에서 TZ 를 읽는 시험은 이것뿐이다.
-            unsafe {
-                std::env::set_var("TZ", tz);
-                tzset(); // 운영에서는 처음 한 번만 부르지만 이 시험은 TZ 를 바꾸므로 다시 읽힌다
-            }
-            let got: Vec<String> = inputs.iter().map(|s| iso_of(&Value::Text((*s).into()))).collect();
-            assert_eq!(got, want, "{tz}");
-        }
-    }
 }

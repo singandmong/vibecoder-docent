@@ -11,11 +11,14 @@ mod string;
 mod value;
 
 pub use collate::{locale_compare_ko, locale_compare_root};
-pub use date::{iso_or_epoch, js_round, parse_iso_date, to_iso_string};
+pub use date::{
+    date_parse, iso_or_epoch, js_round, local_fields, local_offset_min, parse_iso_date,
+    to_iso_string,
+};
 pub use json::{JsonError, parse, quote, stringify};
 pub use number::number_to_string;
 pub use string::{
-    JS_WS_CLASS, JsStr, cmp_utf16, collapse_whitespace, is_js_space, prefix16, slice16, trim,
+    JS_WS_CLASS, JsStr, ci, cmp_utf16, collapse_whitespace, is_js_space, prefix16, slice16, trim,
     trim_end, trim_start, utf16_len,
 };
 pub use value::{JsObject, JsValue, object_prototype_member, to_js_string};

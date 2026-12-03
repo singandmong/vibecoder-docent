@@ -5,7 +5,10 @@ use docent_core::evidence::SourceWriter;
 use docent_core::js::{JS_WS_CLASS, JsStr, JsValue, collapse_whitespace, parse, prefix16, trim, utf16_len};
 use fancy_regex::{Regex, RegexBuilder};
 
-use crate::event_text::{ask_lines, ci, error_summary, is_question, question_event, read_questions};
+use docent_core::event_text::{error_summary, question_event};
+use docent_core::js::ci;
+
+use crate::event_text::{ask_lines, is_question, read_questions};
 use crate::jsonl::{json_lines, title_of, transcript_header};
 use crate::source::mark;
 use crate::val::{

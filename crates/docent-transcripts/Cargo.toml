@@ -8,5 +8,4 @@ publish.workspace = true
 [dependencies]
 docent-core.workspace = true
 fancy-regex = "0.20.2"
-libc = "0.2"
 rusqlite = { version = "0.39", features = ["bundled"] }

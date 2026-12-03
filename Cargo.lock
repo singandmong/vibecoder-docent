@@ -221,6 +221,7 @@ dependencies = [
  "fancy-regex",
  "icu_collator",
  "icu_locale_core",
+ "libc",
  "ryu-js",
  "sha2",
 ]
@@ -231,7 +232,6 @@ version = "0.38.4"
 dependencies = [
  "docent-core",
  "fancy-regex",
- "libc",
  "rusqlite",
 ]
 

@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 use fancy_regex::{Captures, Regex};
 
 use crate::js::{
-    JS_WS_CLASS, JsValue, collapse_whitespace, object_prototype_member, parse, prefix16, stringify,
+    JS_WS_CLASS, ci, JsValue, collapse_whitespace, object_prototype_member, parse, prefix16, stringify,
     to_js_string, trim,
 };
 
@@ -74,19 +74,6 @@ pub fn ask_question_lines(questions: &[Question]) -> Vec<String> {
 // ───────── omp ask 의 HTML 폼 ─────────
 // 화면에 그리는 브라우저가 아니므로 정해진 꼴(fieldset/legend, label 안의 input, select, booldeck/card)만 읽는다.
 // JS 정규식의 `\s`, `\b`, `/i` 는 각각 JS 공백 부류, ASCII 낱말 경계, ASCII 대소문자 무시로 맞춘다.
-
-/// ASCII 글자마다 `[xX]`. 정규식의 `/i`(JS 비유니코드 모드는 ASCII 밖 글자를 ASCII 와 같게 보지 않는다).
-fn ci(name: &str) -> String {
-    name.chars()
-        .map(|c| {
-            if c.is_ascii_alphabetic() {
-                format!("[{}{}]", c.to_ascii_lowercase(), c.to_ascii_uppercase())
-            } else {
-                c.to_string()
-            }
-        })
-        .collect()
-}
 
 fn regex(pattern: &str) -> Regex {
     Regex::new(pattern).expect("valid regex")

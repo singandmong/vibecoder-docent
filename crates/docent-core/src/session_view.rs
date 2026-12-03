@@ -1,0 +1,292 @@
+//! 세션 목록을 보는 규칙(`app/session-view.mjs`, ADR 0085). 웹, 텔레그램 봇, 터미널, 서버가 함께 쓴다.
+//! 세션은 서버가 보낸 느슨한 JSON 이라 `JsValue` 로 받는다. 단계 열쇠(host, provider, repo)는 글이라고 본다(글이 아니면 JS 문자열로 바꾼다).
+use crate::js::{
+    JsValue, date_parse, locale_compare_ko, object_prototype_member, to_js_string,
+};
+
+static NULL: JsValue = JsValue::Null;
+
+/// 세션 목록 단계. 이 순서로 골라 들어간다.
+pub const LEVELS: [&str; 3] = ["host", "agent", "project"];
+pub const LEVEL_LABEL: [(&str, &str); 3] = [("host", "기기"), ("agent", "구동환경"), ("project", "프로젝트")];
+/// 자동 실행 종류와 화면 이름.
+pub const AUTO_LABEL: [(&str, &str); 4] =
+    [("bot", "봇"), ("worker", "워커"), ("orchestration", "오케스트레이션"), ("probe", "짧은 시험")];
+pub const AUTO_KINDS: [&str; 4] = ["bot", "worker", "orchestration", "probe"];
+/// 구동환경 순서. 많이 쓰는 코딩 에이전트가 먼저, 나머지는 이름순.
+pub const AGENT_ORDER: [&str; 6] = ["omp", "claude", "codex", "antigravity", "gemini", "pi"];
+const AGENT_LABEL: [(&str, &str); 6] = [
+    ("omp", "OMP"),
+    ("claude", "Claude Code"),
+    ("codex", "Codex"),
+    ("antigravity", "Antigravity"),
+    ("gemini", "Gemini"),
+    ("pi", "pi"),
+];
+pub const LOCAL_HOST_LABEL: &str = "이 컴퓨터";
+pub const NO_PROJECT_LABEL: &str = "프로젝트 없음";
+/// "작업 중"으로 보는 시간. 마지막 출력이 이 안이어야 한다.
+pub const WORKING_MS: f64 = 2.0 * 60.0 * 1000.0;
+
+/// `{표}[key]`: 표에 없는 이름은 Object.prototype 멤버가 글이 된다(0.x 가 객체로 둔 표의 특이 동작).
+pub(crate) fn lookup(table: &[(&str, &str)], key: &JsValue) -> Option<String> {
+    let name = to_js_string(key).to_utf8_lossy();
+    match table.iter().find(|(k, _)| *k == name) {
+        Some((_, v)) => Some((*v).to_string()),
+        None => object_prototype_member(&name),
+    }
+}
+
+/// `String(v ?? "")`.
+pub(crate) fn text_of(v: &JsValue) -> String {
+    if v.is_nullish() { String::new() } else { to_js_string(v).to_utf8_lossy() }
+}
+
+pub fn agent_label(id: &JsValue) -> String {
+    lookup(&AGENT_LABEL, id).unwrap_or_else(|| text_of(id))
+}
+
+pub fn is_auto(s: &JsValue) -> bool {
+    s.get("auto").truthy()
+}
+
+fn time(value: &JsValue) -> f64 {
+    date_parse(&text_of(value)).filter(|t| t.is_finite()).unwrap_or(0.0)
+}
+
+/// 작업 중인가. 자동 실행은 아니다. 끝났거나(closed) 열려 있지 않다고 알려진(open === false) 세션도 아니다.
+pub fn is_working(s: &JsValue, now: f64) -> bool {
+    if !s.truthy() || is_auto(s) || *s.get("closed") == JsValue::Bool(true) || *s.get("open") == JsValue::Bool(false) {
+        return false;
+    }
+    now - time(s.get("updated")) <= WORKING_MS
+}
+
+fn key_of(v: &JsValue) -> String {
+    text_of(v)
+}
+pub fn host_key(s: &JsValue) -> String {
+    key_of(s.get("host"))
+}
+pub fn host_label(key: &str) -> String {
+    if key.is_empty() { LOCAL_HOST_LABEL.into() } else { key.into() }
+}
+pub fn agent_key(s: &JsValue) -> String {
+    key_of(s.get("provider"))
+}
+pub fn project_key(s: &JsValue) -> String {
+    key_of(s.get("repo"))
+}
+pub fn project_label(key: &str) -> String {
+    if key.is_empty() { NO_PROJECT_LABEL.into() } else { key.into() }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Host,
+    Agent,
+    Project,
+}
+
+impl Level {
+    pub const ALL: [Level; 3] = [Level::Host, Level::Agent, Level::Project];
+    pub fn name(self) -> &'static str {
+        LEVELS[self as usize]
+    }
+    pub fn parse(name: &str) -> Option<Level> {
+        Self::ALL.into_iter().find(|l| l.name() == name)
+    }
+}
+
+/// 단계 값으로 세션 하나의 열쇠.
+pub fn level_key(level: Level, s: &JsValue) -> String {
+    match level {
+        Level::Host => host_key(s),
+        Level::Agent => agent_key(s),
+        Level::Project => project_key(s),
+    }
+}
+
+pub fn level_value_label(level: Level, key: &str) -> String {
+    match level {
+        Level::Host => host_label(key),
+        Level::Agent => agent_label(&JsValue::str(key)),
+        Level::Project => project_label(key),
+    }
+}
+
+/// 경로를 `~` 로 줄인다. 서버가 붙인 `home`(그 세션을 가진 컴퓨터의 HOME)을 쓴다. Windows 구분자도 `/` 로 본다.
+pub fn short_path(s: &JsValue) -> String {
+    let cwd = text_of(s.get("cwd")).replace('\\', "/");
+    let home = text_of(s.get("home")).replace('\\', "/");
+    let home = home.trim_end_matches('/');
+    if cwd.is_empty() || home.is_empty() {
+        return cwd;
+    }
+    if cwd == home {
+        return "~".into();
+    }
+    match cwd.strip_prefix(home).filter(|rest| rest.starts_with('/')) {
+        Some(rest) => format!("~{rest}"),
+        None => cwd,
+    }
+}
+
+/// 다른 컴퓨터 세션이 하나라도 있는가. 없으면 기기 단계와 기기 표시를 뺀다.
+pub fn has_other_hosts(sessions: &[&JsValue]) -> bool {
+    sessions.iter().any(|s| s.get("host").truthy())
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Choice {
+    pub key: String,
+    pub label: String,
+    pub count: usize,
+    pub working: usize,
+    pub latest: f64,
+}
+
+impl Choice {
+    pub fn to_js(&self) -> JsValue {
+        JsValue::object([
+            ("key", JsValue::str(&self.key)),
+            ("label", JsValue::str(&self.label)),
+            ("count", JsValue::Number(self.count as f64)),
+            ("working", JsValue::Number(self.working as f64)),
+            ("latest", JsValue::Number(self.latest)),
+        ])
+    }
+}
+
+fn order(level: Level, a: &Choice, b: &Choice) -> std::cmp::Ordering {
+    let by_label = || locale_compare_ko(&a.label, &b.label);
+    match level {
+        Level::Host => (!a.key.is_empty()).cmp(&!b.key.is_empty()).then_with(by_label),
+        Level::Agent => {
+            let rank = |key: &str| AGENT_ORDER.iter().position(|k| *k == key).unwrap_or(AGENT_ORDER.len());
+            rank(&a.key).cmp(&rank(&b.key)).then_with(by_label)
+        }
+        // 프로젝트: 작업 중이 있는 것, 최근 활동 순. "프로젝트 없음"은 맨 뒤.
+        Level::Project => a
+            .key
+            .is_empty()
+            .cmp(&b.key.is_empty())
+            .then((b.working > 0).cmp(&(a.working > 0)))
+            .then(b.latest.total_cmp(&a.latest))
+            .then_with(by_label),
+    }
+}
+
+/// 한 단계의 선택지: 열쇠, 이름, 세션 수, 작업 중 수, 최근 활동 시각(ms).
+pub fn choices_at(level: Level, sessions: &[&JsValue], now: f64) -> Vec<Choice> {
+    // ponytail: 열쇠 찾기는 선형이다. 한 단계의 선택지가 수백을 넘으면 해시 색인.
+    let mut list: Vec<Choice> = Vec::new();
+    for s in sessions {
+        let key = level_key(level, s);
+        let at = match list.iter().position(|c| c.key == key) {
+            Some(at) => at,
+            None => {
+                list.push(Choice { label: level_value_label(level, &key), key, count: 0, working: 0, latest: 0.0 });
+                list.len() - 1
+            }
+        };
+        let entry = &mut list[at];
+        entry.count += 1;
+        if is_working(s, now) {
+            entry.working += 1;
+        }
+        entry.latest = entry.latest.max(time(s.get("updated")));
+    }
+    list.sort_by(|a, b| order(level, a, b));
+    list
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Step {
+    pub level: Level,
+    pub key: String,
+    pub label: String,
+    pub skipped: bool,
+}
+
+#[derive(Debug)]
+pub struct Drill<'a> {
+    pub steps: Vec<Step>,
+    /// None 이면 모든 단계를 지났고 `sessions` 가 보여 줄 세션이다.
+    pub level: Option<Level>,
+    pub choices: Vec<Choice>,
+    pub sessions: Vec<&'a JsValue>,
+    pub scope: [Option<String>; 3],
+}
+
+impl Drill<'_> {
+    pub fn to_js(&self) -> JsValue {
+        let steps = self.steps.iter().map(|s| {
+            JsValue::object([
+                ("level", JsValue::str(s.level.name())),
+                ("key", JsValue::str(&s.key)),
+                ("label", JsValue::str(&s.label)),
+                ("skipped", JsValue::Bool(s.skipped)),
+            ])
+        });
+        let pick = |i: usize| self.scope[i].as_deref().map_or(JsValue::Null, JsValue::str);
+        JsValue::object([
+            ("steps", JsValue::Array(steps.collect())),
+            ("level", self.level.map_or(JsValue::Null, |l| JsValue::str(l.name()))),
+            ("choices", JsValue::Array(self.choices.iter().map(Choice::to_js).collect())),
+            ("sessions", JsValue::Array(self.sessions.iter().map(|s| (*s).clone()).collect())),
+            ("scope", JsValue::object([("host", pick(0)), ("agent", pick(1)), ("project", pick(2))])),
+        ])
+    }
+}
+
+/// 드릴다운 한 번 계산. `scope` 는 고른 값(없으면 null), `enabled` 는 켠 단계(`false` 인 단계는 건너뛴다).
+/// 단계마다: 고른 값이 있고 목록에 있으면 거르고 다음 단계로, 목록에서 사라졌으면 그 단계부터 고른 값을 지운다.
+/// 고르지 않았고 선택지가 하나뿐이면 저절로 들어간다(skipped). 둘 이상이면 그 단계가 지금 고를 단계다.
+/// 다른 컴퓨터 세션이 없으면 기기 단계는 늘 건너뛴다.
+pub fn drill<'a>(sessions: &'a [JsValue], scope: &JsValue, enabled: &JsValue, now: f64) -> Drill<'a> {
+    let mut next: [Option<String>; 3] = [None, None, None];
+    let mut steps = Vec::new();
+    let mut rest: Vec<&JsValue> = sessions.iter().collect();
+    let mut cleared = false;
+    let other_hosts = has_other_hosts(&rest);
+    for level in Level::ALL {
+        if *enabled.get(level.name()) == JsValue::Bool(false) || (level == Level::Host && !other_hosts) {
+            continue;
+        }
+        let choices = choices_at(level, &rest, now);
+        let picked = if cleared { &NULL } else { scope.get(level.name()).or(&NULL) };
+        let found = if *picked == NULL {
+            None
+        } else {
+            choices.iter().find(|c| picked.as_str().is_some_and(|p| p.eq_str(&c.key)))
+        };
+        if *picked != JsValue::Null && found.is_none() {
+            cleared = true;
+        }
+        let (chosen, skipped) = match (found, choices.as_slice()) {
+            (Some(c), _) => (c, false),
+            (None, [only]) => (only, true),
+            _ => return Drill { steps, level: Some(level), choices, sessions: rest, scope: next },
+        };
+        if !skipped {
+            next[level as usize] = Some(chosen.key.clone());
+        }
+        steps.push(Step { level, key: chosen.key.clone(), label: chosen.label.clone(), skipped });
+        rest.retain(|s| level_key(level, s) == chosen.key);
+    }
+    Drill { steps, level: None, choices: vec![], sessions: rest, scope: next }
+}
+
+/// 세션 정보 한 줄 조각: 기기(다른 컴퓨터가 있을 때만), 구동환경, 프로젝트, 브랜치. 빈 칸은 뺀다.
+pub fn session_place(s: &JsValue, show_host: bool) -> Vec<String> {
+    [
+        if show_host { host_label(&host_key(s)) } else { String::new() },
+        agent_label(&JsValue::str(&agent_key(s))),
+        text_of(s.get("repo")),
+        text_of(s.get("branch")),
+    ]
+    .into_iter()
+    .filter(|p| !p.is_empty())
+    .collect()
+}

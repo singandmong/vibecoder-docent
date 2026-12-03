@@ -154,10 +154,61 @@ pub fn parse_iso_date(s: &str, local_offset_min: impl Fn(f64) -> i64) -> Option<
     (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
 }
 
+#[cfg(unix)]
+unsafe extern "C" {
+    fn tzset();
+}
+
+/// UTC `utc_ms` 순간의 지역 오프셋(분, 동쪽이 +). TZ 환경 변수를 따른다.
+#[cfg(unix)]
+fn local_offset_at(utc_ms: f64) -> i64 {
+    // SAFETY: localtime_r 는 우리가 준 tm 에만 쓴다.
+    unsafe {
+        static INIT: std::sync::Once = std::sync::Once::new();
+        INIT.call_once(|| tzset());
+        let t = (utc_ms / 1000.0).floor() as libc::time_t;
+        let mut tm: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&t, &mut tm).is_null() { 0 } else { tm.tm_gmtoff / 60 }
+    }
+}
+
+#[cfg(not(unix))]
+fn local_offset_at(_utc_ms: f64) -> i64 {
+    0
+}
+
+/// 오프셋 없는 날짜+시각은 JS 와 같이 지역 시간으로 읽는다. `wall_ms` 는 그 시각을 UTC 로 본 ms.
+pub fn local_offset_min(wall_ms: f64) -> i64 {
+    // 전환 앞뒤 하루의 오프셋 중 그 시각이 되는 것을 고른다. 겹치면 이른 쪽(큰 오프셋), 건너뛴 시각이면 전환 전 오프셋(V8 과 같다).
+    const DAY: f64 = 86_400_000.0;
+    let (before, after) = (local_offset_at(wall_ms - DAY), local_offset_at(wall_ms + DAY));
+    let fits = |o: i64| local_offset_at(wall_ms - o as f64 * 60_000.0) == o;
+    match (fits(before), fits(after)) {
+        (true, true) => before.max(after),
+        (false, true) => after,
+        _ => before,
+    }
+}
+
+/// `Date.parse(s)`(ISO 꼴만, 지역 시간 해석 포함). 읽지 못하면 None.
+pub fn date_parse(s: &str) -> Option<f64> {
+    parse_iso_date(s, local_offset_min)
+}
+
+/// 지역 시간으로 본 (연, 월, 일, 시, 분). `Date#getHours` 와 같다. ms 가 유효하지 않으면 None.
+pub fn local_fields(utc_ms: f64) -> Option<(i64, i64, i64, i64, i64)> {
+    if !utc_ms.is_finite() || utc_ms.abs() > 8.64e15 {
+        return None;
+    }
+    let local = utc_ms.trunc() as i64 + local_offset_at(utc_ms.trunc()) * 60_000;
+    let (days, rem) = (local.div_euclid(86_400_000), local.rem_euclid(86_400_000));
+    let (y, m, d) = civil_from_days(days);
+    Some((y, m, d, rem / 3_600_000, rem / 60_000 % 60))
+}
+
 /// `new Date(s).toISOString()`, 읽지 못하면 `new Date(0).toISOString()`(antigravity `isoOf`).
-/// 오프셋 없는 날짜+시각은 UTC 로 읽는다(S3 에서 지역 시간 해석을 정한다).
 pub fn iso_or_epoch(s: &str) -> String {
-    parse_iso_date(s, |_| 0)
+    date_parse(s)
         .and_then(to_iso_string)
         .unwrap_or_else(|| "1970-01-01T00:00:00.000Z".into())
 }

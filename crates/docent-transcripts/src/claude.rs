@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use docent_core::evidence::{MarkOpts, SourceWriter};
 use docent_core::js::{JsValue, collapse_whitespace, parse, prefix16, trim};
 
-use crate::event_text::{ask_lines, error_summary, is_question, question_event, read_questions};
+use docent_core::event_text::{error_summary, question_event};
+
+use crate::event_text::{ask_lines, is_question, read_questions};
 use crate::jsonl::{json_lines, title_of, transcript_header};
 use crate::paths::{basename, dirname};
 use crate::source::{bound_source_blocks, mark};

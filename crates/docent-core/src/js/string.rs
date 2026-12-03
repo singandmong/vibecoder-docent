@@ -59,6 +59,20 @@ pub fn slice16(s: &str, start: i64, end: Option<i64>) -> String {
     JsStr::from(s).slice(start, end).to_utf8_lossy()
 }
 
+/// ASCII 글자마다 `[xX]`. 정규식의 `/i`(JS 비유니코드 모드는 ASCII 밖 글자를 ASCII 와 같게 보지 않는다).
+pub fn ci(pattern: &str) -> String {
+    pattern
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphabetic() {
+                format!("[{}{}]", c.to_ascii_lowercase(), c.to_ascii_uppercase())
+            } else {
+                c.to_string()
+            }
+        })
+        .collect()
+}
+
 /// `s.slice(0, max)`. 길이가 `max` 이하면 그대로.
 pub fn prefix16(s: &str, max: usize) -> String {
     if s.len() <= max || utf16_len(s) <= max {
