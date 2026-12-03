@@ -147,8 +147,11 @@ test("late subscribers receive past events and hello for both profile and profil
 
 	const subB = await openLive(f.address, `id=${encodeURIComponent(f.sessionId)}&profileId=default`);
 	t.after(() => subB.close());
+	await subB.nextEvent((ev) => ev.kind === "hello");
 	const pastB = await subB.nextEvent((ev) => ev.kind === "question");
-	const helloB = await subB.nextEvent((ev) => ev.kind === "hello");
+	const helloB = subB.events.find((ev) => ev.kind === "hello");
+	// 프로필이 있으면 지난 카드가 hello 보다 먼저 온다.
+	assert.ok(subB.events.indexOf(pastB) < subB.events.indexOf(helloB), "profile replay: past cards before hello");
 	assert.equal(pastB.text, "첫 번째 확인 질문인가요?");
 	assert.equal(pastB.past, true);
 	assert.equal(pastB.autoState, "past");
@@ -175,8 +178,11 @@ test("late subscribers receive past events and hello for both profile and profil
 
 	const peerB = await openLive(fNoProfile.address, `id=${encodeURIComponent(fNoProfile.sessionId)}`);
 	t.after(() => peerB.close());
-	const peerHelloB = await peerB.nextEvent((ev) => ev.kind === "hello");
 	const peerPastB = await peerB.nextEvent((ev) => ev.kind === "question");
+	const peerHelloB = await peerB.nextEvent((ev) => ev.kind === "hello");
+	// 프로필이 없으면 warn, hello, 지난 사건 순서로 다시 보낸다.
+	const order = peerB.events.map((ev) => ev.kind);
+	assert.ok(order.indexOf("warn") < order.indexOf("hello") && order.indexOf("hello") < order.indexOf("question"), `profile-less replay order: ${order}`);
 	assert.equal(peerHelloB.kind, "hello");
 	assert.equal(peerPastB.text, "원격 구독용 질문인가요?");
 	assert.equal(peerPastB.past, true);
@@ -241,6 +247,18 @@ test("/api/live rejection stages 2, 3 (per-session 16), and 4 preserve exact ord
 	assert.equal(emptyProfile.status, 200);
 	emptyProfile.close();
 
+	// 빈 profileId 는 프로필 없는 구독과 같아 미리 설명을 예약하지 않는다.
+	const fEmpty = await fixture(t);
+	const emptySub = await openLive(fEmpty.address, `id=${encodeURIComponent(fEmpty.sessionId)}&profileId=`);
+	t.after(() => emptySub.close());
+	await emptySub.nextEvent((ev) => ev.kind === "hello");
+	await fEmpty.appendSession(askQuestionEntry("e1", "빈 프로필 구독용 질문인가요?"));
+	const emptyEv = await emptySub.nextEvent((ev) => ev.kind === "question");
+	assert.equal(emptyEv.autoState, undefined);
+	assert.equal(emptyEv.ask, undefined);
+	assert.equal((await fEmpty.api("/api/prefetch?profileId=default")).body.used, 0);
+	assert.deepEqual(await fEmpty.calls(), []);
+
 	// ③ 세션당 16 한도: profileId 없는 구독 16개로 한 세션 슬롯을 채운다(전체 128 미만).
 	const conns = [];
 	t.after(() => { for (const c of conns) c.close(); });
@@ -288,7 +306,6 @@ test("/api/live rejection stage 3 (catalog total 128) runs after stage 2 and bef
 		}
 	}
 	// 닫힌 HTTP 소켓이 liveConnections 에서 빠질 때까지 잠깐 기다린다.
-	await delay(50);
 
 	// ②(400) 가 ③(카탈로그 전체 503) 보다 먼저다.
 	const bad = await openLive(f.address, "id=unknown:x&profileId=no-such-profile");

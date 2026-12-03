@@ -5,7 +5,7 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { prepareEvidence } from "../app/evidence.mjs";
+import { createHash } from "node:crypto";
 import { fixture } from "./omp-fixture.mjs";
 
 const line = (value) => JSON.stringify(value) + "\n";
@@ -29,11 +29,12 @@ function rawRequest(port, { method = "GET", path, headers = {}, body } = {}) {
 	});
 }
 
-/** learning.json 을 원하는 초기 상태로 덮어쓴다. readState() 가 매 요청마다 파일을 읽으므로 재시작 없이 반영된다. */
-async function writeLearning(stateHome, patch) {
-	const file = join(stateHome, "learning.json");
+/** learning.json 을 원하는 초기 상태로 덮어쓰고 서버를 재시작해 새 상태를 읽게 한다. */
+async function writeLearning(f, patch) {
+	const file = join(f.stateHome, "learning.json");
 	const base = JSON.parse(await readFile(file, "utf8"));
 	await writeFile(file, `${JSON.stringify({ ...base, ...patch })}\n`);
+	await f.restart();
 }
 
 /** PATH 앞에 넣을 가짜 tailscale 실행 파일(POSIX 전용). */
@@ -171,7 +172,7 @@ test("GET/PATCH /api/learning and PATCH /api/profiles unknown-field behavior", a
 		explanations: [{ recordId: "rec-1", strategy: "비유", sourceChanged: false, repeated: false, relation: "new-incident" }],
 		revisions: [],
 	};
-	await writeLearning(f.stateHome, { records: [record], items: [item] });
+	await writeLearning(f, { records: [record], items: [item] });
 
 	const listed = await f.api("/api/learning?profileId=default");
 	assert.equal(listed.status, 200);
@@ -215,9 +216,15 @@ test("GET /api/evidence resolves saved citations, falls back when source changes
 		message: { role: "assistant", content: [{ type: "text", text: "검색 상태는 URL 쿼리에 보관해요." }] },
 	});
 	const md = await (await fetch(`${f.address}/api/transcript?id=${encodeURIComponent(f.sessionId)}`)).text();
-	const sources = [...prepareEvidence(md, f.sessionId).sources.values()];
-	const target = sources.find((s) => s.text.includes("검색 상태는 URL 쿼리에 보관해요."));
-	assert.ok(target, "assistant evidence frame must exist");
+	const meta = [...md.matchAll(/^<!-- docent-source (\{[^\n]*\}) -->\r?$/gm)].map((m) => JSON.parse(m[1])).find((m) => m.role === "assistant");
+	assert.ok(meta, "assistant evidence frame must exist");
+	const target = {
+		id: `s_${createHash("sha256").update(JSON.stringify([f.sessionId, meta.key, meta.hash])).digest("hex").slice(0, 40)}`,
+		label: ["에이전트", meta.timestamp].filter(Boolean).join(", "),
+		excerpt: "검색 상태는 URL 쿼리에 보관해요.",
+		role: "assistant",
+		timestamp: meta.timestamp,
+	};
 
 	const fakeRef = `s_${"0".repeat(40)}`;
 	assert.equal((await f.api(`/api/evidence?id=${encodeURIComponent(f.sessionId)}&ref=bad-ref`)).status, 400);
@@ -226,7 +233,7 @@ test("GET /api/evidence resolves saved citations, falls back when source changes
 	assert.equal((await f.api(`/api/evidence?id=${encodeURIComponent(f.sessionId)}&ref=${target.id}&profileId=nobody`)).status, 404);
 
 	const other = (await f.api("/api/profiles", "POST", { name: "다른 사람" })).body;
-	await writeLearning(f.stateHome, {
+	await writeLearning(f, {
 		records: [{
 			id: "ev-rec",
 			recordId: "ev-rec",
@@ -293,7 +300,7 @@ test("GET /api/glossary, GET /api/wiki, and POST /api/wiki/extract aggregate and
 	assert.equal((await f.api("/api/wiki?profileId=nobody")).status, 404);
 	assert.equal((await f.api("/api/wiki/extract", "POST", { profileId: "nobody" })).status, 404);
 
-	await writeLearning(f.stateHome, {
+	await writeLearning(f, {
 		records: [
 			{
 				id: "w1",
@@ -355,7 +362,7 @@ test("GET /api/glossary, GET /api/wiki, and POST /api/wiki/extract aggregate and
 		items: [{ id: "w3", keywords: [{ term: "token", gloss: "접근을 증명하는 열쇠" }] }],
 	}));
 	const fOk = await fixture(t, { env: { OMP_BIN: kwOmp } });
-	await writeLearning(fOk.stateHome, {
+	await writeLearning(fOk, {
 		records: [{
 			id: "w3",
 			recordId: "w3",
@@ -437,10 +444,17 @@ test("static asset allowlist, headers, MIME types, __DOCENT_VERSION__ replacemen
 	}
 
 	// 허용 목록 밖 파일은 404
-	for (const blocked of ["/server.mjs", "/store.mjs", "/index.html", "/markdown.jsx", "/assets/terminal-cjk.js", "/package.json", "/../package.json", "/nonexistent"]) {
+	for (const blocked of ["/server.mjs", "/store.mjs", "/index.html", "/markdown.jsx", "/assets/terminal-cjk.js", "/package.json", "/nonexistent"]) {
 		const res = await fetch(`${f.address}${blocked}`);
 		assert.equal(res.status, 404, `${blocked} must be 404`);
 		assert.deepEqual(await res.json(), { error: "not found" });
+	}
+
+	// fetch 는 `..` 를 미리 정리하므로 원시 요청으로 보낸다.
+	const port = new URL(f.address).port;
+	for (const path of ["/../package.json", "/assets/../server.mjs", "/assets/%2e%2e/server.mjs"]) {
+		const res = await rawRequest(port, { path });
+		assert.equal(res.status, 404, `${path} must be 404`);
 	}
 });
 
@@ -545,4 +559,11 @@ test("HOME and DOCENT_HOME stay separated: sessions come from HOME, state writes
 	await assert.rejects(access(join(sessionsHome, ".docent")), { code: "ENOENT" });
 	await assert.rejects(access(join(sessionsHome, "learning.json")), { code: "ENOENT" });
 	await assert.rejects(access(join(sessionsHome, "config.json")), { code: "ENOENT" });
+});
+
+test("without DOCENT_HOME, state goes to $HOME/.docent", { skip: process.platform === "win32" }, async (t) => {
+	const f = await fixture(t, { env: { DOCENT_HOME: undefined } });
+	assert.equal((await f.api("/api/profiles", "POST", { name: "홈 기본값" })).status, 201);
+	const learning = JSON.parse(await readFile(join(f.home, ".docent", "learning.json"), "utf8"));
+	assert.ok(learning.profiles.some((p) => p.name === "홈 기본값"));
 });
