@@ -1,0 +1,160 @@
+{
+  "name": "terminal/mouse-row-range",
+  "operation": "mouse-row-range",
+  "input": {
+    "cases": [
+      {
+        "id": "first-row",
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 3
+          },
+          "focus": {
+            "row": 3,
+            "col": 5
+          }
+        },
+        "row": 1,
+        "columns": 80
+      },
+      {
+        "id": "middle-row",
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 3
+          },
+          "focus": {
+            "row": 3,
+            "col": 5
+          }
+        },
+        "row": 2,
+        "columns": 80
+      },
+      {
+        "id": "last-row",
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 3
+          },
+          "focus": {
+            "row": 3,
+            "col": 5
+          }
+        },
+        "row": 3,
+        "columns": 80
+      },
+      {
+        "id": "above",
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 3
+          },
+          "focus": {
+            "row": 3,
+            "col": 5
+          }
+        },
+        "row": 0,
+        "columns": 80
+      },
+      {
+        "id": "below",
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 3
+          },
+          "focus": {
+            "row": 3,
+            "col": 5
+          }
+        },
+        "row": 4,
+        "columns": 80
+      },
+      {
+        "id": "single-row",
+        "selection": {
+          "anchor": {
+            "row": 2,
+            "col": 4
+          },
+          "focus": {
+            "row": 2,
+            "col": 9
+          }
+        },
+        "row": 2,
+        "columns": 80
+      },
+      {
+        "id": "backward-drag",
+        "selection": {
+          "anchor": {
+            "row": 3,
+            "col": 5
+          },
+          "focus": {
+            "row": 1,
+            "col": 3
+          }
+        },
+        "row": 2,
+        "columns": 40
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "first-row",
+        "result": {
+          "start": 3,
+          "end": 80
+        }
+      },
+      {
+        "id": "middle-row",
+        "result": {
+          "start": 0,
+          "end": 80
+        }
+      },
+      {
+        "id": "last-row",
+        "result": {
+          "start": 0,
+          "end": 6
+        }
+      },
+      {
+        "id": "above",
+        "result": null
+      },
+      {
+        "id": "below",
+        "result": null
+      },
+      {
+        "id": "single-row",
+        "result": {
+          "start": 4,
+          "end": 10
+        }
+      },
+      {
+        "id": "backward-drag",
+        "result": {
+          "start": 0,
+          "end": 40
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,254 @@
+{
+  "name": "terminal/wrap-text",
+  "operation": "wrap-text",
+  "input": {
+    "cases": [
+      {
+        "id": "ascii",
+        "text": "abcdefghij",
+        "width": 4
+      },
+      {
+        "id": "hangul",
+        "text": "한글한글한",
+        "width": 4
+      },
+      {
+        "id": "hangul-odd-width",
+        "text": "한글한글",
+        "width": 5
+      },
+      {
+        "id": "newlines",
+        "text": "a\n\nb",
+        "width": 10
+      },
+      {
+        "id": "tab-is-four-spaces",
+        "text": "a\tb",
+        "width": 20
+      },
+      {
+        "id": "tab-wraps",
+        "text": "\t\t",
+        "width": 5
+      },
+      {
+        "id": "empty",
+        "text": "",
+        "width": 5
+      },
+      {
+        "id": "only-newline",
+        "text": "\n",
+        "width": 5
+      },
+      {
+        "id": "width-one-wide",
+        "text": "가나",
+        "width": 1
+      },
+      {
+        "id": "width-zero-clamped",
+        "text": "ab",
+        "width": 0
+      },
+      {
+        "id": "width-fractional",
+        "text": "abcd",
+        "width": 2.9
+      },
+      {
+        "id": "controls-stripped",
+        "text": "a\u001b[2Jb\u0000c",
+        "width": 10
+      },
+      {
+        "id": "line-separator-breaks",
+        "text": "a b",
+        "width": 10
+      },
+      {
+        "id": "emoji-rgi",
+        "text": "a😀b😀c",
+        "width": 3
+      },
+      {
+        "id": "family-zwj",
+        "text": "👨‍👩‍👧👨‍👩‍👧",
+        "width": 2
+      },
+      {
+        "id": "combining",
+        "text": "ééé",
+        "width": 2
+      },
+      {
+        "id": "flags",
+        "text": "🇰🇷🇰🇷🇰🇷",
+        "width": 4
+      },
+      {
+        "id": "crlf-is-controls",
+        "text": "a\r\nb",
+        "width": 10
+      },
+      {
+        "id": "exact-fit",
+        "text": "abcd",
+        "width": 4
+      },
+      {
+        "id": "korean-sentence",
+        "text": "이 화면은 한글과 English 를 섞어서 접어요",
+        "width": 12
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "ascii",
+        "result": [
+          "abcd",
+          "efgh",
+          "ij"
+        ]
+      },
+      {
+        "id": "hangul",
+        "result": [
+          "한글",
+          "한글",
+          "한"
+        ]
+      },
+      {
+        "id": "hangul-odd-width",
+        "result": [
+          "한글",
+          "한글"
+        ]
+      },
+      {
+        "id": "newlines",
+        "result": [
+          "a",
+          "",
+          "b"
+        ]
+      },
+      {
+        "id": "tab-is-four-spaces",
+        "result": [
+          "a    b"
+        ]
+      },
+      {
+        "id": "tab-wraps",
+        "result": [
+          "     ",
+          "   "
+        ]
+      },
+      {
+        "id": "empty",
+        "result": [
+          ""
+        ]
+      },
+      {
+        "id": "only-newline",
+        "result": [
+          "",
+          ""
+        ]
+      },
+      {
+        "id": "width-one-wide",
+        "result": [
+          "가",
+          "나"
+        ]
+      },
+      {
+        "id": "width-zero-clamped",
+        "result": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "width-fractional",
+        "result": [
+          "ab",
+          "cd"
+        ]
+      },
+      {
+        "id": "controls-stripped",
+        "result": [
+          "a[2Jbc"
+        ]
+      },
+      {
+        "id": "line-separator-breaks",
+        "result": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "emoji-rgi",
+        "result": [
+          "a😀",
+          "b😀",
+          "c"
+        ]
+      },
+      {
+        "id": "family-zwj",
+        "result": [
+          "👨‍👩‍👧",
+          "👨‍👩‍👧"
+        ]
+      },
+      {
+        "id": "combining",
+        "result": [
+          "éé",
+          "é"
+        ]
+      },
+      {
+        "id": "flags",
+        "result": [
+          "🇰🇷🇰🇷",
+          "🇰🇷"
+        ]
+      },
+      {
+        "id": "crlf-is-controls",
+        "result": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "exact-fit",
+        "result": [
+          "abcd"
+        ]
+      },
+      {
+        "id": "korean-sentence",
+        "result": [
+          "이 화면은 한",
+          "글과 English",
+          " 를 섞어서 ",
+          "접어요"
+        ]
+      }
+    ]
+  }
+}

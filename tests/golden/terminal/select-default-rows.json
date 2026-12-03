@@ -1,0 +1,545 @@
+{
+  "name": "terminal/select-default-rows",
+  "operation": "select-default-rows",
+  "input": {
+    "cases": [
+      {
+        "id": "plain-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "베타 작업"
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "plain-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "베타 작업"
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "plain-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "베타 작업"
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "tag-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "세션",
+          "tag": "claude"
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "tag-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "세션",
+          "tag": "claude"
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "tag-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "세션",
+          "tag": "claude"
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "current-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "현재",
+          "current": true
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "current-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "현재",
+          "current": true
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "current-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "현재",
+          "current": true
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "description-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "이름",
+          "description": "이름 옆 설명이에요"
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "description-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "이름",
+          "description": "이름 옆 설명이에요"
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "description-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "이름",
+          "description": "이름 옆 설명이에요"
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "all-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "긴 이름의 세션입니다",
+          "tag": "codex",
+          "current": true,
+          "description": "설명이 아주 길어서 잘려야 하는 글이에요 여기까지"
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "all-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "긴 이름의 세션입니다",
+          "tag": "codex",
+          "current": true,
+          "description": "설명이 아주 길어서 잘려야 하는 글이에요 여기까지"
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "all-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "긴 이름의 세션입니다",
+          "tag": "codex",
+          "current": true,
+          "description": "설명이 아주 길어서 잘려야 하는 글이에요 여기까지"
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "multiline-label-whitespace-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "a\n  b\tc",
+          "description": "x\n y  z"
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "multiline-label-whitespace-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "a\n  b\tc",
+          "description": "x\n y  z"
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "multiline-label-whitespace-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "a\n  b\tc",
+          "description": "x\n y  z"
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "controls-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "a\u001b[2Jb",
+          "description": "c\u0007d‮"
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "controls-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "a\u001b[2Jb",
+          "description": "c\u0007d‮"
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "controls-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "a\u001b[2Jb",
+          "description": "c\u0007d‮"
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "empty-label-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": ""
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "empty-label-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": ""
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "empty-label-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": ""
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "tag-wide-selected-wide-true",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "item": {
+          "label": "이름",
+          "tag": "한글태그"
+        },
+        "selected": true,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "tag-wide-unselected-wide-plain",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "이름",
+          "tag": "한글태그"
+        },
+        "selected": false,
+        "width": 60,
+        "column": 24
+      },
+      {
+        "id": "tag-wide-selected-narrow-ansi",
+        "env": {},
+        "item": {
+          "label": "이름",
+          "tag": "한글태그"
+        },
+        "selected": true,
+        "width": 24,
+        "column": 10
+      },
+      {
+        "id": "room-exactly-eight",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "ab",
+          "description": "123456789"
+        },
+        "selected": false,
+        "width": 20,
+        "column": 6
+      },
+      {
+        "id": "column-wider-than-width",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "item": {
+          "label": "긴 이름이에요",
+          "description": "d"
+        },
+        "selected": false,
+        "width": 14,
+        "column": 40
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "plain-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;0;180;255m베타 작업\u001b[39m                  "
+        ]
+      },
+      {
+        "id": "plain-unselected-wide-plain",
+        "result": [
+          "   베타 작업                  "
+        ]
+      },
+      {
+        "id": "plain-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[36m베타 작업\u001b[39m    "
+        ]
+      },
+      {
+        "id": "tag-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;107;114;128mclaude \u001b[39m\u001b[38;2;0;180;255m세션\u001b[39m                "
+        ]
+      },
+      {
+        "id": "tag-unselected-wide-plain",
+        "result": [
+          "   claude 세션                "
+        ]
+      },
+      {
+        "id": "tag-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[90mclaude \u001b[39m\u001b[36m세션\u001b[39m   "
+        ]
+      },
+      {
+        "id": "current-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;0;180;255m현재\u001b[39m                    \u001b[38;2;0;255;136m ✓\u001b[39m "
+        ]
+      },
+      {
+        "id": "current-unselected-wide-plain",
+        "result": [
+          "   현재                     ✓ "
+        ]
+      },
+      {
+        "id": "current-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[36m현재\u001b[39m      \u001b[36m ✓\u001b[39m "
+        ]
+      },
+      {
+        "id": "description-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;0;180;255m이름\u001b[39m                       \u001b[38;2;156;163;176m이름 옆 설명이에요\u001b[39m"
+        ]
+      },
+      {
+        "id": "description-unselected-wide-plain",
+        "result": [
+          "   이름                       이름 옆 설명이에요"
+        ]
+      },
+      {
+        "id": "description-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[36m이름\u001b[39m         "
+        ]
+      },
+      {
+        "id": "all-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;107;114;128mcodex \u001b[39m\u001b[38;2;0;180;255m긴 이름의 세션입니다\u001b[39m\u001b[38;2;0;255;136m ✓\u001b[39m \u001b[38;2;156;163;176m설명이 아주 길어서 잘려[0m…[0m\u001b[39m"
+        ]
+      },
+      {
+        "id": "all-unselected-wide-plain",
+        "result": [
+          "   codex 긴 이름의 세션입니다 ✓ 설명이 아주 길어서 잘려[0m…[0m"
+        ]
+      },
+      {
+        "id": "all-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[90mcodex \u001b[39m\u001b[36m긴 이름의[0m…[0m\u001b[39m\u001b[36m ✓\u001b[39m "
+        ]
+      },
+      {
+        "id": "multiline-label-whitespace-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;0;180;255ma b c\u001b[39m                      \u001b[38;2;156;163;176mx y z\u001b[39m"
+        ]
+      },
+      {
+        "id": "multiline-label-whitespace-unselected-wide-plain",
+        "result": [
+          "   a b c                      x y z"
+        ]
+      },
+      {
+        "id": "multiline-label-whitespace-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[36ma b c\u001b[39m        "
+        ]
+      },
+      {
+        "id": "controls-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;0;180;255ma[2Jb\u001b[39m                      \u001b[38;2;156;163;176mcd\u001b[39m"
+        ]
+      },
+      {
+        "id": "controls-unselected-wide-plain",
+        "result": [
+          "   a[2Jb                      cd"
+        ]
+      },
+      {
+        "id": "controls-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[36ma[2Jb\u001b[39m        "
+        ]
+      },
+      {
+        "id": "empty-label-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;0;180;255m\u001b[39m                           "
+        ]
+      },
+      {
+        "id": "empty-label-unselected-wide-plain",
+        "result": [
+          "                              "
+        ]
+      },
+      {
+        "id": "empty-label-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[36m\u001b[39m             "
+        ]
+      },
+      {
+        "id": "tag-wide-selected-wide-true",
+        "result": [
+          "\u001b[38;2;0;180;255m → \u001b[39m\u001b[38;2;107;114;128m한글태그 \u001b[39m\u001b[38;2;0;180;255m이름\u001b[39m              "
+        ]
+      },
+      {
+        "id": "tag-wide-unselected-wide-plain",
+        "result": [
+          "   한글태그 이름              "
+        ]
+      },
+      {
+        "id": "tag-wide-selected-narrow-ansi",
+        "result": [
+          "\u001b[36m → \u001b[39m\u001b[90m한글태그 \u001b[39m\u001b[36m이름\u001b[39m   "
+        ]
+      },
+      {
+        "id": "room-exactly-eight",
+        "result": [
+          "   ab       "
+        ]
+      },
+      {
+        "id": "column-wider-than-width",
+        "result": [
+          "   긴 이[0m…[0m                                     "
+        ]
+      }
+    ]
+  }
+}

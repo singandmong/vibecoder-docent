@@ -1,0 +1,136 @@
+{
+  "name": "terminal/mouse-index-at-column",
+  "operation": "mouse-index-at-column",
+  "input": {
+    "cases": [
+      {
+        "id": "hangul-0",
+        "parts": [
+          "가",
+          "나",
+          "다"
+        ],
+        "column": 0
+      },
+      {
+        "id": "hangul-3",
+        "parts": [
+          "가",
+          "나",
+          "다"
+        ],
+        "column": 3
+      },
+      {
+        "id": "hangul-4",
+        "parts": [
+          "가",
+          "나",
+          "다"
+        ],
+        "column": 4
+      },
+      {
+        "id": "past-end",
+        "parts": [
+          "가",
+          "나",
+          "다"
+        ],
+        "column": 40
+      },
+      {
+        "id": "tab-as-four-spaces",
+        "parts": [
+          "a",
+          "    ",
+          "b"
+        ],
+        "column": 3
+      },
+      {
+        "id": "empty-parts",
+        "parts": [],
+        "column": 2
+      },
+      {
+        "id": "ascii-exact",
+        "parts": [
+          "a",
+          "b",
+          "c"
+        ],
+        "column": 2
+      },
+      {
+        "id": "negative",
+        "parts": [
+          "a"
+        ],
+        "column": -1
+      },
+      {
+        "id": "zero-width-part",
+        "parts": [
+          "a",
+          "​",
+          "b"
+        ],
+        "column": 1
+      },
+      {
+        "id": "emoji",
+        "parts": [
+          "a",
+          "😀",
+          "b"
+        ],
+        "column": 2
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "hangul-0",
+        "result": 0
+      },
+      {
+        "id": "hangul-3",
+        "result": 1
+      },
+      {
+        "id": "hangul-4",
+        "result": 2
+      },
+      {
+        "id": "past-end",
+        "result": 3
+      },
+      {
+        "id": "tab-as-four-spaces",
+        "result": 1
+      },
+      {
+        "id": "empty-parts",
+        "result": 0
+      },
+      {
+        "id": "ascii-exact",
+        "result": 2
+      },
+      {
+        "id": "negative",
+        "result": 0
+      },
+      {
+        "id": "zero-width-part",
+        "result": 2
+      },
+      {
+        "id": "emoji",
+        "result": 1
+      }
+    ]
+  }
+}

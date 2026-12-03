@@ -1,0 +1,92 @@
+{
+  "name": "terminal/safe-text",
+  "operation": "safe-text",
+  "input": {
+    "cases": [
+      {
+        "id": "plain",
+        "text": "한국어 text"
+      },
+      {
+        "id": "cursor-controls",
+        "text": "한국어\u001b[2J\u001b]52;clipboard\u0007‮화면"
+      },
+      {
+        "id": "line-separators",
+        "text": "a b c"
+      },
+      {
+        "id": "keeps-newline-and-tab",
+        "text": "a\nb\tc"
+      },
+      {
+        "id": "strips-c0-except-tab-newline",
+        "text": "\u0000\u0001\b\u000b\f\r\u001f"
+      },
+      {
+        "id": "strips-del-and-c1",
+        "text": "abcd"
+      },
+      {
+        "id": "strips-bidi",
+        "text": "‪‫‬‭‮⁦⁧⁨⁩x"
+      },
+      {
+        "id": "keeps-zwj-and-vs",
+        "text": "👨‍👩️"
+      },
+      {
+        "id": "keeps-near-bidi",
+        "text": "⁥⁪ "
+      },
+      {
+        "id": "empty",
+        "text": ""
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "plain",
+        "result": "한국어 text"
+      },
+      {
+        "id": "cursor-controls",
+        "result": "한국어[2J]52;clipboard화면"
+      },
+      {
+        "id": "line-separators",
+        "result": "a\nb\nc"
+      },
+      {
+        "id": "keeps-newline-and-tab",
+        "result": "a\nb\tc"
+      },
+      {
+        "id": "strips-c0-except-tab-newline",
+        "result": ""
+      },
+      {
+        "id": "strips-del-and-c1",
+        "result": "abcd"
+      },
+      {
+        "id": "strips-bidi",
+        "result": "x"
+      },
+      {
+        "id": "keeps-zwj-and-vs",
+        "result": "👨‍👩️"
+      },
+      {
+        "id": "keeps-near-bidi",
+        "result": "⁥⁪ "
+      },
+      {
+        "id": "empty",
+        "result": ""
+      }
+    ]
+  }
+}

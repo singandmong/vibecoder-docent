@@ -1,0 +1,996 @@
+{
+  "name": "terminal/status-row",
+  "operation": "status-row",
+  "input": {
+    "cases": [
+      {
+        "id": "row1-w200/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 200,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w200/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 200,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w100/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 100,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w100/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 100,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w60/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 60,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w60/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 60,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w40/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 40,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w40/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 40,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w30/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 30,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w30/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 30,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w12/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 12,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w12/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 12,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w3/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 3,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w3/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 3,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w2/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 2,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w2/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 2,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w1/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 1,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w1/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 1,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w0/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 0,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w0/truecolor",
+        "view": {
+          "ask": {
+            "startedAt": 997000
+          },
+          "spinnerFrame": 0,
+          "scroll": "10%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 0,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w60/plain",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 60,
+        "env": {
+          "NO_COLOR": ""
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row2-w60/ascii-dumb",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "row": 2,
+        "width": 60,
+        "env": {
+          "TERM": "dumb"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-w50/c256",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 50,
+        "env": {
+          "TERM": "xterm-256color"
+        },
+        "now": 1000000
+      },
+      {
+        "id": "all-w80/ansi",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 0,
+        "width": 80,
+        "env": {},
+        "now": 1000000
+      },
+      {
+        "id": "row2-wide-model-name",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "아주 긴 한글 모델 이름 Opus 5.5 Max",
+          "depth": "HARD",
+          "profileName": "한글 프로필 이름이 매우 긴 경우",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 2,
+        "width": 50,
+        "env": {
+          "NO_COLOR": ""
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-long-title",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "아주아주 긴 세션 제목이 들어가는 경우에도 폭을 넘기지 않아야 해요",
+            "project": "p"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 40,
+        "env": {
+          "NO_COLOR": ""
+        },
+        "now": 1000000
+      },
+      {
+        "id": "row1-warning-role",
+        "view": {
+          "ask": {
+            "disconnected": true
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "row": 1,
+        "width": 80,
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "now": 1000000
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "row1-w200/truecolor",
+        "result": " \u001b[38;2;0;180;255m⠋ 3초\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;232;236;244m📁 shop-app\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m🆔 결제 화면 만들기\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m📄 결제 수단 계획\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;107;114;128m↕ 10%\u001b[39m"
+      },
+      {
+        "id": "row2-w200/truecolor",
+        "result": " \u001b[38;2;0;180;255m⬢ Opus 5.5 ◑ med\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;212;192;144m🎯 HARD\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m💬 문답 2/5\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m⏱ 학습 2분\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m💾 대화 3\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;212;192;144m📌 즐겨찾기 2\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m👤 기본\u001b[39m"
+      },
+      {
+        "id": "row1-w100/truecolor",
+        "result": " \u001b[38;2;0;180;255m⠋ 3초\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;232;236;244m📁 shop-app\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m🆔 결제 화면 만들기\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m📄 결제 수단 계획\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;107;114;128m↕ 10%\u001b[39m"
+      },
+      {
+        "id": "row2-w100/truecolor",
+        "result": " \u001b[38;2;0;180;255m⬢ Opus 5.5 ◑ med\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;212;192;144m🎯 HARD\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m💬 문답 2/5\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m⏱ 학습 2분\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m💾 대화 3\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;212;192;144m📌 즐겨찾기 2\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m👤 기본\u001b[39m"
+      },
+      {
+        "id": "row1-w60/truecolor",
+        "result": " \u001b[38;2;0;180;255m⠋ 3초\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;232;236;244m📁 shop-app\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m📄 결제 수단 계획"
+      },
+      {
+        "id": "row2-w60/truecolor",
+        "result": " \u001b[38;2;0;180;255m⬢ Opus 5.5 ◑ med\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;212;192;144m🎯 HARD\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m💬 문답 2/5\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m⏱ 학습 2분\u001b[39m"
+      },
+      {
+        "id": "row1-w40/truecolor",
+        "result": " \u001b[38;2;0;180;255m⠋ 3초\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;232;236;244m📁 shop-app\u001b[39m"
+      },
+      {
+        "id": "row2-w40/truecolor",
+        "result": " \u001b[38;2;0;180;255m⬢ Opus 5.5 ◑ med\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;212;192;144m🎯 HARD\u001b[39m"
+      },
+      {
+        "id": "row1-w30/truecolor",
+        "result": " \u001b[38;2;0;180;255m⠋ 3초\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;232;236;244m📁 shop-app\u001b[39m"
+      },
+      {
+        "id": "row2-w30/truecolor",
+        "result": " \u001b[38;2;0;180;255m⬢ Opus 5.5 ◑ med\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;212;192;144m🎯 HARD\u001b[39m"
+      },
+      {
+        "id": "row1-w12/truecolor",
+        "result": " \u001b[38;2;0;180;255m⠋ 3초\u001b[39m"
+      },
+      {
+        "id": "row2-w12/truecolor",
+        "result": " \u001b[38;2;0;180;255m⬢ Opus 5.\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row1-w3/truecolor",
+        "result": " \u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row2-w3/truecolor",
+        "result": " \u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row1-w2/truecolor",
+        "result": "\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row2-w2/truecolor",
+        "result": "\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row1-w1/truecolor",
+        "result": "\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row2-w1/truecolor",
+        "result": "\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row1-w0/truecolor",
+        "result": "\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row2-w0/truecolor",
+        "result": "\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "row2-w60/plain",
+        "result": " ⬢ Opus 5.5 ◑ med • 🎯 HARD • 💬 문답 2/5 • ⏱ 학습 2분"
+      },
+      {
+        "id": "row2-w60/ascii-dumb",
+        "result": " [M] Opus 5.5 med • d: HARD • qa: 문답 2/5 • t: 학습 2분"
+      },
+      {
+        "id": "row1-w50/c256",
+        "result": " \u001b[38;5;255m📁 shop-app\u001b[39m\u001b[38;5;236m • \u001b[39m📄 결제 수단 계획"
+      },
+      {
+        "id": "all-w80/ansi",
+        "result": " \u001b[37m📁 shop-app\u001b[39m\u001b[30m • \u001b[39m📄 결제 수단 계획\u001b[30m • \u001b[39m\u001b[36m⬢ Opus 5.5 ◑ med\u001b[39m\u001b[30m • \u001b[39m\u001b[37m🎯 HARD\u001b[39m\u001b[30m • \u001b[39m💬 문답 2/5"
+      },
+      {
+        "id": "row2-wide-model-name",
+        "result": " ⬢ 아주 긴 한글 모델 이름 Opus 5.5 Max ◑ med"
+      },
+      {
+        "id": "row1-long-title",
+        "result": " 📁 p • 📄 결제 수단 계획"
+      },
+      {
+        "id": "row1-warning-role",
+        "result": " \u001b[38;2;255;179;71m⚠ 연결 끊김\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;232;236;244m📁 shop-app\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m\u001b[38;2;156;163;176m🆔 결제 화면 만들기\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m📄 결제 수단 계획"
+      }
+    ]
+  }
+}

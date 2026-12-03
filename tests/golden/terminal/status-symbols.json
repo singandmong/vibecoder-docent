@@ -1,0 +1,104 @@
+{
+  "name": "terminal/status-symbols",
+  "operation": "status-symbols",
+  "input": {
+    "cases": [
+      {
+        "id": "dumb",
+        "env": {
+          "TERM": "dumb"
+        }
+      },
+      {
+        "id": "ascii-override",
+        "env": {
+          "TERM": "xterm-256color",
+          "DOCENT_SYMBOLS": "ascii"
+        }
+      },
+      {
+        "id": "unicode-override-on-dumb",
+        "env": {
+          "TERM": "dumb",
+          "DOCENT_SYMBOLS": "unicode"
+        }
+      },
+      {
+        "id": "ghostty-no-color",
+        "env": {
+          "TERM": "xterm-ghostty",
+          "NO_COLOR": ""
+        }
+      },
+      {
+        "id": "upper-case-override",
+        "env": {
+          "DOCENT_SYMBOLS": "ASCII"
+        }
+      },
+      {
+        "id": "upper-case-term",
+        "env": {
+          "TERM": "DUMB"
+        }
+      },
+      {
+        "id": "bad-override-falls-back",
+        "env": {
+          "DOCENT_SYMBOLS": "emoji",
+          "TERM": "dumb"
+        }
+      },
+      {
+        "id": "empty-env",
+        "env": {}
+      },
+      {
+        "id": "override-with-spaces",
+        "env": {
+          "DOCENT_SYMBOLS": " ascii "
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "dumb",
+        "result": "ascii"
+      },
+      {
+        "id": "ascii-override",
+        "result": "ascii"
+      },
+      {
+        "id": "unicode-override-on-dumb",
+        "result": "unicode"
+      },
+      {
+        "id": "ghostty-no-color",
+        "result": "unicode"
+      },
+      {
+        "id": "upper-case-override",
+        "result": "ascii"
+      },
+      {
+        "id": "upper-case-term",
+        "result": "ascii"
+      },
+      {
+        "id": "bad-override-falls-back",
+        "result": "ascii"
+      },
+      {
+        "id": "empty-env",
+        "result": "unicode"
+      },
+      {
+        "id": "override-with-spaces",
+        "result": "unicode"
+      }
+    ]
+  }
+}

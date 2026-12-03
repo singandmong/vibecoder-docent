@@ -1,0 +1,345 @@
+{
+  "name": "terminal/status-metrics",
+  "operation": "status-metrics",
+  "input": {
+    "cases": [
+      {
+        "id": "tests-case",
+        "history": [
+          {
+            "thread": "",
+            "answer": {
+              "ms": 30000
+            }
+          },
+          {
+            "thread": "",
+            "auto": true,
+            "answer": {
+              "ms": 600000
+            }
+          },
+          {
+            "thread": "card-a",
+            "answer": {
+              "ms": 95000
+            }
+          },
+          {
+            "thread": "card-a",
+            "answer": {}
+          },
+          {
+            "thread": "card-b",
+            "answer": {
+              "ms": 5000
+            }
+          }
+        ],
+        "thread": "card-a",
+        "favorites": [
+          {
+            "thread": "card-a"
+          },
+          {
+            "thread": "card-a"
+          },
+          {
+            "thread": ""
+          }
+        ]
+      },
+      {
+        "id": "empty-history",
+        "history": [],
+        "thread": "",
+        "favorites": []
+      },
+      {
+        "id": "history-null",
+        "history": null,
+        "thread": "",
+        "favorites": null
+      },
+      {
+        "id": "favorites-unknown",
+        "history": [
+          {
+            "thread": "",
+            "answer": {
+              "ms": 30000
+            }
+          },
+          {
+            "thread": "",
+            "auto": true,
+            "answer": {
+              "ms": 600000
+            }
+          },
+          {
+            "thread": "card-a",
+            "answer": {
+              "ms": 95000
+            }
+          },
+          {
+            "thread": "card-a",
+            "answer": {}
+          },
+          {
+            "thread": "card-b",
+            "answer": {
+              "ms": 5000
+            }
+          }
+        ],
+        "thread": ""
+      },
+      {
+        "id": "favorites-empty",
+        "history": [
+          {
+            "thread": "",
+            "answer": {
+              "ms": 30000
+            }
+          },
+          {
+            "thread": "",
+            "auto": true,
+            "answer": {
+              "ms": 600000
+            }
+          },
+          {
+            "thread": "card-a",
+            "answer": {
+              "ms": 95000
+            }
+          },
+          {
+            "thread": "card-a",
+            "answer": {}
+          },
+          {
+            "thread": "card-b",
+            "answer": {
+              "ms": 5000
+            }
+          }
+        ],
+        "thread": "",
+        "favorites": []
+      },
+      {
+        "id": "no-thread-field-is-main",
+        "history": [
+          {
+            "answer": {
+              "ms": 1000
+            }
+          },
+          {
+            "thread": "",
+            "answer": {
+              "ms": 1000
+            }
+          }
+        ],
+        "thread": "",
+        "favorites": null
+      },
+      {
+        "id": "bad-ms-ignored",
+        "history": [
+          {
+            "thread": "",
+            "answer": {
+              "ms": -5
+            }
+          },
+          {
+            "thread": "",
+            "answer": {
+              "ms": 0
+            }
+          },
+          {
+            "thread": "",
+            "answer": {
+              "ms": "abc"
+            }
+          },
+          {
+            "thread": "",
+            "answer": {
+              "ms": "2000"
+            }
+          },
+          {
+            "thread": "",
+            "answer": null
+          },
+          {
+            "thread": ""
+          }
+        ],
+        "thread": "",
+        "favorites": null
+      },
+      {
+        "id": "auto-excluded-from-learning",
+        "history": [
+          {
+            "thread": "a",
+            "auto": true,
+            "answer": {
+              "ms": 9000
+            }
+          },
+          {
+            "thread": "a",
+            "auto": false,
+            "answer": {
+              "ms": 1000
+            }
+          },
+          {
+            "thread": "b",
+            "auto": 0,
+            "answer": {
+              "ms": 2000
+            }
+          },
+          {
+            "thread": "b",
+            "auto": 1,
+            "answer": {
+              "ms": 4000
+            }
+          }
+        ],
+        "thread": "a",
+        "favorites": []
+      },
+      {
+        "id": "current-thread-counts",
+        "history": [
+          {
+            "thread": "x"
+          },
+          {
+            "thread": "x"
+          },
+          {
+            "thread": "y"
+          }
+        ],
+        "thread": "y",
+        "favorites": [
+          {
+            "thread": "x"
+          },
+          {
+            "thread": "y"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "tests-case",
+        "result": {
+          "current": 2,
+          "total": 5,
+          "saved": 3,
+          "learningMs": 130000,
+          "favorites": 2
+        }
+      },
+      {
+        "id": "empty-history",
+        "result": {
+          "current": 0,
+          "total": 0,
+          "saved": 0,
+          "learningMs": 0,
+          "favorites": 0
+        }
+      },
+      {
+        "id": "history-null",
+        "result": {
+          "current": 0,
+          "total": 0,
+          "saved": 0,
+          "learningMs": 0,
+          "favorites": null
+        }
+      },
+      {
+        "id": "favorites-unknown",
+        "result": {
+          "current": 2,
+          "total": 5,
+          "saved": 3,
+          "learningMs": 130000,
+          "favorites": null
+        }
+      },
+      {
+        "id": "favorites-empty",
+        "result": {
+          "current": 2,
+          "total": 5,
+          "saved": 3,
+          "learningMs": 130000,
+          "favorites": 0
+        }
+      },
+      {
+        "id": "no-thread-field-is-main",
+        "result": {
+          "current": 2,
+          "total": 2,
+          "saved": 1,
+          "learningMs": 2000,
+          "favorites": null
+        }
+      },
+      {
+        "id": "bad-ms-ignored",
+        "result": {
+          "current": 6,
+          "total": 6,
+          "saved": 1,
+          "learningMs": 2000,
+          "favorites": null
+        }
+      },
+      {
+        "id": "auto-excluded-from-learning",
+        "result": {
+          "current": 2,
+          "total": 4,
+          "saved": 2,
+          "learningMs": 3000,
+          "favorites": 0
+        }
+      },
+      {
+        "id": "current-thread-counts",
+        "result": {
+          "current": 1,
+          "total": 3,
+          "saved": 2,
+          "learningMs": 0,
+          "favorites": 2
+        }
+      }
+    ]
+  }
+}

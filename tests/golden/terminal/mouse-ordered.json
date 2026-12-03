@@ -1,0 +1,142 @@
+{
+  "name": "terminal/mouse-ordered",
+  "operation": "mouse-ordered",
+  "input": {
+    "cases": [
+      {
+        "id": "forward",
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 1
+          },
+          "focus": {
+            "row": 2,
+            "col": 3
+          }
+        }
+      },
+      {
+        "id": "backward",
+        "selection": {
+          "anchor": {
+            "row": 2,
+            "col": 3
+          },
+          "focus": {
+            "row": 0,
+            "col": 1
+          }
+        }
+      },
+      {
+        "id": "same-row-forward",
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 2
+          },
+          "focus": {
+            "row": 1,
+            "col": 5
+          }
+        }
+      },
+      {
+        "id": "same-row-backward",
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 5
+          },
+          "focus": {
+            "row": 1,
+            "col": 2
+          }
+        }
+      },
+      {
+        "id": "same-cell",
+        "selection": {
+          "anchor": {
+            "row": 3,
+            "col": 4
+          },
+          "focus": {
+            "row": 3,
+            "col": 4
+          }
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "forward",
+        "result": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 2,
+            "col": 3
+          }
+        ]
+      },
+      {
+        "id": "backward",
+        "result": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 2,
+            "col": 3
+          }
+        ]
+      },
+      {
+        "id": "same-row-forward",
+        "result": [
+          {
+            "row": 1,
+            "col": 2
+          },
+          {
+            "row": 1,
+            "col": 5
+          }
+        ]
+      },
+      {
+        "id": "same-row-backward",
+        "result": [
+          {
+            "row": 1,
+            "col": 2
+          },
+          {
+            "row": 1,
+            "col": 5
+          }
+        ]
+      },
+      {
+        "id": "same-cell",
+        "result": [
+          {
+            "row": 3,
+            "col": 4
+          },
+          {
+            "row": 3,
+            "col": 4
+          }
+        ]
+      }
+    ]
+  }
+}

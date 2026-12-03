@@ -1,0 +1,198 @@
+{
+  "name": "terminal/mouse-word-range",
+  "operation": "mouse-word-range",
+  "input": {
+    "cases": [
+      {
+        "id": "path",
+        "plain": " see src/app-ui.mjs now",
+        "column": 8
+      },
+      {
+        "id": "hangul-word",
+        "plain": "한글 단어",
+        "column": 1
+      },
+      {
+        "id": "space-selects-itself",
+        "plain": "a  b",
+        "column": 1
+      },
+      {
+        "id": "outside-text",
+        "plain": "abc",
+        "column": 9
+      },
+      {
+        "id": "second-cell-of-wide",
+        "plain": "한글 단어",
+        "column": 3
+      },
+      {
+        "id": "at-first",
+        "plain": "abc def",
+        "column": 0
+      },
+      {
+        "id": "kebab-and-tilde",
+        "plain": "cd ~/my-dir/file_name.txt!",
+        "column": 10
+      },
+      {
+        "id": "at-sign-and-digits",
+        "plain": "x user@host 42",
+        "column": 6
+      },
+      {
+        "id": "punctuation-alone",
+        "plain": "a,b",
+        "column": 1
+      },
+      {
+        "id": "empty-line",
+        "plain": "",
+        "column": 0
+      },
+      {
+        "id": "mixed-ascii-hangul",
+        "plain": "abc한글 def",
+        "column": 4
+      },
+      {
+        "id": "emoji-is-not-word",
+        "plain": "a😀b",
+        "column": 1
+      },
+      {
+        "id": "combining-letter",
+        "plain": "éx y",
+        "column": 0
+      },
+      {
+        "id": "digits-only",
+        "plain": "x 123 y",
+        "column": 3
+      },
+      {
+        "id": "underscore",
+        "plain": "a_b c",
+        "column": 0
+      },
+      {
+        "id": "last-cell",
+        "plain": "ab",
+        "column": 1
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "path",
+        "result": {
+          "start": 5,
+          "end": 18
+        }
+      },
+      {
+        "id": "hangul-word",
+        "result": {
+          "start": 0,
+          "end": 3
+        }
+      },
+      {
+        "id": "space-selects-itself",
+        "result": {
+          "start": 1,
+          "end": 1
+        }
+      },
+      {
+        "id": "outside-text",
+        "result": null
+      },
+      {
+        "id": "second-cell-of-wide",
+        "result": {
+          "start": 0,
+          "end": 3
+        }
+      },
+      {
+        "id": "at-first",
+        "result": {
+          "start": 0,
+          "end": 2
+        }
+      },
+      {
+        "id": "kebab-and-tilde",
+        "result": {
+          "start": 3,
+          "end": 24
+        }
+      },
+      {
+        "id": "at-sign-and-digits",
+        "result": {
+          "start": 2,
+          "end": 10
+        }
+      },
+      {
+        "id": "punctuation-alone",
+        "result": {
+          "start": 1,
+          "end": 1
+        }
+      },
+      {
+        "id": "empty-line",
+        "result": null
+      },
+      {
+        "id": "mixed-ascii-hangul",
+        "result": {
+          "start": 0,
+          "end": 6
+        }
+      },
+      {
+        "id": "emoji-is-not-word",
+        "result": {
+          "start": 1,
+          "end": 2
+        }
+      },
+      {
+        "id": "combining-letter",
+        "result": {
+          "start": 0,
+          "end": 1
+        }
+      },
+      {
+        "id": "digits-only",
+        "result": {
+          "start": 2,
+          "end": 4
+        }
+      },
+      {
+        "id": "underscore",
+        "result": {
+          "start": 0,
+          "end": 2
+        }
+      },
+      {
+        "id": "last-cell",
+        "result": {
+          "start": 0,
+          "end": 1
+        }
+      }
+    ]
+  }
+}

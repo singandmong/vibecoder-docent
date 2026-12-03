@@ -1,0 +1,165 @@
+{
+  "name": "terminal/herdr-resume",
+  "operation": "herdr-resume",
+  "input": {
+    "cases": [
+      {
+        "id": "default",
+        "baseUrl": "http://127.0.0.1:4747"
+      },
+      {
+        "id": "other-https",
+        "baseUrl": "https://mini.example.ts.net"
+      },
+      {
+        "id": "quote-rejected",
+        "baseUrl": "http://x/'oops"
+      },
+      {
+        "id": "control-rejected",
+        "baseUrl": "http://x/\u0007bad"
+      },
+      {
+        "id": "del-rejected",
+        "baseUrl": "http://x/"
+      },
+      {
+        "id": "undefined"
+      },
+      {
+        "id": "empty",
+        "baseUrl": ""
+      },
+      {
+        "id": "trailing-slash-is-other",
+        "baseUrl": "http://127.0.0.1:4747/"
+      },
+      {
+        "id": "other-port",
+        "baseUrl": "http://127.0.0.1:5000"
+      },
+      {
+        "id": "ipv6",
+        "baseUrl": "http://[::1]:4747"
+      },
+      {
+        "id": "newline-rejected",
+        "baseUrl": "http://x\n"
+      },
+      {
+        "id": "double-quote-ok",
+        "baseUrl": "http://x/\"y"
+      },
+      {
+        "id": "space-ok",
+        "baseUrl": "http://x y"
+      },
+      {
+        "id": "hangul-ok",
+        "baseUrl": "http://예시.한국"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "default",
+        "result": [
+          "docent-tui"
+        ]
+      },
+      {
+        "id": "other-https",
+        "result": [
+          "docent-tui",
+          "--url",
+          "https://mini.example.ts.net"
+        ]
+      },
+      {
+        "id": "quote-rejected",
+        "result": [
+          "docent-tui"
+        ]
+      },
+      {
+        "id": "control-rejected",
+        "result": [
+          "docent-tui"
+        ]
+      },
+      {
+        "id": "del-rejected",
+        "result": [
+          "docent-tui"
+        ]
+      },
+      {
+        "id": "undefined",
+        "result": [
+          "docent-tui"
+        ]
+      },
+      {
+        "id": "empty",
+        "result": [
+          "docent-tui"
+        ]
+      },
+      {
+        "id": "trailing-slash-is-other",
+        "result": [
+          "docent-tui",
+          "--url",
+          "http://127.0.0.1:4747/"
+        ]
+      },
+      {
+        "id": "other-port",
+        "result": [
+          "docent-tui",
+          "--url",
+          "http://127.0.0.1:5000"
+        ]
+      },
+      {
+        "id": "ipv6",
+        "result": [
+          "docent-tui",
+          "--url",
+          "http://[::1]:4747"
+        ]
+      },
+      {
+        "id": "newline-rejected",
+        "result": [
+          "docent-tui"
+        ]
+      },
+      {
+        "id": "double-quote-ok",
+        "result": [
+          "docent-tui",
+          "--url",
+          "http://x/\"y"
+        ]
+      },
+      {
+        "id": "space-ok",
+        "result": [
+          "docent-tui",
+          "--url",
+          "http://x y"
+        ]
+      },
+      {
+        "id": "hangul-ok",
+        "result": [
+          "docent-tui",
+          "--url",
+          "http://예시.한국"
+        ]
+      }
+    ]
+  }
+}

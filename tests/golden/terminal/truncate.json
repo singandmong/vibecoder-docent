@@ -1,0 +1,380 @@
+{
+  "name": "terminal/truncate",
+  "operation": "truncate",
+  "input": {
+    "cases": [
+      {
+        "id": "ascii-fits",
+        "text": "hello",
+        "width": 10
+      },
+      {
+        "id": "ascii-exact",
+        "text": "hello",
+        "width": 5
+      },
+      {
+        "id": "ascii-overflow-default",
+        "text": "hello world",
+        "width": 8
+      },
+      {
+        "id": "ascii-overflow-ellipsis",
+        "text": "hello world",
+        "width": 8,
+        "ellipsis": "…"
+      },
+      {
+        "id": "ascii-empty-ellipsis",
+        "text": "hello world",
+        "width": 5,
+        "ellipsis": ""
+      },
+      {
+        "id": "max-zero",
+        "text": "hello",
+        "width": 0,
+        "ellipsis": "…"
+      },
+      {
+        "id": "max-negative",
+        "text": "hello",
+        "width": -3
+      },
+      {
+        "id": "empty-text",
+        "text": "",
+        "width": 4
+      },
+      {
+        "id": "empty-text-pad",
+        "text": "",
+        "width": 4,
+        "ellipsis": "…",
+        "pad": true
+      },
+      {
+        "id": "ascii-pad-short",
+        "text": "hi",
+        "width": 6,
+        "ellipsis": "…",
+        "pad": true
+      },
+      {
+        "id": "ascii-pad-overflow",
+        "text": "hello world",
+        "width": 6,
+        "ellipsis": "…",
+        "pad": true
+      },
+      {
+        "id": "ellipsis-wider-than-max",
+        "text": "hello world",
+        "width": 2
+      },
+      {
+        "id": "ellipsis-equals-max-fits",
+        "text": "ab",
+        "width": 3
+      },
+      {
+        "id": "ellipsis-equals-max-clip",
+        "text": "hello",
+        "width": 3
+      },
+      {
+        "id": "ellipsis-wider-than-max-pad",
+        "text": "hello",
+        "width": 2,
+        "ellipsis": "...",
+        "pad": true
+      },
+      {
+        "id": "wide-ellipsis-boundary",
+        "text": "가나다",
+        "width": 5,
+        "ellipsis": "…"
+      },
+      {
+        "id": "wide-boundary-odd-room",
+        "text": "가나다라",
+        "width": 6,
+        "ellipsis": "…"
+      },
+      {
+        "id": "wide-fits-exactly",
+        "text": "가나다",
+        "width": 6,
+        "ellipsis": "…"
+      },
+      {
+        "id": "wide-one-column-room",
+        "text": "가나",
+        "width": 2,
+        "ellipsis": "…"
+      },
+      {
+        "id": "wide-ellipsis-wide",
+        "text": "가나다라마",
+        "width": 7,
+        "ellipsis": "가"
+      },
+      {
+        "id": "korean-mixed",
+        "text": "abc한글def",
+        "width": 6,
+        "ellipsis": "…"
+      },
+      {
+        "id": "korean-pad",
+        "text": "한글",
+        "width": 7,
+        "ellipsis": "…",
+        "pad": true
+      },
+      {
+        "id": "emoji-boundary",
+        "text": "a😀b😀c",
+        "width": 4,
+        "ellipsis": "…"
+      },
+      {
+        "id": "emoji-zwj-boundary",
+        "text": "👨‍👩‍👧가",
+        "width": 3,
+        "ellipsis": "…"
+      },
+      {
+        "id": "ansi-keeps-style",
+        "text": "\u001b[31m가나다라\u001b[0m",
+        "width": 6,
+        "ellipsis": "…"
+      },
+      {
+        "id": "ansi-fits",
+        "text": "\u001b[1mhi\u001b[22m",
+        "width": 5,
+        "ellipsis": "…"
+      },
+      {
+        "id": "ansi-prefix-only",
+        "text": "\u001b[31mabcdefgh\u001b[0m",
+        "width": 4,
+        "ellipsis": "…"
+      },
+      {
+        "id": "ansi-pad",
+        "text": "\u001b[31m가\u001b[0m",
+        "width": 5,
+        "ellipsis": "…",
+        "pad": true
+      },
+      {
+        "id": "ansi-drops-trailing-codes",
+        "text": "ab\u001b[31mcdef\u001b[0m",
+        "width": 4,
+        "ellipsis": "…"
+      },
+      {
+        "id": "tab-fits",
+        "text": "a\tb",
+        "width": 5,
+        "ellipsis": "…"
+      },
+      {
+        "id": "tab-overflow",
+        "text": "a\tbcd",
+        "width": 4,
+        "ellipsis": "…"
+      },
+      {
+        "id": "tab-first",
+        "text": "\tabc",
+        "width": 4,
+        "ellipsis": "…"
+      },
+      {
+        "id": "osc8-open-closed-after-clip",
+        "text": "\u001b]8;;https://example.invalid\u0007링크 입니다 여기\u001b]8;;\u0007",
+        "width": 8,
+        "ellipsis": "…"
+      },
+      {
+        "id": "osc8-st-terminator",
+        "text": "\u001b]8;;https://example.invalid\u001b\\링크 입니다 여기",
+        "width": 8,
+        "ellipsis": "…"
+      },
+      {
+        "id": "status-style-line",
+        "text": "\u001b[38;2;232;236;244m 📁 shop-app\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m🆔 결제 화면 만들기",
+        "width": 20,
+        "ellipsis": "…"
+      },
+      {
+        "id": "combining-keeps",
+        "text": "ééé",
+        "width": 3,
+        "ellipsis": "…"
+      },
+      {
+        "id": "control-zero-width",
+        "text": "a\u0001b\u0001cdef",
+        "width": 4,
+        "ellipsis": "…"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "ascii-fits",
+        "result": "hello"
+      },
+      {
+        "id": "ascii-exact",
+        "result": "hello"
+      },
+      {
+        "id": "ascii-overflow-default",
+        "result": "hello\u001b[0m...\u001b[0m"
+      },
+      {
+        "id": "ascii-overflow-ellipsis",
+        "result": "hello w\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "ascii-empty-ellipsis",
+        "result": "hello\u001b[0m"
+      },
+      {
+        "id": "max-zero",
+        "result": ""
+      },
+      {
+        "id": "max-negative",
+        "result": ""
+      },
+      {
+        "id": "empty-text",
+        "result": ""
+      },
+      {
+        "id": "empty-text-pad",
+        "result": "    "
+      },
+      {
+        "id": "ascii-pad-short",
+        "result": "hi    "
+      },
+      {
+        "id": "ascii-pad-overflow",
+        "result": "hello\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "ellipsis-wider-than-max",
+        "result": "\u001b[0m..\u001b[0m"
+      },
+      {
+        "id": "ellipsis-equals-max-fits",
+        "result": "ab"
+      },
+      {
+        "id": "ellipsis-equals-max-clip",
+        "result": "\u001b[0m...\u001b[0m"
+      },
+      {
+        "id": "ellipsis-wider-than-max-pad",
+        "result": "\u001b[0m..\u001b[0m"
+      },
+      {
+        "id": "wide-ellipsis-boundary",
+        "result": "가나\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "wide-boundary-odd-room",
+        "result": "가나\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "wide-fits-exactly",
+        "result": "가나다"
+      },
+      {
+        "id": "wide-one-column-room",
+        "result": "\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "wide-ellipsis-wide",
+        "result": "가나\u001b[0m가\u001b[0m"
+      },
+      {
+        "id": "korean-mixed",
+        "result": "abc한\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "korean-pad",
+        "result": "한글   "
+      },
+      {
+        "id": "emoji-boundary",
+        "result": "a😀\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "emoji-zwj-boundary",
+        "result": "👨‍👩‍👧\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "ansi-keeps-style",
+        "result": "\u001b[31m가나\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "ansi-fits",
+        "result": "\u001b[1mhi\u001b[22m"
+      },
+      {
+        "id": "ansi-prefix-only",
+        "result": "\u001b[31mabc\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "ansi-pad",
+        "result": "\u001b[31m가\u001b[0m   "
+      },
+      {
+        "id": "ansi-drops-trailing-codes",
+        "result": "ab\u001b[31mc\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "tab-fits",
+        "result": "a\tb"
+      },
+      {
+        "id": "tab-overflow",
+        "result": "a\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "tab-first",
+        "result": "\t\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "osc8-open-closed-after-clip",
+        "result": "\u001b]8;;https://example.invalid\u0007링크 입\u001b]8;;\u0007\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "osc8-st-terminator",
+        "result": "\u001b]8;;https://example.invalid\u001b\\링크 입\u001b]8;;\u001b\\\u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "status-style-line",
+        "result": "\u001b[38;2;232;236;244m 📁 shop-app\u001b[39m\u001b[38;2;42;48;56m • \u001b[39m🆔 \u001b[0m…\u001b[0m"
+      },
+      {
+        "id": "combining-keeps",
+        "result": "ééé"
+      },
+      {
+        "id": "control-zero-width",
+        "result": "a\u0001b\u0001c\u001b[0m…\u001b[0m"
+      }
+    ]
+  }
+}

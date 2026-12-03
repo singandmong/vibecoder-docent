@@ -1,0 +1,248 @@
+{
+  "name": "terminal/mouse-selected-text",
+  "operation": "mouse-selected-text",
+  "input": {
+    "cases": [
+      {
+        "id": "wide-edges",
+        "rows": [
+          "가나다라   ",
+          "abc def  ",
+          "마바사"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 1
+          },
+          "focus": {
+            "row": 0,
+            "col": 3
+          }
+        }
+      },
+      {
+        "id": "multi-row",
+        "rows": [
+          "가나다라   ",
+          "abc def  ",
+          "마바사"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 4
+          },
+          "focus": {
+            "row": 2,
+            "col": 1
+          }
+        }
+      },
+      {
+        "id": "backward",
+        "rows": [
+          "가나다라   ",
+          "abc def  ",
+          "마바사"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 2,
+            "col": 3
+          },
+          "focus": {
+            "row": 0,
+            "col": 2
+          }
+        }
+      },
+      {
+        "id": "trailing-spaces-trimmed",
+        "rows": [
+          "가나다라   ",
+          "abc def  ",
+          "마바사"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 0
+          },
+          "focus": {
+            "row": 0,
+            "col": 10
+          }
+        }
+      },
+      {
+        "id": "row-out-of-range",
+        "rows": [
+          "가나다라   ",
+          "abc def  ",
+          "마바사"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 0
+          },
+          "focus": {
+            "row": 5,
+            "col": 2
+          }
+        }
+      },
+      {
+        "id": "single-cell",
+        "rows": [
+          "가나다라   ",
+          "abc def  ",
+          "마바사"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 1,
+            "col": 4
+          },
+          "focus": {
+            "row": 1,
+            "col": 4
+          }
+        }
+      },
+      {
+        "id": "emoji",
+        "rows": [
+          "a😀b😀c"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 1
+          },
+          "focus": {
+            "row": 0,
+            "col": 2
+          }
+        }
+      },
+      {
+        "id": "empty-rows",
+        "rows": [
+          "",
+          "",
+          ""
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 0
+          },
+          "focus": {
+            "row": 2,
+            "col": 3
+          }
+        }
+      },
+      {
+        "id": "whole-trailing-blank-lines",
+        "rows": [
+          "abc",
+          "   ",
+          "   "
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 0
+          },
+          "focus": {
+            "row": 2,
+            "col": 5
+          }
+        }
+      },
+      {
+        "id": "combining",
+        "rows": [
+          "éxé"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 0
+          },
+          "focus": {
+            "row": 0,
+            "col": 1
+          }
+        }
+      },
+      {
+        "id": "family-zwj",
+        "rows": [
+          "가👨‍👩‍👧나"
+        ],
+        "selection": {
+          "anchor": {
+            "row": 0,
+            "col": 2
+          },
+          "focus": {
+            "row": 0,
+            "col": 3
+          }
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "wide-edges",
+        "result": "가나"
+      },
+      {
+        "id": "multi-row",
+        "result": "다라\nabc def\n마"
+      },
+      {
+        "id": "backward",
+        "result": "나다라\nabc def\n마바"
+      },
+      {
+        "id": "trailing-spaces-trimmed",
+        "result": "가나다라"
+      },
+      {
+        "id": "row-out-of-range",
+        "result": "abc def\n마바사"
+      },
+      {
+        "id": "single-cell",
+        "result": "d"
+      },
+      {
+        "id": "emoji",
+        "result": "😀"
+      },
+      {
+        "id": "empty-rows",
+        "result": ""
+      },
+      {
+        "id": "whole-trailing-blank-lines",
+        "result": "abc"
+      },
+      {
+        "id": "combining",
+        "result": "éx"
+      },
+      {
+        "id": "family-zwj",
+        "result": "👨‍👩‍👧"
+      }
+    ]
+  }
+}

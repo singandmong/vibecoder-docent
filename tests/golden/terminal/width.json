@@ -1,0 +1,740 @@
+{
+  "name": "terminal/width",
+  "operation": "width",
+  "input": {
+    "cases": [
+      {
+        "id": "ascii",
+        "text": "hello world"
+      },
+      {
+        "id": "empty",
+        "text": ""
+      },
+      {
+        "id": "tab",
+        "text": "\t"
+      },
+      {
+        "id": "tab-between",
+        "text": "a\tb"
+      },
+      {
+        "id": "hangul",
+        "text": "가나다"
+      },
+      {
+        "id": "hangul-mixed",
+        "text": "abc한글def"
+      },
+      {
+        "id": "hangul-nfd",
+        "text": "가"
+      },
+      {
+        "id": "hangul-nfd-batchim",
+        "text": "한"
+      },
+      {
+        "id": "jamo-vowel-alone",
+        "text": "ᅡ"
+      },
+      {
+        "id": "jamo-final-alone",
+        "text": "ᆨ"
+      },
+      {
+        "id": "jamo-initial-alone",
+        "text": "ᄀ"
+      },
+      {
+        "id": "jamo-compat",
+        "text": "ㄱㅏ"
+      },
+      {
+        "id": "emoji-rgi",
+        "text": "😀"
+      },
+      {
+        "id": "emoji-zwj-family",
+        "text": "👨‍👩‍👧"
+      },
+      {
+        "id": "emoji-vs16",
+        "text": "⚠️"
+      },
+      {
+        "id": "emoji-text-default",
+        "text": "⚠"
+      },
+      {
+        "id": "emoji-non-rgi",
+        "text": "🌡"
+      },
+      {
+        "id": "emoji-non-rgi-vs16",
+        "text": "🌡️"
+      },
+      {
+        "id": "emoji-skin-tone",
+        "text": "👍🏽"
+      },
+      {
+        "id": "emoji-keycap",
+        "text": "1️⃣"
+      },
+      {
+        "id": "emoji-flag-kr",
+        "text": "🇰🇷"
+      },
+      {
+        "id": "regional-indicator-alone",
+        "text": "🇰"
+      },
+      {
+        "id": "regional-indicators-three",
+        "text": "🇰🇷🇺"
+      },
+      {
+        "id": "emoji-tag-flag",
+        "text": "🏴󠁧󠁢󠁥󠁮󠁧󠁿"
+      },
+      {
+        "id": "emoji-rainbow-flag",
+        "text": "🏳️‍🌈"
+      },
+      {
+        "id": "emoji-copyright-vs16",
+        "text": "©️"
+      },
+      {
+        "id": "emoji-heart-vs16",
+        "text": "❤️"
+      },
+      {
+        "id": "combining-acute",
+        "text": "é"
+      },
+      {
+        "id": "combining-alone",
+        "text": "́"
+      },
+      {
+        "id": "combining-after-hangul",
+        "text": "가́"
+      },
+      {
+        "id": "zwsp-alone",
+        "text": "​"
+      },
+      {
+        "id": "zwsp-between",
+        "text": "a​b"
+      },
+      {
+        "id": "shy-alone",
+        "text": "­"
+      },
+      {
+        "id": "zwnj-alone",
+        "text": "‌"
+      },
+      {
+        "id": "zwj-alone",
+        "text": "‍"
+      },
+      {
+        "id": "bom-alone",
+        "text": "﻿"
+      },
+      {
+        "id": "vs16-alone",
+        "text": "️"
+      },
+      {
+        "id": "newline",
+        "text": "a\nb"
+      },
+      {
+        "id": "crlf",
+        "text": "\r\n"
+      },
+      {
+        "id": "control-nul",
+        "text": "\u0000"
+      },
+      {
+        "id": "del",
+        "text": ""
+      },
+      {
+        "id": "c1",
+        "text": ""
+      },
+      {
+        "id": "eaw-n-2e80-range",
+        "text": "⺀"
+      },
+      {
+        "id": "eaw-n-2e9a",
+        "text": "⺚"
+      },
+      {
+        "id": "eaw-n-a4c6",
+        "text": "꓆"
+      },
+      {
+        "id": "cjk-ideograph",
+        "text": "漢字"
+      },
+      {
+        "id": "ideographic-space",
+        "text": "　"
+      },
+      {
+        "id": "fullwidth-latin",
+        "text": "ＡＢ"
+      },
+      {
+        "id": "halfwidth-katakana",
+        "text": "ｱｲ"
+      },
+      {
+        "id": "thai-am",
+        "text": "กำ"
+      },
+      {
+        "id": "devanagari-conjunct",
+        "text": "क्षि"
+      },
+      {
+        "id": "devanagari-visarga",
+        "text": "हः"
+      },
+      {
+        "id": "arabic-spacing-065f",
+        "text": "بٟ"
+      },
+      {
+        "id": "ambiguous-eaw-a",
+        "text": "±"
+      },
+      {
+        "id": "box-drawing",
+        "text": "─│"
+      },
+      {
+        "id": "status-folder",
+        "text": "📁"
+      },
+      {
+        "id": "status-session",
+        "text": "🆔"
+      },
+      {
+        "id": "status-conversation",
+        "text": "📄"
+      },
+      {
+        "id": "status-scroll",
+        "text": "↕"
+      },
+      {
+        "id": "status-model",
+        "text": "⬢"
+      },
+      {
+        "id": "status-depth",
+        "text": "🎯"
+      },
+      {
+        "id": "status-answers",
+        "text": "💬"
+      },
+      {
+        "id": "status-learning",
+        "text": "⏱"
+      },
+      {
+        "id": "status-saved",
+        "text": "💾"
+      },
+      {
+        "id": "status-favorites",
+        "text": "📌"
+      },
+      {
+        "id": "status-profile",
+        "text": "👤"
+      },
+      {
+        "id": "status-disconnected",
+        "text": "⚠"
+      },
+      {
+        "id": "status-cancelling",
+        "text": "⏹"
+      },
+      {
+        "id": "status-low",
+        "text": "◔"
+      },
+      {
+        "id": "status-med",
+        "text": "◑"
+      },
+      {
+        "id": "status-high",
+        "text": "◒"
+      },
+      {
+        "id": "status-session-hist",
+        "text": "🕘"
+      },
+      {
+        "id": "status-bookmark",
+        "text": "🔖"
+      },
+      {
+        "id": "status-box",
+        "text": "📦"
+      },
+      {
+        "id": "marks-arrow",
+        "text": "→"
+      },
+      {
+        "id": "marks-check",
+        "text": "✓"
+      },
+      {
+        "id": "marks-star",
+        "text": "★"
+      },
+      {
+        "id": "marks-bar",
+        "text": "▏"
+      },
+      {
+        "id": "marks-ellipsis",
+        "text": "…"
+      },
+      {
+        "id": "marks-bullet",
+        "text": " • "
+      },
+      {
+        "id": "spinner-braille",
+        "text": "⠋⠙⠹"
+      },
+      {
+        "id": "ansi-sgr",
+        "text": "\u001b[31m가나\u001b[0m"
+      },
+      {
+        "id": "ansi-cursor-keeps-text",
+        "text": "\u001b[2K한\u001b[1;1H"
+      },
+      {
+        "id": "ansi-csi-other-final",
+        "text": "\u001b[2Jx\u001b[3Cy"
+      },
+      {
+        "id": "ansi-unterminated",
+        "text": "a\u001b[31"
+      },
+      {
+        "id": "ansi-lone-esc",
+        "text": "\u001b"
+      },
+      {
+        "id": "osc8-link",
+        "text": "\u001b]8;;https://example.invalid\u0007링크\u001b]8;;\u0007"
+      },
+      {
+        "id": "osc-st",
+        "text": "\u001b]0;제목\u001b\\본문"
+      },
+      {
+        "id": "osc-unterminated",
+        "text": "a\u001b]0;제목"
+      },
+      {
+        "id": "apc",
+        "text": "\u001b_x\u0007y"
+      },
+      {
+        "id": "mix-status-line",
+        "text": " 📁 shop-app • 🆔 결제 화면 만들기 • 📄 결제 수단 계획"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "ascii",
+        "result": 11
+      },
+      {
+        "id": "empty",
+        "result": 0
+      },
+      {
+        "id": "tab",
+        "result": 3
+      },
+      {
+        "id": "tab-between",
+        "result": 5
+      },
+      {
+        "id": "hangul",
+        "result": 6
+      },
+      {
+        "id": "hangul-mixed",
+        "result": 10
+      },
+      {
+        "id": "hangul-nfd",
+        "result": 2
+      },
+      {
+        "id": "hangul-nfd-batchim",
+        "result": 2
+      },
+      {
+        "id": "jamo-vowel-alone",
+        "result": 1
+      },
+      {
+        "id": "jamo-final-alone",
+        "result": 1
+      },
+      {
+        "id": "jamo-initial-alone",
+        "result": 2
+      },
+      {
+        "id": "jamo-compat",
+        "result": 4
+      },
+      {
+        "id": "emoji-rgi",
+        "result": 2
+      },
+      {
+        "id": "emoji-zwj-family",
+        "result": 2
+      },
+      {
+        "id": "emoji-vs16",
+        "result": 2
+      },
+      {
+        "id": "emoji-text-default",
+        "result": 1
+      },
+      {
+        "id": "emoji-non-rgi",
+        "result": 1
+      },
+      {
+        "id": "emoji-non-rgi-vs16",
+        "result": 2
+      },
+      {
+        "id": "emoji-skin-tone",
+        "result": 2
+      },
+      {
+        "id": "emoji-keycap",
+        "result": 2
+      },
+      {
+        "id": "emoji-flag-kr",
+        "result": 2
+      },
+      {
+        "id": "regional-indicator-alone",
+        "result": 2
+      },
+      {
+        "id": "regional-indicators-three",
+        "result": 4
+      },
+      {
+        "id": "emoji-tag-flag",
+        "result": 2
+      },
+      {
+        "id": "emoji-rainbow-flag",
+        "result": 2
+      },
+      {
+        "id": "emoji-copyright-vs16",
+        "result": 2
+      },
+      {
+        "id": "emoji-heart-vs16",
+        "result": 2
+      },
+      {
+        "id": "combining-acute",
+        "result": 1
+      },
+      {
+        "id": "combining-alone",
+        "result": 0
+      },
+      {
+        "id": "combining-after-hangul",
+        "result": 2
+      },
+      {
+        "id": "zwsp-alone",
+        "result": 0
+      },
+      {
+        "id": "zwsp-between",
+        "result": 2
+      },
+      {
+        "id": "shy-alone",
+        "result": 0
+      },
+      {
+        "id": "zwnj-alone",
+        "result": 0
+      },
+      {
+        "id": "zwj-alone",
+        "result": 0
+      },
+      {
+        "id": "bom-alone",
+        "result": 0
+      },
+      {
+        "id": "vs16-alone",
+        "result": 0
+      },
+      {
+        "id": "newline",
+        "result": 2
+      },
+      {
+        "id": "crlf",
+        "result": 0
+      },
+      {
+        "id": "control-nul",
+        "result": 0
+      },
+      {
+        "id": "del",
+        "result": 0
+      },
+      {
+        "id": "c1",
+        "result": 0
+      },
+      {
+        "id": "eaw-n-2e80-range",
+        "result": 2
+      },
+      {
+        "id": "eaw-n-2e9a",
+        "result": 1
+      },
+      {
+        "id": "eaw-n-a4c6",
+        "result": 2
+      },
+      {
+        "id": "cjk-ideograph",
+        "result": 4
+      },
+      {
+        "id": "ideographic-space",
+        "result": 2
+      },
+      {
+        "id": "fullwidth-latin",
+        "result": 4
+      },
+      {
+        "id": "halfwidth-katakana",
+        "result": 2
+      },
+      {
+        "id": "thai-am",
+        "result": 2
+      },
+      {
+        "id": "devanagari-conjunct",
+        "result": 3
+      },
+      {
+        "id": "devanagari-visarga",
+        "result": 2
+      },
+      {
+        "id": "arabic-spacing-065f",
+        "result": 2
+      },
+      {
+        "id": "ambiguous-eaw-a",
+        "result": 1
+      },
+      {
+        "id": "box-drawing",
+        "result": 2
+      },
+      {
+        "id": "status-folder",
+        "result": 2
+      },
+      {
+        "id": "status-session",
+        "result": 2
+      },
+      {
+        "id": "status-conversation",
+        "result": 2
+      },
+      {
+        "id": "status-scroll",
+        "result": 1
+      },
+      {
+        "id": "status-model",
+        "result": 1
+      },
+      {
+        "id": "status-depth",
+        "result": 2
+      },
+      {
+        "id": "status-answers",
+        "result": 2
+      },
+      {
+        "id": "status-learning",
+        "result": 1
+      },
+      {
+        "id": "status-saved",
+        "result": 2
+      },
+      {
+        "id": "status-favorites",
+        "result": 2
+      },
+      {
+        "id": "status-profile",
+        "result": 2
+      },
+      {
+        "id": "status-disconnected",
+        "result": 1
+      },
+      {
+        "id": "status-cancelling",
+        "result": 1
+      },
+      {
+        "id": "status-low",
+        "result": 1
+      },
+      {
+        "id": "status-med",
+        "result": 1
+      },
+      {
+        "id": "status-high",
+        "result": 1
+      },
+      {
+        "id": "status-session-hist",
+        "result": 2
+      },
+      {
+        "id": "status-bookmark",
+        "result": 2
+      },
+      {
+        "id": "status-box",
+        "result": 2
+      },
+      {
+        "id": "marks-arrow",
+        "result": 1
+      },
+      {
+        "id": "marks-check",
+        "result": 1
+      },
+      {
+        "id": "marks-star",
+        "result": 1
+      },
+      {
+        "id": "marks-bar",
+        "result": 1
+      },
+      {
+        "id": "marks-ellipsis",
+        "result": 1
+      },
+      {
+        "id": "marks-bullet",
+        "result": 3
+      },
+      {
+        "id": "spinner-braille",
+        "result": 3
+      },
+      {
+        "id": "ansi-sgr",
+        "result": 4
+      },
+      {
+        "id": "ansi-cursor-keeps-text",
+        "result": 2
+      },
+      {
+        "id": "ansi-csi-other-final",
+        "result": 5
+      },
+      {
+        "id": "ansi-unterminated",
+        "result": 4
+      },
+      {
+        "id": "ansi-lone-esc",
+        "result": 0
+      },
+      {
+        "id": "osc8-link",
+        "result": 4
+      },
+      {
+        "id": "osc-st",
+        "result": 4
+      },
+      {
+        "id": "osc-unterminated",
+        "result": 8
+      },
+      {
+        "id": "apc",
+        "result": 1
+      },
+      {
+        "id": "mix-status-line",
+        "result": 54
+      }
+    ]
+  }
+}

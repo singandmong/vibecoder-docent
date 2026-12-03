@@ -1,0 +1,1873 @@
+{
+  "name": "terminal/input",
+  "operation": "input",
+  "input": {
+    "cases": [
+      {
+        "id": "text-ascii",
+        "chunks": [
+          "abc"
+        ]
+      },
+      {
+        "id": "text-hangul-then-enter",
+        "chunks": [
+          "한글 질문\r"
+        ]
+      },
+      {
+        "id": "text-emoji-each-code-point",
+        "chunks": [
+          "😀👨‍👩‍👧"
+        ]
+      },
+      {
+        "id": "text-split-chunks",
+        "chunks": [
+          "한",
+          "글",
+          "!"
+        ]
+      },
+      {
+        "id": "controls-all-keys",
+        "chunks": [
+          "\r\n\u0003\u0004\b\t\u0001\u0005\u000b\u0015\u0017\u0007\u000f\u0010\u0012\u0013\u0014\u0006"
+        ]
+      },
+      {
+        "id": "controls-ignored",
+        "chunks": [
+          "a\u0000b\u0002c\u001ad\u001ce\u001fz"
+        ]
+      },
+      {
+        "id": "c1-ignored",
+        "chunks": [
+          "abcd"
+        ]
+      },
+      {
+        "id": "del-is-backspace",
+        "chunks": [
+          ""
+        ]
+      },
+      {
+        "id": "csi-keys-all",
+        "chunks": [
+          "\u001b[A\u001b[B\u001b[C\u001b[D\u001b[H\u001b[F\u001b[1~\u001b[4~\u001b[7~\u001b[8~\u001b[3~\u001b[5~\u001b[6~\u001b[Z"
+        ]
+      },
+      {
+        "id": "ss3-keys-all",
+        "chunks": [
+          "\u001bOA\u001bOB\u001bOC\u001bOD\u001bOH\u001bOF"
+        ]
+      },
+      {
+        "id": "ss3-split",
+        "chunks": [
+          "\u001bO",
+          "A"
+        ]
+      },
+      {
+        "id": "ss3-split-after-esc",
+        "chunks": [
+          "\u001b",
+          "OB",
+          "\u001b",
+          "OA"
+        ]
+      },
+      {
+        "id": "ss3-arrows-split-trailing-esc",
+        "chunks": [
+          "\u001bOB\u001b",
+          "OA"
+        ]
+      },
+      {
+        "id": "csi-split-three",
+        "chunks": [
+          "\u001b",
+          "[",
+          "A"
+        ]
+      },
+      {
+        "id": "csi-tilde-split",
+        "chunks": [
+          "\u001b[5",
+          "~",
+          "\u001b[6~"
+        ]
+      },
+      {
+        "id": "csi-keys-then-text",
+        "chunks": [
+          "\u001b[A가\u001b[B나"
+        ]
+      },
+      {
+        "id": "esc-alone-after-timeout",
+        "chunks": [
+          "\u001b",
+          {
+            "timeout": true
+          }
+        ]
+      },
+      {
+        "id": "esc-then-text-no-timeout",
+        "chunks": [
+          "\u001b",
+          "x"
+        ]
+      },
+      {
+        "id": "esc-then-esc",
+        "chunks": [
+          "\u001b\u001b",
+          {
+            "timeout": true
+          }
+        ]
+      },
+      {
+        "id": "esc-followed-by-enter",
+        "chunks": [
+          "\u001b\r"
+        ]
+      },
+      {
+        "id": "esc-key-then-keys",
+        "chunks": [
+          "\u001b",
+          {
+            "timeout": true
+          },
+          "a"
+        ]
+      },
+      {
+        "id": "esc-timeout-with-nothing-pending",
+        "chunks": [
+          {
+            "timeout": true
+          },
+          "a",
+          {
+            "timeout": true
+          }
+        ]
+      },
+      {
+        "id": "esc-and-arrow-in-one-chunk",
+        "chunks": [
+          "\u001b\u001b[A"
+        ]
+      },
+      {
+        "id": "csi-unknown-final-dropped",
+        "chunks": [
+          "a\u001b[99zb"
+        ]
+      },
+      {
+        "id": "csi-modified-arrow-dropped",
+        "chunks": [
+          "\u001b[1;5C가"
+        ]
+      },
+      {
+        "id": "csi-incomplete-timeout-dropped",
+        "chunks": [
+          "\u001b[1;",
+          {
+            "timeout": true
+          },
+          "a"
+        ]
+      },
+      {
+        "id": "csi-incomplete-then-finished",
+        "chunks": [
+          "\u001b[1",
+          ";5C",
+          "z"
+        ]
+      },
+      {
+        "id": "csi-lone-open-then-timeout",
+        "chunks": [
+          "\u001b[",
+          {
+            "timeout": true
+          },
+          "b"
+        ]
+      },
+      {
+        "id": "csi-nonascii-in-params",
+        "chunks": [
+          "\u001b[한A",
+          "x"
+        ]
+      },
+      {
+        "id": "csi-timer-stays-armed-after-unknown",
+        "chunks": [
+          "\u001b[",
+          "12",
+          "q",
+          "\u001b",
+          {
+            "timeout": true
+          },
+          "k"
+        ]
+      },
+      {
+        "id": "osc-bel-skipped",
+        "chunks": [
+          "a\u001b]0;title\u0007한"
+        ]
+      },
+      {
+        "id": "osc-st-skipped",
+        "chunks": [
+          "a\u001b]52;c;abc\u001b\\x"
+        ]
+      },
+      {
+        "id": "osc-split",
+        "chunks": [
+          "\u001b]0;ti",
+          "tle\u0007a"
+        ]
+      },
+      {
+        "id": "osc-unterminated-timeout",
+        "chunks": [
+          "a\u001b]0;title",
+          {
+            "timeout": true
+          },
+          "b"
+        ]
+      },
+      {
+        "id": "osc-bel-before-st",
+        "chunks": [
+          "\u001b]0;a\u0007b\u001b\\c"
+        ]
+      },
+      {
+        "id": "mouse-sequence",
+        "chunks": [
+          "\u001b[<0;5;3M",
+          "\u001b[<32;6;3M\u001b[<0;6;3m",
+          "\u001b[<6",
+          "4;1;1M\u001b[<65;1;1M",
+          "\u001b[<2;1;1M\u001b[<35;9;9M\u001b[<66;1;1M"
+        ]
+      },
+      {
+        "id": "mouse-no-leak",
+        "chunks": [
+          "가\u001b[<0;1;1M나\r"
+        ]
+      },
+      {
+        "id": "mouse-modifiers",
+        "chunks": [
+          "\u001b[<4;2;2M\u001b[<8;2;2M\u001b[<16;2;2M\u001b[<28;2;2M"
+        ]
+      },
+      {
+        "id": "mouse-buttons",
+        "chunks": [
+          "\u001b[<0;1;1M\u001b[<1;1;1M\u001b[<2;1;1M\u001b[<3;1;1M"
+        ]
+      },
+      {
+        "id": "mouse-release-buttons",
+        "chunks": [
+          "\u001b[<0;3;4m\u001b[<1;3;4m\u001b[<2;3;4m\u001b[<3;3;4m"
+        ]
+      },
+      {
+        "id": "mouse-drag-middle-right",
+        "chunks": [
+          "\u001b[<33;1;1M\u001b[<34;1;1M\u001b[<35;1;1M"
+        ]
+      },
+      {
+        "id": "mouse-wheel-modifiers",
+        "chunks": [
+          "\u001b[<68;1;1M\u001b[<69;1;1M"
+        ]
+      },
+      {
+        "id": "mouse-wide-coordinates",
+        "chunks": [
+          "\u001b[<0;120;45M"
+        ]
+      },
+      {
+        "id": "mouse-zero-coordinates",
+        "chunks": [
+          "\u001b[<0;0;0M"
+        ]
+      },
+      {
+        "id": "mouse-partial-then-timeout",
+        "chunks": [
+          "\u001b[<0;5",
+          {
+            "timeout": true
+          },
+          "a"
+        ]
+      },
+      {
+        "id": "mouse-garbage-falls-to-csi",
+        "chunks": [
+          "\u001b[<abc"
+        ]
+      },
+      {
+        "id": "mouse-split-everywhere",
+        "chunks": [
+          "\u001b",
+          "[",
+          "<",
+          "0",
+          ";",
+          "5",
+          ";",
+          "3",
+          "M"
+        ]
+      },
+      {
+        "id": "paste-simple",
+        "chunks": [
+          "\u001b[200~hello\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-korean-multiline-split",
+        "chunks": [
+          "\u001b[200~첫 줄\r\n둘째 줄\u001b[31m\u001b[20",
+          "1~"
+        ]
+      },
+      {
+        "id": "paste-start-split",
+        "chunks": [
+          "\u001b[20",
+          "0~hello\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-end-split-many",
+        "chunks": [
+          "\u001b[200~ab\u001b[",
+          "2",
+          "0",
+          "1",
+          "~c"
+        ]
+      },
+      {
+        "id": "paste-false-end-prefix",
+        "chunks": [
+          "\u001b[200~a\u001b[20b\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-empty",
+        "chunks": [
+          "\u001b[200~\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-controls-stripped",
+        "chunks": [
+          "\u001b[200~a\u0000b\u0007c‮d e\u001b]52;c;x\u0007f\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-cr-forms",
+        "chunks": [
+          "\u001b[200~a\rb\r\nc\n\rd\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-then-text-and-paste",
+        "chunks": [
+          "\u001b[200~a\u001b[201~b\u001b[200~c\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-unterminated-no-timeout-effect",
+        "chunks": [
+          "\u001b[200~abc",
+          {
+            "timeout": true
+          },
+          "def"
+        ]
+      },
+      {
+        "id": "paste-escape-bytes-inside",
+        "chunks": [
+          "\u001b[200~\u001b[A\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-at-limit",
+        "chunks": [
+          "\u001b[200~",
+          {
+            "repeat": "a",
+            "count": 32000
+          },
+          "\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-over-limit",
+        "chunks": [
+          "\u001b[200~",
+          {
+            "repeat": "a",
+            "count": 32001
+          },
+          "\u001b[201~",
+          "z"
+        ]
+      },
+      {
+        "id": "paste-over-limit-split",
+        "chunks": [
+          "\u001b[200~",
+          {
+            "repeat": "가",
+            "count": 16000
+          },
+          {
+            "repeat": "가",
+            "count": 16001
+          },
+          "\u001b[201~",
+          "k"
+        ]
+      },
+      {
+        "id": "paste-at-limit-hangul-split",
+        "chunks": [
+          "\u001b[200~",
+          {
+            "repeat": "가",
+            "count": 16000
+          },
+          {
+            "repeat": "가",
+            "count": 16000
+          },
+          "\u001b[201~"
+        ]
+      },
+      {
+        "id": "paste-over-limit-then-normal",
+        "chunks": [
+          "\u001b[200~",
+          {
+            "repeat": "a",
+            "count": 40000
+          },
+          "\u001b[201~\u001b[200~ok\u001b[201~"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "text-ascii",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "a"
+            },
+            {
+              "type": "text",
+              "text": "b"
+            },
+            {
+              "type": "text",
+              "text": "c"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "text-hangul-then-enter",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "한"
+            },
+            {
+              "type": "text",
+              "text": "글"
+            },
+            {
+              "type": "text",
+              "text": " "
+            },
+            {
+              "type": "text",
+              "text": "질"
+            },
+            {
+              "type": "text",
+              "text": "문"
+            },
+            {
+              "type": "key",
+              "key": "enter"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "text-emoji-each-code-point",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "😀"
+            },
+            {
+              "type": "text",
+              "text": "👨"
+            },
+            {
+              "type": "text",
+              "text": "‍"
+            },
+            {
+              "type": "text",
+              "text": "👩"
+            },
+            {
+              "type": "text",
+              "text": "‍"
+            },
+            {
+              "type": "text",
+              "text": "👧"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "text-split-chunks",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "한"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "글"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "!"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "controls-all-keys",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "enter"
+            },
+            {
+              "type": "key",
+              "key": "newline"
+            },
+            {
+              "type": "key",
+              "key": "interrupt"
+            },
+            {
+              "type": "key",
+              "key": "eof"
+            },
+            {
+              "type": "key",
+              "key": "backspace"
+            },
+            {
+              "type": "key",
+              "key": "backspace"
+            },
+            {
+              "type": "key",
+              "key": "tab"
+            },
+            {
+              "type": "key",
+              "key": "home"
+            },
+            {
+              "type": "key",
+              "key": "end"
+            },
+            {
+              "type": "key",
+              "key": "newline"
+            },
+            {
+              "type": "key",
+              "key": "clear"
+            },
+            {
+              "type": "key",
+              "key": "delete-word"
+            },
+            {
+              "type": "key",
+              "key": "ctrl-g"
+            },
+            {
+              "type": "key",
+              "key": "ctrl-o"
+            },
+            {
+              "type": "key",
+              "key": "ctrl-p"
+            },
+            {
+              "type": "key",
+              "key": "ctrl-r"
+            },
+            {
+              "type": "key",
+              "key": "ctrl-s"
+            },
+            {
+              "type": "key",
+              "key": "ctrl-t"
+            },
+            {
+              "type": "key",
+              "key": "ctrl-f"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "controls-ignored",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "a"
+            },
+            {
+              "type": "text",
+              "text": "b"
+            },
+            {
+              "type": "text",
+              "text": "c"
+            },
+            {
+              "type": "text",
+              "text": "d"
+            },
+            {
+              "type": "text",
+              "text": "e"
+            },
+            {
+              "type": "text",
+              "text": "z"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "c1-ignored",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "a"
+            },
+            {
+              "type": "text",
+              "text": "b"
+            },
+            {
+              "type": "text",
+              "text": "c"
+            },
+            {
+              "type": "text",
+              "text": "d"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "del-is-backspace",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "backspace"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-keys-all",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "up"
+            },
+            {
+              "type": "key",
+              "key": "down"
+            },
+            {
+              "type": "key",
+              "key": "right"
+            },
+            {
+              "type": "key",
+              "key": "left"
+            },
+            {
+              "type": "key",
+              "key": "home"
+            },
+            {
+              "type": "key",
+              "key": "end"
+            },
+            {
+              "type": "key",
+              "key": "home"
+            },
+            {
+              "type": "key",
+              "key": "end"
+            },
+            {
+              "type": "key",
+              "key": "home"
+            },
+            {
+              "type": "key",
+              "key": "end"
+            },
+            {
+              "type": "key",
+              "key": "delete"
+            },
+            {
+              "type": "key",
+              "key": "pageup"
+            },
+            {
+              "type": "key",
+              "key": "pagedown"
+            },
+            {
+              "type": "key",
+              "key": "shift-tab"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "ss3-keys-all",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "up"
+            },
+            {
+              "type": "key",
+              "key": "down"
+            },
+            {
+              "type": "key",
+              "key": "right"
+            },
+            {
+              "type": "key",
+              "key": "left"
+            },
+            {
+              "type": "key",
+              "key": "home"
+            },
+            {
+              "type": "key",
+              "key": "end"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "ss3-split",
+        "result": [
+          [],
+          [
+            {
+              "type": "key",
+              "key": "up"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "ss3-split-after-esc",
+        "result": [
+          [],
+          [
+            {
+              "type": "key",
+              "key": "down"
+            }
+          ],
+          [],
+          [
+            {
+              "type": "key",
+              "key": "up"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "ss3-arrows-split-trailing-esc",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "down"
+            }
+          ],
+          [
+            {
+              "type": "key",
+              "key": "up"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-split-three",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "key",
+              "key": "up"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-tilde-split",
+        "result": [
+          [],
+          [
+            {
+              "type": "key",
+              "key": "pageup"
+            }
+          ],
+          [
+            {
+              "type": "key",
+              "key": "pagedown"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-keys-then-text",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "up"
+            },
+            {
+              "type": "text",
+              "text": "가"
+            },
+            {
+              "type": "key",
+              "key": "down"
+            },
+            {
+              "type": "text",
+              "text": "나"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "esc-alone-after-timeout",
+        "result": [
+          [],
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "esc-then-text-no-timeout",
+        "result": [
+          [],
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            },
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "esc-then-esc",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            }
+          ],
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "esc-followed-by-enter",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            },
+            {
+              "type": "key",
+              "key": "enter"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "esc-key-then-keys",
+        "result": [
+          [],
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "a"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "esc-timeout-with-nothing-pending",
+        "result": [
+          [],
+          [
+            {
+              "type": "text",
+              "text": "a"
+            }
+          ],
+          []
+        ]
+      },
+      {
+        "id": "esc-and-arrow-in-one-chunk",
+        "result": [
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            },
+            {
+              "type": "key",
+              "key": "up"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-unknown-final-dropped",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "a"
+            },
+            {
+              "type": "text",
+              "text": "b"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-modified-arrow-dropped",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "가"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-incomplete-timeout-dropped",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "text",
+              "text": "a"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-incomplete-then-finished",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "text",
+              "text": "z"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-lone-open-then-timeout",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "text",
+              "text": "b"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-nonascii-in-params",
+        "result": [
+          [],
+          [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "csi-timer-stays-armed-after-unknown",
+        "result": [
+          [],
+          [],
+          [],
+          [],
+          [
+            {
+              "type": "key",
+              "key": "escape"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "k"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "osc-bel-skipped",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "a"
+            },
+            {
+              "type": "text",
+              "text": "한"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "osc-st-skipped",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "a"
+            },
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "osc-split",
+        "result": [
+          [],
+          [
+            {
+              "type": "text",
+              "text": "a"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "osc-unterminated-timeout",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "a"
+            }
+          ],
+          [],
+          [
+            {
+              "type": "text",
+              "text": "b"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "osc-bel-before-st",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "b"
+            },
+            {
+              "type": "key",
+              "key": "escape"
+            },
+            {
+              "type": "text",
+              "text": "\\"
+            },
+            {
+              "type": "text",
+              "text": "c"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-sequence",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 4,
+              "y": 2,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            }
+          ],
+          [
+            {
+              "type": "mouse",
+              "x": 5,
+              "y": 2,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "drag",
+              "button": "left",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 5,
+              "y": 2,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "release",
+              "button": "left",
+              "delta": 0
+            }
+          ],
+          [],
+          [
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "wheel",
+              "button": null,
+              "delta": -1
+            },
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "wheel",
+              "button": null,
+              "delta": 1
+            }
+          ],
+          [
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "right",
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-no-leak",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "가"
+            },
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            },
+            {
+              "type": "text",
+              "text": "나"
+            },
+            {
+              "type": "key",
+              "key": "enter"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-modifiers",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 1,
+              "y": 1,
+              "shift": true,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 1,
+              "y": 1,
+              "shift": false,
+              "alt": true,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 1,
+              "y": 1,
+              "shift": false,
+              "alt": false,
+              "ctrl": true,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 1,
+              "y": 1,
+              "shift": true,
+              "alt": true,
+              "ctrl": true,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-buttons",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "middle",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "right",
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-release-buttons",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 2,
+              "y": 3,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "release",
+              "button": "left",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 2,
+              "y": 3,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "release",
+              "button": "middle",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 2,
+              "y": 3,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "release",
+              "button": "right",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 2,
+              "y": 3,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "release",
+              "button": null,
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-drag-middle-right",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "drag",
+              "button": "middle",
+              "delta": 0
+            },
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "drag",
+              "button": "right",
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-wheel-modifiers",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": true,
+              "alt": false,
+              "ctrl": false,
+              "action": "wheel",
+              "button": null,
+              "delta": -1
+            },
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": true,
+              "alt": false,
+              "ctrl": false,
+              "action": "wheel",
+              "button": null,
+              "delta": 1
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-wide-coordinates",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 119,
+              "y": 44,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-zero-coordinates",
+        "result": [
+          [
+            {
+              "type": "mouse",
+              "x": 0,
+              "y": 0,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-partial-then-timeout",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "text",
+              "text": "a"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-garbage-falls-to-csi",
+        "result": [
+          [
+            {
+              "type": "text",
+              "text": "b"
+            },
+            {
+              "type": "text",
+              "text": "c"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "mouse-split-everywhere",
+        "result": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            {
+              "type": "mouse",
+              "x": 4,
+              "y": 2,
+              "shift": false,
+              "alt": false,
+              "ctrl": false,
+              "action": "press",
+              "button": "left",
+              "delta": 0
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-simple",
+        "result": [
+          [
+            {
+              "type": "paste",
+              "text": "hello",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-korean-multiline-split",
+        "result": [
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "첫 줄\n둘째 줄[31m",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-start-split",
+        "result": [
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "hello",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-end-split-many",
+        "result": [
+          [],
+          [],
+          [],
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "ab",
+              "tooLarge": false
+            },
+            {
+              "type": "text",
+              "text": "c"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-false-end-prefix",
+        "result": [
+          [
+            {
+              "type": "paste",
+              "text": "a[20b",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-empty",
+        "result": [
+          [
+            {
+              "type": "paste",
+              "text": "",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-controls-stripped",
+        "result": [
+          [
+            {
+              "type": "paste",
+              "text": "abcd\ne]52;c;xf",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-cr-forms",
+        "result": [
+          [
+            {
+              "type": "paste",
+              "text": "a\nb\nc\n\nd",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-then-text-and-paste",
+        "result": [
+          [
+            {
+              "type": "paste",
+              "text": "a",
+              "tooLarge": false
+            },
+            {
+              "type": "text",
+              "text": "b"
+            },
+            {
+              "type": "paste",
+              "text": "c",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-unterminated-no-timeout-effect",
+        "result": [
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "id": "paste-escape-bytes-inside",
+        "result": [
+          [
+            {
+              "type": "paste",
+              "text": "[A",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-at-limit",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "aaaaaaaaaa…[32000]",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-over-limit",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "",
+              "tooLarge": true
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "z"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-over-limit-split",
+        "result": [
+          [],
+          [],
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "",
+              "tooLarge": true
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "k"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-at-limit-hangul-split",
+        "result": [
+          [],
+          [],
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "가가가가가가가가가가…[32000]",
+              "tooLarge": false
+            }
+          ]
+        ]
+      },
+      {
+        "id": "paste-over-limit-then-normal",
+        "result": [
+          [],
+          [],
+          [
+            {
+              "type": "paste",
+              "text": "",
+              "tooLarge": true
+            },
+            {
+              "type": "paste",
+              "text": "ok",
+              "tooLarge": false
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

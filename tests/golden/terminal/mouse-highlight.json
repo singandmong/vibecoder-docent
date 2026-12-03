@@ -1,0 +1,132 @@
+{
+  "name": "terminal/mouse-highlight",
+  "operation": "mouse-highlight",
+  "input": {
+    "cases": [
+      {
+        "id": "wide-middle",
+        "plain": "가나다",
+        "range": {
+          "start": 2,
+          "end": 4
+        }
+      },
+      {
+        "id": "half-syllable-takes-whole",
+        "plain": "가나다",
+        "range": {
+          "start": 3,
+          "end": 4
+        }
+      },
+      {
+        "id": "past-text",
+        "plain": "abc",
+        "range": {
+          "start": 5,
+          "end": 9
+        }
+      },
+      {
+        "id": "whole-line",
+        "plain": "abc",
+        "range": {
+          "start": 0,
+          "end": 3
+        }
+      },
+      {
+        "id": "from-start",
+        "plain": "abc",
+        "range": {
+          "start": 0,
+          "end": 1
+        }
+      },
+      {
+        "id": "until-end",
+        "plain": "abc",
+        "range": {
+          "start": 2,
+          "end": 99
+        }
+      },
+      {
+        "id": "empty-range",
+        "plain": "abc",
+        "range": {
+          "start": 1,
+          "end": 1
+        }
+      },
+      {
+        "id": "empty-plain",
+        "plain": "",
+        "range": {
+          "start": 0,
+          "end": 5
+        }
+      },
+      {
+        "id": "emoji",
+        "plain": "a😀b",
+        "range": {
+          "start": 2,
+          "end": 3
+        }
+      },
+      {
+        "id": "combining",
+        "plain": "éxy",
+        "range": {
+          "start": 0,
+          "end": 1
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "wide-middle",
+        "result": "가\u001b[7m나\u001b[27m다"
+      },
+      {
+        "id": "half-syllable-takes-whole",
+        "result": "가\u001b[7m나\u001b[27m다"
+      },
+      {
+        "id": "past-text",
+        "result": "abc"
+      },
+      {
+        "id": "whole-line",
+        "result": "\u001b[7mabc\u001b[27m"
+      },
+      {
+        "id": "from-start",
+        "result": "\u001b[7ma\u001b[27mbc"
+      },
+      {
+        "id": "until-end",
+        "result": "ab\u001b[7mc\u001b[27m"
+      },
+      {
+        "id": "empty-range",
+        "result": "abc"
+      },
+      {
+        "id": "empty-plain",
+        "result": ""
+      },
+      {
+        "id": "emoji",
+        "result": "a\u001b[7m😀\u001b[27mb"
+      },
+      {
+        "id": "combining",
+        "result": "\u001b[7mé\u001b[27mxy"
+      }
+    ]
+  }
+}

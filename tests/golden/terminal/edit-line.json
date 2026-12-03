@@ -1,0 +1,639 @@
+{
+  "name": "terminal/edit-line",
+  "operation": "edit-line",
+  "input": {
+    "cases": [
+      {
+        "id": "type-hangul-and-edit",
+        "line": {
+          "text": "",
+          "cursor": 0
+        },
+        "events": [
+          {
+            "type": "text",
+            "text": "한"
+          },
+          {
+            "type": "text",
+            "text": "글"
+          },
+          {
+            "type": "key",
+            "key": "left"
+          },
+          {
+            "type": "text",
+            "text": "-"
+          },
+          {
+            "type": "key",
+            "key": "backspace"
+          },
+          {
+            "type": "key",
+            "key": "backspace"
+          }
+        ]
+      },
+      {
+        "id": "paste-joins-lines",
+        "line": {
+          "text": "글",
+          "cursor": 0
+        },
+        "events": [
+          {
+            "type": "paste",
+            "text": "첫 줄\n둘째 줄"
+          }
+        ]
+      },
+      {
+        "id": "paste-newline-runs",
+        "line": {
+          "text": "",
+          "cursor": 0
+        },
+        "events": [
+          {
+            "type": "paste",
+            "text": "a \n \n b\n\nc\t\nd"
+          }
+        ]
+      },
+      {
+        "id": "paste-without-newline-keeps-spaces",
+        "line": {
+          "text": "",
+          "cursor": 0
+        },
+        "events": [
+          {
+            "type": "paste",
+            "text": "a   b\tc"
+          }
+        ]
+      },
+      {
+        "id": "clear",
+        "line": {
+          "text": "abc",
+          "cursor": 2
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "clear"
+          }
+        ]
+      },
+      {
+        "id": "left-right-home-end",
+        "line": {
+          "text": "abcd",
+          "cursor": 2
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "left"
+          },
+          {
+            "type": "key",
+            "key": "left"
+          },
+          {
+            "type": "key",
+            "key": "left"
+          },
+          {
+            "type": "key",
+            "key": "right"
+          },
+          {
+            "type": "key",
+            "key": "end"
+          },
+          {
+            "type": "key",
+            "key": "right"
+          },
+          {
+            "type": "key",
+            "key": "home"
+          },
+          {
+            "type": "key",
+            "key": "left"
+          }
+        ]
+      },
+      {
+        "id": "delete-forward",
+        "line": {
+          "text": "가나다",
+          "cursor": 1
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "delete"
+          },
+          {
+            "type": "key",
+            "key": "delete"
+          },
+          {
+            "type": "key",
+            "key": "delete"
+          }
+        ]
+      },
+      {
+        "id": "backspace-at-start",
+        "line": {
+          "text": "ab",
+          "cursor": 0
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "backspace"
+          }
+        ]
+      },
+      {
+        "id": "delete-word",
+        "line": {
+          "text": "foo bar  baz",
+          "cursor": 12
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "delete-word"
+          },
+          {
+            "type": "key",
+            "key": "delete-word"
+          },
+          {
+            "type": "key",
+            "key": "delete-word"
+          },
+          {
+            "type": "key",
+            "key": "delete-word"
+          }
+        ]
+      },
+      {
+        "id": "delete-word-middle",
+        "line": {
+          "text": "foo bar baz",
+          "cursor": 7
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "delete-word"
+          }
+        ]
+      },
+      {
+        "id": "delete-word-trailing-spaces",
+        "line": {
+          "text": "foo   ",
+          "cursor": 6
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "delete-word"
+          }
+        ]
+      },
+      {
+        "id": "unowned-keys-not-handled",
+        "line": {
+          "text": "x",
+          "cursor": 1
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "enter"
+          },
+          {
+            "type": "key",
+            "key": "up"
+          },
+          {
+            "type": "key",
+            "key": "tab"
+          },
+          {
+            "type": "key",
+            "key": "escape"
+          },
+          {
+            "type": "mouse"
+          }
+        ]
+      },
+      {
+        "id": "limit-drops-input",
+        "line": {
+          "text": "",
+          "cursor": 0
+        },
+        "events": [
+          {
+            "type": "text",
+            "text": "가가가가가"
+          }
+        ],
+        "limit": 3
+      },
+      {
+        "id": "limit-exact-fits",
+        "line": {
+          "text": "",
+          "cursor": 0
+        },
+        "events": [
+          {
+            "type": "text",
+            "text": "가나다"
+          },
+          {
+            "type": "text",
+            "text": "라"
+          }
+        ],
+        "limit": 3
+      },
+      {
+        "id": "limit-counts-graphemes",
+        "line": {
+          "text": "👨‍👩‍👧",
+          "cursor": 1
+        },
+        "events": [
+          {
+            "type": "text",
+            "text": "é"
+          }
+        ],
+        "limit": 2
+      },
+      {
+        "id": "cursor-clamped",
+        "line": {
+          "text": "ab",
+          "cursor": 99
+        },
+        "events": [
+          {
+            "type": "text",
+            "text": "c"
+          },
+          {
+            "type": "key",
+            "key": "left"
+          }
+        ]
+      },
+      {
+        "id": "cursor-negative-clamped",
+        "line": {
+          "text": "ab",
+          "cursor": -4
+        },
+        "events": [
+          {
+            "type": "text",
+            "text": "c"
+          }
+        ]
+      },
+      {
+        "id": "grapheme-backspace",
+        "line": {
+          "text": "é👨‍👩‍👧",
+          "cursor": 2
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "backspace"
+          },
+          {
+            "type": "key",
+            "key": "backspace"
+          }
+        ]
+      },
+      {
+        "id": "empty-text-event-ignored",
+        "line": {
+          "text": "ab",
+          "cursor": 1
+        },
+        "events": [
+          {
+            "type": "text",
+            "text": ""
+          },
+          {
+            "type": "paste",
+            "text": ""
+          }
+        ]
+      },
+      {
+        "id": "js-whitespace-delete-word",
+        "line": {
+          "text": "a　b ",
+          "cursor": 4
+        },
+        "events": [
+          {
+            "type": "key",
+            "key": "delete-word"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "type-hangul-and-edit",
+        "result": {
+          "handled": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "line": {
+            "text": "글",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "paste-joins-lines",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "첫 줄 둘째 줄글",
+            "cursor": 8
+          }
+        }
+      },
+      {
+        "id": "paste-newline-runs",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "a b c d",
+            "cursor": 7
+          }
+        }
+      },
+      {
+        "id": "paste-without-newline-keeps-spaces",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "a   b\tc",
+            "cursor": 7
+          }
+        }
+      },
+      {
+        "id": "clear",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "left-right-home-end",
+        "result": {
+          "handled": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "line": {
+            "text": "abcd",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "delete-forward",
+        "result": {
+          "handled": [
+            true,
+            true,
+            true
+          ],
+          "line": {
+            "text": "가",
+            "cursor": 1
+          }
+        }
+      },
+      {
+        "id": "backspace-at-start",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "ab",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "delete-word",
+        "result": {
+          "handled": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "line": {
+            "text": "",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "delete-word-middle",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "foo  baz",
+            "cursor": 4
+          }
+        }
+      },
+      {
+        "id": "delete-word-trailing-spaces",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "unowned-keys-not-handled",
+        "result": {
+          "handled": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "line": {
+            "text": "x",
+            "cursor": 1
+          }
+        }
+      },
+      {
+        "id": "limit-drops-input",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "limit-exact-fits",
+        "result": {
+          "handled": [
+            true,
+            true
+          ],
+          "line": {
+            "text": "가나다",
+            "cursor": 3
+          }
+        }
+      },
+      {
+        "id": "limit-counts-graphemes",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "👨‍👩‍👧é",
+            "cursor": 2
+          }
+        }
+      },
+      {
+        "id": "cursor-clamped",
+        "result": {
+          "handled": [
+            true,
+            true
+          ],
+          "line": {
+            "text": "abc",
+            "cursor": 2
+          }
+        }
+      },
+      {
+        "id": "cursor-negative-clamped",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "cab",
+            "cursor": 1
+          }
+        }
+      },
+      {
+        "id": "grapheme-backspace",
+        "result": {
+          "handled": [
+            true,
+            true
+          ],
+          "line": {
+            "text": "",
+            "cursor": 0
+          }
+        }
+      },
+      {
+        "id": "empty-text-event-ignored",
+        "result": {
+          "handled": [
+            true,
+            true
+          ],
+          "line": {
+            "text": "ab",
+            "cursor": 1
+          }
+        }
+      },
+      {
+        "id": "js-whitespace-delete-word",
+        "result": {
+          "handled": [
+            true
+          ],
+          "line": {
+            "text": "a　",
+            "cursor": 2
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,737 @@
+{
+  "name": "terminal/layout-draft",
+  "operation": "layout-draft",
+  "input": {
+    "cases": [
+      {
+        "id": "hangul-wrap-caret-inside",
+        "text": "한글한글한",
+        "cursor": 3,
+        "columns": 4
+      },
+      {
+        "id": "caret-end-of-full-row",
+        "text": "한글",
+        "cursor": 2,
+        "columns": 4
+      },
+      {
+        "id": "newline-and-tab",
+        "text": "a\n\tb",
+        "cursor": 3,
+        "columns": 20
+      },
+      {
+        "id": "trailing-newline-caret",
+        "text": "a\n",
+        "cursor": 2,
+        "columns": 20
+      },
+      {
+        "id": "empty",
+        "text": "",
+        "cursor": 0,
+        "columns": 10
+      },
+      {
+        "id": "cursor-beyond-end",
+        "text": "abc",
+        "cursor": 99,
+        "columns": 10
+      },
+      {
+        "id": "cursor-negative",
+        "text": "abc",
+        "cursor": -3,
+        "columns": 10
+      },
+      {
+        "id": "cursor-start",
+        "text": "abc",
+        "cursor": 0,
+        "columns": 10
+      },
+      {
+        "id": "columns-one",
+        "text": "abc",
+        "cursor": 2,
+        "columns": 1
+      },
+      {
+        "id": "columns-one-wide",
+        "text": "한a",
+        "cursor": 1,
+        "columns": 1
+      },
+      {
+        "id": "columns-zero-clamped",
+        "text": "ab",
+        "cursor": 1,
+        "columns": 0
+      },
+      {
+        "id": "columns-fractional",
+        "text": "abcd",
+        "cursor": 4,
+        "columns": 2.9
+      },
+      {
+        "id": "wrap-ascii",
+        "text": "abcdefghij",
+        "cursor": 7,
+        "columns": 4
+      },
+      {
+        "id": "wrap-exact-boundary",
+        "text": "abcd",
+        "cursor": 4,
+        "columns": 4
+      },
+      {
+        "id": "wrap-exact-then-more",
+        "text": "abcde",
+        "cursor": 5,
+        "columns": 4
+      },
+      {
+        "id": "blank-lines",
+        "text": "\n\n",
+        "cursor": 1,
+        "columns": 5
+      },
+      {
+        "id": "newline-caret-before",
+        "text": "ab\ncd",
+        "cursor": 2,
+        "columns": 5
+      },
+      {
+        "id": "newline-caret-after",
+        "text": "ab\ncd",
+        "cursor": 3,
+        "columns": 5
+      },
+      {
+        "id": "emoji-rgi-wide",
+        "text": "a😀b😀",
+        "cursor": 3,
+        "columns": 3
+      },
+      {
+        "id": "family-zwj-one-grapheme",
+        "text": "👨‍👩‍👧가",
+        "cursor": 1,
+        "columns": 3
+      },
+      {
+        "id": "combining-one-grapheme",
+        "text": "éé",
+        "cursor": 1,
+        "columns": 1
+      },
+      {
+        "id": "tab-wider-than-columns",
+        "text": "\tab",
+        "cursor": 1,
+        "columns": 3
+      },
+      {
+        "id": "tab-mid-row",
+        "text": "ab\tcd",
+        "cursor": 3,
+        "columns": 5
+      },
+      {
+        "id": "flag-two-columns",
+        "text": "🇰🇷🇰🇷",
+        "cursor": 1,
+        "columns": 2
+      },
+      {
+        "id": "mixed-korean-ascii",
+        "text": "한글abc한글",
+        "cursor": 5,
+        "columns": 6
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "hangul-wrap-caret-inside",
+        "result": {
+          "lines": [
+            [
+              "한",
+              "글"
+            ],
+            [
+              "한",
+              "글"
+            ],
+            [
+              "한"
+            ]
+          ],
+          "starts": [
+            0,
+            2,
+            4
+          ],
+          "caret": {
+            "line": 1,
+            "index": 1,
+            "col": 2
+          }
+        }
+      },
+      {
+        "id": "caret-end-of-full-row",
+        "result": {
+          "lines": [
+            [
+              "한",
+              "글"
+            ]
+          ],
+          "starts": [
+            0
+          ],
+          "caret": {
+            "line": 0,
+            "index": 2,
+            "col": 4
+          }
+        }
+      },
+      {
+        "id": "newline-and-tab",
+        "result": {
+          "lines": [
+            [
+              "a"
+            ],
+            [
+              "    ",
+              "b"
+            ]
+          ],
+          "starts": [
+            0,
+            2
+          ],
+          "caret": {
+            "line": 1,
+            "index": 1,
+            "col": 4
+          }
+        }
+      },
+      {
+        "id": "trailing-newline-caret",
+        "result": {
+          "lines": [
+            [
+              "a"
+            ],
+            []
+          ],
+          "starts": [
+            0,
+            2
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "empty",
+        "result": {
+          "lines": [
+            []
+          ],
+          "starts": [
+            0
+          ],
+          "caret": {
+            "line": 0,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "cursor-beyond-end",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b",
+              "c"
+            ]
+          ],
+          "starts": [
+            0
+          ],
+          "caret": {
+            "line": 0,
+            "index": 3,
+            "col": 3
+          }
+        }
+      },
+      {
+        "id": "cursor-negative",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b",
+              "c"
+            ]
+          ],
+          "starts": [
+            0
+          ],
+          "caret": {
+            "line": 0,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "cursor-start",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b",
+              "c"
+            ]
+          ],
+          "starts": [
+            0
+          ],
+          "caret": {
+            "line": 0,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "columns-one",
+        "result": {
+          "lines": [
+            [
+              "a"
+            ],
+            [
+              "b"
+            ],
+            [
+              "c"
+            ]
+          ],
+          "starts": [
+            0,
+            1,
+            2
+          ],
+          "caret": {
+            "line": 2,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "columns-one-wide",
+        "result": {
+          "lines": [
+            [
+              "한"
+            ],
+            [
+              "a"
+            ]
+          ],
+          "starts": [
+            0,
+            1
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "columns-zero-clamped",
+        "result": {
+          "lines": [
+            [
+              "a"
+            ],
+            [
+              "b"
+            ]
+          ],
+          "starts": [
+            0,
+            1
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "columns-fractional",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          "starts": [
+            0,
+            2
+          ],
+          "caret": {
+            "line": 1,
+            "index": 2,
+            "col": 2
+          }
+        }
+      },
+      {
+        "id": "wrap-ascii",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            [
+              "e",
+              "f",
+              "g",
+              "h"
+            ],
+            [
+              "i",
+              "j"
+            ]
+          ],
+          "starts": [
+            0,
+            4,
+            8
+          ],
+          "caret": {
+            "line": 1,
+            "index": 3,
+            "col": 3
+          }
+        }
+      },
+      {
+        "id": "wrap-exact-boundary",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          ],
+          "starts": [
+            0
+          ],
+          "caret": {
+            "line": 0,
+            "index": 4,
+            "col": 4
+          }
+        }
+      },
+      {
+        "id": "wrap-exact-then-more",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            [
+              "e"
+            ]
+          ],
+          "starts": [
+            0,
+            4
+          ],
+          "caret": {
+            "line": 1,
+            "index": 1,
+            "col": 1
+          }
+        }
+      },
+      {
+        "id": "blank-lines",
+        "result": {
+          "lines": [
+            [],
+            [],
+            []
+          ],
+          "starts": [
+            0,
+            1,
+            2
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "newline-caret-before",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          "starts": [
+            0,
+            3
+          ],
+          "caret": {
+            "line": 0,
+            "index": 2,
+            "col": 2
+          }
+        }
+      },
+      {
+        "id": "newline-caret-after",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          "starts": [
+            0,
+            3
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "emoji-rgi-wide",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "😀"
+            ],
+            [
+              "b",
+              "😀"
+            ]
+          ],
+          "starts": [
+            0,
+            2
+          ],
+          "caret": {
+            "line": 1,
+            "index": 1,
+            "col": 1
+          }
+        }
+      },
+      {
+        "id": "family-zwj-one-grapheme",
+        "result": {
+          "lines": [
+            [
+              "👨‍👩‍👧"
+            ],
+            [
+              "가"
+            ]
+          ],
+          "starts": [
+            0,
+            1
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "combining-one-grapheme",
+        "result": {
+          "lines": [
+            [
+              "é"
+            ],
+            [
+              "é"
+            ]
+          ],
+          "starts": [
+            0,
+            1
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "tab-wider-than-columns",
+        "result": {
+          "lines": [
+            [
+              "    "
+            ],
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "starts": [
+            0,
+            1
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "tab-mid-row",
+        "result": {
+          "lines": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "    ",
+              "c"
+            ],
+            [
+              "d"
+            ]
+          ],
+          "starts": [
+            0,
+            2,
+            4
+          ],
+          "caret": {
+            "line": 1,
+            "index": 1,
+            "col": 4
+          }
+        }
+      },
+      {
+        "id": "flag-two-columns",
+        "result": {
+          "lines": [
+            [
+              "🇰🇷"
+            ],
+            [
+              "🇰🇷"
+            ]
+          ],
+          "starts": [
+            0,
+            1
+          ],
+          "caret": {
+            "line": 1,
+            "index": 0,
+            "col": 0
+          }
+        }
+      },
+      {
+        "id": "mixed-korean-ascii",
+        "result": {
+          "lines": [
+            [
+              "한",
+              "글",
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "한",
+              "글"
+            ]
+          ],
+          "starts": [
+            0,
+            4
+          ],
+          "caret": {
+            "line": 1,
+            "index": 1,
+            "col": 1
+          }
+        }
+      }
+    ]
+  }
+}

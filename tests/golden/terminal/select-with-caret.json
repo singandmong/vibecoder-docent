@@ -1,0 +1,289 @@
+{
+  "name": "terminal/select-with-caret",
+  "operation": "select-with-caret",
+  "input": {
+    "cases": [
+      {
+        "id": "truecolor-middle",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "parts": [
+          "한",
+          "글",
+          "a"
+        ],
+        "index": 1
+      },
+      {
+        "id": "truecolor-end",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "parts": [
+          "한",
+          "글"
+        ],
+        "index": 2
+      },
+      {
+        "id": "truecolor-empty",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "parts": [],
+        "index": 0
+      },
+      {
+        "id": "truecolor-beyond",
+        "env": {
+          "COLORTERM": "truecolor"
+        },
+        "parts": [
+          "a"
+        ],
+        "index": 5
+      },
+      {
+        "id": "plain-middle",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "parts": [
+          "한",
+          "글",
+          "a"
+        ],
+        "index": 1
+      },
+      {
+        "id": "plain-end",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "parts": [
+          "한",
+          "글"
+        ],
+        "index": 2
+      },
+      {
+        "id": "plain-empty",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "parts": [],
+        "index": 0
+      },
+      {
+        "id": "plain-beyond",
+        "env": {
+          "NO_COLOR": ""
+        },
+        "parts": [
+          "a"
+        ],
+        "index": 5
+      },
+      {
+        "id": "dumb-middle",
+        "env": {
+          "TERM": "dumb"
+        },
+        "parts": [
+          "한",
+          "글",
+          "a"
+        ],
+        "index": 1
+      },
+      {
+        "id": "dumb-end",
+        "env": {
+          "TERM": "dumb"
+        },
+        "parts": [
+          "한",
+          "글"
+        ],
+        "index": 2
+      },
+      {
+        "id": "dumb-empty",
+        "env": {
+          "TERM": "dumb"
+        },
+        "parts": [],
+        "index": 0
+      },
+      {
+        "id": "dumb-beyond",
+        "env": {
+          "TERM": "dumb"
+        },
+        "parts": [
+          "a"
+        ],
+        "index": 5
+      },
+      {
+        "id": "c256-middle",
+        "env": {
+          "TERM": "xterm-256color"
+        },
+        "parts": [
+          "한",
+          "글",
+          "a"
+        ],
+        "index": 1
+      },
+      {
+        "id": "c256-end",
+        "env": {
+          "TERM": "xterm-256color"
+        },
+        "parts": [
+          "한",
+          "글"
+        ],
+        "index": 2
+      },
+      {
+        "id": "c256-empty",
+        "env": {
+          "TERM": "xterm-256color"
+        },
+        "parts": [],
+        "index": 0
+      },
+      {
+        "id": "c256-beyond",
+        "env": {
+          "TERM": "xterm-256color"
+        },
+        "parts": [
+          "a"
+        ],
+        "index": 5
+      },
+      {
+        "id": "ansi-middle",
+        "env": {},
+        "parts": [
+          "한",
+          "글",
+          "a"
+        ],
+        "index": 1
+      },
+      {
+        "id": "ansi-end",
+        "env": {},
+        "parts": [
+          "한",
+          "글"
+        ],
+        "index": 2
+      },
+      {
+        "id": "ansi-empty",
+        "env": {},
+        "parts": [],
+        "index": 0
+      },
+      {
+        "id": "ansi-beyond",
+        "env": {},
+        "parts": [
+          "a"
+        ],
+        "index": 5
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "truecolor-middle",
+        "result": "한\u001b[7m글\u001b[27ma"
+      },
+      {
+        "id": "truecolor-end",
+        "result": "한글\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "truecolor-empty",
+        "result": "\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "truecolor-beyond",
+        "result": "a\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "plain-middle",
+        "result": "한▏글a"
+      },
+      {
+        "id": "plain-end",
+        "result": "한글▏"
+      },
+      {
+        "id": "plain-empty",
+        "result": "▏"
+      },
+      {
+        "id": "plain-beyond",
+        "result": "a▏"
+      },
+      {
+        "id": "dumb-middle",
+        "result": "한▏글a"
+      },
+      {
+        "id": "dumb-end",
+        "result": "한글▏"
+      },
+      {
+        "id": "dumb-empty",
+        "result": "▏"
+      },
+      {
+        "id": "dumb-beyond",
+        "result": "a▏"
+      },
+      {
+        "id": "c256-middle",
+        "result": "한\u001b[7m글\u001b[27ma"
+      },
+      {
+        "id": "c256-end",
+        "result": "한글\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "c256-empty",
+        "result": "\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "c256-beyond",
+        "result": "a\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "ansi-middle",
+        "result": "한\u001b[7m글\u001b[27ma"
+      },
+      {
+        "id": "ansi-end",
+        "result": "한글\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "ansi-empty",
+        "result": "\u001b[7m \u001b[27m"
+      },
+      {
+        "id": "ansi-beyond",
+        "result": "a\u001b[7m \u001b[27m"
+      }
+    ]
+  }
+}

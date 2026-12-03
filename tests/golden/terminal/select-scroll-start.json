@@ -1,0 +1,269 @@
+{
+  "name": "terminal/select-scroll-start",
+  "operation": "select-scroll-start",
+  "input": {
+    "cases": [
+      {
+        "id": "visible-no-jump",
+        "heights": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "index": 1,
+        "start": 0,
+        "lines": 9
+      },
+      {
+        "id": "scroll-just-enough",
+        "heights": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "index": 3,
+        "start": 0,
+        "lines": 9
+      },
+      {
+        "id": "end-fills-screen",
+        "heights": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "index": 5,
+        "start": 4,
+        "lines": 9
+      },
+      {
+        "id": "above-window",
+        "heights": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "index": 2,
+        "start": 5,
+        "lines": 9
+      },
+      {
+        "id": "uneven-heights",
+        "heights": [
+          1,
+          5,
+          1
+        ],
+        "index": 2,
+        "start": 0,
+        "lines": 5
+      },
+      {
+        "id": "empty",
+        "heights": [],
+        "index": 0,
+        "start": 3,
+        "lines": 5
+      },
+      {
+        "id": "index-beyond-clamped",
+        "heights": [
+          1,
+          1,
+          1
+        ],
+        "index": 99,
+        "start": 0,
+        "lines": 2
+      },
+      {
+        "id": "negative-index",
+        "heights": [
+          1,
+          1,
+          1
+        ],
+        "index": -5,
+        "start": 2,
+        "lines": 2
+      },
+      {
+        "id": "start-beyond",
+        "heights": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "index": 1,
+        "start": 9,
+        "lines": 2
+      },
+      {
+        "id": "single-tall-item",
+        "heights": [
+          8,
+          1
+        ],
+        "index": 0,
+        "start": 0,
+        "lines": 3
+      },
+      {
+        "id": "tail-fill-uneven",
+        "heights": [
+          2,
+          1,
+          1,
+          4,
+          1
+        ],
+        "index": 4,
+        "start": 0,
+        "lines": 5
+      },
+      {
+        "id": "lines-one",
+        "heights": [
+          1,
+          1,
+          1
+        ],
+        "index": 2,
+        "start": 0,
+        "lines": 1
+      },
+      {
+        "id": "lines-zero",
+        "heights": [
+          1,
+          1,
+          1
+        ],
+        "index": 2,
+        "start": 0,
+        "lines": 0
+      },
+      {
+        "id": "many-items",
+        "heights": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1
+        ],
+        "index": 31,
+        "start": 5,
+        "lines": 13
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "visible-no-jump",
+        "result": 0
+      },
+      {
+        "id": "scroll-just-enough",
+        "result": 1
+      },
+      {
+        "id": "end-fills-screen",
+        "result": 3
+      },
+      {
+        "id": "above-window",
+        "result": 2
+      },
+      {
+        "id": "uneven-heights",
+        "result": 2
+      },
+      {
+        "id": "empty",
+        "result": 0
+      },
+      {
+        "id": "index-beyond-clamped",
+        "result": 1
+      },
+      {
+        "id": "negative-index",
+        "result": 0
+      },
+      {
+        "id": "start-beyond",
+        "result": 1
+      },
+      {
+        "id": "single-tall-item",
+        "result": 0
+      },
+      {
+        "id": "tail-fill-uneven",
+        "result": 3
+      },
+      {
+        "id": "lines-one",
+        "result": 2
+      },
+      {
+        "id": "lines-zero",
+        "result": 2
+      },
+      {
+        "id": "many-items",
+        "result": 26
+      }
+    ]
+  }
+}

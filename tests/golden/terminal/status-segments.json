@@ -1,0 +1,4324 @@
+{
+  "name": "terminal/status-segments",
+  "operation": "status-segments",
+  "input": {
+    "cases": [
+      {
+        "id": "default/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "default/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "easy/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "EASY",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "easy/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "EASY",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "normal/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "NORMAL",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "normal/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "NORMAL",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "depth-missing-is-normal/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "depth-missing-is-normal/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "depth-empty-is-normal/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "depth-empty-is-normal/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "depth-unknown/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "WEIRD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "depth-unknown/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "WEIRD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "favorites-null/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 0,
+            "total": 0,
+            "saved": 0,
+            "learningMs": 0,
+            "favorites": null
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "favorites-null/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 0,
+            "total": 0,
+            "saved": 0,
+            "learningMs": 0,
+            "favorites": null
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "no-session/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": null,
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "no-session/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": null,
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "session-title-missing/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "id": "s-123",
+            "project": ""
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "session-title-missing/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "id": "s-123",
+            "project": ""
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "session-project-missing-uses-provider/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "t",
+            "provider": "codex"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "session-project-missing-uses-provider/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "t",
+            "provider": "codex"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "session-no-folder-info/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "id": "x"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "session-no-folder-info/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "id": "x"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "scroll-shown/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "42%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "scroll-shown/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "42%",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "working-unicode/unicode",
+        "view": {
+          "ask": {
+            "startedAt": 925000
+          },
+          "spinnerFrame": 3,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "working-unicode/ascii",
+        "view": {
+          "ask": {
+            "startedAt": 925000
+          },
+          "spinnerFrame": 3,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "working-no-start/unicode",
+        "view": {
+          "ask": {},
+          "spinnerFrame": 12,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "working-no-start/ascii",
+        "view": {
+          "ask": {},
+          "spinnerFrame": 12,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "working-spinner-wraps/unicode",
+        "view": {
+          "ask": {
+            "startedAt": 1000000
+          },
+          "spinnerFrame": 10,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "working-spinner-wraps/ascii",
+        "view": {
+          "ask": {
+            "startedAt": 1000000
+          },
+          "spinnerFrame": 10,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "disconnected/unicode",
+        "view": {
+          "ask": {
+            "disconnected": true,
+            "startedAt": 5
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "disconnected/ascii",
+        "view": {
+          "ask": {
+            "disconnected": true,
+            "startedAt": 5
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "cancelling/unicode",
+        "view": {
+          "ask": {
+            "cancelling": true
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "cancelling/ascii",
+        "view": {
+          "ask": {
+            "cancelling": true
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "disconnected-beats-cancelling/unicode",
+        "view": {
+          "ask": {
+            "disconnected": true,
+            "cancelling": true
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "disconnected-beats-cancelling/ascii",
+        "view": {
+          "ask": {
+            "disconnected": true,
+            "cancelling": true
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "whitespace-collapsed/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "a \n  b",
+          "modelName": "Opus \t 5.5",
+          "depth": "HARD",
+          "profileName": " 기 본 ",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "whitespace-collapsed/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "a \n  b",
+          "modelName": "Opus \t 5.5",
+          "depth": "HARD",
+          "profileName": " 기 본 ",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "long-hours/unicode",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 12,
+            "total": 99,
+            "saved": 7,
+            "learningMs": 3780000,
+            "favorites": 0
+          }
+        },
+        "symbols": "unicode",
+        "now": 1000000
+      },
+      {
+        "id": "long-hours/ascii",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 12,
+            "total": 99,
+            "saved": 7,
+            "learningMs": 3780000,
+            "favorites": 0
+          }
+        },
+        "symbols": "ascii",
+        "now": 1000000
+      },
+      {
+        "id": "default/unknown-symbols",
+        "view": {
+          "ask": null,
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "symbols": "emoji",
+        "now": 1000000
+      },
+      {
+        "id": "working-unicode/default-symbols",
+        "view": {
+          "ask": {
+            "startedAt": 1
+          },
+          "spinnerFrame": 0,
+          "scroll": "",
+          "session": {
+            "title": "결제 화면 만들기",
+            "project": "shop-app",
+            "provider": "claude"
+          },
+          "conversation": "결제 수단 계획",
+          "modelName": "Opus 5.5",
+          "depth": "HARD",
+          "profileName": "기본",
+          "metrics": {
+            "current": 2,
+            "total": 5,
+            "saved": 3,
+            "learningMs": 130000,
+            "favorites": 2
+          }
+        },
+        "now": 1000000
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "default/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "default/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "easy/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◔ low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 EASY"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "easy/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: EASY"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "normal/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◔ low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 NORMAL"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "normal/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: NORMAL"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "depth-missing-is-normal/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◔ low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 NORMAL"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "depth-missing-is-normal/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: NORMAL"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "depth-empty-is-normal/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◔ low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 NORMAL"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "depth-empty-is-normal/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 low"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: NORMAL"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "depth-unknown/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 WEIRD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "depth-unknown/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: WEIRD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "favorites-null/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 0/0"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 0초"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 0"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "favorites-null/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 0/0"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 0초"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 0"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "no-session/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 세션을 고르세요 (@ 입력)"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "no-session/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] 세션을 고르세요 (@ 입력)"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "session-title-missing/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 작업 폴더 없음"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 s-123"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "session-title-missing/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] 작업 폴더 없음"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id s-123"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "session-project-missing-uses-provider/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 codex"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 t"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "session-project-missing-uses-provider/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] codex"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id t"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "session-no-folder-info/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 작업 폴더 없음"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 x"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "session-no-folder-info/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] 작업 폴더 없음"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id x"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "scroll-shown/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "scroll",
+            "row": 1,
+            "priority": 5,
+            "role": "dim",
+            "text": "↕ 42%"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "scroll-shown/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "scroll",
+            "row": 1,
+            "priority": 5,
+            "role": "dim",
+            "text": "^v 42%"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "working-unicode/unicode",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "title",
+            "text": "⠸ 1분"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "working-unicode/ascii",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "title",
+            "text": "* 1분"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "working-no-start/unicode",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "title",
+            "text": "⠹ 0초"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "working-no-start/ascii",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "title",
+            "text": "* 0초"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "working-spinner-wraps/unicode",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "title",
+            "text": "⠋ 0초"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "working-spinner-wraps/ascii",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "title",
+            "text": "* 0초"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "disconnected/unicode",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "warning",
+            "text": "⚠ 연결 끊김"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "disconnected/ascii",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "warning",
+            "text": "! 연결 끊김"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "cancelling/unicode",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "warning",
+            "text": "⏹ 멈추는 중"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "cancelling/ascii",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "warning",
+            "text": "[] 멈추는 중"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "disconnected-beats-cancelling/unicode",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "warning",
+            "text": "⚠ 연결 끊김"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "disconnected-beats-cancelling/ascii",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "warning",
+            "text": "! 연결 끊김"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "whitespace-collapsed/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 a b"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기 본 "
+          }
+        ]
+      },
+      {
+        "id": "whitespace-collapsed/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] a b"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기 본 "
+          }
+        ]
+      },
+      {
+        "id": "long-hours/unicode",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 12/99"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 1시간 3분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 7"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 0"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "long-hours/ascii",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "[D] shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "id 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "[C] 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "[M] Opus 5.5 med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "d: HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "qa: 문답 12/99"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "t: 학습 1시간 3분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "sv: 대화 7"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "fav: 즐겨찾기 0"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "@ 기본"
+          }
+        ]
+      },
+      {
+        "id": "default/unknown-symbols",
+        "result": [
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      },
+      {
+        "id": "working-unicode/default-symbols",
+        "result": [
+          {
+            "id": "activity",
+            "row": 1,
+            "priority": 1,
+            "role": "title",
+            "text": "⠋ 16분"
+          },
+          {
+            "id": "folder",
+            "row": 1,
+            "priority": 2,
+            "role": "path",
+            "text": "📁 shop-app"
+          },
+          {
+            "id": "session",
+            "row": 1,
+            "priority": 4,
+            "role": "muted",
+            "text": "🆔 결제 화면 만들기"
+          },
+          {
+            "id": "conversation",
+            "row": 1,
+            "priority": 3,
+            "role": "text",
+            "text": "📄 결제 수단 계획"
+          },
+          {
+            "id": "model",
+            "row": 2,
+            "priority": 1,
+            "role": "model",
+            "text": "⬢ Opus 5.5 ◑ med"
+          },
+          {
+            "id": "depth",
+            "row": 2,
+            "priority": 2,
+            "role": "label",
+            "text": "🎯 HARD"
+          },
+          {
+            "id": "answers",
+            "row": 2,
+            "priority": 3,
+            "role": "text",
+            "text": "💬 문답 2/5"
+          },
+          {
+            "id": "learning",
+            "row": 2,
+            "priority": 4,
+            "role": "muted",
+            "text": "⏱ 학습 2분"
+          },
+          {
+            "id": "saved",
+            "row": 2,
+            "priority": 6,
+            "role": "muted",
+            "text": "💾 대화 3"
+          },
+          {
+            "id": "favorites",
+            "row": 2,
+            "priority": 5,
+            "role": "label",
+            "text": "📌 즐겨찾기 2"
+          },
+          {
+            "id": "profile",
+            "row": 2,
+            "priority": 7,
+            "role": "muted",
+            "text": "👤 기본"
+          }
+        ]
+      }
+    ]
+  }
+}

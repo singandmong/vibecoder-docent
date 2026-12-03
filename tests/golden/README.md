@@ -13,3 +13,31 @@ Rust 테스트 하네스는 `tests/golden/**/*.json` 을 읽을 때 입력 객�
 - `session-place`: 기본 규칙이 `/tmp`, `/var/folders` 같은 고정 경로라 골든에도 그 글자가 남는다(실제 경로가 아니라 규칙 그 자체). HOME 은 합성값 `/home/demo`, `platform` 은 입력이다.
 - `live/watch-history.json`: `input.scenarios[{id, steps}]`. 하네스는 `fake:` 로 시작하는 제공자 하나(id 에 `bad` 가 들어가면 `check` 가 400, 감시 시작과 멈춤을 기록)를 가진 세션 목록을 만들고 단계를 순서대로 적용한다. `subscribe`(`session`, `name`), `subscribe-many`(`session`, `prefix`, `count`, 이름은 `prefix`+0부터), `unsubscribe`(`name`), `emit`(`session`, `event`). 기대값은 구독 이름별로 받은 사건, 구독을 열 때의 오류(`step`, `name`, `status`, `message`), 감시 시작과 멈춘 세션 순서다.
 - 골든으로 만들지 못한 부분(`live`): `watchSource`, `watchSession` 의 1초 폴링, 현재 시각 `at`, 15초 조용함 뒤 결과 카드 보내기, 파일 꼬리 재생 창(512KB, 2MB, 8MB)과 재생 장수(5장, 분류 후보 8개), Jev 분류 경로(`filterEvent` 는 비공개이고 `fetch` 가 필요하다)는 시계와 파일, 네트워크에 기대어 순수하지 않아 `tests/live.test.mjs` 의 바깥 시험으로 남는다.
+
+## 터미널 (terminal)
+
+`scripts/golden/terminal.mjs` 가 0.x `app/terminal-*.mjs` 와 pi-tui 0.99.1 의 `visibleWidth`, `truncateToWidth` 를 직접 불러 기대값을 만든다(`node scripts/golden/terminal.mjs [--check]`). 파일 하나가 종류 하나이고 모양은 위와 같다. 종류: `width`, `width-sweep`, `width-emoji`, `truncate`, `input`, `safe-text`, `edit-line`, `layout-draft`, `wrap-text`, `mouse-*`(ordered, row-range, selected-text, word-range, highlight, index-at-column), `select-*`(filter, scroll-start, with-caret, default-rows, render), `status-*`(symbols, duration, metrics, segments, row), `theme`, `herdr-resume`. Rust 쪽은 `crates/docent-tui/tests/golden_terminal.rs` 가 폴더의 파일을 모두 돌린다.
+
+- 환경과 시간: 생성기는 `env` 를 사례마다 명시해 넘기고(`process.env` 를 읽지 않는다) 상태줄의 `Date.now()` 는 사례의 `now`(ms)로 고정한다. 환경은 `Env` 한 번 읽기(계약 4)로 Rust 에 들어간다.
+- 폭의 정본은 pi-tui 값 하나다(계약 3). `width-sweep` 은 모든 코드 포인트(짝 없는 서로게이트 제외)를 혼자, VS16(U+FE0F) 뒤에, 결합 악센트(U+0301) 뒤에 둔 폭을 같은 값끼리 묶어(`시작-끝:폭`, 16진) 지키고, `width-emoji` 는 Node 정규식 `\p{RGI_Emoji}` 가 가려낸 모든 단일 이모지, 국기, 키캡, 피부색, ZWJ 두 요소 조합과 긴 ZWJ 조합 표본, 그리고 RGI 가 아닌 ZWJ 조합 표본의 폭을 자리마다 한 글자(`expected.widths`)로 지킨다. Rust 폭 표는 `crates/docent-tui/src/width_tables.rs` 이고 `node scripts/golden/terminal.mjs --rust-tables` 가 이 Node 의 ICU 로 다시 만든다.
+- 입력 해석기(`input`): 사례는 `chunks` 배열이다. 조각은 문자열, `{"timeout": true}`(ESC 80ms 가 지난 것), `{"repeat": "가", "count": N}`(큰 붙여넣기용 반복) 중 하나다. 생성기는 `setTimeout` 을 가짜로 바꿔 시간 초과 조각에서 0.x 의 대기 함수를 직접 부른다(0.x 코드는 그대로). 기대값은 조각마다 나온 이벤트 목록이다. 200 코드 단위를 넘는 붙여넣기 글은 `앞 열 코드 단위…[UTF-16 길이]` 로 줄여 적는다.
+- 선택창: `preview`, `rows` 는 줄 목록(문자열 배열)이고 하네스가 항상 그 줄을 돌려주는 함수로 바꾼다.
+- 골든으로 만들지 못한 부분(`terminal`): Herdr 보고기의 한 번에 하나, 마지막 것만, release 순서와 2초 제한, ESC 대기 시간의 흐름(`flush_timeout`, `waiting`), 바이트 읽기(잘린 UTF-8), UTF-16 붙여넣기 한도는 시계와 실행기에 기대어 `crates/docent-tui/tests/` 의 cargo 시험이 지킨다.
+- 알려진 한계: RGI 이모지 판정은 목록이 아니라 UTS #51 문법이다. 글자 모양 기본 글자가 낀 RGI 가 아닌 ZWJ 조합(하트 뒤에 웃는 얼굴 같은 것)은 RGI 로 잘못 보아 폭 2 가 된다(pi-tui 는 3).
+
+### 1.0 은 pi-tui 값 하나로 통일 (0.x 와 달라진 글자)
+
+0.x 는 폭 함수가 둘이었다. 줄바꿈과 입력창 캐럿은 자체 표(`terminal-input.mjs`), 패딩과 자르기와 마우스 칸은 pi-tui 다. 1.0 은 `docent_tui::width` 하나(pi-tui 값)를 모두가 쓴다. 아래 글자는 0.x 에서 두 값이 달랐고, 그래서 `layout-draft`, `wrap-text`, `edit-line` 골든에는 넣지 않았다(0.x 한 화면 안에서 두 값이 섞여 기대값이 뜻이 없다). 값은 생성기로 잰 것이다(자체 표는 `layoutDraft` 의 캐럿 칸).
+
+| 글자 | 0.x 자체 표 | 1.0 (pi-tui) |
+|---|---|---|
+| `⚠️` (U+26A0 U+FE0F), `❤️`, `©️` 처럼 VS16 이 붙은 글자 모양 기본 이모지 | 1 | 2 |
+| `🌡` (U+1F321, VS16 없음) 처럼 1F000-1FAFF 의 이모지 표현이 아닌 글자(예: 마작 `🀀` U+1F000) | 2 | 1 |
+| 키캡 `1️⃣` | 1 | 2 |
+| ZWSP U+200B, SHY U+00AD, ZWNJ U+200C 가 혼자 있을 때 | 1 | 0 |
+| 한글 자모 모음과 받침 U+1161-11FF 가 혼자 있을 때 (NFD 로 붙은 `가` 는 2 로 같다) | 2 | 1 |
+| 2E80-A4CF 안의 동아시아 폭이 넓지 않은 글자 (예: 미배정 U+2E9A) | 2 | 1 |
+| 태국어 `กำ`, 데바나가리 `क्षि` 같은 결합 글자 묶음 | 1 | 2, 3 |
+| 탭 | 4 (입력창 배치 `layoutDraft` 는 1.0 에서도 4칸) | 3 (그 밖의 폭 계산) |
+
+같은 글자: 한글, 한자, 전각, RGI 이모지(상태 아이콘 `📁 🆔 📄 💾 📌 👤 🎯 💬` 포함), ZWJ 가족, 국기, 지역 표시, 결합 악센트, `⚠ ⏹ ⏱ ◌ ✓ ◔ ◑ ◒ ⬢ ★ ↕ ▏ →`(VS16 없음)는 두 값이 같다.

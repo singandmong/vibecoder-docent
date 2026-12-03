@@ -1,0 +1,412 @@
+{
+  "name": "terminal/select-filter",
+  "operation": "select-filter",
+  "input": {
+    "cases": [
+      {
+        "id": "term-in-label-first",
+        "items": [
+          {
+            "label": "알파 세션",
+            "search": "저장소 beta"
+          },
+          {
+            "label": "베타 작업",
+            "search": ""
+          },
+          {
+            "label": "감마",
+            "search": "beta 저장소"
+          },
+          {
+            "label": "델타",
+            "description": "베타 설명"
+          }
+        ],
+        "query": "베타"
+      },
+      {
+        "id": "ties-keep-order",
+        "items": [
+          {
+            "label": "알파 세션",
+            "search": "저장소 beta"
+          },
+          {
+            "label": "베타 작업",
+            "search": ""
+          },
+          {
+            "label": "감마",
+            "search": "beta 저장소"
+          },
+          {
+            "label": "델타",
+            "description": "베타 설명"
+          }
+        ],
+        "query": "beta 저장소"
+      },
+      {
+        "id": "blank-keeps-all",
+        "items": [
+          {
+            "label": "알파 세션",
+            "search": "저장소 beta"
+          },
+          {
+            "label": "베타 작업",
+            "search": ""
+          },
+          {
+            "label": "감마",
+            "search": "beta 저장소"
+          },
+          {
+            "label": "델타",
+            "description": "베타 설명"
+          }
+        ],
+        "query": "  "
+      },
+      {
+        "id": "no-match",
+        "items": [
+          {
+            "label": "알파 세션",
+            "search": "저장소 beta"
+          },
+          {
+            "label": "베타 작업",
+            "search": ""
+          },
+          {
+            "label": "감마",
+            "search": "beta 저장소"
+          },
+          {
+            "label": "델타",
+            "description": "베타 설명"
+          }
+        ],
+        "query": "없는말"
+      },
+      {
+        "id": "undefined-query",
+        "items": [
+          {
+            "label": "알파 세션",
+            "search": "저장소 beta"
+          },
+          {
+            "label": "베타 작업",
+            "search": ""
+          },
+          {
+            "label": "감마",
+            "search": "beta 저장소"
+          },
+          {
+            "label": "델타",
+            "description": "베타 설명"
+          }
+        ]
+      },
+      {
+        "id": "case-insensitive",
+        "items": [
+          {
+            "label": "Alpha"
+          },
+          {
+            "label": "bETA"
+          }
+        ],
+        "query": "ALPHA beta"
+      },
+      {
+        "id": "case-insensitive-one",
+        "items": [
+          {
+            "label": "Alpha"
+          },
+          {
+            "label": "bETA"
+          }
+        ],
+        "query": "BETA"
+      },
+      {
+        "id": "label-prefix-beats-inside",
+        "items": [
+          {
+            "label": "x beta"
+          },
+          {
+            "label": "beta y"
+          },
+          {
+            "label": "z",
+            "search": "beta"
+          }
+        ],
+        "query": "beta"
+      },
+      {
+        "id": "tag-and-description-searched",
+        "items": [
+          {
+            "label": "a",
+            "tag": "PRO"
+          },
+          {
+            "label": "b",
+            "description": "pro tips"
+          },
+          {
+            "label": "c"
+          }
+        ],
+        "query": "pro"
+      },
+      {
+        "id": "pinned-always-first",
+        "items": [
+          {
+            "label": "범위 저장",
+            "pinned": true
+          },
+          {
+            "label": "알파"
+          },
+          {
+            "label": "베타"
+          }
+        ],
+        "query": "베타"
+      },
+      {
+        "id": "pinned-survives-no-match",
+        "items": [
+          {
+            "label": "범위 저장",
+            "pinned": true
+          },
+          {
+            "label": "알파"
+          }
+        ],
+        "query": "없는말"
+      },
+      {
+        "id": "pinned-in-middle-moves-first",
+        "items": [
+          {
+            "label": "a1"
+          },
+          {
+            "label": "저장",
+            "pinned": true
+          },
+          {
+            "label": "a2"
+          }
+        ],
+        "query": "a"
+      },
+      {
+        "id": "multi-term-score-sum",
+        "items": [
+          {
+            "label": "foo bar"
+          },
+          {
+            "label": "bar foo"
+          },
+          {
+            "label": "xfoo xbar"
+          },
+          {
+            "label": "q",
+            "search": "foo bar"
+          }
+        ],
+        "query": "foo bar"
+      },
+      {
+        "id": "term-score-prefix-0-inside-1-search-3",
+        "items": [
+          {
+            "label": "ab",
+            "search": "cd"
+          },
+          {
+            "label": "xab",
+            "search": "cd"
+          },
+          {
+            "label": "zz",
+            "search": "ab cd"
+          }
+        ],
+        "query": "ab"
+      },
+      {
+        "id": "js-whitespace-split",
+        "items": [
+          {
+            "label": "foo bar"
+          }
+        ],
+        "query": "foo　bar"
+      },
+      {
+        "id": "undefined-fields",
+        "items": [
+          {
+            "label": "a"
+          },
+          {
+            "label": "ab"
+          }
+        ],
+        "query": "a"
+      },
+      {
+        "id": "hangul-search-text",
+        "items": [
+          {
+            "label": "세션",
+            "search": "한글 폴더"
+          },
+          {
+            "label": "다른"
+          }
+        ],
+        "query": "폴더"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "term-in-label-first",
+        "result": [
+          "베타 작업",
+          "델타"
+        ]
+      },
+      {
+        "id": "ties-keep-order",
+        "result": [
+          "알파 세션",
+          "감마"
+        ]
+      },
+      {
+        "id": "blank-keeps-all",
+        "result": [
+          "알파 세션",
+          "베타 작업",
+          "감마",
+          "델타"
+        ]
+      },
+      {
+        "id": "no-match",
+        "result": []
+      },
+      {
+        "id": "undefined-query",
+        "result": [
+          "알파 세션",
+          "베타 작업",
+          "감마",
+          "델타"
+        ]
+      },
+      {
+        "id": "case-insensitive",
+        "result": []
+      },
+      {
+        "id": "case-insensitive-one",
+        "result": [
+          "bETA"
+        ]
+      },
+      {
+        "id": "label-prefix-beats-inside",
+        "result": [
+          "beta y",
+          "x beta",
+          "z"
+        ]
+      },
+      {
+        "id": "tag-and-description-searched",
+        "result": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "pinned-always-first",
+        "result": [
+          "범위 저장",
+          "베타"
+        ]
+      },
+      {
+        "id": "pinned-survives-no-match",
+        "result": [
+          "범위 저장"
+        ]
+      },
+      {
+        "id": "pinned-in-middle-moves-first",
+        "result": [
+          "저장",
+          "a1",
+          "a2"
+        ]
+      },
+      {
+        "id": "multi-term-score-sum",
+        "result": [
+          "foo bar",
+          "bar foo",
+          "xfoo xbar",
+          "q"
+        ]
+      },
+      {
+        "id": "term-score-prefix-0-inside-1-search-3",
+        "result": [
+          "ab",
+          "xab",
+          "zz"
+        ]
+      },
+      {
+        "id": "js-whitespace-split",
+        "result": [
+          "foo bar"
+        ]
+      },
+      {
+        "id": "undefined-fields",
+        "result": [
+          "a",
+          "ab"
+        ]
+      },
+      {
+        "id": "hangul-search-text",
+        "result": [
+          "세션"
+        ]
+      }
+    ]
+  }
+}

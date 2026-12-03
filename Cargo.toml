@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/docent-core", "crates/docent-transcripts", "crates/docent-server", "crates/docent"]
+members = ["crates/docent-core", "crates/docent-transcripts", "crates/docent-server", "crates/docent", "crates/docent-tui"]
 
 [workspace.package]
 version = "0.38.4"
