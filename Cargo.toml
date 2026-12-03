@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["crates/docent-core", "crates/docent-transcripts", "crates/docent"]
+
+[workspace.package]
+version = "0.38.4"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+docent-core = { path = "crates/docent-core" }
+docent-transcripts = { path = "crates/docent-transcripts" }

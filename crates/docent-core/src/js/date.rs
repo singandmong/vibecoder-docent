@@ -1,0 +1,163 @@
+/// `Math.round`: 반은 +무한대 쪽으로, -0 은 -0 으로.
+pub fn js_round(x: f64) -> f64 {
+    let floor = x.floor();
+    if x - floor >= 0.5 { floor + 1.0 } else { floor }
+}
+
+/// 1970-01-01 기준 일수 → (연, 월, 일). Howard Hinnant 의 civil_from_days.
+fn civil_from_days(z: i64) -> (i64, i64, i64) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = y - i64::from(m <= 2);
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
+}
+
+/// `new Date(ms).toISOString()`. 유효하지 않은 시각(NaN, ±8.64e15 초과)은 JS 에서 RangeError 라서 None.
+pub fn to_iso_string(ms: f64) -> Option<String> {
+    if !ms.is_finite() || ms.abs() > 8.64e15 {
+        return None;
+    }
+    let ms = ms.trunc() as i64;
+    let (days, rem) = (ms.div_euclid(86_400_000), ms.rem_euclid(86_400_000));
+    let (y, m, d) = civil_from_days(days);
+    let year = if (0..=9999).contains(&y) {
+        format!("{y:04}")
+    } else {
+        format!("{}{:06}", if y < 0 { '-' } else { '+' }, y.abs())
+    };
+    Some(format!(
+        "{year}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z",
+        rem / 3_600_000,
+        rem / 60_000 % 60,
+        rem / 1000 % 60,
+        rem % 1000
+    ))
+}
+
+/// ISO 꼴 날짜 글(`YYYY-MM-DDTHH:mm:ss.fff+09:00`, 날짜만, `Z`)을 ms 로. 소수 자릿수는 몇 개든 ms 로 버린다.
+/// 읽지 못하면 None(JS 의 Invalid Date).
+/// `local_offset_min(utc_ms로_본_시각)` 은 오프셋 없는 날짜+시각(JS 에서는 지역 시간)에 쓸 분 단위 오프셋(동쪽이 +)이다. 날짜만 있는 글은 늘 UTC.
+// ponytail: V8 의 옛 형식 읽기(`Mar 1 2026` 등)는 없다.
+pub fn parse_iso_date(s: &str, local_offset_min: impl Fn(f64) -> i64) -> Option<f64> {
+    let b = s.as_bytes();
+    let mut i = 0;
+    let num = |i: &mut usize, n: usize| -> Option<i64> {
+        let part = b.get(*i..*i + n)?;
+        if !part.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        *i += n;
+        Some(part.iter().fold(0, |a, &c| a * 10 + i64::from(c - b'0')))
+    };
+    let year = match b.first()? {
+        b'+' | b'-' => {
+            let sign = if b[0] == b'-' { -1 } else { 1 };
+            i = 1;
+            let y = num(&mut i, 6)?;
+            if sign < 0 && y == 0 {
+                return None;
+            }
+            sign * y
+        }
+        _ => num(&mut i, 4)?,
+    };
+    let (mut month, mut day) = (1, 1);
+    if b.get(i) == Some(&b'-') {
+        i += 1;
+        month = num(&mut i, 2)?;
+        if b.get(i) == Some(&b'-') {
+            i += 1;
+            day = num(&mut i, 2)?;
+        }
+    }
+    // 날짜는 1..=31 만 본다. 달보다 큰 날은 다음 달로 넘어간다(2026-02-29 → 03-01).
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let (mut h, mut mi, mut sec, mut milli, mut offset_min) = (0, 0, 0, 0, 0);
+    let (mut has_time, mut has_offset) = (false, false);
+    if matches!(b.get(i), Some(b'T' | b't')) {
+        has_time = true;
+        i += 1;
+        h = num(&mut i, 2)?;
+        if b.get(i) != Some(&b':') {
+            return None;
+        }
+        i += 1;
+        mi = num(&mut i, 2)?;
+        if b.get(i) == Some(&b':') {
+            i += 1;
+            sec = num(&mut i, 2)?;
+            if b.get(i) == Some(&b'.') {
+                i += 1;
+                let start = i;
+                while b.get(i).is_some_and(u8::is_ascii_digit) {
+                    i += 1;
+                }
+                if i == start {
+                    return None;
+                }
+                milli = b[start..i]
+                    .iter()
+                    .copied()
+                    .chain(std::iter::repeat(b'0'))
+                    .take(3)
+                    .fold(0, |a, c| a * 10 + i64::from(c - b'0'));
+            }
+        }
+        if h > 24 || mi > 59 || sec > 59 || (h == 24 && (mi, sec, milli) != (0, 0, 0)) {
+            return None;
+        }
+        match b.get(i) {
+            Some(b'Z' | b'z') => {
+                i += 1;
+                has_offset = true;
+            }
+            Some(&sign @ (b'+' | b'-')) => {
+                i += 1;
+                let oh = num(&mut i, 2)?;
+                if b.get(i) == Some(&b':') {
+                    i += 1;
+                }
+                let om = num(&mut i, 2)?;
+                if oh > 23 || om > 59 {
+                    return None;
+                }
+                offset_min = (oh * 60 + om) * if sign == b'-' { -1 } else { 1 };
+                has_offset = true;
+            }
+            _ => {}
+        }
+    }
+    if i != b.len() {
+        return None;
+    }
+    let mut ms =
+        days_from_civil(year, month, day) * 86_400_000 + ((h * 60 + mi) * 60 + sec) * 1000 + milli;
+    if has_time && !has_offset {
+        offset_min = local_offset_min(ms as f64);
+    }
+    ms -= offset_min * 60_000;
+    (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
+}
+
+/// `new Date(s).toISOString()`, 읽지 못하면 `new Date(0).toISOString()`(antigravity `isoOf`).
+/// 오프셋 없는 날짜+시각은 UTC 로 읽는다(S3 에서 지역 시간 해석을 정한다).
+pub fn iso_or_epoch(s: &str) -> String {
+    parse_iso_date(s, |_| 0)
+        .and_then(to_iso_string)
+        .unwrap_or_else(|| "1970-01-01T00:00:00.000Z".into())
+}

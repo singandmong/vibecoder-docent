@@ -13,3 +13,5 @@ __pycache__/
 .video_agent/
 _local/
 dist/
+target/
+node_modules
