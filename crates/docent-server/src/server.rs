@@ -8,7 +8,7 @@ use tokio::task::JoinHandle;
 
 use crate::settings::{self, Settings};
 use crate::store::Store;
-use crate::{App, assets, routes};
+use crate::{App, routes};
 
 /// 브라우저 열기. Windows 의 start 는 명령이 아니라 cmd 의 내장 명령이므로 cmd 로 부른다.
 fn open_browser(url: &str) {
@@ -80,7 +80,7 @@ pub async fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    // 도슨트 프롬프트는 시작할 때 임시 폴더에 쓴다(계획 §2). 설명 엔진(슬라이스 C)이 같은 폴더에 나머지 프롬프트를 쓴다.
+    // 프롬프트와 omp 격리 설정은 시작할 때 임시 폴더에 쓴다(계획 §2).
     let tmp = match tempfile::Builder::new().prefix("docent-").tempdir() {
         Ok(dir) => dir,
         Err(e) => {
@@ -89,11 +89,13 @@ pub async fn serve() -> ExitCode {
         }
     };
     let prompt = tmp.path().join("docent.md");
-    if let Err(e) = std::fs::write(&prompt, assets::prompt()) {
-        eprintln!("docent: 프롬프트를 쓰지 못했어요 ({e})");
-        return ExitCode::FAILURE;
-    }
-    let app = Arc::new(App::new(settings, store, env!("CARGO_PKG_VERSION")));
+    let app = match App::new(settings, store, env!("CARGO_PKG_VERSION"), tmp.path()) {
+        Ok(app) => Arc::new(app),
+        Err(e) => {
+            eprintln!("docent: 프롬프트를 쓰지 못했어요 ({e})");
+            return ExitCode::FAILURE;
+        }
+    };
     let router = router(app.clone());
 
     // 테일스케일 등 다른 주소에 열어도 이 컴퓨터의 `docent` 명령이 127.0.0.1 로 살아 있는지 확인하므로 loopback 은 항상 연다.
@@ -124,10 +126,11 @@ pub async fn serve() -> ExitCode {
 
     wait_for_signal().await;
     // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(P3).
-    // ③ 작업을 먼저 중단해 요청이 실패가 아니라 중단으로 남게 한다(슬라이스 C `asks.close`). ④ 설명 프로세스를 정리한다(슬라이스 C `runner.close`). ⑤ 끝낸다.
+    // ③ 작업을 먼저 중단해 요청이 실패가 아니라 중단으로 남게 하고, ④ 설명 프로세스를 함께 정리한다. ⑤ 끝낸다.
     for listener in &listeners {
         listener.abort();
     }
+    tokio::join!(app.ask.close(), app.runner.close());
     // 쓰는 도중인 변경이 끝나기를 기다린 뒤 나간다. 반쯤 쓴 임시 파일을 두고 exit 하지 않는다.
     let _writes = app.store.quiesce().await;
     let _ = tmp.close();

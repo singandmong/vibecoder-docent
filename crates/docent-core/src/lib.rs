@@ -10,6 +10,7 @@ pub mod herdr;
 pub mod js;
 pub mod live;
 pub mod questions;
+pub mod review;
 pub mod session_place;
 pub mod session_recent;
 pub mod session_view;

@@ -153,7 +153,7 @@ fn lossy(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
-/// 전사 경로의 흔한 파일 오류를 Node 의 `e.message` 꼴(`CODE: 설명, syscall '경로'`)로. ENOENT 는 404, 나머지는 500(0.x 와 같다).
+/// 전사 경로의 흔한 파일 오류를 Node 의 `e.message` 꼴(`CODE: 설명, syscall '경로'`)로. ENOENT 는 HTTP 답에서 404, 나머지는 500(0.x 와 같다).
 fn node_io(e: io::Error, syscall: &str, path: &Path) -> Error {
     let (code, text) = match (e.kind(), e.raw_os_error()) {
         (io::ErrorKind::NotFound, _) => ("ENOENT", "no such file or directory"),
@@ -164,7 +164,8 @@ fn node_io(e: io::Error, syscall: &str, path: &Path) -> Error {
         _ => return Error::from(e),
     };
     let syscall = if code == "EISDIR" { "read" } else { syscall };
-    Error::new(if code == "ENOENT" { 404 } else { 500 }, format!("{code}: {text}, {syscall} '{}'", path.display()))
+    let message = format!("{code}: {text}, {syscall} '{}'", path.display());
+    if code == "ENOENT" { Error::not_found_file(message) } else { Error::internal(message) }
 }
 
 fn stat(path: &Path) -> Result<fs::Metadata> {

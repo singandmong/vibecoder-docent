@@ -1,6 +1,9 @@
-//! 스레드와 질문 대상 중 순수한 부분(`app/dialogue.mjs`, ADR 0022·0028·0053). 요청문 표, 질문 대상 읽기.
-use crate::conversations::FOLLOWUP_ACTIONS;
-use crate::js::{JsValue, to_js_string, trim};
+//! 스레드와 질문 대상 중 순수한 부분(`app/dialogue.mjs`, ADR 0022·0028·0053). 요청문 표, 질문 대상 읽기, 카드 목록, 설명 호출의 질문 맥락.
+use crate::ask_request::Focus;
+use crate::conversations::{FOCUS_MAX, FOLLOWUP_ACTIONS, block_title, excerpt, explain_style};
+use crate::errors::HttpError;
+use crate::js::{JsObject, JsValue, slice16, stringify, to_js_string, trim, utf16_len};
+use crate::thread::thread_key;
 
 /// 사건 카드별 미리 설명 요청문(질문, 작업 결과, 계획). 화면에는 "쉽게 설명해줘" 로 보인다.
 pub const EVENT_REQUEST: [&str; 3] = [
@@ -20,6 +23,127 @@ pub fn display_of(question: &JsValue) -> Option<&'static str> {
     FOLLOWUP_ACTIONS.iter().find(|a| a.prompt == text).map(|a| a.name)
 }
 
+const RECENT: usize = 6;
+
+/// `String(v ?? "")`.
+fn text(v: &JsValue) -> String {
+    if v.is_nullish() { String::new() } else { to_js_string(v).to_utf8_lossy() }
+}
+
+fn clip(text: &str, max: usize) -> String {
+    if utf16_len(text) > max { format!("{}…", slice16(text, 0, Some(max as i64))) } else { text.to_string() }
+}
+
+/// `EVENT_LABEL[sub]`. 모르는 종류는 undefined.
+fn event_label(sub: &JsValue) -> JsValue {
+    match sub.as_str().map(|s| s.to_utf8_lossy()).as_deref() {
+        Some("question") => JsValue::str("질문"),
+        Some("result") => JsValue::str("작업 결과"),
+        Some("plan") => JsValue::str("계획"),
+        _ => JsValue::Undefined,
+    }
+}
+
+/// 설명 방식(ADR 0078)을 설명 호출의 지시로. 방식이 없으면 빈 글. 질문 글에는 넣지 않아 기록의 질문은 사용자가 쓴 그대로다.
+pub fn style_instruction(style: Option<&str>) -> String {
+    match style.and_then(explain_style) {
+        Some(action) => format!("사용자가 설명 전에 고른 설명 방식: {}. 이 방식을 이번 답에 적용한다: {}\n", action.label, action.prompt),
+        None => String::new(),
+    }
+}
+
+/// 사용자가 보고 있는 카드 하나. 제안은 이 안에서만 한다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Card {
+    pub thread: String,
+    pub label: String,
+}
+
+impl Card {
+    pub fn to_js(&self) -> JsValue {
+        JsValue::object([("thread", JsValue::str(&self.thread)), ("label", JsValue::str(&self.label))])
+    }
+}
+
+/// 카드 목록. 없으면 빈 목록, 40개 넘거나 `{thread: 16자리 16진, label: 200자 이내}` 가 아니면 400.
+pub fn parse_cards(value: &JsValue) -> Result<Vec<Card>, HttpError> {
+    if value.is_nullish() {
+        return Ok(vec![]);
+    }
+    let bad = || HttpError::new(400, "카드 목록은 40개 이내의 {thread, label} 이어야 해요.");
+    let Some(list) = value.as_array().filter(|list| list.len() <= 40) else { return Err(bad()) };
+    list.iter()
+        .map(|card| {
+            let thread = card.get("thread").as_str().map(|t| t.to_utf8_lossy()).filter(|t| t.len() == 16 && t.bytes().all(|b| matches!(b, b'a'..=b'f' | b'0'..=b'9')));
+            let label = card.get("label").as_str().filter(|l| !l.trim().is_empty() && l.len() <= 200);
+            match (thread, label) {
+                (Some(thread), Some(label)) => Ok(Card { thread, label: label.trim().to_utf8_lossy() }),
+                _ => Err(bad()),
+            }
+        })
+        .collect()
+}
+
+/// 라이브 사건 → 카드의 질문 대상 `{label, text}` 과 스레드. 브라우저와 미리 설명이 같은 값을 쓴다.
+pub fn focus_of_event(ev: &JsValue) -> (JsValue, String) {
+    let options = ev
+        .get("options")
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .map(|option| {
+                    let description = option.get("description");
+                    let tail = if description.truthy() { format!(" — {}", to_js_string(description).to_utf8_lossy()) } else { String::new() };
+                    format!("{}{tail}", text(option.get("label")))
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
+    let body = text(ev.get("text"));
+    let choices = if options.is_empty() { String::new() } else { format!("\n\n선택지:\n{options}") };
+    let focus_text = excerpt(&format!("{}{choices}", trim(&body)), FOCUS_MAX as i64);
+    let title = block_title(&body);
+    let label = if title.is_empty() { event_label(ev.get("sub")) } else { JsValue::str(&title) };
+    let thread = thread_key(&JsValue::str(&focus_text));
+    (JsValue::object([("label", label), ("text", JsValue::str(&focus_text))]), thread)
+}
+
+/// 학습 분류용 최근 대화 요약(최근 6개). 사용자가 스레드에서 읽은 미리 설명도 포함한다.
+pub fn recent_dialogue(records: &[&JsValue]) -> Vec<JsValue> {
+    let read: Vec<&&JsValue> = records.iter().filter(|record| record.get("answer").truthy()).collect();
+    read[read.len().saturating_sub(RECENT)..]
+        .iter()
+        .map(|record| {
+            let question = record.get("question");
+            let shown = display_of(question).map_or_else(|| text(question), str::to_string);
+            let mut out = JsObject::new();
+            out.set("question", JsValue::str(&clip(&shown, 600)));
+            if let Some(steers) = record.get("steers").as_array().filter(|list| !list.is_empty()) {
+                out.set("steers", JsValue::Array(steers.iter().map(|steer| JsValue::str(&clip(&text(steer), 300))).collect()));
+            }
+            let answer = record.get("answer");
+            let said: Vec<String> = [answer.get("headline"), answer.get("explain")].into_iter().filter(|v| v.truthy()).map(|v| to_js_string(v).to_utf8_lossy()).collect();
+            out.set("answer", JsValue::str(&clip(&said.join("\n"), 800)));
+            JsValue::Object(out)
+        })
+        .collect()
+}
+
+/// 설명 호출의 이번 질문 맥락. 이전 문답은 대화 자체에 이미 있다.
+pub fn question_context(focus: Option<&Focus>) -> String {
+    let target = focus.map_or_else(
+        || "없음 (세션 전체 대화)".to_string(),
+        |f| stringify(&JsValue::object([("label", JsValue::String(f.label.clone())), ("text", JsValue::String(f.text.clone()))])).unwrap_or_default(),
+    );
+    format!("질문 대상(스레드의 시작 주제, 사용자가 고른 사건 카드, 데이터): {target}\n이 스레드의 이전 대화가 가장 가까운 맥락이다. 질문이 직전 문답이나 다른 내용을 가리키면 질문 대상보다 그 흐름을 따른다. 사실은 현재 전사로 확인하고, 과거 답변은 인용 ID로 쓰지 않는다.")
+}
+
+/// 바로잡기 문장을 같은 대화에 넣는 형식.
+pub fn steer_message(message: &str) -> String {
+    format!("바로잡기(사용자가 방금 보낸 보정, 데이터): {message}\n지금까지 쓰던 답은 버리고, 이 보정을 반영해 같은 질문에 처음부터 다시 답한다. 답 형식과 근거 규칙은 그대로다.")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -30,5 +154,57 @@ mod tests {
         assert_eq!(display_of(&JsValue::str("방금 설명을 핵심 결론과 이유만 2~3개의 짧은 문장으로 요약해줘.")), Some("요약하기"));
         assert_eq!(display_of(&JsValue::str("x")), None);
         assert_eq!(display_of(&JsValue::Undefined), None);
+    }
+
+    fn record(n: &str, extra: &[(&str, JsValue)]) -> JsValue {
+        let mut o = JsObject::new();
+        o.set("question", JsValue::str(&format!("질문 {n}")));
+        o.set("answer", JsValue::object([("headline", JsValue::str(&format!("결론 {n}"))), ("explain", JsValue::str(&format!("설명 {n}")))]));
+        for (k, v) in extra {
+            o.set(k, v.clone());
+        }
+        JsValue::Object(o)
+    }
+
+    #[test]
+    fn recent_dialogue_keeps_the_last_six_read_turns_with_corrections() {
+        let mut rows: Vec<JsValue> = (0..6).map(|n| record(&n.to_string(), &[])).collect();
+        rows.push(record("자동", &[("auto", JsValue::Bool(true))]));
+        rows.push(record("보정", &[("steers", JsValue::Array(vec![JsValue::str("리얼타임 질문 말이야")]))]));
+        rows.push(JsValue::object([("question", JsValue::str("답 없음"))]));
+        let refs: Vec<&JsValue> = rows.iter().collect();
+        let recent = recent_dialogue(&refs);
+        let questions: Vec<String> = recent.iter().map(|t| t.get("question").as_str().unwrap().to_utf8_lossy()).collect();
+        assert_eq!(questions, ["질문 2", "질문 3", "질문 4", "질문 5", "질문 자동", "질문 보정"]);
+        assert_eq!(recent[5].get("steers"), &JsValue::Array(vec![JsValue::str("리얼타임 질문 말이야")]));
+        assert_eq!(recent[5].get("answer"), &JsValue::str("결론 보정\n설명 보정"));
+    }
+
+    #[test]
+    fn a_card_event_and_its_answers_share_one_thread() {
+        let option = |label: &str, description: Option<&str>| {
+            let mut o = JsObject::new();
+            o.set("label", JsValue::str(label));
+            if let Some(d) = description {
+                o.set("description", JsValue::str(d));
+            }
+            JsValue::Object(o)
+        };
+        let ev = JsValue::object([
+            ("kind", JsValue::str("question")),
+            ("sub", JsValue::str("question")),
+            ("text", JsValue::str("보유 계정 기준으로 어디에 리얼타임을 둘까?")),
+            ("options", JsValue::Array(vec![option("Supabase Realtime", Some("이미 보유")), option("Colyseus Cloud", None)])),
+        ]);
+        let (focus, thread) = focus_of_event(&ev);
+        let text = focus.get("text").as_str().unwrap().to_utf8_lossy();
+        assert_eq!(text, "보유 계정 기준으로 어디에 리얼타임을 둘까?\n\n선택지:\nSupabase Realtime — 이미 보유\nColyseus Cloud");
+        assert_eq!(thread.len(), 16);
+        assert_eq!(thread_key(&JsValue::str(&text.replace('\n', "\n\n"))), thread);
+        let cards = JsValue::Array(vec![JsValue::object([("thread", JsValue::str(&thread)), ("label", JsValue::str(" 리얼타임 위치 "))])]);
+        assert_eq!(parse_cards(&cards).unwrap(), vec![Card { thread: thread.clone(), label: "리얼타임 위치".into() }]);
+        let bad = JsValue::Array(vec![JsValue::object([("thread", JsValue::str("../x")), ("label", JsValue::str("a"))])]);
+        assert_eq!(parse_cards(&bad).unwrap_err().status, 400);
+        assert_eq!(parse_cards(&JsValue::Undefined).unwrap(), vec![]);
     }
 }

@@ -1,0 +1,665 @@
+//! omp 실행 정책(`app/runner.mjs`, ADR 0028). 호출자는 시스템 프롬프트·입력·모델·중단 신호만 넘긴다.
+//! 사용자 전역 설정(기억 recall/retain, 확장·스킬·규칙 탐색, auto thinking)은 docent 호출에 적용하지 않는다.
+//! `Explainer` 는 설명 생성기의 경계다(계획 §10). 지금은 omp 프로세스(`Runner`) 하나다.
+use std::collections::HashMap;
+use std::path::Path;
+use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use docent_core::js::{JsObject, JsValue, parse, stringify, trim};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::sync::{mpsc, oneshot, watch};
+
+use crate::error::{Error, Result};
+use crate::jv::{is_str, s, string_of, string_or_empty};
+use crate::models::omp_command;
+
+const ISOLATION: &str = "memory:\n  backend: off\nautolearn:\n  enabled: false\n";
+const ISOLATION_FLAGS: [&str; 6] = ["--no-session", "--no-title", "--no-extensions", "--no-skills", "--no-rules", "--no-lsp"];
+const FAILED: &str = "요청 내용과 비밀값 보호를 위해 원시 실행 로그는 저장하지 않아요.";
+const KILL_AFTER: Duration = Duration::from_secs(2);
+const ABORT_GRACE: Duration = Duration::from_secs(3);
+
+fn failed(detail: &str) -> Error {
+    Error::new(502, format!("설명 생성기를 실행하지 못했어요 ({detail}). {FAILED}"))
+}
+
+fn empty_answer() -> Error {
+    Error::new(502, "설명 생성기가 빈 응답을 반환했어요.")
+}
+
+/// `child.on("error")` 의 `error.code`.
+fn spawn_code(e: &std::io::Error) -> &'static str {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => "ENOENT",
+        std::io::ErrorKind::PermissionDenied => "EACCES",
+        _ => "실행 오류",
+    }
+}
+
+// ───────── 중단 신호 (AbortController) ─────────
+
+/// 중단을 거는 쪽.
+pub struct Abort(watch::Sender<bool>);
+
+/// 중단을 듣는 쪽(`AbortSignal`).
+#[derive(Clone)]
+pub struct Signal(watch::Receiver<bool>);
+
+impl Abort {
+    pub fn new() -> (Abort, Signal) {
+        let (tx, rx) = watch::channel(false);
+        (Abort(tx), Signal(rx))
+    }
+    /// 처음 걸었으면 참.
+    pub fn abort(&self) -> bool {
+        !self.0.send_replace(true)
+    }
+}
+
+impl Signal {
+    /// 결코 중단되지 않는 신호.
+    pub fn never() -> Signal {
+        Abort::new().1
+    }
+    pub fn aborted(&self) -> bool {
+        *self.0.borrow()
+    }
+    /// 중단될 때 끝난다.
+    pub async fn wait(&self) {
+        let mut rx = self.0.clone();
+        if rx.wait_for(|aborted| *aborted).await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    }
+    /// `fut` 를 기다리되 중단되면 `CancelledError`.
+    pub async fn or_cancel<T>(&self, fut: impl Future<Output = Result<T>>) -> Result<T> {
+        if self.aborted() {
+            return Err(Error::cancelled());
+        }
+        tokio::select! {
+            out = fut => out,
+            () = self.wait() => Err(Error::cancelled()),
+        }
+    }
+}
+
+// ───────── 경계 ─────────
+
+/// 한 번 묻고 끝나는 호출(학습 분류·분야 판정·용어 추출). 도구 없음.
+/// `input` 은 stdin 으로 사용자 메시지 앞에 붙고, `task` 가 그 뒤에 온다. `system` 은 프롬프트 파일 경로다.
+pub struct Once<'a> {
+    pub system: &'a str,
+    pub task: &'a str,
+    pub input: &'a str,
+    pub model: &'a JsValue,
+    pub thinking: &'a str,
+    pub signal: Option<&'a Signal>,
+}
+
+impl<'a> Once<'a> {
+    pub fn new(system: &'a str, task: &'a str, model: &'a JsValue) -> Self {
+        Self { system, task, input: "", model, thinking: "off", signal: None }
+    }
+}
+
+/// 설명 한 턴이 화면에 흘려보내는 것.
+pub struct TurnHooks {
+    pub on_delta: Box<dyn Fn(&str) + Send + Sync>,
+    pub on_restart: Box<dyn Fn() + Send + Sync>,
+}
+
+/// 설명 생성기(계획 §10 `Explainer`). 2.0 에서 세션 맡기가 이 경계 뒤의 구현을 바꾼다.
+pub trait Explainer: Send + Sync + 'static {
+    type Dialog: Dialog;
+    fn once(&self, call: Once<'_>) -> impl Future<Output = Result<String>> + Send;
+    /// 살아 있는 대화 하나. 같은 대화의 질문은 이어지는 턴이 된다. 생성기가 닫혔으면 `CancelledError`.
+    fn conversation(&self, system: &str, model: &JsValue) -> Result<Self::Dialog>;
+}
+
+/// 살아 있는 대화. 한 번에 한 질문만 처리한다. 호출자가 순서를 보장한다.
+pub trait Dialog: Send + Sync + 'static {
+    fn alive(&self) -> bool;
+    /// 질문 하나. 답 전문을 돌려준다. `signal` 로 중단하면 `CancelledError`.
+    fn ask(&self, message: String, thinking: &'static str, hooks: TurnHooks, signal: &Signal) -> impl Future<Output = Result<String>> + Send;
+    /// 진행 중인 답을 끊고 같은 대화 맥락에 보정을 더해 다시 답하게 한다.
+    fn steer(&self, message: String) -> bool;
+    fn close(&self);
+}
+
+// ───────── omp 프로세스 ─────────
+
+#[derive(Clone, Copy)]
+enum Sig {
+    Term,
+    Kill,
+}
+
+/// 띄운 프로세스 하나. 기다리는 일꾼이 `Child` 를 쥐고, 신호와 종료 코드는 채널로 오간다.
+struct Proc {
+    stdin: tokio::process::ChildStdin,
+    stdout: tokio::process::ChildStdout,
+    kill: mpsc::UnboundedSender<Sig>,
+    /// 끝나면 `Some(code)`. 신호로 끝났으면 code 는 None.
+    exit: watch::Receiver<Option<Option<i32>>>,
+}
+
+async fn exit_code(mut exit: watch::Receiver<Option<Option<i32>>>) -> Option<i32> {
+    match exit.wait_for(Option::is_some).await {
+        Ok(code) => code.flatten(),
+        Err(_) => None,
+    }
+}
+
+fn model_flags(model: &JsValue) -> Vec<String> {
+    if model.truthy() { vec!["--provider".into(), string_of(model.get("provider")), "--model".into(), string_of(model.get("selector"))] } else { vec![] }
+}
+
+struct Inner {
+    base: Vec<String>,
+    timeout: Duration,
+    children: Mutex<HashMap<u64, (mpsc::UnboundedSender<Sig>, watch::Receiver<Option<Option<i32>>>)>>,
+    next: AtomicU64,
+    closed: AtomicBool,
+}
+
+/// omp 를 띄우는 설명 생성기. `OMP_BIN` 이 `.mjs` 등 JS 진입점이면 node 로 실행한다.
+#[derive(Clone)]
+pub struct Runner(Arc<Inner>);
+
+impl Runner {
+    /// 격리 설정(`omp-isolation.yml`)을 `tmp_root` 에 쓴다.
+    pub fn new(tmp_root: &Path, timeout: Duration) -> std::io::Result<Self> {
+        let isolation = tmp_root.join("omp-isolation.yml");
+        std::fs::write(&isolation, ISOLATION)?;
+        let mut base = vec!["--config".to_string(), isolation.to_string_lossy().into_owned()];
+        base.extend(ISOLATION_FLAGS.iter().map(|f| f.to_string()));
+        Ok(Self(Arc::new(Inner { base, timeout, children: Mutex::default(), next: AtomicU64::new(0), closed: AtomicBool::new(false) })))
+    }
+
+    fn launch(&self, args: &[String]) -> Result<Proc> {
+        // 닫기 확인, 띄우기, 등록을 자식 목록 잠금 안에서 한다. 닫는 쪽이 목록을 본 뒤에 새 자식이 끼어들지 않는다.
+        let mut children = self.0.children.lock().expect("children");
+        if self.0.closed.load(Ordering::SeqCst) {
+            return Err(Error::cancelled());
+        }
+        let mut cmd = omp_command(args);
+        // 설명 대화에는 read 도구가 있다. 봇 토큰은 omp 자식에게 넘기지 않는다.
+        cmd.env("TERM", "dumb").env_remove("DOCENT_TELEGRAM_TOKEN").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        let mut child = cmd.spawn().map_err(|e| failed(spawn_code(&e)))?;
+        let (stdin, stdout) = (child.stdin.take().expect("piped stdin"), child.stdout.take().expect("piped stdout"));
+        let (kill, mut kill_rx) = mpsc::unbounded_channel();
+        let (exit_tx, exit) = watch::channel(None);
+        let id = self.0.next.fetch_add(1, Ordering::SeqCst);
+        children.insert(id, (kill.clone(), exit.clone()));
+        drop(children);
+        let inner = self.0.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    status = child.wait() => {
+                        exit_tx.send_replace(Some(status.ok().and_then(|s| s.code())));
+                        break;
+                    }
+                    Some(sig) = kill_rx.recv() => send_signal(&mut child, sig),
+                }
+            }
+            inner.children.lock().expect("children").remove(&id);
+        });
+        Ok(Proc { stdin, stdout, kill, exit })
+    }
+
+    /// 모든 자식에게 SIGTERM, 2초 안에 안 끝나면 SIGKILL. 이후 새 실행은 `CancelledError`.
+    pub async fn close(&self) {
+        let children: Vec<_> = {
+            let children = self.0.children.lock().expect("children");
+            self.0.closed.store(true, Ordering::SeqCst);
+            children.values().cloned().collect()
+        };
+        // 모두에게 한꺼번에(0.x 의 Promise.all). SIGTERM 을 무시하는 자식이 여럿이어도 모두 2초 뒤 SIGKILL 이다.
+        let stops: Vec<_> = children
+            .into_iter()
+            .map(|(kill, exit)| {
+                tokio::spawn(async move {
+                    let _ = kill.send(Sig::Term);
+                    if tokio::time::timeout(KILL_AFTER, exit_code(exit.clone())).await.is_err() {
+                        let _ = kill.send(Sig::Kill);
+                        exit_code(exit).await;
+                    }
+                })
+            })
+            .collect();
+        for stop in stops {
+            let _ = stop.await;
+        }
+    }
+}
+
+fn send_signal(child: &mut tokio::process::Child, sig: Sig) {
+    #[cfg(unix)]
+    if let (Sig::Term, Some(pid)) = (sig, child.id()) {
+        // SAFETY: 아직 거두지 않은 자식의 pid 다(이 일꾼이 `Child` 를 쥐고 있다).
+        unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
+        return;
+    }
+    let _ = sig;
+    let _ = child.start_kill();
+}
+
+/// print 모드가 앞에 붙이는 진행 표시줄(`Working...`, 빈 줄)을 떼고 다듬는다.
+fn print_output(stdout: &[u8]) -> String {
+    let text = String::from_utf8_lossy(stdout);
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    let skip = lines.iter().take_while(|line| **line == "Working..." || trim(line).is_empty()).count();
+    lines.drain(..skip);
+    trim(&lines.join("\n")).to_string()
+}
+
+impl Explainer for Runner {
+    type Dialog = Conversation;
+
+    async fn once(&self, call: Once<'_>) -> Result<String> {
+        let never = Signal::never();
+        let signal = call.signal.unwrap_or(&never);
+        if signal.aborted() {
+            return Err(Error::cancelled());
+        }
+        let mut args: Vec<String> = vec!["-p".into()];
+        args.extend(self.0.base.iter().cloned());
+        args.extend(["--no-tools", "--thinking", call.thinking, "--system-prompt", call.system].map(String::from));
+        args.extend(model_flags(call.model));
+        args.push(call.task.to_string());
+        let Proc { mut stdin, mut stdout, kill, exit } = self.launch(&args)?;
+        let input = call.input.as_bytes().to_vec();
+        tokio::spawn(async move {
+            let _ = stdin.write_all(&input).await;
+        });
+        let read = async {
+            let mut out = Vec::new();
+            let _ = stdout.read_to_end(&mut out).await;
+            (out, exit_code(exit).await)
+        };
+        tokio::select! {
+            (out, code) = read => match code {
+                Some(0) => {
+                    let output = print_output(&out);
+                    if output.is_empty() { Err(empty_answer()) } else { Ok(output) }
+                }
+                Some(code) => Err(failed(&code.to_string())),
+                None => Err(failed("실행 중단")),
+            },
+            () = tokio::time::sleep(self.0.timeout) => {
+                let _ = kill.send(Sig::Term);
+                Err(failed("시간 제한"))
+            }
+            () = signal.wait() => {
+                let _ = kill.send(Sig::Term);
+                Err(Error::cancelled())
+            }
+        }
+    }
+
+    fn conversation(&self, system: &str, model: &JsValue) -> Result<Conversation> {
+        let mut args: Vec<String> = vec!["--mode".into(), "rpc".into()];
+        args.extend(self.0.base.iter().cloned());
+        args.extend(["--tools", "read", "--system-prompt", system].map(String::from));
+        args.extend(model_flags(model));
+        match self.launch(&args) {
+            Ok(proc) => Ok(Conversation::start(proc, self.0.timeout)),
+            Err(e) if e.cancelled => Err(e),
+            Err(e) => Ok(Conversation::dead(e, self.0.timeout)),
+        }
+    }
+}
+
+// ───────── RPC 대화 ─────────
+
+struct Turn {
+    seq: u64,
+    tx: oneshot::Sender<Result<String>>,
+    hooks: TurnHooks,
+    text: String,
+    restarting: bool,
+    saw_start: bool,
+    pending_steer: Option<String>,
+    aborting: bool,
+    timer: Option<tokio::task::AbortHandle>,
+}
+
+struct ConvState {
+    exited: bool,
+    stdin: Option<mpsc::UnboundedSender<String>>,
+    responses: HashMap<String, oneshot::Sender<Result<JsValue>>>,
+    next_id: u64,
+    turn: Option<Turn>,
+    turns: u64,
+}
+
+struct Conv {
+    st: Mutex<ConvState>,
+    ready: watch::Sender<Option<Result<()>>>,
+    kill: Option<mpsc::UnboundedSender<Sig>>,
+    timeout: Duration,
+}
+
+/// 살아 있는 `omp --mode rpc` 대화 하나.
+#[derive(Clone)]
+pub struct Conversation(Arc<Conv>);
+
+fn exited_error() -> Error {
+    Error::new(502, format!("설명 생성기가 종료됐어요. {FAILED}"))
+}
+
+fn rejected() -> Error {
+    Error::new(502, format!("설명 생성기가 요청을 거절했어요. {FAILED}"))
+}
+
+/// 마지막 assistant 메시지의 text 조각을 이어 붙여 다듬은 것.
+fn last_assistant_text(messages: &JsValue) -> String {
+    let Some(message) = messages.as_array().and_then(|list| list.iter().rev().find(|m| is_str(m.get("role"), "assistant"))) else {
+        return String::new();
+    };
+    let joined: String = message
+        .get("content")
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|block| is_str(block.get("type"), "text"))
+        .map(|block| string_or_empty(block.get("text")))
+        .collect();
+    trim(&joined).to_string()
+}
+
+impl ConvState {
+    fn end_turn(&mut self, result: Result<String>) {
+        if let Some(turn) = self.turn.take() {
+            if let Some(timer) = turn.timer {
+                timer.abort();
+            }
+            let _ = turn.tx.send(result);
+        }
+    }
+
+    fn send(&mut self, command: &[(&str, JsValue)]) -> oneshot::Receiver<Result<JsValue>> {
+        let (tx, rx) = oneshot::channel();
+        if self.exited {
+            let _ = tx.send(Err(exited_error()));
+            return rx;
+        }
+        self.next_id += 1;
+        let id = format!("c{}", self.next_id);
+        let mut frame = JsObject::new();
+        frame.set("id", s(&id));
+        for (key, value) in command {
+            frame.set(key, value.clone());
+        }
+        self.responses.insert(id, tx);
+        if let Some(stdin) = &self.stdin {
+            let _ = stdin.send(format!("{}\n", stringify(&JsValue::Object(frame)).unwrap_or_default()));
+        }
+        rx
+    }
+}
+
+async fn response(rx: oneshot::Receiver<Result<JsValue>>) -> Result<JsValue> {
+    rx.await.unwrap_or_else(|_| Err(exited_error()))
+}
+
+impl Conv {
+    /// 보내고 답은 기다리지 않는다. 거절되면 `end_on_error` 일 때 턴을 실패로 끝낸다.
+    fn send_detached(self: &Arc<Self>, st: &mut ConvState, command: &[(&str, JsValue)], end_on_error: bool) {
+        let rx = st.send(command);
+        let conv = self.clone();
+        tokio::spawn(async move {
+            if let Err(e) = response(rx).await
+                && end_on_error
+            {
+                conv.st.lock().expect("conversation").end_turn(Err(e));
+            }
+        });
+    }
+
+    fn fail(&self, st: &mut ConvState, error: Error) {
+        self.ready.send_if_modified(|ready| ready.is_none() && ready.replace(Err(error.clone())).is_none());
+        for (_, pending) in st.responses.drain() {
+            let _ = pending.send(Err(error.clone()));
+        }
+        st.end_turn(Err(error));
+    }
+
+    fn on_frame(self: &Arc<Self>, frame: &JsValue) {
+        let kind = frame.get("type");
+        if is_str(kind, "ready") {
+            self.ready.send_if_modified(|ready| ready.is_none() && ready.replace(Ok(())).is_none());
+            return;
+        }
+        let mut guard = self.st.lock().expect("conversation");
+        let st = &mut *guard;
+        if is_str(kind, "response") {
+            let failed = matches!(frame.get("success"), JsValue::Bool(false));
+            let pending = frame.get("id").as_str().and_then(|id| st.responses.remove(&id.to_utf8_lossy()));
+            if let Some(pending) = pending {
+                let _ = pending.send(if failed { Err(rejected()) } else { Ok(frame.get("data").clone()) });
+            } else if failed && st.turn.is_some() && (is_str(frame.get("command"), "prompt") || is_str(frame.get("command"), "abort_and_prompt")) {
+                st.end_turn(Err(rejected()));
+            }
+            return;
+        }
+        let Some(turn) = st.turn.as_mut() else { return };
+        if is_str(kind, "agent_start") {
+            if turn.restarting {
+                turn.restarting = false;
+                turn.text.clear();
+                (turn.hooks.on_restart)();
+            } else if let Some(message) = turn.pending_steer.take() {
+                // 첫 턴이 시작되기 전에 온 바로잡기는 시작을 확인한 뒤 보낸다
+                turn.restarting = true;
+                turn.saw_start = true;
+                self.send_detached(st, &[("type", s("abort_and_prompt")), ("message", s(&message))], true);
+                return;
+            }
+            turn.saw_start = true;
+            return;
+        }
+        if is_str(kind, "message_update") {
+            let event = frame.get("assistantMessageEvent");
+            if let (true, Some(delta), false) = (is_str(event.get("type"), "text_delta"), event.get("delta").as_str(), turn.restarting) {
+                let delta = delta.to_utf8_lossy();
+                turn.text.push_str(&delta);
+                (turn.hooks.on_delta)(&delta);
+            }
+            return;
+        }
+        if is_str(kind, "agent_end") && !matches!(frame.get("isTerminal"), JsValue::Bool(false)) {
+            // 바로잡기로 끊긴 턴의 종료는 건너뛰고, 다시 시작한 턴의 종료를 기다린다.
+            if turn.restarting {
+                return;
+            }
+            if turn.aborting {
+                return st.end_turn(Err(Error::cancelled()));
+            }
+            let mut text = last_assistant_text(frame.get("messages"));
+            if text.is_empty() {
+                text = trim(&turn.text).to_string();
+            }
+            st.end_turn(if text.is_empty() { Err(empty_answer()) } else { Ok(text) });
+        }
+    }
+
+    fn on_abort(self: &Arc<Self>) {
+        let mut st = self.st.lock().expect("conversation");
+        let Some(turn) = st.turn.as_mut() else { return };
+        turn.aborting = true;
+        self.send_detached(&mut st, &[("type", s("abort"))], false);
+        // 중단 응답이 오지 않아도 호출자를 붙잡지 않는다
+        let conv = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(ABORT_GRACE).await;
+            conv.st.lock().expect("conversation").end_turn(Err(Error::cancelled()));
+        });
+    }
+}
+
+impl Conversation {
+    fn new(st: ConvState, ready: Option<Result<()>>, kill: Option<mpsc::UnboundedSender<Sig>>, timeout: Duration) -> Arc<Conv> {
+        Arc::new(Conv { st: Mutex::new(st), ready: watch::channel(ready).0, kill, timeout })
+    }
+
+    /// 띄우지 못한 대화. 묻는 즉시 실행 오류다.
+    fn dead(error: Error, timeout: Duration) -> Self {
+        let st = ConvState { exited: true, stdin: None, responses: HashMap::new(), next_id: 0, turn: None, turns: 0 };
+        Self(Self::new(st, Some(Err(error)), None, timeout))
+    }
+
+    fn start(proc: Proc, timeout: Duration) -> Self {
+        let Proc { mut stdin, stdout, kill, exit } = proc;
+        let (writer, mut lines) = mpsc::unbounded_channel::<String>();
+        let st = ConvState { exited: false, stdin: Some(writer), responses: HashMap::new(), next_id: 0, turn: None, turns: 0 };
+        let conv = Self::new(st, None, Some(kill), timeout);
+        // 닫으면(보내는 쪽이 모두 사라지면) stdin 을 닫는다.
+        tokio::spawn(async move {
+            while let Some(line) = lines.recv().await {
+                if stdin.write_all(line.as_bytes()).await.is_err() {
+                    break;
+                }
+            }
+        });
+        let reader = conv.clone();
+        tokio::spawn(async move {
+            // 줄 단위로 읽어 여러 바이트 글자가 청크 경계에서 깨지지 않게 한다.
+            let mut stdout = BufReader::new(stdout);
+            let mut line = Vec::new();
+            loop {
+                line.clear();
+                match stdout.read_until(b'\n', &mut line).await {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {}
+                }
+                // 끝 줄바꿈 없는 꼬리는 0.x 처럼 버퍼에 남은 채 버린다.
+                let Some(body) = line.strip_suffix(b"\n") else { break };
+                let text = String::from_utf8_lossy(body);
+                if trim(&text).is_empty() {
+                    continue;
+                }
+                // 프로토콜 밖의 줄은 무시한다
+                if let Ok(frame) = parse(&text) {
+                    reader.on_frame(&frame);
+                }
+            }
+            let code = exit_code(exit).await;
+            let mut st = reader.st.lock().expect("conversation");
+            st.exited = true;
+            let detail = code.map_or_else(|| "중단".to_string(), |c| c.to_string());
+            reader.fail(&mut st, Error::new(502, format!("설명 생성기가 종료됐어요 ({detail}). {FAILED}")));
+        });
+        Self(conv)
+    }
+}
+
+impl Dialog for Conversation {
+    fn alive(&self) -> bool {
+        !self.0.st.lock().expect("conversation").exited
+    }
+
+    async fn ask(&self, message: String, thinking: &'static str, hooks: TurnHooks, signal: &Signal) -> Result<String> {
+        let conv = &self.0;
+        if conv.st.lock().expect("conversation").turn.is_some() {
+            return Err(Error::internal("conversation is busy"));
+        }
+        if signal.aborted() {
+            return Err(Error::cancelled());
+        }
+        let mut ready = conv.ready.subscribe();
+        let ready = ready.wait_for(Option::is_some).await.map_or(Err(exited_error()), |r| r.clone().expect("checked"));
+        ready?;
+        let thinking_rx = conv.st.lock().expect("conversation").send(&[("type", s("set_thinking_level")), ("level", s(thinking))]);
+        response(thinking_rx).await?;
+        if signal.aborted() {
+            return Err(Error::cancelled());
+        }
+        let (tx, result) = oneshot::channel();
+        let seq = {
+            let mut st = conv.st.lock().expect("conversation");
+            st.turns += 1;
+            let seq = st.turns;
+            let timer = conv.clone();
+            let timer = tokio::spawn(async move {
+                tokio::time::sleep(timer.timeout).await;
+                let mut st = timer.st.lock().expect("conversation");
+                if st.turn.as_ref().is_some_and(|t| t.seq == seq) {
+                    timer.send_detached(&mut st, &[("type", s("abort"))], false);
+                    st.end_turn(Err(failed("시간 제한")));
+                }
+            })
+            .abort_handle();
+            st.turn = Some(Turn { seq, tx, hooks, text: String::new(), restarting: false, saw_start: false, pending_steer: None, aborting: false, timer: Some(timer) });
+            seq
+        };
+        let _ = seq;
+        let work = async {
+            let prompt = conv.st.lock().expect("conversation").send(&[("type", s("prompt")), ("message", s(&message))]);
+            response(prompt).await?;
+            result.await.unwrap_or_else(|_| Err(exited_error()))
+        };
+        tokio::pin!(work);
+        let mut abort_sent = false;
+        let out = loop {
+            tokio::select! {
+                out = &mut work => break out,
+                () = signal.wait(), if !abort_sent => {
+                    abort_sent = true;
+                    conv.on_abort();
+                }
+            }
+        };
+        if let Err(e) = &out {
+            conv.st.lock().expect("conversation").end_turn(Err(e.clone()));
+        }
+        out
+    }
+
+    fn steer(&self, message: String) -> bool {
+        let conv = &self.0;
+        let mut st = conv.st.lock().expect("conversation");
+        let Some(turn) = st.turn.as_mut().filter(|t| !t.aborting) else { return false };
+        if !turn.saw_start {
+            turn.pending_steer = Some(message);
+            return true;
+        }
+        turn.restarting = true;
+        conv.send_detached(&mut st, &[("type", s("abort_and_prompt")), ("message", s(&message))], true);
+        true
+    }
+
+    fn close(&self) {
+        let conv = self.0.clone();
+        let mut st = conv.st.lock().expect("conversation");
+        if st.exited {
+            return;
+        }
+        st.stdin = None;
+        drop(st);
+        tokio::spawn(async move {
+            tokio::time::sleep(KILL_AFTER).await;
+            if !conv.st.lock().expect("conversation").exited
+                && let Some(kill) = &conv.kill
+            {
+                let _ = kill.send(Sig::Term);
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn print_mode_progress_lines_are_dropped() {
+        assert_eq!(print_output(b"Working...\n\n  \n{\"a\":1}\nWorking...\n"), "{\"a\":1}\nWorking...");
+        assert_eq!(print_output("\u{c124}".as_bytes()), "설");
+        assert_eq!(print_output(b"Working...\n"), "");
+    }
+}

@@ -13,7 +13,8 @@ fancy-regex = "0.20.2"
 form_urlencoded = "1"
 hyper = { version = "1", default-features = false, features = ["http1", "server"] }
 hyper-util = { version = "0.1", default-features = false, features = ["http1", "server", "tokio"] }
-http-body-util = "0.1"
+http-body-util = { version = "0.1", features = ["channel"] }
+libc = "0.2"
 rust-embed = { version = "8", features = ["debug-embed", "include-exclude"] }
 tempfile = "3"
 tower = { version = "0.5", default-features = false }

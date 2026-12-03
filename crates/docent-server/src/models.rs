@@ -20,12 +20,13 @@ fn catalog_error() -> Error {
     Error::new(502, CATALOG_ERROR)
 }
 
-/// `OMP_BIN` 을 실제로 실행할 명령(ADR 0062). `.js`, `.mjs`, `.cjs` 는 shebang 에 기대지 않고 node 로 실행한다.
-pub fn omp_command(args: &[&str]) -> tokio::process::Command {
+/// `OMP_BIN` 을 실제로 실행할 명령(ADR 0062). `.js`, `.mjs`, `.cjs` 는 shebang 에 기대지 않고 `DOCENT_NODE`(없으면 PATH 의 node)로 실행한다(계획 §6-8).
+pub fn omp_command<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> tokio::process::Command {
     let bin = std::env::var("OMP_BIN").unwrap_or_else(|_| "omp".to_string());
     let lower = bin.to_ascii_lowercase();
     let mut cmd = if [".js", ".mjs", ".cjs"].iter().any(|ext| lower.ends_with(ext)) {
-        let mut cmd = tokio::process::Command::new("node");
+        let node = std::env::var("DOCENT_NODE").ok().filter(|n| !n.is_empty()).unwrap_or_else(|| "node".to_string());
+        let mut cmd = tokio::process::Command::new(node);
         cmd.arg(&bin);
         cmd
     } else {
@@ -99,19 +100,19 @@ async fn selectors() -> Result<Vec<String>> {
     Ok(models_of(&model_catalog().await?).iter().filter_map(|m| m.get("selector").as_str().map(|v| v.to_utf8_lossy())).collect())
 }
 
-/// 카탈로그의 정확한 선택값 또는 null 만 받는다. 별칭이나 비슷한 이름은 받지 않는다.
-pub async fn selected_model(selector: &JsValue) -> Result<()> {
+/// 카탈로그의 정확한 선택값 또는 null 만 받는다. 별칭이나 비슷한 이름은 받지 않는다. 찾은 모델(`{selector, provider, name, cost}`)이나 null.
+pub async fn selected_model(selector: &JsValue) -> Result<JsValue> {
     if matches!(selector, JsValue::Null) {
-        return Ok(());
+        return Ok(JsValue::Null);
     }
     let text = selector.as_str().filter(|s| !s.is_empty() && s.len() <= 2048);
     let Some(text) = text else {
         return Err(Error::new(400, "모델은 카탈로그의 정확한 선택값 또는 null이어야 해요."));
     };
-    if selectors().await?.iter().any(|known| text.eq_str(known)) {
-        return Ok(());
-    }
-    Err(Error::new(400, "선택한 모델이 OMP 채팅 모델 카탈로그에 없어요. 설정에서 모델을 다시 선택해 주세요."))
+    models_of(&model_catalog().await?)
+        .into_iter()
+        .find(|model| model.get("selector").as_str() == Some(text))
+        .ok_or_else(|| Error::new(400, "선택한 모델이 OMP 채팅 모델 카탈로그에 없어요. 설정에서 모델을 다시 선택해 주세요."))
 }
 
 /// 모델 범위: 카탈로그의 정확한 선택값 목록(중복 제거, 500개 이하) 또는 전체를 뜻하는 null. 빈 목록은 전체와 같아 null 로 저장한다.

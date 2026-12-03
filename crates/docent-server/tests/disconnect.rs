@@ -16,7 +16,7 @@ async fn writes_finish_when_the_client_hangs_up_right_after_sending() {
     let home = dir.path().join("state");
     let env = |name: &str| (name == "HOME").then(|| dir.path().to_string_lossy().into_owned());
     let settings = Settings::resolve(&env, home.clone(), JsValue::Undefined).unwrap();
-    let app = Arc::new(App::new(settings, Store::new(home), "0.0.0"));
+    let app = Arc::new(App::new(settings, Store::new(home), "0.0.0", dir.path()).unwrap());
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(accept_loop(listener, router(app.clone())));

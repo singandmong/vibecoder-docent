@@ -263,7 +263,7 @@ fn settled(state: &JsValue, profile_id: &str, stored: &JsValue, signature: &str)
         return Ok(Settled::Error(Error::new(status, string_or_empty(stored.get("error")))));
     }
     if is_str(stored_state, "cancelled") {
-        return Ok(Settled::Cancelled(Error::new(409, "이 요청은 중단됐어요. 다시 물으려면 새로 질문해 주세요.")));
+        return Ok(Settled::Cancelled(Error { cancelled: true, ..Error::new(409, "이 요청은 중단됐어요. 다시 물으려면 새로 질문해 주세요.") }));
     }
     Ok(Settled::Error(Error::new(409, "이 요청은 이전 실행에서 중단되었거나 아직 처리 중이에요. 같은 요청을 자동 재실행하지 않아요. 다시 묻으려면 새 requestId 를 사용하세요.")))
 }

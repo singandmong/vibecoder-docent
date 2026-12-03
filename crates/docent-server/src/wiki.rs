@@ -1,5 +1,5 @@
 //! 배운 내용 다시보기의 용어 사전(`app/wiki.mjs`). 문답마다 뽑은 핵심 단어(keywords)를 모아 단어 중심으로 보여 준다.
-//! 읽기 쪽만 있다. 용어를 뽑는 모델 호출(`extractInput`, `parseExtract`)은 설명 엔진(슬라이스 C)과 함께 온다.
+//! 새 문답의 단어는 학습 분류가, 옛 문답의 단어는 사용자가 요청할 때 한 번에 뽑는다(`extract_input`, `parse_extract`, 호출은 `ask`).
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -145,4 +145,75 @@ pub fn wiki(rows: &[JsValue]) -> Result<JsValue> {
         })
         .collect();
     Ok(object([("entries", arr(entries)), ("answers", JsValue::Object(answers)), ("pending", JsValue::Number(pending))]))
+}
+
+const MAX_KEYWORDS: usize = 5;
+const EXTRACT_BATCH: usize = 30;
+pub const KEYWORD_PROMPT: &str = include_str!("prompts/keyword-extractor.txt");
+
+/// 모델 출력의 keywords 배열을 검증한다. 잘못된 항목은 건너뛰고, 배열이 아니면 None.
+pub fn parse_keywords(value: &JsValue) -> Option<JsValue> {
+    let list = value.as_array()?;
+    let mut out = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for entry in list {
+        if entry.as_object().is_none() {
+            continue;
+        }
+        let text = |key: &str| entry.get(key).as_str().map(|v| v.trim()).unwrap_or_default();
+        let (term, gloss) = (text("term"), text("gloss"));
+        let term_value = JsValue::String(term.clone());
+        if term.is_empty() || term.len() > 40 || !glossary_term(&term_value) || gloss.is_empty() || gloss.len() > 160 {
+            continue;
+        }
+        let key = term.to_utf8_lossy().to_lowercase();
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        out.push(object([("term", term_value), ("gloss", JsValue::String(gloss))]));
+        if out.len() == MAX_KEYWORDS {
+            break;
+        }
+    }
+    Some(arr(out))
+}
+
+/// 아직 단어를 뽑지 않은 문답 중 최근 것부터 한 번에 보낼 입력. `(ids, input JSON)`.
+pub fn extract_input(rows: &[JsValue]) -> (Vec<JsValue>, String) {
+    let mut targets: Vec<&JsValue> = rows.iter().filter(|row| row.get("answer").get("raw").truthy() && row.get("keywords").as_array().is_none()).collect();
+    targets.sort_by(|a, b| locale_compare_root(&string_of(b.get("ts")), &string_of(a.get("ts"))));
+    targets.truncate(EXTRACT_BATCH);
+    let input = targets
+        .iter()
+        .map(|row| {
+            let answer = row.get("answer");
+            let said: Vec<String> = [answer.get("headline"), answer.get("explain")].into_iter().filter(|v| v.truthy()).map(string_of).collect();
+            let said = slice16(&said.join("\n"), 0, Some(1200));
+            let said = if said.is_empty() { slice16(&string_of(answer.get("raw")), 0, Some(1200)) } else { said };
+            object([("id", row_key(row)), ("question", s(&slice16(&string_or_empty(row.get("question")), 0, Some(300)))), ("answer", s(&said))])
+        })
+        .collect();
+    (targets.iter().map(|row| row_key(row)).collect(), docent_core::js::stringify(&arr(input)).unwrap_or_default())
+}
+
+/// 모델 출력 → `{id: keywords}`. 요청한 id만 받는다. 출력에 빠진 id는 뽑을 단어가 없는 것으로 기록해 반복 호출을 막는다.
+/// 형식이 틀리면 상태 없는 오류(호출자가 502 로 바꾼다).
+pub fn parse_extract(raw: &str, ids: &[JsValue]) -> Result<JsObject> {
+    let value = docent_core::js::parse(crate::learning::strip_fence(raw))?;
+    let Some(items) = value.get("items").as_array().filter(|_| value.truthy()) else {
+        return Err(Error::internal("용어 추출 결과 형식이 올바르지 않아요."));
+    };
+    let mut result = JsObject::new();
+    for id in ids {
+        result.set(&string_of(id), arr(vec![]));
+    }
+    for item in items {
+        let id = item.get("id");
+        if !item.truthy() || !ids.iter().any(|known| jv::map_key(known) == jv::map_key(id)) {
+            continue;
+        }
+        result.set(&string_of(id), parse_keywords(item.get("keywords")).unwrap_or_else(|| arr(vec![])));
+    }
+    Ok(result)
 }

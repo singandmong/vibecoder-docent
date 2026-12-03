@@ -1,0 +1,626 @@
+//! 설명 요청(`app/ask.mjs`, ADR 0028·0029·0031·0032·0050). 질문 하나는 설명 작업 하나다.
+//! 작업은 차례(사용자 질문이 미리 설명보다 먼저, 같은 스레드는 들어온 순서) → 분야 판정 → 설명 → 근거·저장 → (뒤에서) 학습 분류로 흐른다.
+//! 모델 실행은 `Explainer` 로만 한다. 용어 추출(`/api/wiki/extract`, 0.x 는 server.mjs)도 같은 생성기를 쓰므로 여기 둔다.
+use std::collections::{HashMap, VecDeque};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use docent_core::ask_request::{AskRequest, parse_ask, request_key};
+use docent_core::conversations::thread_rows;
+use docent_core::depth::{parse_domains, resolve, thinking};
+use docent_core::dialogue::{Card, display_of, parse_cards, question_context, recent_dialogue, steer_message, style_instruction};
+use docent_core::evidence::{Prepared, extract_citations, prepare_evidence};
+use docent_core::js::{JsObject, JsValue, stringify};
+use docent_core::review::extract_terms;
+use docent_core::slots::parse_answer;
+use docent_core::thread::thread_of;
+use tokio::sync::{oneshot, watch};
+
+use crate::capacity::Capacity;
+use crate::catalog::Catalog;
+use crate::conversation::{Pool, Question};
+use crate::error::{Error, Result};
+use crate::jobs::{Job, Jobs, Meta};
+use crate::jv::{self, arr, is_str, object, s, string_of};
+use crate::learning;
+use crate::models;
+use crate::runner::{Explainer, Once, Signal, TurnHooks};
+use crate::store::{Begun, Settled, Store};
+use crate::wiki;
+
+const MANUAL_GRACE: Duration = Duration::from_millis(1500);
+const SOURCE_CACHE: usize = 8;
+/// 동시에 돌리는 설명 작업 수 상한 (ADR 0075). 몰려든 요청은 전사 읽기와 분야 판정 전에 순서를 기다린다.
+const MAX_JOBS: usize = 8;
+
+/// 뒤늦은 학습 분류가 보고 있는 화면에 알리는 곳 `(sessionId, profileId, payload)`. 라이브 허브(슬라이스 D)가 붙는다.
+pub type Notify = Box<dyn Fn(&str, &str, JsValue) + Send + Sync>;
+
+/// 프롬프트 파일 경로.
+pub struct Prompts {
+    pub docent: String,
+    pub planner: String,
+    pub domains: String,
+    pub keywords: String,
+}
+
+impl Prompts {
+    /// 학습 분류, 용어 추출, 분야 판정 프롬프트를 `tmp_root` 에 쓴다. 도슨트 프롬프트는 이미 거기 있다.
+    pub fn write(tmp_root: &Path, docent: &Path) -> std::io::Result<Self> {
+        let file = |name: &str, text: &str| -> std::io::Result<String> {
+            let path = tmp_root.join(name);
+            std::fs::write(&path, text)?;
+            Ok(path.to_string_lossy().into_owned())
+        };
+        Ok(Self {
+            docent: docent.to_string_lossy().into_owned(),
+            planner: file("learning-planner.txt", learning::PLANNING_PROMPT)?,
+            keywords: file("keyword-extractor.txt", wiki::KEYWORD_PROMPT)?,
+            domains: file("domain-classifier.txt", docent_core::depth::DOMAINS_PROMPT)?,
+        })
+    }
+}
+
+// ───────── 차례 ─────────
+
+#[derive(Default)]
+struct Lane {
+    manual: usize,
+    last_manual: Option<Instant>,
+    auto_busy: bool,
+    waiters: VecDeque<(u64, oneshot::Sender<()>)>,
+}
+
+/// 사용자 질문이 미리 설명보다 먼저다. 미리 설명은 프로필마다 하나씩, 사용자 질문이 끝나고 잠깐 뒤에 시작한다.
+#[derive(Clone, Default)]
+struct Gate(Arc<Mutex<(HashMap<String, Lane>, u64)>>);
+
+enum GateTurn {
+    Manual(Gate, String),
+    Auto(Gate, String),
+}
+
+impl Drop for GateTurn {
+    fn drop(&mut self) {
+        let (gate, id) = match self {
+            GateTurn::Manual(gate, id) => {
+                let mut st = gate.0.lock().expect("gate");
+                let lane = st.0.entry(id.clone()).or_default();
+                lane.manual = lane.manual.saturating_sub(1);
+                lane.last_manual = Some(Instant::now());
+                (gate.clone(), id.clone())
+            }
+            GateTurn::Auto(gate, id) => {
+                gate.0.lock().expect("gate").0.entry(id.clone()).or_default().auto_busy = false;
+                (gate.clone(), id.clone())
+            }
+        };
+        gate.pump(&id);
+    }
+}
+
+impl Gate {
+    fn pump(&self, id: &str) {
+        let mut st = self.0.lock().expect("gate");
+        let lane = st.0.entry(id.to_string()).or_default();
+        loop {
+            if lane.auto_busy || lane.manual > 0 || lane.waiters.is_empty() {
+                return;
+            }
+            if let Some(wait) = lane.last_manual.map(|at| (at + MANUAL_GRACE).saturating_duration_since(Instant::now())).filter(|w| !w.is_zero()) {
+                let (gate, id) = (self.clone(), id.to_string());
+                tokio::spawn(async move {
+                    tokio::time::sleep(wait).await;
+                    gate.pump(&id);
+                });
+                return;
+            }
+            lane.auto_busy = true;
+            let (_, grant) = lane.waiters.pop_front().expect("checked");
+            if grant.send(()).is_ok() {
+                return;
+            }
+            lane.auto_busy = false;
+        }
+    }
+
+    /// 사용자 질문. 바로 시작하고, 돌려받은 것을 놓으면 끝을 알린다.
+    fn manual(&self, id: &str) -> GateTurn {
+        self.0.lock().expect("gate").0.entry(id.to_string()).or_default().manual += 1;
+        GateTurn::Manual(self.clone(), id.to_string())
+    }
+
+    /// 미리 설명 차례를 기다린다.
+    async fn auto(&self, id: &str, signal: &Signal) -> Result<GateTurn> {
+        let (ticket, rx) = {
+            let mut st = self.0.lock().expect("gate");
+            st.1 += 1;
+            let ticket = st.1;
+            let (tx, rx) = oneshot::channel();
+            st.0.entry(id.to_string()).or_default().waiters.push_back((ticket, tx));
+            (ticket, rx)
+        };
+        self.pump(id);
+        tokio::select! {
+            _ = rx => Ok(GateTurn::Auto(self.clone(), id.to_string())),
+            () = signal.wait() => {
+                let mut st = self.0.lock().expect("gate");
+                let lane = st.0.entry(id.to_string()).or_default();
+                match lane.waiters.iter().position(|(t, _)| *t == ticket) {
+                    Some(at) => {
+                        lane.waiters.remove(at);
+                        Err(Error::cancelled())
+                    }
+                    None => {
+                        drop(st);
+                        Ok(GateTurn::Auto(self.clone(), id.to_string()))
+                    }
+                }
+            }
+        }
+    }
+
+    fn waiting(&self, id: &str) -> usize {
+        self.0.lock().expect("gate").0.get(id).map_or(0, |lane| lane.waiters.len())
+    }
+}
+
+/// 같은 스레드의 질문은 들어온 순서대로 하나씩 (ADR 0029 §4). tokio 의 Mutex 는 들어온 순서대로 넘긴다.
+/// 기다리다 중단되면 뒤 순서는 그대로 이어진다.
+#[derive(Default)]
+struct Turns(Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>);
+
+struct TurnGuard<'a> {
+    turns: &'a Turns,
+    key: String,
+    lock: Option<tokio::sync::OwnedMutexGuard<()>>,
+}
+
+impl Drop for TurnGuard<'_> {
+    fn drop(&mut self) {
+        drop(self.lock.take());
+        let mut map = self.turns.0.lock().expect("turns");
+        if map.get(&self.key).is_some_and(|lane| Arc::strong_count(lane) == 1) {
+            map.remove(&self.key);
+        }
+    }
+}
+
+impl Turns {
+    async fn take(&self, key: String, signal: &Signal) -> Result<TurnGuard<'_>> {
+        let lane = self.0.lock().expect("turns").entry(key.clone()).or_default().clone();
+        // 기다리던 잠금(과 그 Arc)은 중단되면 여기서 사라진다. 그다음 지킴이를 놓아야 빈 차례가 지도에서 지워진다.
+        let lock = signal.or_cancel(async move { Ok(lane.lock_owned().await) }).await;
+        let mut guard = TurnGuard { turns: self, key, lock: None };
+        guard.lock = Some(lock?);
+        Ok(guard)
+    }
+}
+
+// ───────── 설명 요청 ─────────
+
+/// 요청을 열어 받은 것. 진행 중인 작업이거나 저장된 결과.
+pub enum Opened {
+    Job(Arc<Job>),
+    Answer(JsValue),
+    Error(Error),
+}
+
+struct Source {
+    original: Arc<String>,
+    prepared: Arc<Prepared>,
+}
+
+struct Input {
+    profile_id: JsValue,
+    current: JsValue,
+    request: AskRequest,
+    cards: Vec<Card>,
+    thread: String,
+    request_id: JsValue,
+}
+
+type Extracting = watch::Receiver<Option<Result<JsValue>>>;
+
+pub struct Ask<E: Explainer> {
+    explainer: Arc<E>,
+    store: Arc<Store>,
+    catalog: Arc<Catalog>,
+    prompts: Prompts,
+    threads: Arc<Pool<E>>,
+    jobs: Jobs,
+    gate: Gate,
+    turns: Turns,
+    slots: Capacity,
+    sources: Mutex<VecDeque<(String, Arc<Source>)>>,
+    extracting: Mutex<HashMap<String, Extracting>>,
+    notify: Notify,
+}
+
+/// `input.<key> ?? fallback`.
+fn or_default(input: &JsValue, key: &str, fallback: JsValue) -> JsValue {
+    let v = input.get(key);
+    if v.is_nullish() { fallback } else { v.clone() }
+}
+
+fn profile_of(input: &JsValue) -> JsValue {
+    or_default(input, "profileId", s("default"))
+}
+
+fn focus_js(request: &AskRequest) -> JsValue {
+    request.focus.as_ref().map_or(JsValue::Null, |f| object([("label", JsValue::String(f.label.clone())), ("text", JsValue::String(f.text.clone()))]))
+}
+
+impl<E: Explainer> Ask<E> {
+    pub fn new(explainer: Arc<E>, store: Arc<Store>, catalog: Arc<Catalog>, prompts: Prompts, notify: Notify) -> Arc<Self> {
+        let threads = Pool::new(explainer.clone(), prompts.docent.clone());
+        Arc::new(Self {
+            explainer,
+            store,
+            catalog,
+            prompts,
+            threads,
+            jobs: Jobs::default(),
+            gate: Gate::default(),
+            turns: Turns::default(),
+            slots: Capacity::new(MAX_JOBS),
+            sources: Mutex::default(),
+            extracting: Mutex::default(),
+            notify,
+        })
+    }
+
+    /// 정규화 전사와 근거 표식. 같은 전사면 표식 계산을 다시 하지 않는다.
+    async fn session_source(&self, id: &str) -> Result<Arc<Source>> {
+        let original = self.catalog.transcript(id).await?;
+        let mut cache = self.sources.lock().expect("sources");
+        if let Some(at) = cache.iter().position(|(key, _)| key == id) {
+            let (_, cached) = cache.remove(at).expect("found");
+            if cached.original == original {
+                cache.push_back((id.to_string(), cached.clone()));
+                return Ok(cached);
+            }
+        }
+        let entry = Arc::new(Source { prepared: Arc::new(prepare_evidence(&original, id)?), original });
+        cache.push_back((id.to_string(), entry.clone()));
+        while cache.len() > SOURCE_CACHE {
+            cache.pop_front();
+        }
+        Ok(entry)
+    }
+
+    /// 설명 깊이 (`depth.mjs` 의 depthDecider). 분야별 깊이를 설정한 프로필이고 질문이 깊이를 고르지 않았을 때만 모델로 분야를 짧게 판정한다.
+    /// 판정이 실패하면: 고른 모델이 있으면 실패, 기본 모델이면 분야 없이 프로필 기본값. 중단은 그대로 중단.
+    async fn decide_depth(&self, job: &Job, profile: &JsValue, request: &AskRequest, model: &JsValue) -> Result<(JsValue, &'static str)> {
+        if let Some(difficulty) = &request.difficulty {
+            return Ok((s(difficulty), "question"));
+        }
+        if profile.get("domainDifficulties").as_object().is_none_or(JsObject::is_empty) {
+            return Ok(resolve(profile, &[]));
+        }
+        job.stage("planning");
+        let focus = request.focus.as_ref().map_or(JsValue::Null, |f| JsValue::String(f.label.clone()));
+        let task = stringify(&object([("question", JsValue::String(request.question.clone())), ("focus", focus)])).unwrap_or_default();
+        let call = Once { signal: Some(&job.signal), ..Once::new(&self.prompts.domains, &task, model) };
+        let domains = match self.explainer.once(call).await {
+            Ok(raw) => parse_domains(&raw),
+            Err(e) if model.truthy() || e.cancelled => return Err(e),
+            Err(_) => vec![],
+        };
+        Ok(resolve(profile, &domains))
+    }
+
+    /// 설명 → 근거 검증 → 저장 → (뒤에서) 학습 분류. 설명은 스레드 대화에서 스트림으로 나온다.
+    async fn explain(self: &Arc<Self>, job: &Arc<Job>, input: &Input) -> Result<JsValue> {
+        let store = &self.store;
+        let begun = store.begin_request(&input.profile_id, &input.request_id, &job.signature).await?;
+        let request = match begun {
+            Begun::Settled(Settled::Answer(answer)) => return Ok(answer),
+            Begun::Settled(Settled::Error(e) | Settled::Cancelled(e)) => return Err(e),
+            Begun::Request(request) => request,
+        };
+        let started = Instant::now();
+        match self.explain_begun(job, input, &request, started).await {
+            Ok(response) => Ok(response),
+            Err(e) => {
+                let e = e.for_job();
+                store.settle_request(&request, &e, job.signal.aborted() || e.cancelled).await?;
+                Err(e)
+            }
+        }
+    }
+
+    async fn explain_begun(self: &Arc<Self>, job: &Arc<Job>, input: &Input, request: &crate::store::Request, started: Instant) -> Result<JsValue> {
+        let (store, ask) = (&self.store, &input.request);
+        if job.signal.aborted() {
+            return Err(Error::cancelled());
+        }
+        let session_id = ask.id.to_utf8_lossy();
+        let chosen = models::selected_model(input.current.get("model")).await?;
+        let provider = self.catalog.provider_id(&session_id)?;
+        let (source, records) = tokio::join!(self.session_source(&session_id), store.history(Some(&session_id), &input.profile_id));
+        let (source, records) = (source?, records?);
+        // 프로필에서 고른 모델이 없으면 설명 대상 세션의 모델을 쓴다. 카탈로그에서 못 찾으면 omp 기본 모델로 가고 답에 그렇게 남긴다 (ADR 0069).
+        let from_session = if chosen.truthy() { JsValue::Null } else { models::session_model(&source.original, provider).await.get("model").clone() };
+        let model_source = if chosen.truthy() { "profile" } else if from_session.truthy() { "session" } else { "default" };
+        let model = if chosen.truthy() { chosen } else { from_session };
+        let scope = learning::source_scope(&session_id, None, &source.original);
+        let thread = s(&input.thread);
+        let own = thread_rows(&records, &thread);
+        let focus = focus_js(ask);
+        let mut context = learning::planning_context(store, &input.profile_id, &scope, &JsValue::String(ask.question.clone()), ask.auto, &focus).await?;
+        let cards = arr(input.cards.iter().map(Card::to_js).collect());
+        jv::set(&mut context, "dialogue", arr(recent_dialogue(&own)));
+        jv::set(&mut context, "cards", cards);
+        let (difficulty, difficulty_source) = self.decide_depth(job, context.get("profile"), ask, &model).await?;
+        let thinking = thinking(&string_of(&difficulty)).unwrap_or("low");
+        job.stage("explaining");
+        // 분야 판정 중에 들어온 바로잡기는 질문에 합쳐서 설명을 시작한다.
+        let steers = job.steers();
+        let early: String = steers.iter().map(|m| format!("\n(바로잡기) {m}")).collect();
+        let selector = model.get("selector");
+        let key = format!("{}\n{session_id}\n{}\n{}", string_of(&input.profile_id), input.thread, if selector.is_nullish() { String::new() } else { string_of(selector) });
+        let (on_delta, on_restart) = (job.clone(), job.clone());
+        let hooks = TurnHooks {
+            on_delta: Box::new(move |text| on_delta.emit(object([("type", s("delta")), ("text", s(text))]))),
+            on_restart: Box::new(move || on_restart.emit(object([("type", s("reset"))]))),
+        };
+        let registrar = job.clone();
+        let register = move |steer: Option<crate::jobs::SteerHandler>| {
+            registrar.set_steer_handler(steer.map(|steer| Arc::new(move |message: String| steer(steer_message(&message))) as crate::jobs::SteerHandler));
+        };
+        let (generated, evidence) = self
+            .threads
+            .ask(Question {
+                key,
+                model: &model,
+                prepared: &source.prepared,
+                records: &own,
+                instructions: format!("{}\n{}{}", learning::explanation_hints(&context, &difficulty, difficulty_source), style_instruction(ask.style.as_deref()), question_context(ask.focus.as_ref())),
+                question: format!("{}{early}", ask.question.to_utf8_lossy()),
+                thinking,
+                signal: &job.signal,
+                hooks,
+                register: &register,
+            })
+            .await?;
+        let cited = extract_citations(&generated, &evidence);
+        let raw = cited.raw;
+        // 슬라이스 D 경계: Jev 가 있으면 "앞 단어의 뜻 풀이인가" 로 거른다(`review.mjs` filterTerms). Jev 클라이언트가 붙기 전에는 규칙 결과만 쓴다.
+        let terms = arr(extract_terms(&raw).into_iter().map(|(term, gloss)| object([("term", s(&term)), ("gloss", s(&gloss))])).collect());
+        let mut answer = JsObject::new();
+        answer.set("raw", s(&raw));
+        answer.spread(&parse_answer(&raw).to_js());
+        answer.set("ms", JsValue::Number(started.elapsed().as_millis() as f64));
+        answer.set("difficulty", difficulty);
+        answer.set("difficultySource", s(difficulty_source));
+        answer.set("terms", terms.clone());
+        answer.set("citations", arr(cited.citations.iter().map(|c| c.citation_js()).collect()));
+        answer.set("requestId", input.request_id.clone());
+        answer.set("model", if selector.is_nullish() { JsValue::Null } else { selector.clone() });
+        answer.set("modelSource", s(model_source));
+        answer.set("thread", thread.clone());
+        let cwd = scope.get("cwd");
+        let project = if cwd.truthy() { s(Path::new(&string_of(cwd)).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().as_str()) } else { JsValue::Null };
+        let mut entry = object([("provider", s(provider)), ("project", project), ("terms", terms), ("termsBy", s("rule"))]);
+        let steers = job.steers();
+        if !steers.is_empty() {
+            jv::set(&mut entry, "steers", arr(steers.iter().map(|m| s(m)).collect()));
+        }
+        let done = store.complete_answer(request, &context, &JsValue::Object(answer), &entry).await?;
+        let response = done.get("response").clone();
+        self.classify_later(context, response.clone(), done.get("startedAt").clone(), model, session_id, input.thread.clone(), input.cards.clone());
+        Ok(response)
+    }
+
+    /// 답이 나온 뒤 학습 분류를 채우고, 보고 있는 화면에 카드 제목·핵심 단어·카드 제안을 알린다. 실패해도 답은 그대로다.
+    #[allow(clippy::too_many_arguments)]
+    fn classify_later(self: &Arc<Self>, context: JsValue, response: JsValue, started_at: JsValue, model: JsValue, session_id: String, thread: String, cards: Vec<Card>) {
+        let this = self.clone();
+        tokio::spawn(async move {
+            let task = learning::planning_input(&context, &response);
+            let plan = match this.explainer.once(Once::new(&this.prompts.planner, &task, &model)).await {
+                Ok(raw) => learning::parse_plan(&raw, &context),
+                Err(_) => {
+                    // 선택한 모델이 실패해도 다른 모델로 바꾸지 않는다. 분류를 추측하지 않고 알 수 없음으로 남긴다.
+                    let mut plan = learning::parse_plan("", &context);
+                    jv::set(&mut plan, "warning", s("학습 분류를 실행하지 못했어요. 개념, 분야를 추측하지 않았어요."));
+                    plan
+                }
+            };
+            let card = plan.get("card");
+            let mut extra = JsObject::new();
+            if card.truthy() && !is_str(card, &thread)
+                && let Some(suggested) = cards.iter().find(|c| is_str(card, &c.thread))
+            {
+                extra.set("suggest", suggested.to_js());
+            }
+            let record_id = string_of(response.get("recordId"));
+            match learning::apply_classification(&this.store, &context, &record_id, &plan, &started_at, extra).await {
+                Ok(answer) => {
+                    let profile_id = string_of(context.get("profile").get("id"));
+                    let payload = object([("kind", s("record")), ("recordId", s(&record_id)), ("requestId", response.get("requestId").clone()), ("thread", s(&thread)), ("answer", answer)]);
+                    (this.notify)(&session_id, &profile_id, payload);
+                }
+                Err(e) => eprintln!("docent: 학습 분류를 저장하지 못했어요 ({})", e.message),
+            }
+        });
+    }
+
+    /// 차례를 받은 뒤 설명한다. 미리 설명은 사용자 질문이 없을 때, 같은 스레드는 앞 질문이 끝난 뒤, 전체 작업은 상한 안에서.
+    async fn run(self: Arc<Self>, job: Arc<Job>, input: Input) -> Result<JsValue> {
+        let profile_id = string_of(&input.profile_id);
+        let _gate = if input.request.auto { self.gate.auto(&profile_id, &job.signal).await? } else { self.gate.manual(&profile_id) };
+        let _turn = self.turns.take(format!("{profile_id}\n{}\n{}", input.request.id.to_utf8_lossy(), input.thread), &job.signal).await?;
+        let _slot = self.slots.acquire(Some(&job.signal)).await?;
+        self.explain(&job, &input).await.map_err(Error::for_job)
+    }
+
+    fn job_of(&self, profile_id: &JsValue, request_id: &JsValue) -> Result<Option<Arc<Job>>> {
+        Ok(self.jobs.get(&request_key(&string_of(profile_id), request_id)?))
+    }
+
+    /// 요청 확인 후 진행 중인 작업에 붙거나 새 작업을 연다.
+    pub async fn open(self: &Arc<Self>, input: &JsValue) -> Result<Opened> {
+        let profile_id = profile_of(input);
+        let request_id = or_default(input, "requestId", s(&uuid::Uuid::new_v4().to_string()));
+        // 0.x 의 검사 차례: 세션·질문, auto, 질문 대상, 카드, 프로필, 깊이, 설명 방식.
+        let mut early = jv::spread(input);
+        early.remove("difficulty");
+        early.remove("style");
+        parse_ask(&JsValue::Object(early))?;
+        let cards = parse_cards(input.get("cards"))?;
+        let current = learning::profile(&self.store, &profile_id).await?;
+        let request = parse_ask(input)?;
+        let key = request_key(&string_of(&profile_id), &request_id)?;
+        // 설명 방식이 없는 요청의 서명은 예전과 같다. 저장된 요청을 같은 requestId 로 다시 받을 수 있다.
+        let signature = request.signature();
+        let join = || -> Result<Option<Arc<Job>>> {
+            match self.jobs.get(&key) {
+                Some(running) if running.signature != signature => Err(Error::new(409, "같은 requestId 를 다른 질문에 사용할 수 없어요.")),
+                other => Ok(other),
+            }
+        };
+        if let Some(running) = join()? {
+            return Ok(Opened::Job(running));
+        }
+        // 완료된 요청은 이후 모델 설정·카탈로그와 무관하게 저장된 답을 돌려준다.
+        match self.store.stored_request(&profile_id, &request_id, &signature).await? {
+            Some(Settled::Answer(answer)) => return Ok(Opened::Answer(answer)),
+            Some(Settled::Error(e) | Settled::Cancelled(e)) => return Ok(Opened::Error(e)),
+            None => {}
+        }
+        // 스레드는 저장된 문답에서 정한다. 다시 설명한 답은 원래 답의 스레드에 남는다 (ADR 0053).
+        let focus = focus_js(&request);
+        let session = JsValue::String(request.id.clone());
+        let thread = if request.focus.is_some() { thread_of(&session, &focus, &self.store.history(Some(&request.id.to_utf8_lossy()), &profile_id).await?) } else { String::new() };
+        if let Some(running) = join()? {
+            return Ok(Opened::Job(running));
+        }
+        let meta = Meta {
+            profile_id: string_of(&profile_id),
+            session_id: request.id.to_utf8_lossy(),
+            request_id: string_of(&request_id),
+            question: request.question.to_utf8_lossy(),
+            focus,
+            thread: thread.clone(),
+            auto: request.auto,
+            difficulty: request.difficulty.clone(),
+            style: request.style.clone(),
+        };
+        let input = Input { profile_id, current, request, cards, thread, request_id };
+        let this = self.clone();
+        Ok(Opened::Job(self.jobs.start(key, signature, meta, move |job| this.run(job, input))))
+    }
+
+    /// 같은 프로필의 같은 요청이 진행 중인지.
+    pub fn has(&self, profile_id: &str, request_id: &str) -> bool {
+        self.jobs.get(&format!("{profile_id}:{request_id}")).is_some()
+    }
+
+    /// 중단. 진행 중이던 작업이 있었으면 참.
+    pub async fn cancel(&self, input: &JsValue) -> Result<bool> {
+        let profile_id = profile_of(input);
+        learning::profile(&self.store, &profile_id).await?;
+        Ok(self.job_of(&profile_id, input.get("requestId"))?.is_some_and(|job| job.cancel()))
+    }
+
+    /// 바로잡기. 진행 중인 설명이 없으면 409.
+    pub async fn steer(&self, input: &JsValue) -> Result<()> {
+        let profile_id = profile_of(input);
+        learning::profile(&self.store, &profile_id).await?;
+        let Some(message) = input.get("message").as_str().map(|m| m.trim()).filter(|m| !m.is_empty() && input.get("message").as_str().is_some_and(|raw| raw.len() <= 2000)) else {
+            return Err(Error::new(400, "바로잡기 문장은 2000자 이내로 입력하세요."));
+        };
+        if self.job_of(&profile_id, input.get("requestId"))?.is_some_and(|job| job.steer(message.to_utf8_lossy())) {
+            return Ok(());
+        }
+        Err(Error::new(409, "지금 진행 중인 설명이 없어 바로잡을 수 없어요."))
+    }
+
+    /// 세션의 진행 중 작업 (새로고침 뒤 다시 붙기용).
+    pub async fn list(&self, profile_id: &str, session_id: &str) -> Result<Vec<JsValue>> {
+        learning::profile(&self.store, &s(profile_id)).await?;
+        let jobs = self.jobs.list(|meta| meta.profile_id == profile_id && meta.session_id == session_id);
+        Ok(jobs
+            .iter()
+            .map(|job| {
+                let meta = &job.meta;
+                let mut out = JsObject::new();
+                out.set("requestId", s(&meta.request_id));
+                out.set("question", s(&meta.question));
+                if let Some(display) = display_of(&s(&meta.question)) {
+                    out.set("display", s(display));
+                }
+                out.set("focus", meta.focus.clone());
+                out.set("thread", s(&meta.thread));
+                out.set("auto", JsValue::Bool(meta.auto));
+                out.set("difficulty", meta.difficulty.as_deref().map_or(JsValue::Null, s));
+                if let Some(style) = &meta.style {
+                    out.set("style", s(style));
+                }
+                out.set("stage", s(job.stage_name()));
+                out.set("text", s(&job.text()));
+                JsValue::Object(out)
+            })
+            .collect())
+    }
+
+    /// 차례를 기다리는 미리 설명 수.
+    pub fn waiting(&self, profile_id: &str) -> usize {
+        self.gate.waiting(profile_id)
+    }
+
+    /// 진행 중인 작업을 모두 중단하고 끝날 때까지 기다린다.
+    pub async fn close(&self) {
+        let active = self.jobs.list(|_| true);
+        for job in &active {
+            job.cancel();
+        }
+        for job in &active {
+            let _ = job.done().await;
+        }
+    }
+
+    /// 아직 단어를 뽑지 않은 문답을 모델 호출 한 번으로 정리한다. 같은 프로필의 동시 요청은 하나로 합친다.
+    pub async fn extract_keywords(self: &Arc<Self>, profile_id: &JsValue) -> Result<JsValue> {
+        let key = jv::map_key(profile_id);
+        let mut rx = {
+            let mut running = self.extracting.lock().expect("extracting");
+            match running.get(&key) {
+                Some(rx) => rx.clone(),
+                None => {
+                    let (tx, rx) = watch::channel(None);
+                    running.insert(key.clone(), rx.clone());
+                    let (this, profile_id) = (self.clone(), profile_id.clone());
+                    tokio::spawn(async move {
+                        let out = this.extract_now(&profile_id).await;
+                        this.extracting.lock().expect("extracting").remove(&key);
+                        tx.send_replace(Some(out));
+                    });
+                    rx
+                }
+            }
+        };
+        let out = rx.wait_for(Option::is_some).await.map_err(|_| Error::internal("용어 추출이 끝나지 않았어요."))?;
+        out.clone().expect("checked")
+    }
+
+    async fn extract_now(&self, profile_id: &JsValue) -> Result<JsValue> {
+        let current = learning::profile(&self.store, profile_id).await?;
+        let (ids, input) = wiki::extract_input(&self.store.history(None, profile_id).await?);
+        if ids.is_empty() {
+            return Ok(object([("updated", JsValue::Number(0.0))]));
+        }
+        let model = models::selected_model(current.get("model")).await?;
+        let task = "위 문답 목록에서 용어를 뽑아 형식대로 출력한다.";
+        let call = Once { input: &input, ..Once::new(&self.prompts.keywords, task, &model) };
+        let by_id = match self.explainer.once(call).await {
+            Ok(raw) => wiki::parse_extract(&raw, &ids).map_err(|_| Error::new(502, "용어 추출 결과를 읽지 못했어요. 다시 시도해 주세요."))?,
+            Err(e) => return Err(e),
+        };
+        let updated = self.store.save_keywords(profile_id, &by_id).await?;
+        Ok(object([("updated", JsValue::Number(updated as f64))]))
+    }
+}

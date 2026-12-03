@@ -1,6 +1,6 @@
-//! 라우트 표(`app/server.mjs:356-503`). 슬라이스 A, B 에 있는 것만 처리하고, 나머지는 0.x 의 404 JSON 을 돌려준다.
+//! 라우트 표(`app/server.mjs:356-503`). 슬라이스 A, B, C 에 있는 것만 처리하고, 나머지는 0.x 의 404 JSON 을 돌려준다.
 //! 아직 없는 라우트(나중 슬라이스): `/api/host` POST(E), `/api/peers*`(E), `/api/update`(P3, 그때까지 없는 라우트),
-//! `/api/glossary`(D), `/api/wiki/extract`(C), `/api/live`(D), `/api/ask*`, `/api/jobs`(C), `/api/prefetch`(D).
+//! `/api/glossary`(D), `/api/live`(D), `/api/prefetch`(D).
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -18,7 +18,63 @@ use crate::assets::{STATIC_ASSETS, web_file};
 use crate::error::{Error, Result};
 use crate::http::{MAX_BODY, Reply, decode_uri_component, error_reply, json, known_host, local_request, pathname, query_get, read_json_object, reply};
 use crate::jv::{self, arr, is_str, object, s};
+use crate::ask::Opened;
 use crate::{learning, models, wiki};
+
+const NDJSON: &str = "application/x-ndjson";
+
+/// NDJSON 스트림의 실패 줄.
+fn failure_line(e: &Error) -> JsValue {
+    if e.cancelled {
+        return object([("type", s("cancelled"))]);
+    }
+    object([("type", s("error")), ("status", JsValue::Number(f64::from(e.status))), ("error", s(&e.message))])
+}
+
+/// 스트림이 아닌 실패 답 `{error, cancelled?}`.
+fn failure_reply(e: &Error) -> Reply {
+    let mut body = object([("error", s(&e.message))]);
+    if e.cancelled {
+        jv::set(&mut body, "cancelled", JsValue::Bool(true));
+    }
+    json(e.status, &body)
+}
+
+fn ndjson_line(value: &JsValue) -> String {
+    format!("{}\n", docent_core::js::stringify(value).unwrap_or_default())
+}
+
+/// 설명 요청. `accept` 에 NDJSON 이 있으면 줄 단위 스트림, 아니면 끝난 답 하나.
+/// 연결이 끊겨도 작업은 계속한다. 같은 요청으로 다시 붙을 수 있다.
+async fn respond_ask(app: &App, ctx: &Ctx, input: &JsValue) -> Result<Reply> {
+    let opened = app.ask.open(input).await?;
+    let stream = ctx.headers.get(header::ACCEPT).is_some_and(|v| String::from_utf8_lossy(v.as_bytes()).contains(NDJSON));
+    let content_type = format!("{NDJSON}; charset=utf-8");
+    let once = |line: JsValue| reply(200, &[(header::CONTENT_TYPE, &content_type), (header::CACHE_CONTROL, "no-store")], ndjson_line(&line));
+    let job = match opened {
+        Opened::Answer(answer) if stream => return Ok(once(object([("type", s("answer")), ("answer", answer)]))),
+        Opened::Answer(answer) => return Ok(json(200, &answer)),
+        Opened::Error(e) if stream => return Ok(once(failure_line(&e))),
+        Opened::Error(e) => return Ok(failure_reply(&e)),
+        Opened::Job(job) => job,
+    };
+    if !stream {
+        return Ok(match job.done().await {
+            Ok(answer) => json(200, &answer),
+            Err(e) => failure_reply(&e),
+        });
+    }
+    let mut lines = job.subscribe();
+    let (mut tx, body) = http_body_util::channel::Channel::<axum::body::Bytes>::new(16);
+    tokio::spawn(async move {
+        while let Some(line) = lines.recv().await {
+            if tx.send_data(ndjson_line(&line).into()).await.is_err() {
+                break;
+            }
+        }
+    });
+    Ok(reply(200, &[(header::CONTENT_TYPE, &content_type), (header::CACHE_CONTROL, "no-store"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], Body::new(body)))
+}
 
 const NO_EVIDENCE_SOURCE: &str = "원본 전사가 없거나 변경되어 원문을 열 수 없어요. 아래는 이 프로필의 답변에 저장된 당시 발췌예요.";
 
@@ -264,6 +320,27 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             return ok(store.set_session_pref(&input_profile(&input), input.get("id"), &JsValue::Object(patch)).await?);
         }
         "/api/wiki" if get => return ok(wiki::wiki(&store.history(None, &ctx.profile_id()).await?)?),
+        "/api/wiki/extract" if post => {
+            let input = read_json_object(&ctx.headers, body).await?;
+            return ok(app.ask.extract_keywords(&input_profile(&input)).await?);
+        }
+        "/api/ask" if post => {
+            let input = read_json_object(&ctx.headers, body).await?;
+            return Ok(Some(respond_ask(app, ctx, &input).await?));
+        }
+        "/api/ask/cancel" if post => {
+            let input = read_json_object(&ctx.headers, body).await?;
+            return ok(object([("cancelled", JsValue::Bool(app.ask.cancel(&input).await?))]));
+        }
+        "/api/ask/steer" if post => {
+            let input = read_json_object(&ctx.headers, body).await?;
+            app.ask.steer(&input).await?;
+            return ok(object([("steered", JsValue::Bool(true))]));
+        }
+        "/api/jobs" if get => {
+            let profile_id = ctx.param("profileId").unwrap_or_else(|| "default".to_string());
+            return ok(arr(app.ask.list(&profile_id, &ctx.param("id").unwrap_or_default()).await?));
+        }
         _ => {}
     }
     if let Some(id) = tail(path, "/api/profiles/").filter(|_| patch) {

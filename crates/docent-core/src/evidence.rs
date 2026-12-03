@@ -514,7 +514,8 @@ pub struct Prepared {
 }
 
 impl Prepared {
-    fn new(transcript: String, sources: Vec<Source>) -> Self {
+    /// 대화가 지금까지 받은 전사와 근거(설명 스레드가 모은 것).
+    pub fn new(transcript: String, sources: Vec<Source>) -> Self {
         let index = sources
             .iter()
             .enumerate()
