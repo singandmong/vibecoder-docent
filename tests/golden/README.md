@@ -41,3 +41,9 @@ Rust 테스트 하네스는 `tests/golden/**/*.json` 을 읽을 때 입력 객�
 | 탭 | 4 (입력창 배치 `layoutDraft` 는 1.0 에서도 4칸) | 3 (그 밖의 폭 계산) |
 
 같은 글자: 한글, 한자, 전각, RGI 이모지(상태 아이콘 `📁 🆔 📄 💾 📌 👤 🎯 💬` 포함), ZWJ 가족, 국기, 지역 표시, 결합 악센트, `⚠ ⏹ ⏱ ◌ ✓ ◔ ◑ ◒ ⬢ ★ ↕ ▏ →`(VS16 없음)는 두 값이 같다.
+
+### Markdown (terminal-markdown)
+
+`scripts/golden/terminal-markdown.mjs` 가 `tests/golden/terminal-markdown/*.json` 을 만든다. 터미널 Markdown 은 모양이 0.x(pi-tui `Markdown`)와 달라도 되므로(계획 §9-6) 렌더 바이트를 골든으로 삼지 않는다. 종류 넷: `emphasis`(웹 remark 파이프라인이 정한 굵게, 기울임, 취소선 글자 모음을 공백 없이. 생성기가 0.x 터미널 렌더의 같은 값과 다르면 멈춘다. 첫 골든이 0.x 시험의 `DIFFERENTIAL_CASES` 19건), `properties`(줄마다 화면 폭 이하, SGR 말고 제어 문자와 U+FEFF 없음, 빈 입력은 줄 없음, 요청하면 공백 뺀 평문), `contains`(평문에 들어 있어야 하는 구조 표식), `plain-parity`(NO_COLOR 와 dumb 의 줄이 색 있는 줄에서 SGR 만 뺀 것과 같음). 하네스는 Rust 렌더에서 0.x 시험의 `terminalEmphasis` 와 같은 방식(SGR 1/22, 3/23, 9/29 상태를 따라 글자를 모음)으로 강조 글자를 뽑는다. 제목, 인용, 표 머리처럼 구조 때문에 굵게나 기울임이 되는 글은 강조 노드가 아니므로 `emphasis` 사례에 넣지 않는다.
+
+0.x 와 달라진 점: 줄 접기는 ANSI 상태를 따라가지 않고 글 조각을 직접 접는다(줄마다 SGR 을 스스로 닫고 `ESC[0m` 을 내지 않는다), 링크 주소 색은 `muted`, 수식(`$..$`)과 OSC 8 링크는 다루지 않는다, U+FEFF 끼우기 대신 comrak `cjk_friendly_emphasis` 를 쓴다.

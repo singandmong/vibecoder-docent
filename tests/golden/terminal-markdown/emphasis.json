@@ -1,0 +1,372 @@
+{
+  "name": "terminal-markdown/emphasis",
+  "operation": "emphasis",
+  "input": {
+    "cases": [
+      {
+        "id": "differential-01",
+        "source": "**`안녕하세요`**를 확인하세요"
+      },
+      {
+        "id": "differential-02",
+        "source": "**\"문장\"**을 읽습니다"
+      },
+      {
+        "id": "differential-03",
+        "source": "한글**\"문장\"**을 읽습니다"
+      },
+      {
+        "id": "differential-04",
+        "source": "***\"굵게 기울임\"***을 봅니다"
+      },
+      {
+        "id": "differential-05",
+        "source": "**\"a\"** 및 *\"b\"*를 봅니다"
+      },
+      {
+        "id": "differential-06",
+        "source": "~~\"취소\"~~는 취소선입니다"
+      },
+      {
+        "id": "differential-07",
+        "source": "*\"기울임\"*을 읽고 **(괄호)**는 따로 둡니다"
+      },
+      {
+        "id": "differential-08",
+        "source": "앞 **`a`**와 뒤 **`b`**를 둘 다"
+      },
+      {
+        "id": "differential-09",
+        "source": "**「인용」**이라고 하고 *『제목』*이라고 한다"
+      },
+      {
+        "id": "differential-10",
+        "source": "***`코드`***를 보세요"
+      },
+      {
+        "id": "differential-11",
+        "source": "a**b**c 와 *d* 는 ASCII 입니다"
+      },
+      {
+        "id": "differential-12",
+        "source": "**굵게**와 `코드` 그리고 **둘째**를"
+      },
+      {
+        "id": "differential-13",
+        "source": "**안녕.**하세요 그리고 **끝!**입니다"
+      },
+      {
+        "id": "differential-14",
+        "source": "2 * 3 * 4 는 곱셈이고 **\"굵게\"**를 씁니다"
+      },
+      {
+        "id": "differential-15",
+        "source": "`**안녕.**하세요` 와 \\*\\*안녕.\\*\\*하세요"
+      },
+      {
+        "id": "differential-16",
+        "source": "**`a`**를 먼저 쓰고\n둘째 줄에 *\"b\"*를 씁니다"
+      },
+      {
+        "id": "differential-17",
+        "source": "여러 줄 코드 `a\nb **` 뒤에 **\"굵게\"**를 씁니다"
+      },
+      {
+        "id": "differential-18",
+        "source": "여러 줄 코드 `a **\nb` 와 **\"굵게\"**를 그리고 ~~\"끝\"~~은"
+      },
+      {
+        "id": "differential-19",
+        "source": "- **\"목록\"**을 읽고\n- *\"둘째\"*를 읽는다"
+      },
+      {
+        "id": "extra-01",
+        "source": "**안녕.**하세요"
+      },
+      {
+        "id": "extra-02",
+        "source": "**(괄호)**는 따로 둡니다"
+      },
+      {
+        "id": "extra-03",
+        "source": "한글**\"문장\"**을 읽습니다 그리고 *\"기울임\"*도"
+      },
+      {
+        "id": "extra-04",
+        "source": "*\"문장\"*을 읽습니다 그리고 **`코드`**를 봅니다"
+      },
+      {
+        "id": "extra-05",
+        "source": "```md\n**\"문장\"**을\n**안녕.**하세요\n```\n"
+      },
+      {
+        "id": "extra-06",
+        "source": "~~~\n**안녕.**하세요\n~~~"
+      },
+      {
+        "id": "extra-07",
+        "source": "a**b**c"
+      },
+      {
+        "id": "extra-08",
+        "source": "`**안녕.**하세요`"
+      },
+      {
+        "id": "extra-09",
+        "source": "~~삭제~~ 와 ~~ 공백 ~~ 은 다르다"
+      },
+      {
+        "id": "extra-10",
+        "source": "**굵게 *기울임* 굵게**를"
+      },
+      {
+        "id": "extra-11",
+        "source": "1. **\"하나\"**를\n2. *\"둘\"*을"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "differential-01",
+        "result": {
+          "bold": "안녕하세요",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-02",
+        "result": {
+          "bold": "\"문장\"",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-03",
+        "result": {
+          "bold": "\"문장\"",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-04",
+        "result": {
+          "bold": "\"굵게기울임\"",
+          "italic": "\"굵게기울임\"",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-05",
+        "result": {
+          "bold": "\"a\"",
+          "italic": "\"b\"",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-06",
+        "result": {
+          "bold": "",
+          "italic": "",
+          "strike": "\"취소\""
+        }
+      },
+      {
+        "id": "differential-07",
+        "result": {
+          "bold": "(괄호)",
+          "italic": "\"기울임\"",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-08",
+        "result": {
+          "bold": "ab",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-09",
+        "result": {
+          "bold": "「인용」",
+          "italic": "『제목』",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-10",
+        "result": {
+          "bold": "코드",
+          "italic": "코드",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-11",
+        "result": {
+          "bold": "b",
+          "italic": "d",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-12",
+        "result": {
+          "bold": "굵게둘째",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-13",
+        "result": {
+          "bold": "안녕.끝!",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-14",
+        "result": {
+          "bold": "\"굵게\"",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-15",
+        "result": {
+          "bold": "",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-16",
+        "result": {
+          "bold": "a",
+          "italic": "\"b\"",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-17",
+        "result": {
+          "bold": "\"굵게\"",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "differential-18",
+        "result": {
+          "bold": "\"굵게\"",
+          "italic": "",
+          "strike": "\"끝\""
+        }
+      },
+      {
+        "id": "differential-19",
+        "result": {
+          "bold": "\"목록\"",
+          "italic": "\"둘째\"",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-01",
+        "result": {
+          "bold": "안녕.",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-02",
+        "result": {
+          "bold": "(괄호)",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-03",
+        "result": {
+          "bold": "\"문장\"",
+          "italic": "\"기울임\"",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-04",
+        "result": {
+          "bold": "코드",
+          "italic": "\"문장\"",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-05",
+        "result": {
+          "bold": "",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-06",
+        "result": {
+          "bold": "",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-07",
+        "result": {
+          "bold": "b",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-08",
+        "result": {
+          "bold": "",
+          "italic": "",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-09",
+        "result": {
+          "bold": "",
+          "italic": "",
+          "strike": "삭제"
+        }
+      },
+      {
+        "id": "extra-10",
+        "result": {
+          "bold": "굵게기울임굵게",
+          "italic": "기울임",
+          "strike": ""
+        }
+      },
+      {
+        "id": "extra-11",
+        "result": {
+          "bold": "\"하나\"",
+          "italic": "\"둘\"",
+          "strike": ""
+        }
+      }
+    ]
+  }
+}

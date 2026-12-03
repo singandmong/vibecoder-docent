@@ -1,0 +1,438 @@
+{
+  "name": "terminal-markdown/properties",
+  "operation": "properties",
+  "input": {
+    "cases": [
+      {
+        "id": "rich-60",
+        "source": "# 제목\n\n**굵게**와 `코드` 그리고 [링크](https://example.com)가 섞인 문단입니다.\n\n- 외부 항목\n  - 내부 항목\n1. 첫 번째\n\n> 인용문입니다.\n\n```js\nconst answer = 42;\n```\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |",
+        "width": 60
+      },
+      {
+        "id": "rich-30",
+        "source": "# 제목\n\n**굵게**와 `코드` 그리고 [링크](https://example.com)가 섞인 문단입니다.\n\n- 외부 항목\n  - 내부 항목\n1. 첫 번째\n\n> 인용문입니다.\n\n```js\nconst answer = 42;\n```\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |",
+        "width": 30
+      },
+      {
+        "id": "rich-12",
+        "source": "# 제목\n\n**굵게**와 `코드` 그리고 [링크](https://example.com)가 섞인 문단입니다.\n\n- 외부 항목\n  - 내부 항목\n1. 첫 번째\n\n> 인용문입니다.\n\n```js\nconst answer = 42;\n```\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |",
+        "width": 12
+      },
+      {
+        "id": "wide-korean-10",
+        "source": "안녕하세요 도슨트 설명입니다",
+        "width": 10,
+        "text": true
+      },
+      {
+        "id": "wide-korean-4",
+        "source": "한글만 이어지는 아주긴단어입니다",
+        "width": 4,
+        "text": true
+      },
+      {
+        "id": "ascii-wrap",
+        "source": "alpha beta gamma delta epsilon",
+        "width": 12,
+        "text": true
+      },
+      {
+        "id": "long-word-hard-break",
+        "source": "supercalifragilisticexpialidocious 끝",
+        "width": 10,
+        "text": true
+      },
+      {
+        "id": "hostile-40",
+        "source": "문장\u001b]52;c;clipboard\u0007\u001b[2J다음\u001b[31m빨강\u001b]8;;https://evil.example\u0007링크\u001b]8;;\u0007끝",
+        "width": 40
+      },
+      {
+        "id": "hostile-text",
+        "source": "문장\u001b]52;c;clipboard\u0007\u001b[2J다음\u001b[31m빨강\u001b]8;;https://evil.example\u0007링크\u001b]8;;\u0007끝",
+        "width": 40,
+        "text": true
+      },
+      {
+        "id": "empty",
+        "source": "",
+        "width": 40
+      },
+      {
+        "id": "blank",
+        "source": "   \n  ",
+        "width": 40
+      },
+      {
+        "id": "tabs-only",
+        "source": "\t\t",
+        "width": 40
+      },
+      {
+        "id": "cjk-bold-wrap-14",
+        "source": "**`안녕하세요`**를 아주 길게 이어지는 문장입니다",
+        "width": 14
+      },
+      {
+        "id": "cjk-mixed-wrap-14",
+        "source": "*\"문장\"*을 읽습니다 그리고 **`코드`**를 봅니다",
+        "width": 14,
+        "text": true
+      },
+      {
+        "id": "bold-hangul-text",
+        "source": "**`안녕하세요`**를 확인하세요",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "bold-quote-text",
+        "source": "**\"문장\"**을 읽습니다",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "bold-paren-text",
+        "source": "**(괄호)**는 따로 둡니다",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "bold-dot-text",
+        "source": "**안녕.**하세요",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "bold-after-hangul-text",
+        "source": "한글**\"문장\"**을 읽습니다",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "bold-corner-text",
+        "source": "**「인용」**이라고 합니다",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "ascii-bold-text",
+        "source": "a**b**c",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "code-span-text",
+        "source": "`**안녕.**하세요`",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "code-block-text",
+        "source": "```md\n**\"문장\"**을\n**안녕.**하세요\n```\n",
+        "width": 80
+      },
+      {
+        "id": "controls-in-text",
+        "source": "a\u0000b\u0007c\u001bdef",
+        "width": 40,
+        "text": true
+      },
+      {
+        "id": "marker-never-leaks",
+        "source": "**안녕.**하세요 ***\"x\"***을",
+        "width": 80,
+        "text": true
+      },
+      {
+        "id": "soft-break-is-line-break",
+        "source": "첫 줄\n둘째 줄",
+        "width": 40,
+        "text": true
+      },
+      {
+        "id": "hard-break",
+        "source": "첫 줄  \n둘째 줄",
+        "width": 40,
+        "text": true
+      },
+      {
+        "id": "tight-list-wrap",
+        "source": "- 아주 긴 목록 항목입니다 여러 줄로 접힙니다\n- 둘째",
+        "width": 14
+      },
+      {
+        "id": "table-narrow",
+        "source": "| 이름 | 값 |\n| --- | --- |\n| 아주긴이름입니다 | 1 |",
+        "width": 10
+      },
+      {
+        "id": "table-too-narrow",
+        "source": "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |",
+        "width": 6
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "rich-60",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "rich-30",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "rich-12",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "wide-korean-10",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "안녕하세요도슨트설명입니다"
+        }
+      },
+      {
+        "id": "wide-korean-4",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "한글만이어지는아주긴단어입니다"
+        }
+      },
+      {
+        "id": "ascii-wrap",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "alphabetagammadeltaepsilon"
+        }
+      },
+      {
+        "id": "long-word-hard-break",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "supercalifragilisticexpialidocious끝"
+        }
+      },
+      {
+        "id": "hostile-40",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "hostile-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "문장]52;c;clipboard[2J다음[31m빨강]8;;https://evil.example링크]8;;끝"
+        }
+      },
+      {
+        "id": "empty",
+        "result": {
+          "empty": true,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "blank",
+        "result": {
+          "empty": true,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "tabs-only",
+        "result": {
+          "empty": true,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "cjk-bold-wrap-14",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "cjk-mixed-wrap-14",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "\"문장\"을읽습니다그리고코드를봅니다"
+        }
+      },
+      {
+        "id": "bold-hangul-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "안녕하세요를확인하세요"
+        }
+      },
+      {
+        "id": "bold-quote-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "\"문장\"을읽습니다"
+        }
+      },
+      {
+        "id": "bold-paren-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "(괄호)는따로둡니다"
+        }
+      },
+      {
+        "id": "bold-dot-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "안녕.하세요"
+        }
+      },
+      {
+        "id": "bold-after-hangul-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "한글\"문장\"을읽습니다"
+        }
+      },
+      {
+        "id": "bold-corner-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "「인용」이라고합니다"
+        }
+      },
+      {
+        "id": "ascii-bold-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "abc"
+        }
+      },
+      {
+        "id": "code-span-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "**안녕.**하세요"
+        }
+      },
+      {
+        "id": "code-block-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "controls-in-text",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "abcdef"
+        }
+      },
+      {
+        "id": "marker-never-leaks",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "안녕.하세요\"x\"을"
+        }
+      },
+      {
+        "id": "soft-break-is-line-break",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "첫줄둘째줄"
+        }
+      },
+      {
+        "id": "hard-break",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true,
+          "text": "첫줄둘째줄"
+        }
+      },
+      {
+        "id": "tight-list-wrap",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "table-narrow",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      },
+      {
+        "id": "table-too-narrow",
+        "result": {
+          "empty": false,
+          "fit": true,
+          "clean": true
+        }
+      }
+    ]
+  }
+}

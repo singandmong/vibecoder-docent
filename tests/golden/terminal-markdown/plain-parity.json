@@ -1,0 +1,60 @@
+{
+  "name": "terminal-markdown/plain-parity",
+  "operation": "plain-parity",
+  "input": {
+    "cases": [
+      {
+        "id": "rich-60",
+        "source": "# 제목\n\n**굵게**와 `코드` 그리고 [링크](https://example.com)가 섞인 문단입니다.\n\n- 외부 항목\n  - 내부 항목\n1. 첫 번째\n\n> 인용문입니다.\n\n```js\nconst answer = 42;\n```\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |",
+        "width": 60
+      },
+      {
+        "id": "rich-20",
+        "source": "# 제목\n\n**굵게**와 `코드` 그리고 [링크](https://example.com)가 섞인 문단입니다.\n\n- 외부 항목\n  - 내부 항목\n1. 첫 번째\n\n> 인용문입니다.\n\n```js\nconst answer = 42;\n```\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |",
+        "width": 20
+      },
+      {
+        "id": "emphasis",
+        "source": "**\"문장\"**을 *읽고* ~~지웁니다~~",
+        "width": 40
+      },
+      {
+        "id": "hostile",
+        "source": "문장\u001b[2J다음",
+        "width": 40
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "rich-60",
+        "result": [
+          true,
+          true
+        ]
+      },
+      {
+        "id": "rich-20",
+        "result": [
+          true,
+          true
+        ]
+      },
+      {
+        "id": "emphasis",
+        "result": [
+          true,
+          true
+        ]
+      },
+      {
+        "id": "hostile",
+        "result": [
+          true,
+          true
+        ]
+      }
+    ]
+  }
+}

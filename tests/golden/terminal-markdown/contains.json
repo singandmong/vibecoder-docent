@@ -1,0 +1,368 @@
+{
+  "name": "terminal-markdown/contains",
+  "operation": "contains",
+  "input": {
+    "cases": [
+      {
+        "id": "rich-structure",
+        "source": "# 제목\n\n**굵게**와 `코드` 그리고 [링크](https://example.com)가 섞인 문단입니다.\n\n- 외부 항목\n  - 내부 항목\n1. 첫 번째\n\n> 인용문입니다.\n\n```js\nconst answer = 42;\n```\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |",
+        "width": 60,
+        "needles": [
+          "굵게",
+          "(https://example.com)",
+          "- 외부 항목",
+          "    - 내부 항목",
+          "1. 첫 번째",
+          "│ 인용문입니다.",
+          "```js",
+          "const answer = 42;",
+          "┌",
+          "┬",
+          "│",
+          "이름",
+          "가"
+        ]
+      },
+      {
+        "id": "rich-no-raw-markers",
+        "source": "# 제목\n\n**굵게**와 `코드` 그리고 [링크](https://example.com)가 섞인 문단입니다.\n\n- 외부 항목\n  - 내부 항목\n1. 첫 번째\n\n> 인용문입니다.\n\n```js\nconst answer = 42;\n```\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |",
+        "width": 60,
+        "needles": [
+          "**",
+          "`코드`",
+          "[링크]"
+        ]
+      },
+      {
+        "id": "hostile-literals",
+        "source": "문장\u001b]52;c;clipboard\u0007\u001b[2J다음\u001b[31m빨강\u001b]8;;https://evil.example\u0007링크\u001b]8;;\u0007끝",
+        "width": 40,
+        "needles": [
+          "문장",
+          "다음",
+          "끝",
+          "[31m빨강",
+          "https://evil.example",
+          "]52",
+          "[2J"
+        ]
+      },
+      {
+        "id": "code-block-keeps-literal",
+        "source": "```md\n**\"문장\"**을\n**안녕.**하세요\n```\n",
+        "width": 80,
+        "needles": [
+          "**안녕.**하세요",
+          "**\"문장\"**을",
+          "```md"
+        ]
+      },
+      {
+        "id": "code-span-keeps-literal",
+        "source": "`**안녕.**하세요`",
+        "width": 80,
+        "needles": [
+          "**안녕.**하세요"
+        ]
+      },
+      {
+        "id": "escaped-stars-literal",
+        "source": "\\*\\*안녕.\\*\\*하세요",
+        "width": 80,
+        "needles": [
+          "**안녕.**하세요"
+        ]
+      },
+      {
+        "id": "link-same-text-no-url",
+        "source": "<https://example.com> 와 [https://a.example](https://a.example)",
+        "width": 80,
+        "needles": [
+          "https://example.com",
+          "(https://example.com)",
+          "(https://a.example)"
+        ]
+      },
+      {
+        "id": "link-different-text",
+        "source": "[문서](https://docs.example/a)",
+        "width": 80,
+        "needles": [
+          "문서 (https://docs.example/a)"
+        ]
+      },
+      {
+        "id": "autolink-bare",
+        "source": "주소 https://example.org/x 입니다",
+        "width": 80,
+        "needles": [
+          "https://example.org/x",
+          "(https://example.org/x)"
+        ]
+      },
+      {
+        "id": "heading-levels",
+        "source": "# 하나\n\n## 둘\n\n### 셋\n\n#### 넷",
+        "width": 40,
+        "needles": [
+          "하나",
+          "둘",
+          "### 셋",
+          "#### 넷",
+          "# 하나",
+          "## 둘"
+        ]
+      },
+      {
+        "id": "ordered-start",
+        "source": "3. 셋\n4. 넷",
+        "width": 40,
+        "needles": [
+          "3. 셋",
+          "4. 넷"
+        ]
+      },
+      {
+        "id": "task-list",
+        "source": "- [x] 끝\n- [ ] 남음",
+        "width": 40,
+        "needles": [
+          "[x] 끝",
+          "[ ] 남음"
+        ]
+      },
+      {
+        "id": "horizontal-rule",
+        "source": "위\n\n---\n\n아래",
+        "width": 20,
+        "needles": [
+          "──────────────────",
+          "───────────────────"
+        ]
+      },
+      {
+        "id": "strike-text-kept",
+        "source": "~~지움~~",
+        "width": 40,
+        "needles": [
+          "지움",
+          "~~"
+        ]
+      },
+      {
+        "id": "image-alt-text",
+        "source": "![대체 글](https://example.com/a.png)",
+        "width": 40,
+        "needles": [
+          "대체 글",
+          "https://example.com/a.png",
+          "!["
+        ]
+      },
+      {
+        "id": "html-literal",
+        "source": "<div>안녕</div>\n\n본문 <b>굵게</b>",
+        "width": 40,
+        "needles": [
+          "<div>안녕</div>",
+          "<b>굵게</b>"
+        ]
+      },
+      {
+        "id": "table-cells",
+        "source": "| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |\n| 나 | 2 |",
+        "width": 40,
+        "needles": [
+          "이름",
+          "값",
+          "가",
+          "나",
+          "┌",
+          "├",
+          "└"
+        ]
+      },
+      {
+        "id": "quote-nested-list",
+        "source": "> 인용\n> - 항목",
+        "width": 40,
+        "needles": [
+          "│ 인용",
+          "│ - 항목"
+        ]
+      },
+      {
+        "id": "loose-list",
+        "source": "- 하나\n\n- 둘",
+        "width": 40,
+        "needles": [
+          "- 하나",
+          "- 둘"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "rich-structure",
+        "result": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "id": "rich-no-raw-markers",
+        "result": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "hostile-literals",
+        "result": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "id": "code-block-keeps-literal",
+        "result": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "id": "code-span-keeps-literal",
+        "result": [
+          true
+        ]
+      },
+      {
+        "id": "escaped-stars-literal",
+        "result": [
+          true
+        ]
+      },
+      {
+        "id": "link-same-text-no-url",
+        "result": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "link-different-text",
+        "result": [
+          true
+        ]
+      },
+      {
+        "id": "autolink-bare",
+        "result": [
+          true,
+          false
+        ]
+      },
+      {
+        "id": "heading-levels",
+        "result": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "ordered-start",
+        "result": [
+          true,
+          true
+        ]
+      },
+      {
+        "id": "task-list",
+        "result": [
+          true,
+          true
+        ]
+      },
+      {
+        "id": "horizontal-rule",
+        "result": [
+          true,
+          false
+        ]
+      },
+      {
+        "id": "strike-text-kept",
+        "result": [
+          true,
+          false
+        ]
+      },
+      {
+        "id": "image-alt-text",
+        "result": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "html-literal",
+        "result": [
+          true,
+          true
+        ]
+      },
+      {
+        "id": "table-cells",
+        "result": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "id": "quote-nested-list",
+        "result": [
+          true,
+          true
+        ]
+      },
+      {
+        "id": "loose-list",
+        "result": [
+          true,
+          true
+        ]
+      }
+    ]
+  }
+}

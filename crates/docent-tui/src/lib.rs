@@ -4,6 +4,7 @@
 pub mod env;
 pub mod herdr;
 pub mod input;
+pub mod markdown;
 pub mod mouse;
 pub mod select;
 pub mod status;

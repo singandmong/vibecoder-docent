@@ -62,6 +62,27 @@
 | 114 응용 커서 모드 화살표가 키이고 나뉘어도 동작 | 골든 `input.json / ss3-arrows-split-trailing-esc`(0.x 시험과 같은 조각), `ss3-split`, `ss3-keys-all` | 골든 | 같다 |
 | 298 테마: 일반 출력과 제어 차단 | 골든 `theme.json`(26가지 환경 x 17역할 + 모르는 역할, `paint`, `span`, `line`) | 골든 | 색 세 모드, `NO_COLOR`, dumb 을 모두 지킨다 |
 
+## terminal-markdown.test.mjs (12건, 슬라이스 B)
+
+모양은 달라도 되므로(계획 §9-6) 렌더 바이트는 골든으로 삼지 않는다. 골든은 `tests/golden/terminal-markdown/*.json`(생성기 `scripts/golden/terminal-markdown.mjs`, Rust 쪽 `crates/docent-tui/tests/golden_markdown.rs`)이고 모양에 묶이지 않는 값만 둔다: 웹 파이프라인의 강조 글자 모음(`emphasis`), 줄 폭과 제어 문자와 평문 글자(`properties`), 구조 표식(`contains`), 색 있음과 없음의 같은 배치(`plain-parity`).
+
+| 0.x 시험 | Rust | 운명 | 이유 |
+|---|---|---|---|
+| 37 실제 Pi 구조, 색, 여백 | 골든 `contains.json / rich-structure`, `rich-no-raw-markers`, `properties.json / rich-60`, cargo `tests/markdown.rs::rows_carry_omp_colors_attributes_and_the_single_column_margin` | 골든과 cargo | 구조 표식은 골든, 색 SGR 과 여백은 cargo 가 지킨다 |
+| 84 넓은 한글을 좁은 폭에서 접는다 | 골든 `properties.json / wide-korean-10`, `wide-korean-4`, `cjk-bold-wrap-14`, `ascii-wrap`, `long-word-hard-break` | 골든 | 줄마다 폭 이하이고 글자가 보존된다 |
+| 97 NO_COLOR 와 dumb 에서 같은 배치 | 골든 `plain-parity.json / rich-60`, `rich-20`, `emphasis`, `hostile` | 골든 | `theme.markdown` 항등 확인(107, 108행)은 Rust `Theme` 에 마크다운 함수가 없어 뺐고, 색 없는 줄에 SGR 이 없고 색 있는 줄과 같다는 것으로 대신한다 |
+| 112 적대적 제어 문자 | 골든 `contains.json / hostile-literals`, `properties.json / hostile-40`, `hostile-text`, `controls-in-text`, `empty`, `blank`, `tabs-only` | 골든 | 같다 |
+| 129 캐시 | cargo `tests/markdown.rs::the_cache_returns_the_same_rows_and_stays_bounded` | cargo | 캐시 크기는 호출자가 정한다(`with_cache_size`) |
+| 142 테마가 줄과 조각을 칠한다 | 골든 `terminal/theme.json`(A 슬라이스) | 골든 | 마지막 부분(렌더러의 `ESC[0m` 뒤에 사용자 배경을 다시 씌움)은 뺐다: Rust 렌더는 조각마다 자기 SGR 을 닫고 `ESC[0m` 을 내지 않는다 |
+| 187 터미널 색 모드 | 골든 `terminal/theme.json`(A 슬라이스) | 골든 | 같다 |
+| 214 한글 옆 `**` 도 굵게(ADR 0061) | 골든 `emphasis.json / differential-01`, `02`, `03`, `09`, `extra-01`, `extra-02`, `extra-03`, `properties.json / bold-hangul-text`, `bold-quote-text`, `bold-paren-text`, `bold-dot-text`, `bold-after-hangul-text`, `bold-corner-text`, `marker-never-leaks` | 골든 | `**` 가 남지 않고 U+FEFF 가 새지 않으며 평문이 같다 |
+| 233 CJK 강조 보정이 `*` 와 접기 폭을 건드리지 않는다 | 골든 `emphasis.json / extra-04`, `properties.json / cjk-mixed-wrap-14`, `cjk-bold-wrap-14` | 골든 | 같다 |
+| 241 ASCII, 코드 범위, 울타리는 그대로 | 골든 `emphasis.json / differential-11`, `15`, `extra-05`~`extra-08`, `contains.json / code-block-keeps-literal`, `code-span-keeps-literal`, `escaped-stars-literal`, `properties.json / ascii-bold-text`, `code-span-text` | 골든 | `cjkFriendlyEmphasis()` 가 U+FEFF 를 끼우는지 보는 단언은 뺐다(comrak `cjk_friendly_emphasis` 가 대신하므로 그 함수가 없다) |
+| 322 `DIFFERENTIAL_CASES` 19건: 터미널 강조 = 웹 강조 | 골든 `emphasis.json / differential-01`~`19` | 골든 | 첫 골든. 기대값은 웹 remark 파이프라인이고 생성기가 0.x 터미널 렌더와도 같음을 확인하고 쓴다 |
+| 328 `***`, 여러 줄 코드, 취소선 | 골든 `emphasis.json / differential-04`, `06`, `05`, `17`, `18`, `10` | 골든 | `cjkFriendlyEmphasis` 의 U+FEFF 단언(338~340행)은 위와 같은 이유로 뺐다 |
+
+0.x 시험에 없던 구조는 `contains.json`(제목 수준, 번호 시작, 작업 목록, 구분선, 이미지 대체 글, HTML 글자 그대로, 표, 인용 안 목록, 느슨한 목록, 링크 주소 표시 규칙)과 `properties.json`(좁은 표, 너무 좁은 표, 소프트·하드 줄바꿈)이 지킨다.
+
 ## 새로 더한 시험 (0.x 대응 없음)
 
 | 대상 | Rust | 이유 |
