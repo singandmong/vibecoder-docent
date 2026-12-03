@@ -83,6 +83,21 @@
 
 0.x 시험에 없던 구조는 `contains.json`(제목 수준, 번호 시작, 작업 목록, 구분선, 이미지 대체 글, HTML 글자 그대로, 표, 인용 안 목록, 느슨한 목록, 링크 주소 표시 규칙)과 `properties.json`(좁은 표, 너무 좁은 표, 소프트·하드 줄바꿈)이 지킨다.
 
+## session-client.test.mjs (8건, 슬라이스 C)
+
+0.x 는 실제 `HttpTransport` 에 가짜 `fetch` 를 끼웠다. Rust 는 실제 `HttpTransport`(reqwest)를 같은 파일 안의 가짜 HTTP 서버(`TcpListener`, chunked 응답을 손으로 흘림)에 붙인다. 시험은 모두 cargo `crates/docent-tui/tests/session_client.rs` 에 있다. 화면 쪽 알림은 JS 의 동기 `onChange` 대신 채널이라 시험은 `until` 로 기다린다.
+
+| 0.x 시험 | Rust | 운명 | 이유 |
+|---|---|---|---|
+| 87 SSE 와 NDJSON 이 조각난 UTF-8 과 줄바꿈 없는 마지막 줄을 처리 | `sse_and_ndjson_readers_handle_split_utf8_stream_chunks_and_a_final_line_without_a_newline`(조각 크기 1, 2, 3 과 1, 2, 4 바이트로 한글 가운데를 가름), 단위 `transport::tests::lines_survive_every_split_point`(모든 바이트 경계) | 옮김 | `accept: application/x-ndjson` 헤더 확인도 같이 둔다 |
+| 109 새로고침 뒤 재합류는 다시 보낸 글을 한 번만 보임 | `rejoin_after_reload_shows_the_replayed_text_once` | 옮김 | 같다 |
+| 128 서버 오류 문구가 결과에 닿음 | `a_server_error_message_reaches_the_outcome` | 옮김 | 같다 |
+| 138 설명 중 Enter 는 대기, 차례대로 보내고 오래된 문맥은 건너뜀 | `enter_during_an_explanation_queues_the_queue_drains_in_order_and_skips_stale_contexts` | 옮김 | 같다 |
+| 169 중단은 빈 입력창에만 질문을 되돌림 | `cancel_restores_the_question_only_into_an_empty_draft` | 옮김 | 같다 |
+| 188 중단은 서버가 알려 준 스레드의 입력창에 되돌림 | `cancel_restores_into_the_thread_the_server_reported` | 옮김 | 같다 |
+| 204 끊긴 연결은 설명을 지키고, 재합류는 한 번만 보이며 대기 질문이 이어짐 | `a_dropped_connection_keeps_the_explanation_resuming_replays_it_once_and_then_sends_the_queued_question` | 옮김 | 끊김은 본문 도중에 연결을 닫아 만든다(chunked 끝 표시 없이) |
+| 230 실시간 사건은 세션을 따라가고 스트림이 닫히면 다시 붙음 | `live_events_follow_the_session_and_reconnect_after_the_stream_closes` | 옮김 | 다시 붙는 지연을 시험이 줄여 쓴다(`Timing`). 두 번 열림 알림은 기다려서 본다 |
+
 ## 새로 더한 시험 (0.x 대응 없음)
 
 | 대상 | Rust | 이유 |
@@ -91,3 +106,7 @@
 | 자르기 | 골든 `truncate.json` | `truncateToWidth` 의 넓은 글자 경계, 줄임표, ANSI, 탭, OSC 8 |
 | 입력 해석기 | 골든 `input.json`(ESC 시간 초과, CSI, SS3, OSC 건너뛰기, 붙여넣기 한도, 마우스), cargo `tests/input.rs` | 시간 주입(`waiting` 과 `flush_timeout`), 바이트 읽기(잘린 UTF-8), UTF-16 한도 |
 | 글 접기 | 골든 `wrap-text.json`, `layout-draft.json` | 0.x 직접 시험이 없던 접기 |
+| 전송 오류 | cargo `tests/session_client.rs::an_ndjson_stream_that_closes_without_a_result_line_is_a_connection_error`, `a_refused_connection_reads_as_the_korean_fallback_not_a_library_message`, 단위 `transport::tests::server_error_text_is_kept_verbatim`, `path_and_query_follow_the_browser_rules` | 0.x 직접 시험이 없던 NDJSON 결과 줄 없음, 연결 실패 문구, 오류 본문 고르기, 쿼리와 `encodeURIComponent` 규칙 |
+| 짝 없는 서로게이트 | cargo `tests/session_client.rs::lone_surrogates_in_server_json_reach_the_caller`, `a_rejoined_focus_keeps_its_lone_surrogate_on_the_way_back_to_the_server`, `live_events_with_a_lone_surrogate_reach_the_screen`, 단위 `transport::tests::sse_keeps_events_with_lone_surrogates` | 서버(`block_title16`)가 싣는 `\ud83d` 가 SSE, JSON, NDJSON 에서 사라지지 않고 호출자와 되돌려 보내는 본문까지 닿는다 |
+| 다시 붙기 지연, 바로잡기, 버려짐 | cargo `tests/session_client.rs::live_reconnect_waits_longer_each_time_the_server_refuses`, `a_steer_is_shown_once_and_the_focus_goes_out_as_an_excerpt`, `a_stop_or_steer_dropped_while_waiting_clears_its_in_progress_mark`, `the_live_loop_ends_when_the_screen_drops_its_receiver_without_closing`, `the_job_state_is_a_copy_so_holding_it_never_blocks_the_client`, 단위 `session_client::tests::*`(지연 500 에서 8000, 요청 번호) | 0.x 에 없던 직접 시험. `excerpt`, `cards_payload` 는 docent-core 것을 쓰므로 그쪽 시험이 지킨다 |
+| Rust 서버 연기 | cargo `tests/transport_smoke.rs` | 가짜 omp 와 임시 HOME 의 Rust 서버에 `profiles`, `sessions`, `health`, `events`(SSE hello), `ask`(NDJSON answer, 같은 requestId 재합류), 세션 클라이언트 질문을 실제로 왕복 |

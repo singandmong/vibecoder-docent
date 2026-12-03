@@ -746,6 +746,9 @@ version = "0.38.4"
 dependencies = [
  "comrak",
  "docent-core",
+ "docent-server",
+ "reqwest",
+ "tempfile",
  "tokio",
  "unicode-segmentation",
 ]
