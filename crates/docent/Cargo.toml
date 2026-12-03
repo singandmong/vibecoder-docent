@@ -15,7 +15,5 @@ docent-core.workspace = true
 docent-server.workspace = true
 docent-transcripts.workspace = true
 libc = "0.2"
-tokio = { version = "1", features = ["rt-multi-thread", "process"] }
-
-[dev-dependencies]
 tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "process", "time"] }

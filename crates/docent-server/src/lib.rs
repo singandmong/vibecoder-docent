@@ -23,6 +23,7 @@ pub mod settings;
 pub mod share;
 mod ssh_aliases;
 pub mod store;
+pub mod update;
 pub mod wiki;
 
 use std::collections::HashMap;
@@ -74,6 +75,8 @@ pub struct App {
     pub prompt: PathBuf,
     /// 서버 줄 출력. 시험이 바꿔 잡는다.
     pub log: Log,
+    /// 종료 요청. 신호와 같은 정리 순서로 끝나게 한다(업데이트가 설치한 뒤 서버를 내릴 때 쓴다).
+    pub shutdown: Arc<tokio::sync::Notify>,
     secret_failures: Mutex<HashMap<String, String>>,
 }
 
@@ -81,6 +84,9 @@ impl App {
     /// 세션 목록은 `HOME` 의 세션 폴더와 config.json 의 `sessionRules` 로 만든다.
     /// 프롬프트와 omp 격리 설정은 `tmp_root` 에 쓴다(`docent.md` 포함). tokio 런타임 안에서 부른다.
     pub fn new(settings: Settings, store: Store, version: &'static str, tmp_root: &Path) -> std::io::Result<Self> {
+        // 업데이트가 시작할 때 정규화한 실행 파일 경로를 쓴다(계획 §7).
+        update::capture_exe();
+        update::remove_stale_old();
         let home = settings.sessions_home.clone().unwrap_or_default();
         let catalog = Arc::new(Catalog::new(&home, &settings.config));
         let peers = Peers::new(settings.env_peers.clone(), settings.config.get("peers"), Arc::new(SshAliases::new(home)));
@@ -121,6 +127,7 @@ impl App {
             prompt: docent,
             log: Arc::new(|line| println!("{line}")),
             secret_failures: Mutex::default(),
+            shutdown: Arc::default(),
         })
     }
 

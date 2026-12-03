@@ -121,7 +121,7 @@ pub async fn serve() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    wait_for_signal().await;
+    wait_for_signal(&app.shutdown).await;
     // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(P3).
     // ③ 작업을 먼저 중단해 요청이 실패가 아니라 중단으로 남게 하고, ④ 설명 프로세스를 함께 정리한다. ⑤ 끝낸다.
     app.share.stop_listening();
@@ -154,20 +154,20 @@ pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, dea
     Ok(())
 }
 
-/// SIGTERM 과 SIGINT 둘 다 같은 종료다.
-async fn wait_for_signal() {
+/// SIGTERM, SIGINT, 그리고 `App::shutdown` 알림은 모두 같은 종료다.
+async fn wait_for_signal(shutdown: &tokio::sync::Notify) {
     #[cfg(unix)]
     {
         use tokio::signal::unix::{SignalKind, signal};
         match (signal(SignalKind::terminate()), signal(SignalKind::interrupt())) {
             (Ok(mut term), Ok(mut int)) => {
-                tokio::select! { _ = term.recv() => {}, _ = int.recv() => {} }
+                tokio::select! { _ = term.recv() => {}, _ = int.recv() => {}, _ = shutdown.notified() => {} }
             }
-            _ => std::future::pending::<()>().await,
+            _ => shutdown.notified().await,
         }
     }
     #[cfg(not(unix))]
     {
-        let _ = tokio::signal::ctrl_c().await;
+        tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = shutdown.notified() => {} }
     }
 }

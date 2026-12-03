@@ -1,5 +1,5 @@
 //! 라우트 표(`app/server.mjs:356-503`). 없는 라우트는 0.x 의 404 JSON 을 돌려준다.
-//! P3 몫: `/api/update`(그때까지 없는 라우트), `/api/bot`(토큰이 없으니 `{enabled:false}`).
+//! P3 몫: `/api/bot`(토큰이 없으니 `{enabled:false}`). `/api/update` 는 `update.rs`.
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -22,7 +22,7 @@ use crate::error::{Error, Result};
 use crate::http::{ConnFd, MAX_BODY, Reply, decode_uri_component, error_reply, json, known_host, local_request, pathname, peer_closed, query_get, read_json_object, reply};
 use crate::jv::{self, arr, is_str, object, s};
 use crate::ask::Opened;
-use crate::{learning, models, peers, wiki};
+use crate::{learning, models, peers, update, wiki};
 
 const NDJSON: &str = "application/x-ndjson";
 // 열어 둘 수 있는 실시간(SSE) 연결 수 상한 (ADR 0075). 넘으면 스트림을 열기 전에 503 으로 답한다.
@@ -325,6 +325,14 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         "/api/peers/discover" if get => {
             peers::require_local(ctx.local())?;
             return ok(app.peers.discover().await?);
+        }
+        "/api/update" if get => return ok(update::status(app, ctx.local(), ctx.param("fresh").as_deref() == Some("1")).await?),
+        "/api/update" if post => {
+            let input = read_json_object(&ctx.headers, body).await?;
+            if input.get("apply") != &JsValue::Bool(true) {
+                return Err(Error::new(400, "apply 는 참이어야 해요."));
+            }
+            return ok(update::apply(app, ctx.local()).await?);
         }
         "/api/models" if get => return ok(models::model_catalog().await?),
         "/api/evidence" if get => return ok(evidence_for(app, ctx).await?),

@@ -14,6 +14,8 @@ pub const HELP: &str = "usage: docent [--no-open] [--port N] [--host <ip|tailsca
        docent start [--port N] [--host ...] [--peer ...]   서버를 백그라운드로 켬. 기록은 ~/.docent/server.log
        docent stop [--port N]   백그라운드로 켠 서버를 끔
        docent open [--port N]   켜 둔 서버의 화면을 브라우저로 엶
+       docent update [--check] [--port N]   GitHub 릴리스의 새 버전을 확인하고 설치. 켜 둔 서버는 새 파일로 다시 켜짐
+       docent doctor [--json] [--probe] [--port N]   설치 상태 점검. --probe 는 모델을 한 번 불러 로그인까지 확인
        docent herdr [--split] [--session <id> | --session-file <경로>] [--cwd <폴더>] [--port N]   이 터미널 창에서 바로 도슨트 TUI 를 엶. --split 이면 Herdr 창 오른쪽에 띄움
   --host tailscale     이 컴퓨터의 테일스케일 주소에도 열어 다른 컴퓨터의 docent 가 읽어 가게 한다
   --peer book=http://peer-host.example:4747   그 컴퓨터의 세션을 내 목록에 합친다
