@@ -133,7 +133,7 @@ flowchart TD
 
 ## 6. 화면별 위험
 
-- **PiP:** macOS WKWebView 에는 Document Picture-in-Picture 가 없다. 1.0 의 macOS 앱에는 작은 창이 없다. PiP 단추는 PiP 를 지원하지 않는 브라우저와 똑같이 기존 "지원하지 않음" 안내를 보여 준다. 앱 메뉴의 "브라우저에서 열기"로 Chrome 에서 PiP 를 그대로 쓴다. P0 의 Tauri 점검(spike)에서 0.x Electron 앱이 `documentPictureInPicture` 를 노출하는지 기록한다. 노출했다면 동작을 잃는 것이므로 1.0 변경 기록에 적는다.
+- **PiP:** macOS WKWebView 에는 Document Picture-in-Picture 가 없다. 1.0 의 macOS 앱에는 작은 창이 없다. PiP 단추는 PiP 를 지원하지 않는 브라우저와 똑같이 기존 "지원하지 않음" 안내를 보여 준다. 앱 메뉴의 "브라우저에서 열기"로 Chrome 에서 PiP 를 그대로 쓴다. P0 의 Tauri 점검 결과 0.x Electron 앱은 `documentPictureInPicture` 를 노출한다. 동작을 잃는 것이므로 1.0 변경 기록에 적는다. 점검 결과 전체는 [Tauri 점검](rust-spike-tauri.md)(키체인 비대화형 읽기 실패 포함).
 - **WKWebView:** `light-dark()` 때문에 macOS 최소 버전은 14.5 다(`LSMinimumSystemVersion` 14.5). Electron 의 localStorage(글자 크기, 테마, 마지막 세션)는 한 번 초기화된다. 첫 실행 안내로 알린다.
 - **터미널:**
   - Markdown: `pulldown-cmark` 는 U+FEFF 보정을 쓸 수 없으므로 `comrak` 의 `cjk_friendly_emphasis` 를 쓰거나 CJK 친화 flanking 규칙을 직접 구현한다. P4 의 첫 골든은 `tests/terminal-markdown.test.mjs` 의 `DIFFERENTIAL_CASES` 다.
