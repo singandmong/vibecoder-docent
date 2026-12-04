@@ -414,7 +414,10 @@ pub fn stop_managed(port: u16) -> Option<ExitCode> {
 /// 등록을 거절하는 경우(ADR 0089): 마운트한 DMG 나 AppTranslocation 의 실행 파일, 다른 프로세스가 이미 그 포트에서 듣고 있을 때.
 fn refuse(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<(), String> {
     let exe = c.exe.to_string_lossy();
-    if exe.starts_with("/Volumes/") || exe.contains("/AppTranslocation/") {
+    if exe.contains("/AppTranslocation/") {
+        return Err(format!("macOS 가 앱을 임시 위치({exe})에서 실행해서 등록하지 않았어요. 응용 프로그램 폴더에 있어도 Finder 에서 직접 끌어 넣지 않으면 이렇게 돼요. 앱을 응용 프로그램 폴더 밖으로 끌어냈다가 다시 끌어 넣은 뒤 실행하세요."));
+    }
+    if exe.starts_with("/Volumes/") {
         return Err(format!("실행 파일이 임시 위치({exe})에 있어서 등록하지 않았어요. 응용 프로그램 폴더로 옮긴 뒤 다시 실행하세요."));
     }
     if TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], c.port)), Duration::from_millis(500)).is_ok() {
@@ -659,8 +662,15 @@ mod tests {
         Ctx { home: home.to_path_buf(), exe: PathBuf::from("/opt/docent/docent"), log: home.join(".docent/server.log"), label: "com.vibecoder.docent".into(), port, env: pairs() }
     }
 
+    /// `refuse` 와 같은 연결 확인으로 고른다(bind 성공은 아무도 안 듣는다는 뜻이 아니다).
     fn free_port() -> u16 {
-        std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+        for _ in 0..100 {
+            let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+            if TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), Duration::from_millis(200)).is_err() {
+                return port;
+            }
+        }
+        panic!("빈 포트를 찾지 못했어요");
     }
 
     #[test]
@@ -877,7 +887,7 @@ mod tests {
         let r = Rec::new("");
         assert!(install(&r, Platform::Mac, &c).unwrap_err().contains("응용 프로그램 폴더"));
         c.exe = PathBuf::from("/private/var/AppTranslocation/X/d/Docent.app/Contents/MacOS/docent");
-        assert!(install(&r, Platform::Mac, &c).is_err());
+        assert!(install(&r, Platform::Mac, &c).unwrap_err().contains("끌어냈다가 다시 끌어 넣은 뒤"));
 
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let busy = ctx(home.path(), listener.local_addr().unwrap().port());

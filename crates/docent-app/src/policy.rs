@@ -106,28 +106,24 @@ pub fn zoom(current: f64, step: Zoom) -> f64 {
     ((next * 10.0).round() / 10.0).clamp(0.5, 3.0)
 }
 
-/// 창 안 이동·리다이렉트(`on_navigation`): 서버 출처만.
-pub fn navigation_allowed(app: &Url, url: &Url) -> bool {
-    same_origin(app, url)
-}
-
 #[derive(Debug, PartialEq, Eq)]
-pub enum NewWindow {
-    /// 같은 출처: 새 앱 창.
-    AppWindow,
-    /// 자격 증명 없는 https: 기본 브라우저.
+pub enum Nav {
+    /// 같은 출처: 창 안 이동, 새 창이면 새 앱 창.
+    Allow,
+    /// 자격 증명 없는 https: 창은 그대로 두고 기본 브라우저.
     Browser,
     Deny,
 }
 
-/// `window.open`·`target=_blank`(`on_new_window`). 스파이크에서 사용자 동작 없이도 창이 열렸으므로 이것이 유일한 방어선이다.
-pub fn new_window(app: &Url, url: &Url) -> NewWindow {
+/// 창 안 이동·리다이렉트(`on_navigation`)와 `window.open`·`target=_blank`(`on_new_window`)가 같이 쓰는 판정. 스파이크에서 사용자 동작 없이도 창이 열렸으므로 이것이 유일한 방어선이다.
+/// wry 는 `target=_blank` 클릭에서 `on_navigation` 을 `on_new_window` 보다 먼저 부르므로 https 주소는 거기서 브라우저로 넘겨야 한다.
+pub fn navigation(app: &Url, url: &Url) -> Nav {
     if same_origin(app, url) {
-        NewWindow::AppWindow
+        Nav::Allow
     } else if url.scheme() == "https" && url.username().is_empty() && url.password().is_none() && url.host().is_some() {
-        NewWindow::Browser
+        Nav::Browser
     } else {
-        NewWindow::Deny
+        Nav::Deny
     }
 }
 
@@ -252,53 +248,37 @@ mod tests {
     }
 
     #[test]
-    fn navigation_stays_on_the_server_origin() {
+    fn navigation_allows_the_server_origin_hands_credential_free_https_to_the_browser_and_denies_the_rest() {
         let app = u("http://127.0.0.1:4747/");
-        assert!(navigation_allowed(&app, &u("http://127.0.0.1:4747/sessions?x=1#y")));
+        assert_eq!(navigation(&app, &u("http://127.0.0.1:4747/sessions?x=1#y")), Nav::Allow);
         // URL 표준이 같은 주소로 고쳐 읽는 꼴은 같은 서버다(스킴 대문자, 끝 점, 줄인 IPv4).
         for same in ["HTTP://127.0.0.1:4747/", "http://127.0.0.1.:4747/", "http://127.1:4747/"] {
-            assert!(navigation_allowed(&app, &u(same)), "{same}");
+            assert_eq!(navigation(&app, &u(same)), Nav::Allow, "{same}");
         }
         // 포트 자리에 글자가 붙은 주소는 파싱부터 안 돼 판정에 오지 않는다.
         assert!(Url::parse("http://127.0.0.1:4747.evil.com/").is_err());
+        for browser in ["https://github.com/singandmong/vibecoder-docent", "https://example.com/", "https://127.0.0.1:4747/"] {
+            assert_eq!(navigation(&app, &u(browser)), Nav::Browser, "{browser}");
+        }
         for bad in [
             "http://127.0.0.1:4748/",
             "http://localhost:4747/",
-            "https://127.0.0.1:4747/",
+            "http://example.com/",
             "http://user:pw@127.0.0.1:4747/",
             "http://user@127.0.0.1:4747/",
-            "https://example.com/",
+            "https://user:pw@example.com/",
+            "https://user@example.com/",
             "file:///etc/passwd",
+            "file:///Applications",
             "data:text/html,hi",
             "about:blank",
+            "mailto:a@b.c",
             "javascript:alert(1)",
             "blob:http://127.0.0.1:4747/0b6f6c4e-8d7d-4f3a-9a52-1d0c3b2a1f00",
             "http://[::1]:4747/",
             "http://127.0.0.1:4747@evil.com/",
         ] {
-            assert!(!navigation_allowed(&app, &u(bad)), "{bad}");
-        }
-    }
-
-    #[test]
-    fn new_window_opens_app_windows_or_credential_free_https_only() {
-        let app = u("http://127.0.0.1:4747/");
-        assert_eq!(new_window(&app, &u("http://127.0.0.1:4747/s/1")), NewWindow::AppWindow);
-        assert_eq!(new_window(&app, &u("https://github.com/singandmong/vibecoder-docent")), NewWindow::Browser);
-        for bad in [
-            "https://user:pw@example.com/",
-            "https://user@example.com/",
-            "http://example.com/",
-            "http://127.0.0.1:4748/",
-            "http://user:pw@127.0.0.1:4747/",
-            "blob:http://127.0.0.1:4747/0b6f6c4e-8d7d-4f3a-9a52-1d0c3b2a1f00",
-            "http://127.0.0.1:4747@evil.com/",
-            "file:///Applications",
-            "mailto:a@b.c",
-            "javascript:alert(1)",
-            "data:text/html,hi",
-        ] {
-            assert_eq!(new_window(&app, &u(bad)), NewWindow::Deny, "{bad}");
+            assert_eq!(navigation(&app, &u(bad)), Nav::Deny, "{bad}");
         }
     }
 

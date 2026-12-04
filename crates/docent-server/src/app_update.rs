@@ -688,8 +688,27 @@ pub fn trash_watch(exe: &Path, w: &dyn Watch) {
     }
 }
 
+/// 자기 정의 파일(`<라벨>.plist`)을 지울지: 파일이 있고 `ProgramArguments[0]` 이 시작 때 잡은 실행 파일과 같을 때만(다른 경로를 가리키는 정의는 건드리지 않는다).
+pub fn owns_definition(program: Option<&str>, exe: &Path) -> bool {
+    program.is_some_and(|p| Path::new(p) == exe)
+}
+
 struct RealWatch {
     shutdown: Arc<tokio::sync::Notify>,
+    /// 시작 때 잡은 실행 파일 경로.
+    exe: &'static Path,
+}
+
+impl RealWatch {
+    /// 같은 실행 파일을 가리키는 `$HOME/Library/LaunchAgents/<라벨>.plist` 를 지운다. 안 지우면 다음 로그인에 launchd 가 없는 파일을 띄우려 한다.
+    fn remove_own_definition(&self, label: &str) {
+        let Some(home) = std::env::var_os("HOME") else { return };
+        let plist = PathBuf::from(home).join("Library/LaunchAgents").join(format!("{label}.plist"));
+        let program = plist.exists().then(|| Tools::system().run("plutil", &[&"-extract", &"ProgramArguments.0", &"raw", &"-o", &"-", &plist]).ok()).flatten();
+        if owns_definition(program.as_deref().map(str::trim), self.exe) {
+            let _ = fs::remove_file(&plist);
+        }
+    }
 }
 
 impl Watch for RealWatch {
@@ -720,9 +739,13 @@ impl Watch for RealWatch {
         update::updating()
     }
 
-    /// 서비스면 `launchctl bootout`(launchd 가 이 서버를 끝낸다), 아니면(또는 라벨이 이상하거나 실패하면) 이 서버를 끝낸다.
+    /// 서비스면 정의 파일을 지우고 `launchctl bootout`(launchd 가 이 서버를 끝낸다), 아니면(또는 라벨이 이상하거나 실패하면) 이 서버를 끝낸다.
     fn bootout(&self) {
-        let booted = update::supervised() && service_label().is_some_and(|label| Tools::system().run("launchctl", &[&"bootout", &format!("gui/{}/{label}", uid())]).is_ok());
+        let label = service_label().filter(|_| update::supervised());
+        if let Some(label) = &label {
+            self.remove_own_definition(label);
+        }
+        let booted = label.is_some_and(|label| Tools::system().run("launchctl", &[&"bootout", &format!("gui/{}/{label}", uid())]).is_ok());
         if !booted {
             self.shutdown.notify_one();
         }
@@ -732,5 +755,5 @@ impl Watch for RealWatch {
 /// 서버 시작 때 부른다. 실행 파일이 `.app` 안일 때만 감시 스레드를 띄운다.
 pub fn watch_trash_on_start(shutdown: Arc<tokio::sync::Notify>) {
     let Some(exe) = update::capture_exe().filter(|exe| bundle_of(exe).is_some()) else { return };
-    std::thread::spawn(move || trash_watch(exe, &RealWatch { shutdown }));
+    std::thread::spawn(move || trash_watch(exe, &RealWatch { shutdown, exe }));
 }

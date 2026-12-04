@@ -98,8 +98,8 @@ flowchart TD
 10. **텔레그램:** SDK 없이 JSON POST. `sendMessageDraft`, `stopped_message_generation`, `<blockquote expandable>` 을 쓴다. `telegram.json` 의 필드 이름과 배열 모양을 그대로 둔다.
 11. **업데이트와 자산 이름:** 7장에서 새로 정한다.
 12. **앱 창 보안 (Tauri):**
-    - 창은 서버 출처만 연다. 다른 출처로의 이동과 리다이렉트는 막는다.
-    - 같은 출처의 새 창은 앱 창으로, 그 밖에는 자격 증명 없는 https 만 기본 브라우저로 보낸다.
+    - 창은 서버 출처만 연다. 다른 출처로의 이동과 리다이렉트는 창 안에서 열지 않는다.
+    - 같은 출처의 새 창은 앱 창으로, 그 밖에는 창 안 이동이든 새 창이든 자격 증명 없는 https 만 기본 브라우저로 보낸다(macOS wry 는 `target=_blank` 에서 이동 판정을 새 창 판정보다 먼저 부른다).
     - 웹 내용에는 IPC 를 주지 않는다(`withGlobalTauri` 끔, 원격 capability 없음). 업데이트, 서비스, 열기는 네이티브 메뉴에서만 부른다.
     - 붙기 전에 `/api/health` 의 app 과 version 을 확인한다. 포트는 `DOCENT_PORT` > config.port > 4747.
 
@@ -161,7 +161,7 @@ flowchart TD
 
 - **대상:** `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`. 리눅스는 musl 정적 빌드이고 TLS 는 rustls 다. 앱은 universal 하나다. Tauri 바이너리와 `Contents/MacOS/docent` 를 둘 다 `lipo` 로 합치고 DMG 를 만들기 전에 ad-hoc 서명한다. 마운트한 DMG 안에서 슬라이스와 서명을 확인한다.
 - **버전과 릴리스 후보:** 버전 원천은 Cargo 작업공간 버전 하나다. CI 가 태그에서 `-rc.N` 을 뗀 값과 Cargo 버전이 같은지, 그리고 `tauri.conf.json`, 개발용 `package.json` 과도 같은지 검사한다. 후보 태그는 `v1.0.0-rc.N` 이고 GitHub 시험판(prerelease)으로 낸다. `docent --version` 은 `1.0.0-rc.N` 을 보이지만 `/api/health.version` 은 후보여도 `1.0.0` 이다(늘 `X.Y.Z`). `install.sh` 와 `install.ps1` 은 `DOCENT_VERSION`, `DOCENT_RELEASE_BASE` 로 덮어쓸 수 있고 릴리스 때 자기 버전을 박는다. 릴리스는 초안(draft)으로 만들고, 모든 자산과 `SHA256SUMS` 를 올린 뒤 공개한다. 1.0 이후의 0.x 릴리스는 latest=false 로 낸다.
-- **서버 업데이트:** 우리 plist 는 `AbandonProcessGroup` 을 true 로 둔다. 교체 스크립트는 `setsid(2)` 호출로 새 세션(서버의 프로세스 그룹 밖)에서 돈다. `POST /api/update` 는 스크립트가 시작되기 전에 200 으로 답하고, DMG 방식에서도 `restart: "supervisor"` 를 담는다(바뀌지 않은 웹 화면은 `supervisor` 와 `respawn` 만 안다). `docent update` 는 0.x 처럼 그 뒤 `/api/health` 가 새 버전을 보고할 때까지 최대 300초 기다린다. 서버 실행 파일이 `.app` 안에 있으면 1분마다 시작 때 잡아 둔 경로를 확인한다(업데이트 중에는 건너뜀). 파일이 아직 있으면 아무것도 하지 않는다. 없으면 지금 경로를 읽고(macOS `proc_pidpath`), `.Trash` 아래이면 자기 에이전트를 내리고 끝낸다. 아니면 30초 뒤 한 번 더 보고, 그래도 없으면 자기 에이전트를 내리고 끝낸다.
+- **서버 업데이트:** 우리 plist 는 `AbandonProcessGroup` 을 true 로 둔다. 교체 스크립트는 `setsid(2)` 호출로 새 세션(서버의 프로세스 그룹 밖)에서 돈다. `POST /api/update` 는 스크립트가 시작되기 전에 200 으로 답하고, DMG 방식에서도 `restart: "supervisor"` 를 담는다(바뀌지 않은 웹 화면은 `supervisor` 와 `respawn` 만 안다). `docent update` 는 0.x 처럼 그 뒤 `/api/health` 가 새 버전을 보고할 때까지 최대 300초 기다린다. 서버 실행 파일이 `.app` 안에 있으면 1분마다 시작 때 잡아 둔 경로를 확인한다(업데이트 중에는 건너뜀). 파일이 아직 있으면 아무것도 하지 않는다. 없으면 지금 경로를 읽고(macOS `proc_pidpath`), `.Trash` 아래이면 같은 실행 파일을 가리키는 자기 정의 파일을 지우고 자기 에이전트를 내리고 끝낸다. 아니면 30초 뒤 한 번 더 보고, 그래도 없으면 같은 실행 파일을 가리키는 자기 정의 파일을 지우고 자기 에이전트를 내리고 끝낸다.
 
   | 행 | 서버 바이너리 | 트리거 | 동작 |
   |---|---|---|---|

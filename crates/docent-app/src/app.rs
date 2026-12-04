@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder,
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::policy::{self, NewWindow, Row, UpdateStep};
+use crate::policy::{self, Nav, Row, UpdateStep};
 
 const TITLE: &str = "바이브코더 도슨트";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -161,7 +161,7 @@ fn attach() -> Result<Attached, BootError> {
             return Ok(Attached { base, server_version: h.version });
         }
         if started.elapsed() >= STARTUP_TIMEOUT {
-            return Err(fail("도슨트를 시작하지 못했어요.", format!("30초 안에 {base}api/health 가 답하지 않았어요.\n\n{}", said(&out.stdout))));
+            return Err(fail("도슨트를 시작하지 못했어요.", format!("30초 안에 {base}api/health 가 답하지 않았어요.\n\n{}", [said(&out.stdout), said(&out.stderr)].iter().filter(|s| !s.is_empty()).map(String::as_str).collect::<Vec<_>>().join("\n"))));
         }
         thread::sleep(Duration::from_millis(500));
     }
@@ -202,28 +202,36 @@ fn pid_path(pid: u32) -> Option<PathBuf> {
     })
 }
 
-/// 창(계약 3): 서버 출처만 이동, 같은 출처 새 창은 앱 창, 자격 증명 없는 https 는 기본 브라우저, 나머지는 거절.
+/// 창(계약 3): 서버 출처만 이동, 같은 출처 새 창은 앱 창, 자격 증명 없는 https 는 이동하든 새 창이든 기본 브라우저(창은 그대로), 나머지는 거절.
 fn open_window(app: &AppHandle, url: Url) -> tauri::Result<()> {
     let base = ATTACHED.get().map(|a| a.base.clone()).unwrap_or_else(|| url.clone());
-    let (nav_base, handle) = (base.clone(), app.clone());
+    let (nav_base, nav_handle, handle) = (base.clone(), app.clone(), app.clone());
     let label = format!("w{}", WINDOWS.fetch_add(1, Ordering::Relaxed));
     WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
         .title(TITLE)
         .inner_size(1440.0, 960.0)
         .min_inner_size(940.0, 620.0)
-        .on_navigation(move |url| policy::navigation_allowed(&nav_base, url))
+        // wry(macOS)는 `target=_blank` 에서 이 판정을 `on_new_window` 보다 먼저 부른다. 거절해도 https 는 여기서 브라우저로 넘겨야 열린다.
+        .on_navigation(move |url| match policy::navigation(&nav_base, url) {
+            Nav::Allow => true,
+            Nav::Browser => {
+                let _ = nav_handle.opener().open_url(url.as_str(), None::<&str>);
+                false
+            }
+            Nav::Deny => false,
+        })
         .on_new_window(move |url, _| {
-            match policy::new_window(&base, &url) {
-                NewWindow::AppWindow => {
+            match policy::navigation(&base, &url) {
+                Nav::Allow => {
                     let h = handle.clone();
                     let _ = handle.run_on_main_thread(move || {
                         let _ = open_window(&h, url);
                     });
                 }
-                NewWindow::Browser => {
+                Nav::Browser => {
                     let _ = handle.opener().open_url(url.as_str(), None::<&str>);
                 }
-                NewWindow::Deny => {}
+                Nav::Deny => {}
             }
             NewWindowResponse::Deny
         })

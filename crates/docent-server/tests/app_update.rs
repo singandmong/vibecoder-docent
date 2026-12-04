@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use docent_core::js::parse;
-use docent_server::app_update::{self, BUNDLE_NAME, Os, Plan, Prepared, Row, Service, Tools, Watch, app_pids, bundle_of, launch, prepare, replace, spawn_detached, target_ok, trash_check};
+use docent_server::app_update::{self, BUNDLE_NAME, Os, Plan, Prepared, Row, Service, Tools, Watch, app_pids, bundle_of, launch, owns_definition, prepare, replace, spawn_detached, target_ok, trash_check};
 use docent_server::update::{app_asset_name, parse_release};
 use sha2::{Digest, Sha256};
 
@@ -452,4 +452,12 @@ fn the_trash_watch_boots_out_only_when_the_app_is_gone() {
     assert_eq!(check(&back), (false, false, vec![Duration::from_secs(30)]), "it came back within 30s");
     let updating = FakeWatch::new(&[false], "/Users/q/.Trash/x", true);
     assert_eq!(check(&updating), (false, false, vec![]), "an update moves the bundle on purpose");
+}
+
+#[test]
+fn only_a_definition_pointing_at_this_executable_is_deleted() {
+    let exe = Path::new("/Applications/Vibecoder Docent.app/Contents/MacOS/docent");
+    assert!(owns_definition(Some("/Applications/Vibecoder Docent.app/Contents/MacOS/docent"), exe), "same path: delete");
+    assert!(!owns_definition(Some("/Users/q/.local/bin/docent"), exe), "another path: keep");
+    assert!(!owns_definition(None, exe), "no file or unreadable: just boot out");
 }

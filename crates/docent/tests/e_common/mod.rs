@@ -85,8 +85,22 @@ pub fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// 시험 서버 포트. 20000~29999(커널 임시 포트 범위 밖: macOS·Windows 49152, Linux 32768 이상)에서 이 프로세스가 차례로 고른다.
+/// bind 성공은 그 포트에 아무도 안 듣는다는 뜻이 아니다(다른 주소에서 듣는 프로세스). `refuse` 와 같은 연결 확인으로 고른다.
 pub fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let offset = std::process::id() % 100 * 100;
+    for _ in 0..10000 {
+        let port = 20000 + ((offset + NEXT.fetch_add(1, Ordering::Relaxed)) % 10000) as u16;
+        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+        // bind 한 리스너를 이 줄에서 닫은 뒤 연결해 본다(살아 있으면 자기에게 붙는다).
+        let bound = TcpListener::bind(addr).is_ok();
+        if bound && std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(200)).is_err() {
+            return port;
+        }
+    }
+    panic!("빈 포트를 찾지 못했어요");
 }
 
 pub fn plist_path(home: &Path, label: &str) -> PathBuf {
