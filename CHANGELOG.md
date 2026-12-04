@@ -10,6 +10,24 @@
 ### 개발
 - Rust 1.0 준비(P0): 숨은 명령 `docent serve` 와 `docent __transcript`, 시험의 `DOCENT_BIN` 배선, `tests/golden/` 골든 자료와 생성기, 빈 라우트와 라이브 바깥 시험, `scripts/parity-diff.mjs`, 시험 운명표(`docs/rust-test-fates.md`).
 
+## [1.0.0-rc.1] - 2026-12-04
+
+0.x 앱을 쓰고 있다면: 0.x 앱의 업데이트 확인은 1.0 DMG를 고르지 못하고 릴리스 페이지만 안내합니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.1-macos-universal.dmg`를 직접 받아 설치하거나, `install.sh`로 설치하세요.
+
+### 바뀜
+- 터미널과 macOS 앱이 Rust로 다시 만들어졌고, 설치 파일이 하나(`docent` 실행 파일, macOS는 DMG)입니다. Node.js는 더 이상 필요하지 않습니다. npm 배포(`npm install -g`, `npx`)는 이 버전부터 끝납니다.
+- macOS 앱은 macOS 14.5 이상에서만 열립니다.
+- 앱 창에서 Picture-in-Picture(Document PiP)가 사라졌습니다. 앱 메뉴의 "브라우저에서 열기"로 Chrome에서 여세요.
+- 터미널의 글자 너비 계산을 한 가지 규칙(pi-tui 의 `visibleWidth`)으로 통일했습니다. 일부 글자의 칸 수가 0.x 와 다를 수 있습니다.
+- 근거 패널은 원문을 찾지 못하거나 읽지 못하면 저장해 둔 발췌를 보여 줍니다. 0.x 에서는 "원문이 비어 있어요."만 나왔습니다.
+- 앱 창에서 자격 증명 없는 https 링크(`target=_blank`, `window.open`, 창 안 이동)는 기본 브라우저에서 열립니다.
+- 앱 창의 브라우저 저장소(localStorage)는 한 번 초기화됩니다. 입력 초안과 화면 설정은 다시 정해야 합니다. 설명 기록은 `~/.docent`에 있어 그대로입니다.
+- 비밀값(Jev 키, 텔레그램 토큰)은 환경변수를 먼저 읽고, 없으면 OS 키체인(keyring)을 읽습니다. 키체인을 쓰고 싶지 않으면 `DOCENT_NO_KEYRING`을 설정하세요. `docent secret set <jev|telegram>`으로 저장합니다.
+- `docent --version`은 `1.0.0-rc.1`처럼 전체 버전을 보여 주고, `/api/health`의 `version`은 `1.0.0`처럼 후보 표시를 뗀 값입니다.
+
+### 알아 둘 것
+- 앱은 임시(ad-hoc) 서명만 되어 있고 Apple 공증을 받지 않았습니다. 처음 열 때 Gatekeeper가 막으면 "그래도 열기"를 고르세요. 업데이트할 때마다 키체인 허용이나 폴더 접근 허가를 다시 물을 수 있습니다.
+
 ## [0.38.4] — 2026-12-02
 
 ### 고침

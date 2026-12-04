@@ -3,10 +3,9 @@ use std::process::{ExitCode, Stdio};
 
 use crate::server_process::{port_from, server_at};
 
-/// `docent --version`. 계획 §7: 후보 빌드는 `1.0.0-rc.N`, `/api/health.version` 은 늘 `X.Y.Z`.
-/// 후보 접미사(`-rc.N`)는 CI 가 빌드할 때 `DOCENT_VERSION_SUFFIX` 로 준다. Cargo 버전은 접미사 없이 `X.Y.Z` 다.
-pub fn version() -> String {
-    format!("{}{}", env!("CARGO_PKG_VERSION"), option_env!("DOCENT_VERSION_SUFFIX").unwrap_or(""))
+/// `docent --version`. 계획 §7: 후보 빌드는 `1.0.0-rc.N`(Cargo 버전 전체), `/api/health.version` 은 늘 `X.Y.Z`(`docent_core::VERSION`).
+pub fn version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
 }
 
 /// 슬라이스 C, D, E 가 자기 명령 줄을 덧붙인다. 아직 없는 명령은 적지 않는다.

@@ -519,7 +519,7 @@ impl Fixture {
         let vars = [("HOME", home.to_string_lossy().into_owned()), ("DOCENT_HOME", state.to_string_lossy().into_owned()), ("DOCENT_NO_KEYRING", "1".to_string())];
         let get = move |name: &str| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| v.clone());
         let settings = Settings::resolve(&get, state.clone(), parse(&config).unwrap()).unwrap();
-        let app = Arc::new(App::new(settings, Store::new(state.clone()), env!("CARGO_PKG_VERSION"), &home).unwrap());
+        let app = Arc::new(App::new(settings, Store::new(state.clone()), docent_core::VERSION, &home).unwrap());
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         tokio::spawn(accept_loop(listener, router(app)));
@@ -709,7 +709,7 @@ impl Stub {
             ("/api/jobs", "[]".to_string()),
             ("/api/models", r#"{"models":[]}"#.to_string()),
             ("/api/session-model", r#"{"raw":null,"model":null}"#.to_string()),
-            ("/api/health", format!(r#"{{"app":"vibecoder-docent","version":"{}"}}"#, env!("CARGO_PKG_VERSION"))),
+            ("/api/health", format!(r#"{{"app":"vibecoder-docent","version":"{}"}}"#, docent_core::VERSION)),
         ]);
         routes
     }

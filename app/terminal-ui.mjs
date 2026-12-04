@@ -16,7 +16,7 @@ import { highlightRow, indexAtColumn, rowRange, selectedText, wordRange } from "
 const ESC = "\u001b[";
 const TITLE = "바이브코더 도슨트";
 /** 이 터미널 클라이언트의 버전. 서버가 이보다 새 버전이면 /재시작 을 권한다 (ADR 0072). */
-const CLIENT_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const CLIENT_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version.split("-")[0];
 const CATEGORY = { question: "질문", result: "작업 결과", plan: "계획" };
 const profileName = (profile) => profile?.name || profile?.id || "기본 프로필";
 const selectedProfileId = (profile) => profile?.id || "default";

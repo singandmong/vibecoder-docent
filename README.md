@@ -183,21 +183,21 @@ Herdr 창에서 실행하면 Herdr의 agents 창에 `docent`로 나타난다. �
 
 ## macOS 앱
 
-릴리스마다 GitHub Release에 앱이 함께 올라간다. Apple Silicon은 `Vibecoder-Docent-<버전>-macos-arm64.zip`, Intel Mac은 `…-macos-x64.zip`을 받아 풀고 `Vibecoder Docent.app`을 Applications 폴더로 옮긴다.
+macOS 14.5 이상에서 쓴다. 릴리스마다 GitHub Release에 `Vibecoder-Docent-<버전>-macos-universal.dmg`(Apple Silicon과 Intel 겸용)가 올라간다. 받아서 열고 `Vibecoder Docent.app`을 Applications 폴더로 옮긴다.
 
-이후 업데이트는 앱 메뉴의 **업데이트 확인…**으로 한다. 받은 zip 은 sha256, 코드 서명, 묶음 식별자, 버전을 확인한 뒤에만 설치한다 (ADR 0081).
+앱은 Tauri 창(시스템 WebView)이고, 같은 컴퓨터의 도슨트 서버(`127.0.0.1:4747`)에 붙는다. 서버가 없으면 앱 안의 `docent`로 로그인 서비스를 등록해 켠다. 앱을 종료해도 서버는 계속 돈다. Node.js는 필요 없고, **omp 설치와 로그인은 여전히 필요**하다.
 
-앱은 임시(ad-hoc) 서명만 되어 있고 Apple 공증을 받지 않았다. 처음 한 번은 Finder에서 앱을 우클릭해 "열기"를 고르거나, 터미널에서 다음을 실행한다.
+이후 업데이트는 앱 메뉴의 **업데이트 확인…**으로 한다. 받은 DMG는 sha256, 코드 서명, 묶음 식별자, 버전을 확인한 뒤에만 설치하고, 앱을 종료한 뒤 바꿔 다시 연다. 앱이 있는 폴더에 쓸 수 없으면 바꾸지 않고 릴리스 페이지를 안내하며, 설치 기록은 `~/Library/Logs/Vibecoder Docent/update.log`에 남는다. 0.x 앱에는 이 DMG를 고르는 기능이 없으므로 릴리스 페이지에서 DMG를 한 번 직접 받아 바꾼다 (ADR 0072, 0073, 0081, 0089).
+
+앱은 임시(ad-hoc) 서명만 되어 있고 Apple 공증을 받지 않았다. 처음 한 번은 Finder에서 앱을 우클릭해 "열기"를 고르거나, 터미널에서 다음을 실행한다. 업데이트마다 키체인 허용과 폴더 접근 허가를 다시 물을 수 있다.
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Vibecoder Docent.app"
 ```
 
-앱 메뉴의 "업데이트 확인…"을 누르면 새 버전을 내려받아 sha256과 서명을 확인한 뒤, 앱을 종료하고 바꿔 다시 연다. 앱이 있는 폴더에 쓸 수 없으면 바꾸지 않고 릴리스 페이지를 안내하며, 설치 기록은 `~/Library/Logs/Vibecoder Docent/update.log`에 남는다. 이 메뉴가 없는 이전 앱은 릴리스의 zip을 한 번 직접 받아 바꾼다. 이 컴퓨터에 `docent` 서버가 이미 켜져 있으면 앱은 그 서버를 쓰므로, 화면 버전은 그 서버를 `docent update`로 올려야 바뀐다 (ADR 0072, 0073, 0081).
+Picture-in-Picture는 앱 창에서 지원하지 않는다. 앱 메뉴의 "브라우저에서 열기"로 Chrome에서 연다.
 
-직접 만들 수도 있다.
-
-저장소에서 현재 Mac의 CPU 아키텍처에 맞는 앱을 만든다.
+직접 만들 수도 있다. Rust(rustup)와 Node.js가 있어야 하고, Apple Silicon과 Intel 겸용으로 만들려면 `rustup target add aarch64-apple-darwin x86_64-apple-darwin`을 먼저 한다.
 
 ```sh
 npm ci
@@ -205,13 +205,9 @@ npm run build:macos
 open "dist/Vibecoder Docent.app"
 ```
 
-생성된 `.app`을 Applications 폴더로 옮겨 앱 아이콘으로 실행할 수 있다. 개발 중에는 `npm run desktop`을 쓴다. 앱에는 Electron의 Node 런타임과 표시 자산이 포함되며, **omp 설치와 로그인은 여전히 필요**하다.
-
-- 정상 도슨트 서버가 같은 로컬 포트에 있으면 재사용한다. 없으면 앱이 서버를 시작한다.
-- 앱을 종료할 때 자신이 시작한 서버와 그 서버의 모델 프로세스만 끈다. 기존 서버는 끄지 않는다. 창만 닫으면 macOS 메뉴와 서버는 유지되고, ⌘Q로 앱을 종료한다.
-- 앱이 시작한 서버로 모바일을 연결했다면 앱이 실행 중이어야 한다. 독립적으로 실행한 서버를 재사용하면 앱 종료와 관계없이 모바일 연결이 유지된다.
-- `DOCENT_HOME`, `DOCENT_PORT`, `OMP_BIN`을 지원한다. Finder 실행에서도 일반적인 사용자 설치 경로와 Homebrew 경로에서 omp를 찾는다.
-- 로컬 빌드는 **서명되지 않은 앱**이다. Apple Developer ID 서명과 공증, 외부 배포는 별도 절차이며 이 빌드 명령이 자동으로 수행하지 않는다.
+- 정상 도슨트 서버가 같은 로컬 포트에 있으면 재사용한다.
+- 앱은 `DOCENT_HOME`과 `DOCENT_PORT`(없으면 `config.json`의 `port`, 그것도 없으면 4747)를 따른다. omp 위치는 서버가 찾는다.
+- 로컬 빌드는 임시 서명 앱이다. Apple Developer ID 서명과 공증은 별도 절차이며 이 빌드 명령이 자동으로 수행하지 않는다.
 
 ## 화면 안내
 

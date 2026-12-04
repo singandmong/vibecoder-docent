@@ -102,7 +102,7 @@ if (args[0] === "update") {
 	const { config } = await import("../app/store.mjs");
 	const { checkLatest, installPrefix, installRelease } = await import("../app/update.mjs");
 	const { serverAt } = await import("../app/server-process.mjs");
-	const current = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")).version;
+	const current = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")).version.split("-")[0];
 	const port = Number(rest.includes("--port") ? rest[rest.indexOf("--port") + 1] : process.env.DOCENT_PORT ?? (await config()).port ?? 4747);
 	if (!Number.isInteger(port) || port < 1 || port > 65535) {
 		console.error("docent update: 포트는 1에서 65535 사이 정수여야 해요.");

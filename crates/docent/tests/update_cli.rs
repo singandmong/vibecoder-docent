@@ -9,7 +9,7 @@ use docent_core::js::{JsValue, parse};
 use docent_server::app_update::NOT_INSTALLABLE_APP_REASON;
 use docent_server::update::{NOT_INSTALLABLE_REASON, app_asset_name, binary_asset_name, target_triple};
 
-const CURRENT: &str = env!("CARGO_PKG_VERSION");
+const CURRENT: &str = docent_core::VERSION;
 
 /// 어떤 요청에도 릴리스 `tag` 하나를 답하는 가짜 서버. 주소를 돌려준다.
 fn fake_github(tag: &str) -> String {

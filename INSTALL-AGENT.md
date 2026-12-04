@@ -35,13 +35,12 @@
 아래를 실행하고 결과만 기억한다.
 
 ```sh
-node --version          # v22.19.0 이상인지
 omp --version           # omp가 있는지
 docent --version        # 이미 설치된 도슨트가 있는지 (없으면 오류)
 npm ls -g videcoder-docent   # 예전 이름 패키지가 남았는지
 ```
 
-사용자에게 한 줄로 알린다: "설치 전에 확인했어요: Node.js …, omp …, 도슨트 …"
+사용자에게 한 줄로 알린다: "설치 전에 확인했어요: omp …, 도슨트 …"
 
 ## 2. 시작 질문
 

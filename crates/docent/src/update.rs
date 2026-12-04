@@ -16,7 +16,7 @@ use crate::doctor::secret_state;
 use crate::server_process::{get_json, port_from, server_at};
 
 const USAGE: &str = "usage: docent update [--check] [--port N]";
-const CURRENT: &str = env!("CARGO_PKG_VERSION");
+const CURRENT: &str = docent_core::VERSION;
 /// 서비스 관리자(launchd)가 다시 켜는 서버는 Time Machine 백업 같은 디스크 부하 중에 몇 분 걸릴 수 있다.
 const RESTART_WAIT: Duration = Duration::from_secs(300);
 

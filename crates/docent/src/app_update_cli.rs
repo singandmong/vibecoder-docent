@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use docent_server::app_update::{self, Plan, RealOs, Tools};
 
-const CURRENT: &str = env!("CARGO_PKG_VERSION");
+const CURRENT: &str = docent_core::VERSION;
 const USAGE: &str = "usage: docent __app-update [--app-pid N]";
 
 pub fn update(args: &[String]) -> ExitCode {

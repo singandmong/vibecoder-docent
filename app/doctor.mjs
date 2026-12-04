@@ -24,7 +24,7 @@ const run = (bin, args, timeout) => new Promise((resolveRun) => {
 
 async function packageVersion() {
 	const file = resolve(dirname(fileURLToPath(import.meta.url)), "../package.json");
-	return JSON.parse(await readFile(file, "utf8")).version;
+	return JSON.parse(await readFile(file, "utf8")).version.split("-")[0];
 }
 
 async function server(port) {

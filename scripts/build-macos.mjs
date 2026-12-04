@@ -52,13 +52,13 @@ export function cargoWorkspaceVersion(toml) {
   return version;
 }
 
-/** 버전 원천은 Cargo 작업공간. `tauri.conf.json`, `package.json`, 그리고 주어지면 태그(`v` 와 `-rc.N` 을 뗀 값)가 같아야 한다. */
+/** 버전 원천은 Cargo 작업공간. `tauri.conf.json`, `package.json`, 그리고 주어지면 태그(`v` 를 뗀 값 전체, `-rc.N` 포함)가 같아야 한다. */
 export function checkVersions({ cargo, tauri, pkg, tag = null }) {
   const wrong = [["tauri.conf.json", tauri], ["package.json", pkg]].filter(([, v]) => v !== cargo);
   if (tag !== null) {
-    const base = tag.match(/^v(\d+\.\d+\.\d+)(?:-rc\.\d+)?$/)?.[1];
-    if (!base) throw new Error(`Tag must look like vX.Y.Z or vX.Y.Z-rc.N: ${tag}`);
-    if (base !== cargo) wrong.push([`tag ${tag}`, base]);
+    const version = tag.match(/^v(\d+\.\d+\.\d+(?:-rc\.\d+)?)$/)?.[1];
+    if (!version) throw new Error(`Tag must look like vX.Y.Z or vX.Y.Z-rc.N: ${tag}`);
+    if (version !== cargo) wrong.push([`tag ${tag}`, version]);
   }
   if (wrong.length) {
     throw new Error(`Version mismatch with Cargo workspace ${cargo}: ${wrong.map(([n, v]) => `${n}=${v}`).join(", ")}`);

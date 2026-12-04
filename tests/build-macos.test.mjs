@@ -16,7 +16,9 @@ test("Cargo 작업공간 버전은 [workspace.package] 에서만 읽는다", () 
 
 test("버전 셋과 태그가 맞지 않으면 실패한다", () => {
   assert.equal(checkVersions({ cargo: "1.0.0", tauri: "1.0.0", pkg: "1.0.0" }), "1.0.0");
-  assert.equal(checkVersions({ cargo: "1.0.0", tauri: "1.0.0", pkg: "1.0.0", tag: "v1.0.0-rc.3" }), "1.0.0");
+  assert.equal(checkVersions({ cargo: "1.0.0-rc.3", tauri: "1.0.0-rc.3", pkg: "1.0.0-rc.3", tag: "v1.0.0-rc.3" }), "1.0.0-rc.3");
+  assert.throws(() => checkVersions({ cargo: "1.0.0", tauri: "1.0.0", pkg: "1.0.0", tag: "v1.0.0-rc.3" }), /tag v1\.0\.0-rc\.3/);
+  assert.throws(() => checkVersions({ cargo: "1.0.0-rc.3", tauri: "1.0.0-rc.3", pkg: "1.0.0-rc.3", tag: "v1.0.0" }), /tag v1\.0\.0=1\.0\.0/);
   assert.equal(checkVersions({ cargo: "1.0.0", tauri: "1.0.0", pkg: "1.0.0", tag: "v1.0.0" }), "1.0.0");
   assert.throws(() => checkVersions({ cargo: "1.0.0", tauri: "0.38.4", pkg: "1.0.0" }), /tauri\.conf\.json=0\.38\.4/);
   assert.throws(() => checkVersions({ cargo: "1.0.0", tauri: "1.0.0", pkg: "0.9.0" }), /package\.json=0\.9\.0/);

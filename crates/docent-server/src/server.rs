@@ -109,7 +109,7 @@ pub async fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let app = match App::new(settings, store, env!("CARGO_PKG_VERSION"), tmp.path()) {
+    let app = match App::new(settings, store, docent_core::VERSION, tmp.path()) {
         Ok(app) => Arc::new(app),
         Err(e) => {
             eprintln!("docent: 프롬프트를 쓰지 못했어요 ({e})");

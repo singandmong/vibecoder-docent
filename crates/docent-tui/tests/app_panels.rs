@@ -122,7 +122,7 @@ fn info(available: bool, extra: &str) -> String {
     format!(r#"{{"available":{available},"current":"{CURRENT}","latest":"0.39.0"{extra}}}"#)
 }
 
-const CURRENT: &str = env!("CARGO_PKG_VERSION");
+const CURRENT: &str = docent_core::VERSION;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_update_check_that_finds_nothing_new_says_so_and_keeps_the_terminal() {

@@ -12,7 +12,7 @@ use crate::cli::parse_options;
 use crate::server_process::{get_json, port_from};
 
 const USAGE: &str = "usage: docent doctor [--json] [--probe] [--port N]";
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = docent_core::VERSION;
 
 struct Server {
     running: bool,

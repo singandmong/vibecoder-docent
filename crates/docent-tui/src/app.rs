@@ -39,7 +39,7 @@ use util::{reason, text_of};
 
 pub const TITLE: &str = "바이브코더 도슨트";
 /// 이 터미널 클라이언트의 버전. 서버가 이보다 새 버전이면 `/재시작` 을 권한다(ADR 0072).
-pub const CLIENT_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const CLIENT_VERSION: &str = docent_core::VERSION;
 const FRAME: Duration = Duration::from_millis(16);
 const SPINNER_TICK: Duration = Duration::from_millis(100);
 const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1006h";

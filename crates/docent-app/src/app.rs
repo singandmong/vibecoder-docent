@@ -16,7 +16,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::policy::{self, Nav, Row, UpdateStep};
 
 const TITLE: &str = "바이브코더 도슨트";
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = concat!(env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR"), ".", env!("CARGO_PKG_VERSION_PATCH"));
 const RELEASE_PAGE: &str = "https://github.com/singandmong/vibecoder-docent/releases/latest";
 /// 0.x `main.cjs:21-22`, `fetchUpdateInfo` 15초.
 const HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
