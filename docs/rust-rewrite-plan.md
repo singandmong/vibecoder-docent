@@ -193,6 +193,8 @@ big bang 이므로 1.0 은 한 번에 나오지만, 브랜치 `rust` 안에서�
 | P5 macOS 앱 | `rust` | 4747 서버 붙기와 LaunchAgent 등록(`com.vibecoder.docent` 가 등록돼 있고 다른 `.app/Contents/MacOS/docent` 를 가리킬 때만 다시 등록. 번들 밖 서비스나 다른 라벨은 건드리지 않으며, `~/.local/bin` 서비스가 있을 때 앱을 열어도 서비스 정의가 그대로), 붙을 조건은 `app` 이 `vibecoder-docent` 이고 `version` 이 `X.Y.Z` 인 것(버전이 달라도 붙고 메뉴가 차이를 보인다), 메뉴, 창 보안 규칙(3장 12번)이 지켜지고 페이지에서 `window.__TAURI__` 가 undefined, DMG 업데이트 뒤 앱이 열려 있든 닫혀 있든 사용자 조작 없이 `/api/health` 가 새 버전을 보고, 화면 검사 19개, macOS 14.5 IPSW 로 만든 VM 에서 실행 |
 | P6 배포 | `rust` → main | CI(맥, 리눅스, 윈도) 초록. 설치 잡: 지원하는 가장 오래된 배포판 컨테이너에서 `install.sh`, `windows-latest` 에서 `install.ps1`, 각각 `--version`, `setup --yes`, `doctor --json`, `uninstall`. 빈 사용자 계정에서 브라우저로 받은 DMG(격리 속성 있음)와 붙여 넣은 한 줄 설치로 처음부터 깔아 보고, `~/Documents` 아래 세션 하나와 업데이트 한 번을 포함하며, 설명 하나가 서비스에서 끝까지 완료됨(health 만이 아니라). 0.99.0 으로 찍은 빌드에서 `DOCENT_UPDATE_API` 로 빌드 산출물 자기 업데이트 시험. 릴리스 후보 `v1.0.0-rc.N` 먼저. 소유자 기기를 옮기기 전 `~/.docent` 백업, 되돌리기 확인(0.38.4 가 같은 `~/.docent` 로 시작), 맥미니와 맥북을 1.0 으로 옮겨 하루 운영(맥미니에서 업데이트 한 번 뒤 4747 을 듣는 프로세스가 정확히 하나이고 그 pid 가 `launchctl print gui/<uid>/ai.docent` 의 pid 와 같음), INSTALL-AGENT.md 를 1.0 `doctor --json` 에 맞게 고침, 상주 메모리를 다시 재서 변경 기록에 둘 다 적음, 1.0.0 태그 뒤 소유자 기기 재설치. 릴리스 노트 첫 줄이 0.x 사용자에게 옮기는 법을 알림 |
 
+P5 문 결과와 한계는 [P5 문 결과](rust-p5-macos.md) 에 있다.
+
 0.x 에 고침이 들어오면 같은 날 골든 자료를 더하고 `rust` 브랜치에 같은 고침을 넣는다.
 
 ## 9. 정해진 것 (2026-12-02)
