@@ -83,3 +83,4 @@
 - [0089 다른 사람이 설치하는 길](docs/decisions/0089-install-and-distribution.md)
 - [0090 세션마다 도슨트 고용 (2.0 방향)](docs/decisions/0090-hire-a-docent-per-session.md)
 - [0091 컴팩트 세션 목록과 모양 설정](docs/decisions/0091-compact-session-list.md)
+- [0092 작업 내용 카드와 영역 이름](docs/decisions/0092-work-pane-cards-and-pane-labels.md)

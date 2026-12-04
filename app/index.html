@@ -274,7 +274,7 @@
   .event-open:focus-visible { outline:none } .event-open:focus-visible::after { outline:2px solid var(--accent-ink); outline-offset:2px }
   .ev details, .ev .event-error { position:relative; z-index:1 }
   .event-error .control { margin:8px 8px 0 0 }
-  .event-summary { margin:0 0 8px; line-height:1.6 } .event-summary:empty { display:none }
+  .event-lead { margin:0 0 8px; color:var(--mute); line-height:1.6; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden } .event-lead:empty { display:none }
   .ev.tiny { border:0; background:none; color:var(--mute); font-size:12px; padding:0 }
   .hint { margin-top:8px; color:var(--mute); font-size:13px }
   .inline-answer { margin-top:8px }
@@ -433,9 +433,10 @@
   aside > h1, .filter-row { flex:0 0 auto }
   #sessions { flex:1; min-height:0; overflow:auto }
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
-     입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글. 태블릿과 모바일(1024px 이하나 터치 화면)은 아래 미디어 규칙에서 한 단계씩 키운다. */
-  #settings { --fs-title:20px; --fs-h:16px; --fs-body:14px; --fs-sub:13px; --fs-label:13px; --control-h:36px; font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
-  @media (max-width:1024px), (pointer:coarse) { #settings { --fs-h:18px; --fs-body:16px; --fs-sub:14px; --fs-label:14px; --control-h:40px } #settings .settings-tabs { height:44px } }
+     본문은 모양 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
+     태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
+  #settings { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
+  @media (max-width:1024px), (pointer:coarse) { #settings { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
   #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label { font-size:var(--fs-body) }
   #settings .notice, #settings .set-list { font-size:var(--fs-sub) }
   /* 세로로 쌓인 폼(flex 세로)에서 입력칸이 줄어들지 않게 최소 높이도 같이 둔다. */
@@ -576,10 +577,16 @@
   body.side-collapsed aside .resizer { display:none }
   .resizer:focus-visible { outline:none }
   #workspace[data-stage="none"] .resizer { display:none }
+  /* 작업 내용 칸은 overflow:hidden 이라 테두리 위에 얹은 선이 잘린다. 표시선 대신 칸 테두리(넓으면 오른쪽, 위아래 배치면 아래) 색을 바꾼다. */
+  #workResizer::after { content:none }
+  #flowPane:has(> #workResizer:is(:hover, :focus-visible)), #workspace.resizing #flowPane { border-color:var(--accent) }
   #chatPane { background:var(--panel); overflow:hidden }
   .pane-title h2 { margin:0; font:inherit; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pane-title { gap:8px }
-  .chat-head h2 { color:var(--ink); font-size:14px }
+  /* 세 영역 이름(세션, 작업 내용, 대화)은 같은 높이의 줄 맨 왼쪽에 같은 노란 글자로 둔다 (ADR 0092). */
+  :is(.pane-title, .filter-row) .pane-label { flex:none; margin:0; font:inherit; font-size:14px; font-weight:600; color:var(--accent-ink) }
+  #flowTitle { flex:1 }
+  .chat-sub { flex:1; min-width:0; color:var(--ink); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .chat-intro { margin:auto; padding:24px; display:flex; flex-direction:column; align-items:center; gap:12px; color:var(--mute); text-align:center }
   .chat-intro p { margin:0 }
   .chat-body { flex:1; min-height:0; display:flex; flex-direction:column }
@@ -588,10 +595,19 @@
   @media (prefers-reduced-motion:reduce) { body, #workspace { transition:none } .chat-body.enter, #evidencePanel, .typing-dots i { animation:none } .typing-dots i { opacity:.6 } }
   @media (min-width:1001px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
   @media (max-width:1000px) {
-    #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(140px, 35%) minmax(0, 1fr); transition:none }
+    /* 위아래 배치: 두 칸 사이 경계를 위아래로 끌어 작업 내용 높이를 정한다. 대화 칸은 160px 이상 남긴다. */
+    #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(140px, min(var(--work-h, 35%), calc(100% - 160px))) minmax(0, 1fr); transition:none }
+    #workspace[data-stage="none"] { grid-template-rows:minmax(0, 1fr) }
     #workspace[data-stage="none"] #flowPane { display:none }
-    .resizer { display:none }
+    #sideResizer { display:none }
+    #workResizer { top:auto; left:0; width:auto; height:8px; cursor:row-resize }
+    #workspace.resizing { cursor:row-resize }
     #flowPane { border-right:0; border-bottom:2px solid var(--line) }
+  }
+  /* 위아래 배치의 작업 내용은 아코디언: 대화가 열린 카드만 펼치고, 나머지는 한 줄 요약만 둔다. 모바일은 한 화면씩이라 펼친 채 둔다. */
+  @media (min-width:601px) and (max-width:1000px) {
+    #flow .ev:not(.on) :is(.event-lead, .event-state, .event-error) { display:none }
+    #flow .ev:not(.on) .event-title { margin:0 }
   }
   /* 태블릿과 좁은 창: 머리줄은 제목과 버튼 한 줄, 그 아래 상태 줄. 위아래 여백을 둬 창 위쪽과 아래 칸에 붙지 않게 한다. */
   @media (max-width:1000px) {
@@ -621,7 +637,7 @@
     </span>
   </h1>
   <div class="filter-row">
-    <h2 class="visually-hidden">세션 목록</h2>
+    <h2 class="pane-label" title="세션 목록">세션</h2>
     <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="filter" type="search" placeholder="세션 검색하기" aria-label="세션 검색하기" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd></div>
     <details id="listMenu" class="list-menu">
       <summary class="icon-btn" aria-label="목록 설정" data-tip="목록 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="menu-dot" hidden></span></summary>
@@ -674,19 +690,19 @@
   </header>
   <div id="workspace">
     <section id="flowPane" aria-labelledby="flowTitle">
-      <div class="pane-title"><h2 id="flowTitle">작업 내용</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="즐겨찾기만 보기" data-tip="즐겨찾기만 보기"></button></div>
+      <div class="pane-title"><h2 id="flowTitle" class="pane-label">작업 내용</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="즐겨찾기만 보기" data-tip="즐겨찾기만 보기"></button></div>
       <div id="liveNotice" class="notice pane-notice" role="status"></div>
       <div id="workResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="작업 내용 너비 조절" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="끌어서 너비 조절, 두 번 누르면 기본값"></div>
       <div id="flow"><p class="empty flow-empty">세션을 고르면 AI의 질문, 결과, 계획이 여기에 쌓여요.</p></div>
     </section>
     <section id="chatPane" aria-labelledby="chatTitle">
+      <div class="pane-title chat-head"><h2 id="chatTitle" class="pane-label">대화</h2><span id="chatSub" class="chat-sub"></span><button id="threadStar" class="icon-btn small star" type="button" aria-pressed="false" aria-label="이 대화 즐겨찾기" data-tip="즐겨찾기" hidden></button><button id="threadClose" class="icon-btn small" type="button" aria-label="대화 닫기" data-tip="대화 닫기" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div id="pipNotice" class="notice pane-notice" role="status"></div>
       <div id="chatIntro" class="chat-intro">
         <p id="chatIntroText">작업 내용에서 카드를 누르면 그 내용에 대한 대화가 열려요.</p>
         <button id="sessionThreadBtn" class="pill" type="button">세션 전체에 대해 묻기</button>
       </div>
       <div id="chatBody" class="chat-body" hidden>
-      <div class="pane-title chat-head"><h2 id="chatTitle">세션 전체 대화</h2><button id="threadStar" class="icon-btn small star" type="button" aria-pressed="false" aria-label="이 대화 즐겨찾기" data-tip="즐겨찾기"></button><button id="threadClose" class="icon-btn small" type="button" aria-label="대화 닫기" data-tip="대화 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div id="logWrap"><div id="log"></div><button id="logJump" class="icon-btn" type="button" hidden aria-label="가장 최근 대화 보기" title="가장 최근 대화 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button></div>
       <footer>
         <div id="draftNotice" class="draft-notice" role="status"></div>
@@ -859,7 +875,7 @@
 <script type="module">
 import { mountMarkdown, unmountMarkdown } from "/assets/docent-markdown.js";
 import { mobileView } from "/mobile.mjs";
-import { DOMAINS, EXPLAIN_ACTIONS, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel } from "/conversations.mjs";
+import { DOMAINS, EXPLAIN_ACTIONS, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel, summarySentences } from "/conversations.mjs";
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
 import { AUTO_LABEL, LEVELS, LEVEL_LABEL, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, shortPath } from "/session-view.mjs";
@@ -1030,8 +1046,6 @@ function syncComposer() {
   send.setAttribute("aria-label", sendLabel); send.title = sendLabel;
   $("#steer").hidden = !(busy() && state.draft.trim());
   $("#askStatus").textContent = state.status;
-  // 카드 대화는 맨 위 AI 출력 메시지가 제목 역할을 한다. 머리줄에는 같은 문장을 다시 쓰지 않는다.
-  $("#chatTitle").textContent = state.focus ? "대화" : "세션 전체 대화";
   setStar($("#threadStar"), favoriteThreads.has(currentThread()));
   syncActionChips(); renderAutoStatus(); renderQueue(); renderDraftNotice();
   for (const doc of [document, pipWindow?.document].filter(Boolean)) doc.querySelectorAll(".event-ask").forEach((b) => b.disabled = !current || busy() || historyLoading);
@@ -2042,6 +2056,9 @@ function setStage() {
   $("#workspace").dataset.stage = stage;
   mobileView(stage === "none" ? "sessions" : stage);
   $("#chatIntro").hidden = stage === "chat"; $("#chatBody").hidden = stage !== "chat";
+  $("#threadStar").hidden = $("#threadClose").hidden = stage !== "chat";
+  // 카드 대화는 맨 위 AI 출력 메시지가 제목 역할을 한다. 제목 줄에는 같은 문장을 다시 쓰지 않는다.
+  $("#chatSub").textContent = stage === "chat" && !state.focus ? "세션 전체 대화" : "";
   $("#chatIntroText").textContent = current ? "작업 내용에서 카드를 누르면 그 내용에 대한 대화가 열려요." : "세션을 고르면 작업 내용이 열려요.";
   $("#sessionThreadBtn").hidden = !current;
 }
@@ -2227,12 +2244,19 @@ function eventState(card, text, status = "waiting") {
 
 function attachCardAnswer(card, answer) {
   card.answer = answer;
-  // 제목은 세션 제목처럼 짧은 요약, 결론 문장은 아래 요약의 첫 문장으로 둔다 (conversations.mjs 의 cardDisplay).
-  // 서버에 보내는 질문 대상(focus)은 사건 원문 그대로 두고, 화면 제목만 따로 둔다.
-  const { title, summary } = cardDisplay(answer, card.focus.label), open = card.querySelector(".event-open");
-  card.displayTitle = title; open.textContent = title; open.title = title;
-  card.querySelector(".event-summary").textContent = summary;
+  // 화면 제목만 답의 짧은 요약으로 바꾼다 (conversations.mjs 의 cardDisplay). 서버에 보내는 질문 대상(focus)은 사건 원문 그대로 둔다.
+  card.displayTitle = cardDisplay(answer, card.focus.label).title;
+  showCardText(card);
   eventState(card, "", "ready");
+}
+
+/** 카드 글: 첫 줄은 한 줄 요약(답의 요약, 없으면 출력의 첫 문장), 그 아래는 출력의 시작 문장(요약이 없으면 첫 문장 다음) (ADR 0092). */
+function showCardText(card) {
+  const start = summarySentences(card.source.text, 4), first = summarySentences(card.source.text, 1);
+  const summary = card.displayTitle !== card.focus.label && card.displayTitle;
+  const title = summary || first || card.focus.label, open = card.querySelector(".event-open");
+  open.textContent = title; open.title = title;
+  card.querySelector(".event-lead").textContent = summary ? start : start.slice(first.length).trim();
 }
 
 /** 카드를 누르면 그 카드의 대화가 열린다. 모델을 부르지 않는다. */
@@ -2304,11 +2328,12 @@ function renderEvent(ev) {
   const when = ev.ts ?? ev.at;
   if (when && Number.isFinite(new Date(when).getTime())) heading.append(el("span", "event-time", rel(when)));
   const status = el("div", "event-state"); status.setAttribute("role", "status");
-  const open = button(focus.label, () => openCard(card, c), "event-open"); open.title = focus.label;
+  const open = button(focus.label, () => openCard(card, c), "event-open");
   const title = el("h3", "event-title"); title.append(open);
-  // 원문은 카드를 눌렀을 때 대화 맨 위 메시지로 보인다. 카드에는 제목과 요약만 둔다.
+  // 원문 전체는 카드를 눌렀을 때 대화 맨 위 메시지로 보인다. 카드에는 한 줄 요약과 시작 문장만 둔다.
   const star = button("", () => toggleFavorite(card.focus), "icon-btn small star card-star"); star.innerHTML = STAR_SVG;
-  card.append(heading, title, el("p", "event-summary"), status, star);
+  card.append(heading, title, el("p", "event-lead"), status, star);
+  showCardText(card);
   eventCards.set(key, card); cardByThread.set(thread, card); toFlow(card); syncFavorites();
   if (pastByThread.has(thread)) attachCardAnswer(card, pastByThread.get(thread));
   else if (ev.ask) attachAuto(card, ev.ask);
@@ -2802,20 +2827,16 @@ function finishJob(job, outcome) {
   syncComposer();
 }
 
-function pipCapability() {
-  if (!window.isSecureContext) return "작은 창은 HTTPS 또는 localhost 같은 안전한 연결에서만 사용할 수 있어요.";
-  if (!window.documentPictureInPicture?.requestWindow) return "이 브라우저는 Document Picture-in-Picture 작은 창을 지원하지 않아요. 지원하는 데스크톱 Chromium 브라우저에서 열어 주세요.";
-  return "";
-}
+const pipSupported = () => window.isSecureContext && !!window.documentPictureInPicture?.requestWindow;
 
 function updatePipButton() {
-  const unavailable = pipCapability();
-  $("#pipBtn").disabled = !!unavailable || pipOpening;
+  const unavailable = !pipSupported();
+  $("#pipBtn").disabled = unavailable || pipOpening;
   const pipLabel = unavailable ? "작은 창 (이 브라우저 미지원)" : pipWindow ? "작은 창 닫기" : "작은 창";
   $("#pipBtn").setAttribute("aria-label", pipLabel); $("#pipBtn").dataset.tip = pipLabel;
   $("#pipBtn").classList.toggle("on", !!pipWindow);
   $("#pipBtn").setAttribute("aria-pressed", String(!!pipWindow));
-  $("#pipNotice").textContent = unavailable || (pipWindow ? "작은 창과 같은 대화를 보고 있어요." : "");
+  $("#pipNotice").textContent = pipWindow ? "작은 창과 같은 대화를 보고 있어요." : "";
 }
 
 function releasePip(win) {
@@ -2871,7 +2892,7 @@ function buildPip(doc, win = doc.defaultView) {
 
 async function togglePip() {
   if (pipWindow) { const win = pipWindow; win.close(); releasePip(win); return; }
-  if (pipOpening || pipCapability()) return;
+  if (pipOpening || !pipSupported()) return;
   pipOpening = true; updatePipButton();
   let win;
   try {
@@ -3005,32 +3026,60 @@ function setSide(collapsed) {
   b.setAttribute("aria-expanded", String(!collapsed)); b.setAttribute("aria-label", label); b.dataset.tip = label;
   remember("side", collapsed ? "0" : "1");
 }
-/** 작업 내용 너비는 끌어서 조절하고 기기에 기억한다. */
-const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380;
+/** 작업 내용 크기는 경계를 끌어 조절하고 기기에 기억한다. 넓으면 너비(좌우), 1000px 이하 위아래 배치면 높이. */
+const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380, WORK_H_MIN = 140, CHAT_H_MIN = 160;
+const stacked = matchMedia("(max-width:1000px)");
+/** 끈 값은 `now` 로 받는다. 넓은 창은 너비가 .32초 동안 움직이므로 그 사이 잰 크기는 옛 값이다. 없으면 지금 크기를 잰다. */
+function syncWorkResizer(now) {
+  const handle = $("#workResizer"), v = stacked.matches, pane = $("#flowPane").getBoundingClientRect();
+  handle.setAttribute("aria-orientation", v ? "horizontal" : "vertical");
+  handle.setAttribute("aria-label", v ? "작업 내용 높이 조절" : "작업 내용 너비 조절");
+  handle.title = v ? "끌어서 높이 조절, 두 번 누르면 기본값" : "끌어서 너비 조절, 두 번 누르면 기본값";
+  handle.setAttribute("aria-valuemin", String(v ? WORK_H_MIN : WORK_MIN));
+  handle.setAttribute("aria-valuemax", String(v ? Math.max(WORK_H_MIN, $("#workspace").clientHeight - CHAT_H_MIN) : WORK_MAX));
+  handle.setAttribute("aria-valuenow", String(Math.round(now ?? (v ? pane.height : pane.width))));
+}
 function setWorkWidth(px, save = true) {
   const max = Math.min(WORK_MAX, Math.max(WORK_MIN, $("#workspace").clientWidth - 360));
   const width = Math.round(Math.min(max, Math.max(WORK_MIN, px)));
   $("#workspace").style.setProperty("--work-size", `${width}px`);
-  $("#workResizer").setAttribute("aria-valuenow", String(width));
   if (save) remember("workWidth", String(width));
+  syncWorkResizer(stacked.matches ? undefined : width);
+}
+function setWorkHeight(px, save = true) {
+  const max = Math.max(WORK_H_MIN, $("#workspace").clientHeight - CHAT_H_MIN);
+  const height = Math.round(Math.min(max, Math.max(WORK_H_MIN, px)));
+  $("#workspace").style.setProperty("--work-h", `${height}px`);
+  if (save) remember("workHeight", String(height));
+  syncWorkResizer(height);
 }
 $("#workResizer").addEventListener("pointerdown", (event) => {
-  const handle = event.currentTarget, left = $("#flowPane").getBoundingClientRect().left;
-  handle.setPointerCapture(event.pointerId); $("#workspace").classList.add("resizing");
-  const move = (e) => setWorkWidth(e.clientX - left, false);
+  // 누른 자리와 칸 경계가 몇 px 어긋나도 크기가 튀지 않게 시작 크기에 움직인 거리만 더한다.
+  const handle = event.currentTarget, pane = $("#flowPane").getBoundingClientRect(), v = stacked.matches, origin = v ? event.clientY : event.clientX;
+  const set = v ? setWorkHeight : setWorkWidth, start = v ? pane.height : pane.width, at = (e) => start + (v ? e.clientY : e.clientX) - origin;
+  event.preventDefault(); handle.setPointerCapture(event.pointerId); $("#workspace").classList.add("resizing");
+  const move = (e) => set(at(e), false);
   const up = (e) => {
     handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
-    $("#workspace").classList.remove("resizing"); setWorkWidth(e.clientX - left);
+    $("#workspace").classList.remove("resizing"); set(at(e));
   };
   handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
 });
 $("#workResizer").addEventListener("keydown", (event) => {
-  const step = event.shiftKey ? 60 : 20, now = $("#flowPane").getBoundingClientRect().width;
-  if (event.key === "ArrowLeft") setWorkWidth(now - step); else if (event.key === "ArrowRight") setWorkWidth(now + step); else return;
+  const step = event.shiftKey ? 60 : 20, pane = $("#flowPane").getBoundingClientRect();
+  const [less, more, set, now] = stacked.matches ? ["ArrowUp", "ArrowDown", setWorkHeight, pane.height] : ["ArrowLeft", "ArrowRight", setWorkWidth, pane.width];
+  if (event.key === less) set(now - step); else if (event.key === more) set(now + step); else return;
   event.preventDefault();
 });
-$("#workResizer").addEventListener("dblclick", () => setWorkWidth(WORK_DEFAULT));
+$("#workResizer").addEventListener("dblclick", () => {
+  if (!stacked.matches) { setWorkWidth(WORK_DEFAULT); return; }
+  $("#workspace").style.removeProperty("--work-h"); remember("workHeight", ""); syncWorkResizer();
+});
+// 저장한 높이는 그대로 두고, 창이 낮아지면 CSS 의 min() 이 대화 칸 160px 을 남긴다.
+if (Number(saved("workHeight")) > 0) $("#workspace").style.setProperty("--work-h", `${Number(saved("workHeight"))}px`);
 setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
+stacked.addEventListener("change", () => syncWorkResizer());
+window.addEventListener("resize", () => syncWorkResizer());
 /** 세션 목록 너비도 끌어서 조절하고 기기에 기억한다. 접힌 상태에서는 숨긴다. */
 const SIDE_MIN = 220, SIDE_MAX = 480, SIDE_DEFAULT = 300;
 function setSideWidth(px, save = true) {
