@@ -1,0 +1,2 @@
+# tauri-build 가 빌드마다 만드는 ACL 스키마
+/gen/
