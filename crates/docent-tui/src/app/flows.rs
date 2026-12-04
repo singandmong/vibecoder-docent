@@ -416,6 +416,11 @@ impl Ui {
             }
             Change::End { job, outcome } => {
                 self.sync_active(false);
+                // 세션이나 프로필을 바꾼 뒤 늦게 닿은 끝 소식은 지금 대화와 무관하다. 그리지도 상태에 넣지도 않는다.
+                if job.session_id != self.session_id() || job.profile_id != self.selected_profile_id() {
+                    self.schedule_render();
+                    return;
+                }
                 let state = job.state();
                 if job.auto {
                     self.auto_states.insert(job.request_id.clone(), (state.stage.clone(), true));

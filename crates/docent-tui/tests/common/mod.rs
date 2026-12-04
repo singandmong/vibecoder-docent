@@ -195,11 +195,13 @@ pub struct TermOptions {
     pub columns: usize,
     pub rows: usize,
     pub cwd: String,
+    /// 참이면 시험용 복사 함수를 넣지 않고 기본 복사(OSC 52, macOS 의 pbcopy)를 쓴다. 이때는 `SSH_CONNECTION` 을 켜서 pbcopy 를 막는다.
+    pub system_copy: bool,
 }
 
 impl Default for TermOptions {
     fn default() -> Self {
-        Self { env: Vec::new(), session: None, columns: 84, rows: 31, cwd: "/nowhere".to_string() }
+        Self { env: Vec::new(), session: None, columns: 84, rows: 31, cwd: "/nowhere".to_string(), system_copy: false }
     }
 }
 
@@ -220,10 +222,12 @@ impl Term {
         run.initial_session = options.session;
         run.herdr = herdr.clone();
         run.cwd = options.cwd;
-        run.copy = Some(Box::new({
-            let copied = copied.clone();
-            move |text| lock(&copied).push(text.to_string())
-        }));
+        if !options.system_copy {
+            run.copy = Some(Box::new({
+                let copied = copied.clone();
+                move |text| lock(&copied).push(text.to_string())
+            }));
+        }
         let thread = std::thread::spawn(move || {
             let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("런타임");
             runtime.block_on(run_terminal(run))
@@ -643,6 +647,10 @@ pub struct Stub {
 impl Stub {
     /// `routes`: (경로, JSON 본문). 경로는 질의 앞부분이 같으면 맞는다. 모르는 경로는 404.
     pub async fn start(routes: Vec<(&'static str, String)>) -> Self {
+        Self::start_with(routes, None).await
+    }
+
+    async fn start_with(routes: Vec<(&'static str, String)>, delay: Option<(&'static str, Duration)>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let routes = Arc::new(routes);
@@ -659,6 +667,9 @@ impl Stub {
                         let _ = stream.write_all(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncache-control: no-cache\r\n\r\n: ok\n\n").await;
                         tokio::time::sleep(Duration::from_secs(3600)).await;
                         return;
+                    }
+                    if let Some((_, wait)) = delay.filter(|(slow, _)| *slow == path) {
+                        tokio::time::sleep(wait).await;
                     }
                     let keyed = format!("{} {path}", head.split(' ').next().unwrap_or(""));
                     let (status, body) = match routes.iter().find(|(route, _)| *route == keyed).or_else(|| routes.iter().find(|(route, _)| *route == path)) {
@@ -678,8 +689,17 @@ impl Stub {
         Self::with_routes(sessions, "[]", Vec::new()).await
     }
 
+    /// `with_sessions` 인데 `/api/sessions` 만 `delay` 뒤에 답한다(화면의 첫 조회가 오래 걸리는 서버). 아주 길게 주면 답하지 않는 서버다.
+    pub async fn delayed(sessions: &JsValue, delay: Duration) -> Self {
+        Self::start_with(Self::routes(sessions, "[]", Vec::new()), Some(("/api/sessions", delay))).await
+    }
+
     /// `with_sessions` 에 문답 기록(`history` JSON)과 덮어쓸 경로를 더한다. `extra` 가 먼저 맞는다(`"POST /api/update"` 꼴 경로도 된다).
     pub async fn with_routes(sessions: &JsValue, history: &str, extra: Vec<(&'static str, String)>) -> Self {
+        Self::start(Self::routes(sessions, history, extra)).await
+    }
+
+    fn routes(sessions: &JsValue, history: &str, extra: Vec<(&'static str, String)>) -> Vec<(&'static str, String)> {
         let mut routes = extra;
         routes.extend([
             ("/api/profiles", r#"[{"id":"default","name":"기본","defaultDifficulty":"NORMAL"}]"#.to_string()),
@@ -691,7 +711,7 @@ impl Stub {
             ("/api/session-model", r#"{"raw":null,"model":null}"#.to_string()),
             ("/api/health", format!(r#"{{"app":"vibecoder-docent","version":"{}"}}"#, env!("CARGO_PKG_VERSION"))),
         ]);
-        Self::start(routes).await
+        routes
     }
 }
 

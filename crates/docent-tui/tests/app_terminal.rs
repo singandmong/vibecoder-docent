@@ -166,3 +166,32 @@ async fn a_dropped_explanation_connection_is_reported_blocked_and_the_rejoin_goe
     ui.close().await;
     assert_eq!(reports(&ui).last(), Some(&("release-agent".to_string(), String::new())));
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn while_the_first_server_lookup_is_still_waiting_ctrl_c_ctrl_d_a_signal_and_the_end_of_input_all_leave() {
+    // 첫 조회(`/api/sessions`)가 끝나지 않는 서버. 원시 모드는 이미 켜져 있으니 키와 신호가 들어야 한다.
+    let stub = Stub::delayed(&JsValue::Array(Vec::new()), std::time::Duration::from_secs(3600)).await;
+    for how in ["ctrl-c", "ctrl-d", "terminate", "hang-up"] {
+        let mut ui = Term::start(&stub.url, TermOptions::default());
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+        match how {
+            "ctrl-c" => ui.send("\u{3}"),
+            "ctrl-d" => ui.send("\u{4}"),
+            "terminate" => ui.terminate(),
+            _ => ui.hang_up(),
+        }
+        let outcome = ui.finished().await;
+        assert_eq!((outcome.restart, outcome.session), (false, None), "{how}");
+        assert_eq!(ui.other(), "", "{how}: 화면을 열기 전에 나가니 아무것도 쓰지 않는다");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn text_typed_while_the_first_lookup_is_waiting_is_kept_for_the_screen() {
+    let stub = Stub::delayed(&JsValue::Array(Vec::new()), std::time::Duration::from_millis(500)).await;
+    let mut ui = Term::start(&stub.url, TermOptions::default());
+    ui.send("zq9");
+    until("세션 선택창", || ui.screen().contains("세션 선택")).await;
+    until("기다리는 동안 친 글", || ui.screen().contains("zq9")).await;
+    ui.close().await;
+}

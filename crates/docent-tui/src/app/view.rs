@@ -545,6 +545,7 @@ impl Ui {
         }
         self.sync_spinner();
         self.sync_herdr();
+        self.dims = (self.size)();
         let (columns, rows) = (self.width(), self.height());
         let picker_open = self.picker.is_some();
         let composer = if picker_open { None } else { Some(self.composer_frame()) };

@@ -75,6 +75,8 @@ pub struct Options {
     pub now_ms: Arc<dyn Fn() -> u64 + Send + Sync>,
     /// 지금 폴더. 세션 선택창이 이 폴더의 세션을 먼저 고른다.
     pub cwd: String,
+    /// 터미널을 되돌리는 값(`Tty`). 화면을 지운 직후, Herdr 에 끝을 알리기 전에 버린다. 오류와 패닉에서도 버려진다.
+    pub terminal_guard: Option<Box<dyn Send>>,
 }
 
 impl Options {
@@ -92,6 +94,7 @@ impl Options {
             herdr: Arc::new(ProcessRun::default()),
             now_ms: Arc::new(unix_ms),
             cwd: std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+            terminal_guard: None,
         }
     }
 }
@@ -361,6 +364,8 @@ pub(crate) struct Ui {
     restart_requested: bool,
     server_version: Option<String>,
     painted_size: (usize, usize),
+    /// 그리기 시작에 읽어 둔 터미널 크기. 한 번 그리는 동안(그리고 그 사이 입력)은 이 값만 쓴다.
+    dims: (usize, usize),
     painted_rows: Vec<String>,
     painted_cursor: String,
     terminal_restored: bool,
@@ -375,11 +380,11 @@ pub(crate) struct Ui {
 
 impl Ui {
     fn width(&self) -> usize {
-        (self.size)().0.max(20)
+        self.dims.0.max(20)
     }
 
     fn height(&self) -> usize {
-        (self.size)().1.max(8)
+        self.dims.1.max(8)
     }
 
     fn write(&mut self, text: &str) {
@@ -541,11 +546,10 @@ impl Ui {
             copy(text);
             return;
         }
-        if text.encode_utf16().count() <= 70_000 {
-            let encoded = base64(text.as_bytes());
-            self.write(&format!("\x1b]52;c;{encoded}\x07"));
+        if let Some(sequence) = osc52(text) {
+            self.write(&sequence);
         }
-        if cfg!(target_os = "macos") && !self.env.has("SSH_CONNECTION") {
+        if wants_pbcopy(cfg!(target_os = "macos"), &self.env) {
             use std::io::Write as _;
             use std::process::{Command, Stdio};
             if let Ok(mut child) = Command::new("pbcopy").stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
@@ -561,6 +565,8 @@ impl Ui {
 
     // --- 입력 ---
     fn on_input(&mut self, bytes: &[u8]) {
+        // 새 글이 오면 기다리던 ESC 타이머는 끝난 것이다. 아직 기다릴 일이 남았으면 dispatch 가 다시 건다.
+        self.escape_at = None;
         let events = self.input.feed_bytes(bytes);
         self.dispatch(events);
     }
@@ -621,11 +627,30 @@ impl Drop for Ui {
 /// 화면 전체를 돌린다. 서버 연결을 확인한 뒤 입력이 끝나거나 종료할 때까지 돈다.
 /// 이 future 는 `Send` 가 아니므로 `block_on` 이나 `LocalSet` 에서 돌린다.
 pub async fn run_terminal(options: Options) -> Result<Outcome, String> {
-    let Options { base_url, initial_session, input, output, size, signals, env, copy, herdr, now_ms, cwd } = options;
+    let Options { base_url, initial_session, input, output, size, signals, env, copy, herdr, now_ms, cwd, terminal_guard } = options;
     let theme = Rc::new(Theme::new(&env));
     let symbols = status_symbols(&env);
     let api = Arc::new(HttpTransport::new(&base_url).map_err(|e| e.message)?);
-    let (profiles, sessions) = tokio::join!(api.profiles(), api.sessions());
+    // 첫 조회를 기다리는 동안에도 Ctrl+C, Ctrl+D, 종료 신호, 입력 끝으로 나갈 수 있다. 그 사이 눌린 다른 글은 모아 둔다.
+    let (mut input, mut signals, mut pending, mut signals_open) = (input, signals, Vec::new(), true);
+    let (profiles, sessions) = {
+        let fetch = async { tokio::join!(api.profiles(), api.sessions()) };
+        tokio::pin!(fetch);
+        loop {
+            tokio::select! {
+                fetched = &mut fetch => break fetched,
+                signal = signals.recv(), if signals_open => match signal {
+                    Some(Signal::Terminate) => return Ok(Outcome { restart: false, session: None }),
+                    Some(Signal::Resize) => {}
+                    None => signals_open = false,
+                },
+                bytes = input.recv() => match bytes {
+                    Some(bytes) if !(bytes.contains(&0x03) || bytes.contains(&0x04)) => pending.push(bytes),
+                    _ => return Ok(Outcome { restart: false, session: None }),
+                },
+            }
+        }
+    };
     let (profiles, sessions) = match (profiles, sessions) {
         (Ok(profiles), Ok(sessions)) => (profiles, sessions),
         (Err(error), _) | (_, Err(error)) => {
@@ -648,12 +673,14 @@ pub async fn run_terminal(options: Options) -> Result<Outcome, String> {
     let (client, changes) = SessionClient::new(config);
     let (tx, msgs) = unbounded_channel();
     let term = env.get("TERM").unwrap_or("");
+    let dims = size();
     let mut ui = Ui {
         theme: theme.clone(),
         md: Rc::new(view::Md::new(Markdown::new((*theme).clone()))),
         symbols,
         out: output,
         size,
+        dims,
         now_ms,
         copy,
         cwd,
@@ -718,15 +745,17 @@ pub async fn run_terminal(options: Options) -> Result<Outcome, String> {
         spinner_at: None,
         env,
     };
-    let outcome = ui.run(initial_session, input, signals, changes, msgs).await;
+    let outcome = ui.run(initial_session, pending, input, signals, changes, msgs).await;
     ui.input.close();
+    // 터미널 복구가 먼저다. 원시 모드가 켜진 채로 Herdr 에 알리는 동안 기다리지 않는다.
     ui.restore_terminal();
+    drop(terminal_guard);
     ui.herdr.release().await;
     Ok(outcome)
 }
 
 impl Ui {
-    async fn run(&mut self, initial_session: Option<String>, mut input: UnboundedReceiver<Vec<u8>>, mut signals: UnboundedReceiver<Signal>, mut changes: UnboundedReceiver<Change>, mut msgs: UnboundedReceiver<Msg>) -> Outcome {
+    async fn run(&mut self, initial_session: Option<String>, pending: Vec<Vec<u8>>, mut input: UnboundedReceiver<Vec<u8>>, mut signals: UnboundedReceiver<Signal>, mut changes: UnboundedReceiver<Change>, mut msgs: UnboundedReceiver<Msg>) -> Outcome {
         self.start_terminal();
         self.load_models();
         match initial_session {
@@ -739,6 +768,10 @@ impl Ui {
             None => self.open_picker(PickerKind::Sessions, false),
         }
         self.render();
+        // 서버 조회를 기다리는 동안 먼저 눌린 글은 화면이 뜬 뒤에 넣는다.
+        for bytes in pending {
+            self.on_input(&bytes);
+        }
         self.refresh_server_version();
         let mut signals_open = true;
         while self.running {
@@ -790,10 +823,23 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
+/// OSC 52 로 보낼 수 있는 글의 한도(UTF-16 단위, 0.x `text.length`).
+const OSC52_LIMIT: usize = 70_000;
+
+/// 터미널에 클립보드를 맡기는 OSC 52 시퀀스. 너무 큰 글은 보내지 않는다.
+fn osc52(text: &str) -> Option<String> {
+    (text.encode_utf16().count() <= OSC52_LIMIT).then(|| format!("\x1b]52;c;{}\x07", base64(text.as_bytes())))
+}
+
+/// 이 컴퓨터의 `pbcopy` 도 쓸까: macOS 이고 SSH 너머가 아닐 때(`SSH_CONNECTION` 이 비었으면 SSH 가 아니다).
+fn wants_pbcopy(macos: bool, env: &Env) -> bool {
+    macos && env.get("SSH_CONNECTION").is_none_or(|value| value.is_empty())
+}
 
 #[cfg(test)]
 mod tests {
-    use super::base64;
+    use super::{OSC52_LIMIT, base64, osc52, wants_pbcopy};
+    use crate::env::Env;
 
     #[test]
     fn base64_matches_the_standard_alphabet_and_padding() {
@@ -802,5 +848,26 @@ mod tests {
         assert_eq!(base64(b"fo"), "Zm8=");
         assert_eq!(base64(b"foo"), "Zm9v");
         assert_eq!(base64("복사".as_bytes()), "67O17IKs");
+    }
+
+    #[test]
+    fn osc52_is_sent_up_to_seventy_thousand_utf16_units_and_not_beyond() {
+        assert_eq!(osc52("복사").as_deref(), Some("\x1b]52;c;67O17IKs\x07"));
+        assert!(osc52(&"a".repeat(OSC52_LIMIT)).is_some());
+        assert!(osc52(&"a".repeat(OSC52_LIMIT + 1)).is_none());
+        // 이모지는 UTF-16 으로 두 단위다.
+        assert!(osc52(&"😀".repeat(OSC52_LIMIT / 2)).is_some());
+        assert!(osc52(&"😀".repeat(OSC52_LIMIT / 2 + 1)).is_none());
+    }
+
+    #[test]
+    fn pbcopy_is_used_only_on_macos_outside_ssh_and_an_empty_ssh_variable_is_not_ssh() {
+        let none = Env::from_pairs(Vec::<(&str, &str)>::new());
+        let empty = Env::from_pairs([("SSH_CONNECTION", "")]);
+        let ssh = Env::from_pairs([("SSH_CONNECTION", "10.0.0.1 22 10.0.0.2 22")]);
+        assert!(wants_pbcopy(true, &none));
+        assert!(wants_pbcopy(true, &empty));
+        assert!(!wants_pbcopy(true, &ssh));
+        assert!(!wants_pbcopy(false, &none));
     }
 }

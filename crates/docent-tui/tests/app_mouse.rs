@@ -155,3 +155,21 @@ async fn the_right_button_and_a_mouse_turned_off_by_env_change_nothing() {
     assert_eq!(counter(&off), Some(1), "마우스를 끄면 휠과 클릭이 듣지 않는다");
     assert!(!off.other().contains("?1000h"));
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_default_copy_writes_an_osc_52_sequence_to_the_terminal_and_never_touches_pbcopy_over_ssh() {
+    // 시험용 복사 함수를 빼고 기본 복사를 쓴다. SSH_CONNECTION 이 있으면 macOS 에서도 pbcopy 를 부르지 않는다(실제 클립보드 보호).
+    let stub = Stub::with_sessions(&docent_core::js::JsValue::Array(Vec::new())).await;
+    let mut ui = Term::start(&stub.url, TermOptions { env: vec![("SSH_CONNECTION", "10.0.0.1 22 10.0.0.2 22".to_string())], system_copy: true, ..TermOptions::default() });
+    until("세션 선택창", || ui.screen().contains("세션 선택")).await;
+    let y = ui.row_of("세션 선택").unwrap();
+    ui.mouse("press", 1, y);
+    ui.mouse("drag", 6, y);
+    ui.mouse("release", 6, y);
+    until("OSC 52 복사", || ui.other().contains("\u{1b}]52;c;")).await;
+    let other = ui.other();
+    let at = other.find("\u{1b}]52;c;").unwrap();
+    assert!(other[at..].contains('\u{7}'), "OSC 52 는 BEL 로 끝난다: {other:?}");
+    assert!(lock(&ui.copied).is_empty(), "시험용 복사 함수는 쓰지 않았다");
+    ui.close().await;
+}

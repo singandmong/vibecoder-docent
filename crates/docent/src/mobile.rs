@@ -34,21 +34,27 @@ fn text(value: &JsValue) -> String {
 }
 
 /// tailscale 명령 하나를 실행하고 stdout 을 받는다. 없으면 ENOENT 문구, 20초를 넘기면 죽인다.
+/// 출력은 도는 동안 따로 읽는다(파이프 버퍼보다 큰 출력을 쓰는 동안 자식이 막히지 않게). `MAX_OUTPUT` 너머는 버린다.
 fn tailscale(bin: &str, args: &[&str]) -> Result<String, String> {
+    use std::io::Read as _;
     let mut child = match Command::new(bin).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() {
         Ok(child) => child,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Err(NO_TAILSCALE.to_string()),
         Err(error) => return Err(error.to_string()),
     };
+    let reader = child.stdout.take().map(|mut out| {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = (&mut out).take(MAX_OUTPUT as u64).read_to_end(&mut bytes);
+            let _ = std::io::copy(&mut out, &mut std::io::sink());
+            bytes
+        })
+    });
     let deadline = Instant::now() + COMMAND_TIMEOUT;
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                use std::io::Read as _;
-                let mut bytes = Vec::new();
-                if let Some(out) = child.stdout.take() {
-                    let _ = out.take(MAX_OUTPUT as u64).read_to_end(&mut bytes);
-                }
+                let bytes = reader.and_then(|reader| reader.join().ok()).unwrap_or_default();
                 let out = String::from_utf8_lossy(&bytes).into_owned();
                 return if status.success() { Ok(out) } else { Err(format!("tailscale {} 실패: 종료 코드 {}", args[..args.len().min(2)].join(" "), status.code().map_or_else(|| "없음".to_string(), |c| c.to_string()))) };
             }
@@ -56,6 +62,7 @@ fn tailscale(bin: &str, args: &[&str]) -> Result<String, String> {
             Ok(None) => {
                 let _ = child.kill();
                 let _ = child.wait();
+                // 손자가 파이프를 쥐고 있을 수 있어 읽기 스레드는 기다리지 않는다.
                 return Err(format!("tailscale {} 가 {}초 안에 끝나지 않았어요.", args[..args.len().min(2)].join(" "), COMMAND_TIMEOUT.as_secs()));
             }
             Err(error) => return Err(error.to_string()),

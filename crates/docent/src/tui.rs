@@ -1,7 +1,10 @@
 //! `docent tui [--url <주소>] [--session <세션 id>]` 와 별칭 `docent-tui` (0.x `bin/docent-tui.mjs`, 계약 5).
 //! 이미 켜져 있는 서버에 붙고 서버를 켜거나 끄지 않는다. 화면 본체는 `docent_tui::run_terminal` 이다.
 use std::io::IsTerminal;
+use std::panic::AssertUnwindSafe;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use docent_tui::text::terminal_safe_text;
 use docent_tui::tty::Tty;
@@ -117,8 +120,9 @@ pub fn run(args: &[String]) -> ExitCode {
         eprintln!("docent-tui: 대화형 터미널에서 실행해야 해요. 일반 터미널에서 docent-tui 를 실행하세요.");
         return ExitCode::FAILURE;
     }
+    let exe = canonical_exe();
     match run_terminal(&base_url, session) {
-        Ok(Outcome { restart: true, session }) => restart(&base_url, session.as_deref()),
+        Ok(Outcome { restart: true, session }) => restart(exe, &base_url, session.as_deref()),
         Ok(_) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("docent-tui: {}", terminal_safe_text(&message));
@@ -127,33 +131,59 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 }
 
-/// 원시 모드를 켜고 화면을 돌린다. 끝나면(오류 포함) 터미널을 되돌린 뒤에 돌려준다.
+/// 원시 모드를 켜고 화면을 돌린다. 끝나면(오류와 패닉 포함) 터미널을 되돌린 뒤에 돌려준다.
+/// 패닉 문구는 화면 위가 아니라 터미널을 되돌린 뒤 오류로 돌려줘 `stderr` 에 남는다.
 fn run_terminal(base_url: &str, session: Option<String>) -> Result<Outcome, String> {
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| format!("비동기 실행기를 만들지 못했어요 ({e})"))?;
     let (tty, input, signals) = Tty::open().map_err(|e| format!("터미널을 원시 모드로 바꾸지 못했어요 ({e})"))?;
     let mut options = Options::new(base_url, input, Box::new(std::io::stdout()), Box::new(docent_tui::tty::size), signals);
     options.initial_session = session;
-    let outcome = runtime.block_on(docent_tui::run_terminal(options));
-    drop(runtime);
-    drop(tty);
-    outcome
+    options.terminal_guard = Some(Box::new(tty));
+    let panic_text: Arc<Mutex<Option<String>>> = Arc::default();
+    let previous = std::panic::take_hook();
+    {
+        let slot = panic_text.clone();
+        std::panic::set_hook(Box::new(move |info| *slot.lock().unwrap_or_else(PoisonError::into_inner) = Some(info.to_string())));
+    }
+    let result = std::panic::catch_unwind(AssertUnwindSafe(|| runtime.block_on(docent_tui::run_terminal(options))));
+    std::panic::set_hook(previous);
+    // 진행 중인 읽기 작업을 기다리지 않는다. 터미널은 이미 되돌렸다.
+    runtime.shutdown_background();
+    match result {
+        Ok(outcome) => outcome,
+        Err(_) => Err(format!("예상하지 못한 오류로 멈췄어요.\n{}", panic_text.lock().unwrap_or_else(PoisonError::into_inner).take().unwrap_or_default())),
+    }
 }
 
-/// `/재시작`, `/업데이트`: 같은 실행 파일을 새로 띄운다. 파일이 바뀌었으면 새 버전이 뜬다. 같은 서버와 세션으로 이어 연다.
-fn restart(base_url: &str, session: Option<&str>) -> ExitCode {
-    let exe = match std::env::current_exe() {
-        Ok(exe) => exe,
-        Err(e) => {
-            eprintln!("docent-tui: 실행 파일 경로를 알 수 없어요: {e}");
-            return ExitCode::FAILURE;
-        }
-    };
+/// 이 프로세스의 실행 파일을 링크까지 풀어 한 번 잡는다. 업데이트로 파일이 바뀌면 Linux 의 `current_exe()` 는 `… (deleted)` 가 되므로 화면을 열기 전에 불러야 한다.
+fn canonical_exe() -> Result<PathBuf, String> {
+    std::env::current_exe().and_then(|exe| canonical_exe_of(&exe)).map_err(|e| format!("실행 파일 경로를 알 수 없어요: {e}"))
+}
+
+fn canonical_exe_of(path: &Path) -> std::io::Result<PathBuf> {
+    path.canonicalize()
+}
+
+/// 같은 서버와 세션으로 이어 여는 명령. `docent-tui` 별칭(링크)으로 띄웠어도 진짜 `docent` 에 `tui` 를 붙인다.
+fn restart_command(exe: &Path, base_url: &str, session: Option<&str>) -> Command {
     let mut command = Command::new(exe);
     command.args(["tui", "--url", base_url]);
     if let Some(session) = session {
         command.args(["--session", session]);
     }
-    match command.status() {
+    command
+}
+
+/// `/재시작`, `/업데이트`: 같은 실행 파일을 새로 띄운다. 파일이 바뀌었으면 새 버전이 뜬다. 같은 서버와 세션으로 이어 연다.
+fn restart(exe: Result<PathBuf, String>, base_url: &str, session: Option<&str>) -> ExitCode {
+    let exe = match exe {
+        Ok(exe) => exe,
+        Err(message) => {
+            eprintln!("docent-tui: {message}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match restart_command(&exe, base_url, session).status() {
         Ok(status) => ExitCode::from(status.code().map_or(1, |code| code as u8)),
         Err(e) => {
             eprintln!("docent-tui: {e}");
@@ -183,5 +213,28 @@ mod tests {
         for input in ["not a url", "http://", "http://x:99999"] {
             assert_eq!(origin_of(input), Err("Invalid URL".to_string()), "{input}");
         }
+    }
+
+    /// 별칭(심볼릭 링크)으로 띄워도 다시 띄울 실행 파일은 링크가 가리키는 진짜 파일이고, 인자는 `tui --url … --session …` 이다.
+    #[cfg(unix)]
+    #[test]
+    fn restart_runs_the_real_file_behind_an_alias_symlink_with_the_tui_subcommand() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let dir = tempfile::tempdir().unwrap();
+        let (real, link, record) = (dir.path().join("docent"), dir.path().join("docent-tui"), dir.path().join("args.txt"));
+        std::fs::write(&real, format!("#!/bin/sh\nprintf '%s\\n' \"$0\" \"$@\" > '{}'\nexit 7\n", record.display())).unwrap();
+        std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o755)).unwrap();
+        symlink(&real, &link).unwrap();
+        let canonical = super::canonical_exe_of(&link).unwrap();
+        assert_eq!(canonical, real.canonicalize().unwrap());
+        let status = super::restart_command(&canonical, "http://127.0.0.1:4747", Some("claude:p/s.jsonl")).status().unwrap();
+        assert_eq!(status.code(), Some(7));
+        let recorded = std::fs::read_to_string(&record).unwrap();
+        let lines: Vec<&str> = recorded.lines().collect();
+        assert_eq!(&lines[1..], ["tui", "--url", "http://127.0.0.1:4747", "--session", "claude:p/s.jsonl"]);
+        assert_eq!(lines[0], canonical.to_string_lossy());
+        let status = super::restart_command(&canonical, "http://x:1", None).status().unwrap();
+        assert_eq!(status.code(), Some(7));
+        assert_eq!(std::fs::read_to_string(&record).unwrap().lines().skip(1).collect::<Vec<_>>(), ["tui", "--url", "http://x:1"]);
     }
 }

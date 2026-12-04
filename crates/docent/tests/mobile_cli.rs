@@ -87,6 +87,10 @@ impl Sandbox {
     }
 
     fn mobile(&self, args: &[&str]) -> Output {
+        self.mobile_with(args, &[])
+    }
+
+    fn mobile_with(&self, args: &[&str], env: &[(&str, &str)]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_docent"))
             .arg("mobile")
             .args(args)
@@ -94,6 +98,7 @@ impl Sandbox {
             .env("DOCENT_HOME", self.dir.path().join("state"))
             .env("DOCENT_NO_KEYRING", "1")
             .env_remove("DOCENT_PORT")
+            .envs(env.iter().copied())
             .output()
             .unwrap()
     }
@@ -248,4 +253,41 @@ fn the_docent_mobile_name_runs_the_same_command() {
     let out = Command::new(&alias).arg("--help").output().unwrap();
     assert_eq!(out.status.code(), Some(0));
     assert!(text(&out.stdout).starts_with("사용법: docent-mobile"));
+}
+
+/// 파이프 버퍼(보통 64KB)보다 큰 출력도 자식이 쓰는 동안 읽어, 20초 시간 제한까지 가지 않는다.
+#[test]
+fn a_tailscale_status_bigger_than_the_pipe_buffer_is_read_while_the_command_runs() {
+    let sandbox = Sandbox::new();
+    sandbox.health("vibecoder-docent");
+    let pad = "x".repeat(125 * 1024);
+    sandbox.write("status.json", &format!(r#"{{"BackendState":"Running","Self":{{"DNSName":"{DNS}."}},"Pad":"{pad}"}}"#));
+    let started = std::time::Instant::now();
+    let out = sandbox.mobile(&["--port", &port_arg(sandbox.port)]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert!(started.elapsed() < std::time::Duration::from_secs(10), "{:?}", started.elapsed());
+    assert!(text(&out.stdout).starts_with("HTTPS 공유가 아직 꺼져 있어요."));
+}
+
+/// `--port` 가 없으면 `DOCENT_PORT`, 그다음 config.json 의 port, 마지막에 4747 이다(0.x `Number(env ?? config.port ?? 4747)`).
+#[test]
+fn without_a_port_flag_the_environment_beats_config_json() {
+    let sandbox = Sandbox::new();
+    sandbox.health("vibecoder-docent");
+    let live = port_arg(sandbox.port);
+    let off = format!("HTTPS 공유가 아직 꺼져 있어요. 켜려면 docent-mobile --port {live} --enable을 실행하세요.\n");
+    // config.json 의 port 만 있을 때(4747 이 아니라 이 포트를 본다)
+    std::fs::create_dir_all(sandbox.path().join("state")).unwrap();
+    sandbox.write("state/config.json", &format!(r#"{{"port":{live}}}"#));
+    let out = sandbox.mobile_with(&[], &[]);
+    assert_eq!((out.status.code(), text(&out.stdout)), (Some(0), off.clone()), "{}", text(&out.stderr));
+    // 환경변수가 config.json 보다 앞선다(config 의 포트는 아무도 듣지 않는 값)
+    sandbox.write("state/config.json", r#"{"port":1}"#);
+    let out = sandbox.mobile_with(&[], &[("DOCENT_PORT", &live)]);
+    assert_eq!((out.status.code(), text(&out.stdout)), (Some(0), off), "{}", text(&out.stderr));
+    // 반대로 환경변수가 죽은 포트면 config.json 이 살아 있어도 그 포트를 본다
+    sandbox.write("state/config.json", &format!(r#"{{"port":{live}}}"#));
+    let out = sandbox.mobile_with(&[], &[("DOCENT_PORT", "1")]);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(text(&out.stderr), "docent-mobile: 먼저 docent --no-open --port 1 명령으로 도슨트를 켜세요.\n");
 }
