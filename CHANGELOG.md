@@ -7,6 +7,9 @@
 ### 바뀜
 - 질문 도구를 호스트(omp, pi, Claude Code, Codex, Gemini CLI, Antigravity)와 상관없이 한 규칙으로 읽는다. 모양을 못 읽어도 인자 글 전체를 선택지 없는 질문 카드 하나로 남기고, 서버 로그에 호스트와 도구마다 한 번 경고한다. Codex 와 Antigravity 의 질문 줄에도 머리말, 선택지 설명, 추천 표시가 붙는다.
 
+### 고침
+- macOS 앱 아이콘이 Dock 에서 다른 앱보다 크게 보이던 문제. 노란 판이 그림 전체를 채우던 것을 macOS 아이콘 격자(1024 중 824, 둘레 투명 여백)에 맞춰 `docs/assets/logo.svg` 에서 다시 그렸다.
+
 ### 개발
 - Rust 1.0 준비(P0): 숨은 명령 `docent serve` 와 `docent __transcript`, 시험의 `DOCENT_BIN` 배선, `tests/golden/` 골든 자료와 생성기, 빈 라우트와 라이브 바깥 시험, `scripts/parity-diff.mjs`, 시험 운명표(`docs/rust-test-fates.md`).
 
