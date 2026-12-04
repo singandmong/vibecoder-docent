@@ -82,3 +82,4 @@
 - [0088 Rust 로 다시 쓰기](docs/decisions/0088-rust-rewrite.md), [Rust 전환 계획](docs/rust-rewrite-plan.md)
 - [0089 다른 사람이 설치하는 길](docs/decisions/0089-install-and-distribution.md)
 - [0090 세션마다 도슨트 고용 (2.0 방향)](docs/decisions/0090-hire-a-docent-per-session.md)
+- [0091 컴팩트 세션 목록과 모양 설정](docs/decisions/0091-compact-session-list.md)

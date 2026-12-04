@@ -13,8 +13,8 @@
   body.side-collapsed aside { overflow:hidden }
   body.side-collapsed aside h1 { display:flex; justify-content:space-between; padding:8px 12px; border-bottom:1px solid var(--line) }
   body.side-collapsed .brand { display:flex }
-  body.side-collapsed .side-title { display:flex }
-  body.side-collapsed .filter-row, body.side-collapsed #sessions { display:block }
+  body.side-collapsed .filter-row { display:flex }
+  body.side-collapsed #sessions, body.side-collapsed #sessionNotice:not(:empty) { display:block }
   body.side-collapsed .aside-tools { flex-direction:row; margin-left:auto }
   #sideToggle, #pipBtn, .resizer { display:none }
   aside h1 { flex-wrap:nowrap; gap:6px }
@@ -34,20 +34,18 @@
   body[data-mobile-view="work"] #workspace[data-stage="none"] #flowPane { display:flex }
   #flowPane { border:0 }
   .pane-title { min-height:52px; padding:4px 16px }
-  .sess-pin { top:calc(14px + 10.15px - var(--pin) / 2) }
   .sess-pin svg { width:18px; height:18px }
-  .choice { min-height:56px; padding:12px var(--side-pad) }
-  .crumb, button.chip.working { min-height:36px }
+  .choice { min-height:56px }
+  .crumb { min-height:36px }
   .sess-auto { min-height:44px; font-size:14px }
-  /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나 */
-  #filter, .sess-filter select { height:40px }
-  .sess-filter select { font-size:16px }
+  /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나. 목록 줄은 손가락에 맞게 위아래 12px. */
+  #filter, .list-pop select { height:40px }
+  .list-pop select, .seg label { font-size:16px }
   .sess-switch { font-size:14px }
+  aside { --row-py:12px }
   /* 낮은 화면(390x420 등)에서는 목록 아래와 꼬리줄까지 닿게 사이드바 전체가 세로로 스크롤된다. */
   body > aside, body.side-collapsed aside { overflow-y:auto; overflow-x:hidden }
   #sessions { min-height:200px }
-  .filter-row { padding:10px var(--side-pad) }
-  .sess { padding:14px var(--side-pad) }
   #log { padding:0 12px 16px; scrollbar-gutter:auto }
   #log .a, #log .thread-source { resize:none; max-width:100%; width:auto !important; height:auto !important }
   #chatBody > footer { padding:8px 10px }
