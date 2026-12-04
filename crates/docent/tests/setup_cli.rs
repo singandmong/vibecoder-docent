@@ -19,8 +19,8 @@ fn install_omp_writes_the_agent_definition_and_the_extension_under_the_home() {
     let sb = Sandbox::new();
     let out = sb.run("linux", free_port(), &["install-omp"]);
     assert!(out.status.success(), "{}", text(&out.stderr));
-    let agent = sb.home().join(".omp/agent/agents/vibecoder-docent.md");
-    let extension = sb.home().join(".omp/agent/extensions/vibecoder-docent-command.ts");
+    let agent = sb.home().join(".omp/agent/agents").join("vibecoder-docent.md");
+    let extension = sb.home().join(".omp/agent/extensions").join("vibecoder-docent-command.ts");
     assert_eq!(fs::read(&agent).unwrap(), [repo("adapters/omp/frontmatter.md"), repo("prompt/docent.md")].concat());
     assert_eq!(fs::read(&extension).unwrap(), repo("adapters/omp/docent-command.ts"));
     assert_eq!(text(&out.stdout), format!("installed: {}\ninstalled: {} (/docent, 새 omp 세션부터 적용)\n", agent.display(), extension.display()));

@@ -20,6 +20,12 @@ fn goldens(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
+/// 임시 home 을 `/fixture-home` 으로 바꾼다. Windows 는 그 경로의 `\` 도 `/` 로 맞춘다.
+fn rel(s: &str, home: &str) -> String {
+    let s = s.replace(home, FIXTURE_HOME);
+    if cfg!(windows) && s.starts_with(FIXTURE_HOME) { s.replace('\\', "/") } else { s }
+}
+
 /// `- 작업 폴더:` 머리 줄의 임시 home 만 `/fixture-home` 으로 바꾼다(본문 역슬래시는 건드리지 않는다).
 fn normalize(md: &str, home: &Path) -> String {
     let home = home.to_str().unwrap();
@@ -28,7 +34,7 @@ fn normalize(md: &str, home: &Path) -> String {
         .map(|l| match l.strip_prefix("- 작업 폴더: ") {
             Some(cwd) if !done => {
                 done = true;
-                format!("- 작업 폴더: {}", cwd.replace(home, FIXTURE_HOME))
+                format!("- 작업 폴더: {}", rel(cwd, home))
             }
             _ => l.to_string(),
         })
@@ -117,7 +123,7 @@ fn provider_golden_matches() {
     let (want_list, want_described) = (expected.get("list").as_array().unwrap(), expected.get("described").as_array().unwrap());
     assert_eq!(listed.len(), want_list.len(), "목록 길이");
     let home_s = home.to_str().unwrap();
-    let rel = |s: &str| s.replace(home_s, FIXTURE_HOME);
+    let rel = |s: &str| rel(s, home_s);
     for ((l, w), d) in listed.iter().zip(want_list).zip(want_described) {
         let mut pairs = vec![
             ("id", JsValue::str(&l.id)),

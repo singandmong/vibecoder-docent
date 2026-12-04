@@ -411,8 +411,10 @@ async fn the_settings_selector_defaults_to_the_sessions_model_and_a_model_scope_
     ui.key("\r").await;
     until_async("범위 저장", || async { f.default_profile().await.get("modelScope").as_array().is_some_and(|scope| scope.len() == 1) }).await;
     assert_eq!(f.default_profile().await.get("modelScope"), &j(&format!(r#"["{SECOND_MODEL}"]"#)));
+    // 저장 응답이 와야 범위 선택기가 닫힌다. 닫히기 전에 친 글자는 선택기가 먹는다(닫힌 뒤 상태줄에도 "모델 범위" 가 남으니 저장 항목으로 본다).
+    until("범위 선택기 닫힘", || !ui.screen().contains("범위 저장 (")).await;
     ui.key("$cheap").await;
-    assert!(ui.screen().contains("맞는 설정이 없어요"), "범위 밖 모델은 설정 목록에서 숨는다\n{}", ui.screen());
+    until("범위 밖 모델은 설정 목록에서 숨는다", || ui.screen().contains("맞는 설정이 없어요")).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

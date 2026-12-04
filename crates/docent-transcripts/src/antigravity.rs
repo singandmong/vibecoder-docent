@@ -437,8 +437,8 @@ fn hex(b: u8) -> Option<u8> {
     (b as char).to_digit(16).map(|d| d as u8)
 }
 
-/// `fileURLToPath(uri)`(posix). 호스트가 있거나 `%2f`, 틀린 퍼센트 부호면 던지므로 None.
-/// ponytail: WHATWG URL 의 나머지 정규화(IDNA 호스트, 윈도 드라이브 글자)는 따라 하지 않는다.
+/// `fileURLToPath(uri)`. 호스트가 있거나 `%2f`, 틀린 퍼센트 부호면 던지므로 None. Windows 는 드라이브 글자 경로로 바꾼다.
+/// ponytail: WHATWG URL 의 나머지 정규화(IDNA 호스트, UNC 호스트)는 따라 하지 않는다.
 fn file_url_to_path(uri: &str) -> Option<String> {
     let rest: String = uri.strip_prefix("file://")?.chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
     let rest = rest.replace('\\', "/");
@@ -487,7 +487,17 @@ fn file_url_to_path(uri: &str) -> Option<String> {
             i += 1;
         }
     }
-    String::from_utf8(out).ok()
+    let path = String::from_utf8(out).ok()?;
+    if cfg!(windows) {
+        // Node win32 `fileURLToPath`: `/C:/x` 는 `C:\x`, 드라이브 글자가 없으면 던진다.
+        let drive = path.strip_prefix('/')?;
+        let b = drive.as_bytes();
+        if b.len() < 2 || !b[0].is_ascii_alphabetic() || b[1] != b':' {
+            return None;
+        }
+        return Some(drive.replace('/', "\\"));
+    }
+    Some(path)
 }
 
 /// `workspace_uris`(JSON 배열)의 첫 `file://` 주소의 경로.
