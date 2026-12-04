@@ -573,7 +573,7 @@ pub async fn apply(app: &App, local: bool) -> Result<JsValue> {
 }
 
 /// `GET /api/update`. 응답에는 받을 주소와 sha256 을 담지 않는다(서버 안에만 있다).
-pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
+pub async fn status(_app: &App, local: bool, fresh: bool) -> Result<JsValue> {
     let latest = check_latest(env!("CARGO_PKG_VERSION"), fresh).await?;
     // `.app` 안(행 1)은 DMG 자산과 `.app` 위치 규칙으로 판정한다(계획 §7). 응답 모양은 같다.
     let bundle = app_update::running_bundle();

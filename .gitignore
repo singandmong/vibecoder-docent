@@ -5,6 +5,7 @@
 evals/transcripts/
 logs/
 data/
+!crates/docent-core/tests/data/
 node_modules/
 .venv/
 __pycache__/

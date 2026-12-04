@@ -480,6 +480,14 @@ fn host_of(url: &JsValue) -> Option<String> {
 }
 
 /// 이 컴퓨터 이름(`os.hostname()`).
+#[cfg(windows)]
+fn local_hostname() -> String {
+    // ponytail: Windows 는 COMPUTERNAME(NetBIOS 이름). DNS 이름이 필요하면 GetComputerNameExW.
+    std::env::var("COMPUTERNAME").unwrap_or_default()
+}
+
+/// 이 컴퓨터 이름(`os.hostname()`).
+#[cfg(not(windows))]
 fn local_hostname() -> String {
     let mut buf = [0u8; 256];
     // SAFETY: 크기를 넘기지 않게 길이를 함께 준다.
