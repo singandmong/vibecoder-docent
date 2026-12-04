@@ -27,7 +27,7 @@ jobs:
           node-version: 24
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace
+      - run: cargo test --workspace --no-fail-fast
 
   web:
     name: web bundle and Node tests / ubuntu-latest
