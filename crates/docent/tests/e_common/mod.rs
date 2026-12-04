@@ -6,6 +6,20 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+/// 가짜 omp: `omp --version` 이 성공하면 된다. Windows 에는 `true` 가 없어 docent 자신(`--version` 이 0 으로 끝난다)을 쓴다.
+pub fn omp_stub() -> &'static str {
+    if cfg!(windows) { env!("CARGO_BIN_EXE_docent") } else { "true" }
+}
+
+/// `env_clear` 뒤에 쓴다. Windows 는 SystemRoot 가 없으면 소켓 초기화가 실패해(WSAEPROVIDERFAILEDINIT) 서버에 연결하지 못한다.
+pub fn keep_system_env(cmd: &mut Command) {
+    for key in ["SystemRoot", "windir"] {
+        if let Some(value) = std::env::var_os(key) {
+            cmd.env(key, value);
+        }
+    }
+}
+
 pub struct Sandbox {
     pub dir: tempfile::TempDir,
 }
@@ -32,7 +46,7 @@ impl Sandbox {
         std::fs::read_to_string(self.runner_log()).unwrap_or_default().lines().map(String::from).collect()
     }
 
-    /// `docent` 실행. 환경은 모두 비우고 임시 HOME, 가짜 실행기, 가짜 플랫폼만 준다.
+    /// `docent` 실행. 환경은 모두 비우고 임시 HOME(Windows 는 USERPROFILE 도), 가짜 실행기, 가짜 플랫폼만 준다.
     pub fn docent(&self, platform: &str, port: u16, args: &[&str]) -> Command {
         assert!(cfg!(debug_assertions), "이 시험은 디버그 빌드에서만 돌아요: 릴리스 빌드는 가짜 실행기와 저장소를 무시하고 실제 launchctl, 키체인, 레지스트리를 건드려요");
         std::fs::create_dir_all(self.home()).unwrap();
@@ -41,14 +55,16 @@ impl Sandbox {
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", self.home())
+            .env("USERPROFILE", self.home())
             .env("DOCENT_HOME", self.home().join(".docent"))
             .env("DOCENT_NO_KEYRING", "1")
             .env("DOCENT_PORT", port.to_string())
             .env("DOCENT_INSTALL_DIR", self.bin_dir())
-            .env("OMP_BIN", "true")
+            .env("OMP_BIN", omp_stub())
             .env("DOCENT_TEST_SERVICE_FAKE", self.runner_log())
             .env("DOCENT_TEST_PLATFORM", platform)
             .current_dir(self.dir.path());
+        keep_system_env(&mut cmd);
         cmd
     }
 

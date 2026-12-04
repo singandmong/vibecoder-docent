@@ -27,12 +27,16 @@ fn install_writes_a_launch_agent_under_the_given_home_and_registers_it_through_t
         format!("<key>DOCENT_SERVICE_LABEL</key>\n\t\t<string>{LABEL}</string>"),
         "<key>KeepAlive</key>\n\t<true/>".to_string(),
         "<key>AbandonProcessGroup</key>\n\t<true/>".to_string(),
-        format!("<string>{}</string>", sb.home().join(".docent/server.log").display()),
+        format!("<string>{}</string>", sb.home().join(".docent").join("server.log").display()),
     ] {
         assert!(plist.contains(&expected), "{expected}\n{plist}");
     }
     let omp = plist.split("<key>OMP_BIN</key>\n\t\t<string>").nth(1).and_then(|rest| rest.split("</string>").next()).unwrap();
-    assert!(omp.starts_with('/') && omp.ends_with("/true"), "omp resolved to an absolute path: {omp}");
+    if cfg!(windows) {
+        assert_eq!(omp, e_common::omp_stub(), "OMP_BIN given as a path is kept");
+    } else {
+        assert!(omp.starts_with('/') && omp.ends_with("/true"), "omp resolved to an absolute path: {omp}");
+    }
     let calls = sb.runner_calls();
     assert_eq!(calls.len(), 2, "{calls:?}");
     assert!(calls[0].starts_with("launchctl bootout gui/") && calls[0].ends_with(&format!("/{LABEL}")), "{calls:?}");
@@ -207,6 +211,7 @@ fn install_from(sb: &Sandbox, exe: &std::path::Path) -> std::process::Output {
     sb.docent_at(exe, "macos", free_port(), &["service", "install"]).output().unwrap()
 }
 
+#[cfg(unix)] // 앱 번들 판정은 macOS 의 `/` 경로 규칙(`.app/Contents/MacOS/docent`)이라 Windows 에서는 뜻이 없다.
 #[test]
 fn bundled_install_registers_when_no_definition_exists() {
     let sb = Sandbox::new();
@@ -219,6 +224,7 @@ fn bundled_install_registers_when_no_definition_exists() {
     assert!(calls[0].starts_with("launchctl bootout gui/") && calls[1].starts_with("launchctl bootstrap gui/"), "{calls:?}");
 }
 
+#[cfg(unix)] // 앱 번들 판정은 macOS 의 `/` 경로 규칙(`.app/Contents/MacOS/docent`)이라 Windows 에서는 뜻이 없다.
 #[test]
 fn bundled_install_leaves_a_definition_for_the_same_app_alone() {
     let sb = Sandbox::new();
@@ -231,6 +237,7 @@ fn bundled_install_leaves_a_definition_for_the_same_app_alone() {
     assert_eq!(fs::read_to_string(plist_path(&sb.home(), LABEL)).unwrap(), before);
 }
 
+#[cfg(unix)] // 앱 번들 판정은 macOS 의 `/` 경로 규칙(`.app/Contents/MacOS/docent`)이라 Windows 에서는 뜻이 없다.
 #[test]
 fn bundled_install_re_registers_when_the_definition_points_at_another_app() {
     let sb = Sandbox::new();
@@ -245,6 +252,7 @@ fn bundled_install_re_registers_when_the_definition_points_at_another_app() {
     assert!(calls[0].starts_with("launchctl bootout gui/") && calls[0].ends_with(&format!("/{LABEL}")) && calls[1].starts_with("launchctl bootstrap gui/"), "{calls:?}");
 }
 
+#[cfg(unix)] // 앱 번들 판정은 macOS 의 `/` 경로 규칙(`.app/Contents/MacOS/docent`)이라 Windows 에서는 뜻이 없다.
 #[test]
 fn bundled_install_leaves_a_definition_outside_any_app_alone() {
     let sb = Sandbox::new();
@@ -257,6 +265,7 @@ fn bundled_install_leaves_a_definition_outside_any_app_alone() {
     assert_eq!(fs::read_to_string(plist_path(&sb.home(), LABEL)).unwrap(), before);
 }
 
+#[cfg(unix)] // 앱 번들 판정은 macOS 의 `/` 경로 규칙(`.app/Contents/MacOS/docent`)이라 Windows 에서는 뜻이 없다.
 #[test]
 fn bundled_install_registers_beside_a_definition_with_another_label_without_touching_it() {
     let sb = Sandbox::new();

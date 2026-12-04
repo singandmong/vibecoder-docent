@@ -864,7 +864,9 @@ mod tests {
 
     #[test]
     fn paths_and_git_rules() {
-        assert_eq!(resolve(Path::new("/a/b/../c/./d/")), PathBuf::from("/a/c/d"));
+        // Node `path.resolve` 처럼 Windows 는 "/a" 를 현재 드라이브 루트(D:\) 아래로 푼다.
+        let root = std::env::current_dir().unwrap().ancestors().last().unwrap().to_path_buf();
+        assert_eq!(resolve(Path::new("/a/b/../c/./d/")), root.join("a/c/d"));
         assert_eq!(worktree_common("/r/.git/worktrees/x"), Some("/r/.git".into()));
         assert_eq!(worktree_common("/r/.git/worktrees/x/"), Some("/r/.git".into()));
         assert_eq!(worktree_common("/r/.git/modules/x"), None);

@@ -3,6 +3,8 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::process::Command;
 
+mod e_common;
+
 /// 어떤 요청에도 `health_body` 를 답하는 가짜 서버에 `docent doctor --json` 을 돌린다. 공백을 모두 뗀 stdout.
 fn doctor(health_body: &'static str) -> String {
     let home = tempfile::tempdir().unwrap();
@@ -14,15 +16,15 @@ fn doctor(health_body: &'static str) -> String {
             let _ = stream.write_all(format!("HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n{health_body}").as_bytes());
         }
     });
-    let out = Command::new(env!("CARGO_BIN_EXE_docent"))
-        .args(["doctor", "--json", "--port", &port.to_string()])
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_docent"));
+    cmd.args(["doctor", "--json", "--port", &port.to_string()])
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
-        .env("OMP_BIN", "true")
+        .env("OMP_BIN", e_common::omp_stub())
         .env("DOCENT_NO_KEYRING", "1")
-        .env("DOCENT_HOME", home.path())
-        .output()
-        .unwrap();
+        .env("DOCENT_HOME", home.path());
+    e_common::keep_system_env(&mut cmd);
+    let out = cmd.output().unwrap();
     String::from_utf8_lossy(&out.stdout).split_whitespace().collect()
 }
 

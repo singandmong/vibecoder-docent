@@ -523,6 +523,14 @@ impl Target {
 
     /// parity-diff 의 `detectAntigravity` 와 같은 판별. 맞지 않으면 None.
     pub fn detect(path: &str) -> Option<Target> {
+        // Node 는 먼저 `toPosix`(구분자를 `/` 로)를 한다. Windows 경로(C:\Users\...)도 같은 표지로 찾는다.
+        let posix;
+        let path = if cfg!(windows) {
+            posix = path.replace('\\', "/");
+            posix.as_str()
+        } else {
+            path
+        };
         for (source, dir) in SOURCES {
             let marker = format!("/{dir}/conversations/");
             if let Some(idx) = path.rfind(&marker) {

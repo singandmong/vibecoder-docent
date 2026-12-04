@@ -137,7 +137,11 @@ mod tests {
     use std::collections::HashMap;
 
     fn resolve(env: &[(&str, &str)], config: &str) -> Result<Settings, String> {
-        let map: HashMap<String, String> = env.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let mut map: HashMap<String, String> = env.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        // OS 홈은 Windows 에서 USERPROFILE 이다(`os_home`). 시험은 HOME 만 적어도 되게 같은 값을 준다.
+        if let Some(home) = map.get("HOME").cloned() {
+            map.entry("USERPROFILE".to_string()).or_insert(home);
+        }
         let get = |name: &str| map.get(name).cloned();
         Settings::resolve(&get, docent_home(&get)?, parse(config).unwrap())
     }

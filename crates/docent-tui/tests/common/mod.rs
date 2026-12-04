@@ -25,9 +25,9 @@ pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// 조건이 될 때까지 기다린다(10초 한도).
+/// 조건이 될 때까지 기다린다(30초 한도: 느린 CI 러너에서 15초를 넘긴 적이 있다. 통과하는 시험은 그만큼 기다리지 않는다).
 pub async fn until(what: &str, mut check: impl FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(10);
+    let end = Instant::now() + Duration::from_secs(30);
     while !check() {
         assert!(Instant::now() < end, "시간 안에 되지 않았어요: {what}");
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -39,7 +39,7 @@ where
     F: FnMut() -> Fut,
     Fut: Future<Output = bool>,
 {
-    let end = Instant::now() + Duration::from_secs(15);
+    let end = Instant::now() + Duration::from_secs(30);
     while !check().await {
         assert!(Instant::now() < end, "시간 안에 되지 않았어요: {what}");
         tokio::time::sleep(Duration::from_millis(20)).await;
