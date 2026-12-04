@@ -120,6 +120,8 @@ pub async fn serve() -> ExitCode {
         eprintln!("docent: {message}");
         return ExitCode::FAILURE;
     }
+    // 실행 파일이 `.app` 안이면 앱이 휴지통으로 가는지 1분마다 본다(계획 §7).
+    crate::app_update::watch_trash_on_start(app.shutdown.clone());
 
     wait_for_signal(&app.shutdown).await;
     // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(이 뒤에는 저장소의 늦은 답도 봇을 켜지 못한다).

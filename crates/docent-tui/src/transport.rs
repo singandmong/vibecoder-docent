@@ -13,6 +13,9 @@ use reqwest::{Client, Method, RequestBuilder, Response, Url};
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// 응답 본문이 이만큼 조용하면 끊긴 것으로 본다(SSE 는 15초마다 ping 이 온다).
 const READ_TIMEOUT: Duration = Duration::from_secs(300);
+/// `POST /api/update` 의 읽기 제한. `.app` 안의 서버(행 1)는 DMG 를 받고(최대 15분, `docent_server::app_update::DMG_TIMEOUT`) 확인을 마친 뒤 답하므로
+/// 그보다 1분 더 기다린다(이 crate 는 docent-server 에 기대지 않으므로 값을 옮겨 적는다).
+const UPDATE_READ_TIMEOUT: Duration = Duration::from_secs(16 * 60);
 /// 본문을 읽다가 끊겼을 때의 문구.
 const STREAM_CUT: &str = "연결이 끊겼어요.";
 
@@ -196,6 +199,20 @@ fn string(text: &str) -> JsValue {
 pub struct HttpTransport {
     base: Url,
     client: Client,
+    /// `update_apply` 만 쓴다(읽기 제한이 길다).
+    update_client: Client,
+}
+
+/// 리다이렉트와 환경 프록시는 쓰지 않고, 연결은 재사용하지 않는다.
+fn local_client(read_timeout: Duration) -> Result<Client, TransportError> {
+    Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .no_proxy()
+        .pool_max_idle_per_host(0)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .read_timeout(read_timeout)
+        .build()
+        .map_err(|e| TransportError::new(e.to_string(), 0))
 }
 
 impl HttpTransport {
@@ -203,15 +220,7 @@ impl HttpTransport {
     /// 연결은 재사용하지 않는다. 로컬 연결은 싸고, 서버가 닫은 연결을 다시 쓰다 생기는 실패가 없다.
     pub fn new(base_url: &str) -> Result<Self, TransportError> {
         let base = Url::parse(&format!("{}/", base_url.trim_end_matches('/'))).map_err(|e| TransportError::new(format!("서버 주소가 올바르지 않아요 ({e})."), 0))?;
-        let client = Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .no_proxy()
-            .pool_max_idle_per_host(0)
-            .connect_timeout(CONNECT_TIMEOUT)
-            .read_timeout(READ_TIMEOUT)
-            .build()
-            .map_err(|e| TransportError::new(e.to_string(), 0))?;
-        Ok(Self { base, client })
+        Ok(Self { base, client: local_client(READ_TIMEOUT)?, update_client: local_client(UPDATE_READ_TIMEOUT)? })
     }
 
     pub fn base_url(&self) -> &str {
@@ -239,7 +248,11 @@ impl HttpTransport {
     }
 
     async fn json(&self, method: Method, url: Url, body: Option<&JsValue>) -> Result<JsValue, TransportError> {
-        let mut request = self.client.request(method, url).header("accept", "application/json");
+        Self::json_with(&self.client, method, url, body).await
+    }
+
+    async fn json_with(client: &Client, method: Method, url: Url, body: Option<&JsValue>) -> Result<JsValue, TransportError> {
+        let mut request = client.request(method, url).header("accept", "application/json");
         if let Some(body) = body {
             request = request.header("content-type", "application/json").body(text_of(body));
         }
@@ -286,9 +299,9 @@ impl HttpTransport {
         self.get("/api/update", query).await
     }
 
-    /// 새 버전 설치. 응답 뒤 서버가 새 파일로 다시 켜진다.
+    /// 새 버전 설치. 응답 뒤 서버가 새 파일로 다시 켜진다. DMG 를 받는 동안 답이 늦으므로 읽기 제한이 긴 클라이언트를 쓴다.
     pub async fn update_apply(&self) -> Result<JsValue, TransportError> {
-        self.send(Method::POST, "/api/update", &object([("apply", JsValue::Bool(true))])).await
+        Self::json_with(&self.update_client, Method::POST, self.url("/api/update", &[]), Some(&object([("apply", JsValue::Bool(true))]))).await
     }
 
     pub async fn evidence(&self, session_id: &str, reference: &str, profile_id: &str) -> Result<JsValue, TransportError> {

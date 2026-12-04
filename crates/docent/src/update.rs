@@ -43,7 +43,8 @@ fn report_secrets(port: u16) {
 fn post_apply(port: u16) -> Option<(u16, JsValue)> {
     let body = r#"{"apply":true}"#;
     let mut stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), Duration::from_secs(3)).ok()?;
-    stream.set_read_timeout(Some(Duration::from_secs(240))).ok()?;
+    // `.app` 안의 서버(행 1)는 DMG 를 받고(최대 15분) 마운트·서명 확인까지 마친 뒤 답하므로 그보다 1분 더 기다린다.
+    stream.set_read_timeout(Some(docent_server::app_update::DMG_TIMEOUT + Duration::from_secs(60))).ok()?;
     let request = format!("POST /api/update HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
     stream.write_all(request.as_bytes()).ok()?;
     let mut raw = Vec::new();

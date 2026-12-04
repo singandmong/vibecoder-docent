@@ -1,3 +1,4 @@
+mod app_update_cli;
 mod cli;
 mod doctor;
 mod herdr;
@@ -69,6 +70,8 @@ fn main() -> ExitCode {
         Some("telegram") => telegram::run(rest),
         Some("herdr") => herdr::run(rest),
         Some("__respawn") => server_process::respawn(rest),
+        Some("__app-update") => app_update_cli::update(rest),
+        Some("__app-replace") => app_update_cli::replace(rest),
         Some("install-omp") => install_omp::run(rest),
         Some("service") => service::run(rest),
         Some("setup") => setup::run(rest),

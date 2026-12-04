@@ -69,6 +69,8 @@
 
 `scripts/check-design.mjs` 는 시험 파일은 아니지만 서버 실행만 `DOCENT_BIN serve` 로 바꿔 그대로 쓴다(5.6). 웹 화면이 그대로이므로 19개 규칙이 그대로 통과해야 한다.
 
+`mac-updater.test.mjs` 는 P5 에서 `crates/docent-server/tests/app_update.rs` 로 다시 썼다. 외부 도구(hdiutil, codesign, ditto, xattr, plutil, launchctl, open)는 가짜 셸 스크립트로, 프로세스와 시간은 가짜로 바꾼다. 8개의 대응: 이 CPU 의 신뢰할 zip 만(1) → 이 저장소의 sha256 이 있는 universal DMG 만(CPU 구분이 없어졌다), 다시 검사(2) → 정규화한 뒤 DMG 주소 검사, sha256 불일치 파일 삭제(3) → 불일치면 파일을 아예 쓰지 않음, 서명·번들 id·버전(4) → 마운트한 DMG 안의 앱에서 같은 세 가지와 실패 시 detach, 설치 대상(5) → `.app` 의 `canInstall` 표(부모 쓰기 불가, `/Volumes`, AppTranslocation, DMG 없음은 `crates/docent/tests/update_cli.rs` 가 번들 안 서버의 `/api/update` 로 본다), 셸 인용(6) → 폐기(셸 스크립트 대신 `docent __app-replace` 실행자가 인자 목록으로 도구를 부른다), 스크립트 순서(7) → 행 1·3 의 단계 순서, 실제 교체와 되돌리기(8) → 임시 `.app` 실제 파일로 교체 뒤 다시 열기가 실패하면 되돌림. 더한 것: 30초 대기 중단(변경 없음, 행 1 은 서비스 되살림), health 실패 되돌리기, 모든 실패에서 detach, `setsid` 새 세션, 행 3 의 launchctl 없음, 휴지통 감시.
+
 ### 운명별 행 수
 
 | 운명 | 행 |

@@ -1,7 +1,7 @@
 //! 새 버전 확인과 설치(`app/update.mjs`, 계획 §3.7 §7, ADR 0089). 웹, 터미널(`docent update`), 텔레그램이 같이 쓴다.
 //! 새 버전은 이 저장소의 GitHub 릴리스 `docent-<버전>-<target>.tar.gz`(Windows 는 `.zip`) 한 곳에서만 받는다. GitHub 가 알려 준 sha256 과 맞지 않으면 설치하지 않는다.
 //! 설치는 지금 실행 중인 `docent` 파일을 새 파일로 바꾸는 것이다(같은 폴더에 쓴 임시 파일을 이름 바꾸기). 0.x 의 npm 은 없다.
-//! 계획 §7 교체 행 1(`.app` 안, DMG)은 P5(macOS 앱)로 미룬다. 지금은 `.app` 안의 서버는 설치 불가로 답한다.
+//! 계획 §7 교체 행 1(`.app` 안, DMG)은 `app_update` 가 한다. 여기서는 `.app` 인지 보고 그쪽으로 보낸다.
 //! GitHub 클라이언트는 https 리다이렉트만 최대 5번 따른다. `DOCENT_UPDATE_API` 가 있을 때(시험)만 `http://127.0.0.1` 도 허용한다.
 //! 첫 요청과 리다이렉트는 같은 주소 검사(`allowed_url`)를 거치고, 받는 본문은 상한까지만 읽는다.
 use std::io::Read;
@@ -15,6 +15,7 @@ use reqwest::Url;
 use sha2::{Digest, Sha256};
 
 use crate::App;
+use crate::app_update;
 use crate::error::{Error, Result};
 use crate::jv::{object, s, set};
 
@@ -271,7 +272,7 @@ pub fn remove_stale_old() {
     }
 }
 
-fn writable(dir: &Path) -> bool {
+pub(crate) fn writable(dir: &Path) -> bool {
     tempfile::Builder::new().prefix(".docent-write-test-").tempfile_in(dir).is_ok()
 }
 
@@ -280,8 +281,8 @@ fn in_cargo_target(exe: &Path) -> bool {
     exe.ancestors().skip(1).any(|dir| std::fs::read_to_string(dir.join("CACHEDIR.TAG")).is_ok_and(|tag| tag.contains("created by cargo")))
 }
 
-/// 계획 §7 `canInstall`. 단독 실행 파일은 cargo 빌드 폴더 안이 아니고(`allow_target` 이 있는 시험만 예외) 그 폴더에 쓸 수 있을 때만 참이다.
-/// `.app` 안(행 1, DMG 교체)은 P5 에서 구현하므로 지금은 거짓이다.
+/// 계획 §7 `canInstall` 의 단독 실행 파일 규칙(자기 파일 바꾸기). cargo 빌드 폴더 안이 아니고(`allow_target` 이 있는 시험만 예외) 그 폴더에 쓸 수 있을 때만 참이다.
+/// `.app` 안은 실행 파일만 바꾸면 서명이 깨지므로 늘 거짓이다. `.app` 은 `app_update` 의 DMG 교체 규칙(`app_update::target_ok`)을 따른다.
 pub fn can_install(exe: &Path, allow_target: bool) -> bool {
     let in_app = exe.components().any(|c| matches!(c, Component::Normal(n) if n.to_str().is_some_and(|n| n.ends_with(".app"))));
     !in_app && (allow_target || !in_cargo_target(exe)) && exe.parent().is_some_and(writable)
@@ -298,13 +299,17 @@ async fn installable_exe_blocking() -> Option<PathBuf> {
     tokio::task::spawn_blocking(installable_exe).await.ok().flatten()
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-async fn download(url: &str, loopback_http: bool) -> std::result::Result<Vec<u8>, String> {
+/// 실행 파일 압축(수십 MB)을 받는 전체 시간 제한.
+pub(crate) const BINARY_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// `timeout` 은 연결부터 본문 끝까지의 전체 시간 제한이다(실행 파일은 `BINARY_TIMEOUT`, 앱 DMG 는 더 길다).
+pub(crate) async fn download(url: &str, loopback_http: bool, timeout: Duration) -> std::result::Result<Vec<u8>, String> {
     let url = Url::parse(url).ok().filter(|url| allowed_url(url, loopback_http)).ok_or("https 주소만 받아요")?;
-    let response = client(loopback_http, Duration::from_secs(60)).map_err(|e| e.message)?.get(url).send().await.map_err(|e| if e.is_timeout() { "시간 초과".to_string() } else { "연결 실패".to_string() })?;
+    let response = client(loopback_http, timeout).map_err(|e| e.message)?.get(url).send().await.map_err(|e| if e.is_timeout() { "시간 초과".to_string() } else { "연결 실패".to_string() })?;
     if !response.status().is_success() {
         return Err(format!("HTTP {}", response.status().as_u16()));
     }
@@ -439,7 +444,7 @@ fn replace_exe(archive: &[u8], format: Format, exe: &Path) -> std::result::Resul
 
 /// 릴리스 파일을 받아 sha256 을 확인하고 `exe` 자리를 바꾼다. 확인이 어긋나면 설치하지 않는다.
 pub async fn install_release(url: &str, sha256: &str, exe: &Path, loopback_http: bool, format: Format) -> Result<()> {
-    let bytes = download(url, loopback_http).await.map_err(|why| Error::new(502, format!("새 버전을 내려받지 못했어요 ({why}).")))?;
+    let bytes = download(url, loopback_http, BINARY_TIMEOUT).await.map_err(|why| Error::new(502, format!("새 버전을 내려받지 못했어요 ({why}).")))?;
     if hex(&Sha256::digest(&bytes)) != sha256 {
         return Err(Error::new(502, "내려받은 파일이 GitHub 가 알려 준 sha256 과 달라요. 설치하지 않았어요."));
     }
@@ -491,6 +496,11 @@ fn shutdown_soon(app: &App) {
 
 static UPDATING: AtomicBool = AtomicBool::new(false);
 
+/// 업데이트가 진행 중인가(휴지통 감시가 건너뛴다). 설치가 끝난 뒤에도 서버가 내려갈 때까지 참이다.
+pub(crate) fn updating() -> bool {
+    UPDATING.load(Ordering::SeqCst)
+}
+
 /// 업데이트 한 번의 독점권. 버려지면(취소, 패닉 포함) 풀린다. 설치가 끝난 뒤에는 서버가 곧 내려가므로 풀지 않는다.
 struct Busy {
     release: bool,
@@ -518,6 +528,9 @@ pub async fn perform(app: &App, expect: Option<&str>) -> Result<JsValue> {
 }
 
 async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy) -> Result<JsValue> {
+    if let Some(bundle) = app_update::running_bundle() {
+        return install_app(app, expect, busy, bundle).await;
+    }
     let Some(exe) = installable_exe_blocking().await else { return Err(Error::new(403, NOT_INSTALLABLE_REASON)) };
     let latest = check_latest(app.version, true).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
@@ -534,6 +547,21 @@ async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy) -> Res
     Ok(object([("updated", JsValue::Bool(true)), ("from", s(app.version)), ("to", s(&latest.latest)), ("restart", s(restart))]))
 }
 
+/// 행 1: 서버 실행 파일이 `.app` 안이면 DMG 로 앱 전체를 바꾼다. 실행자를 띄운 뒤 `restart: "supervisor"` 로 답하고, 실행자가 2초(`GRACE`) 뒤 서비스를 내린다.
+async fn install_app(app: &App, expect: Option<&str>, busy: &mut Busy, bundle: PathBuf) -> Result<JsValue> {
+    if let Some(reason) = app_update::block_reason(&bundle).await {
+        return Err(Error::new(403, reason));
+    }
+    let latest = check_latest(app.version, true).await?;
+    if !latest.available || expect.is_some_and(|e| e != latest.latest) {
+        return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
+    }
+    let asset = latest.app.as_ref().ok_or_else(|| Error::new(409, latest.app_reason.unwrap_or(app_update::NO_APP_ASSET)))?;
+    app_update::start_server_row(bundle, asset, &latest.latest, app.settings.port).await?;
+    busy.release = false;
+    Ok(object([("updated", JsValue::Bool(true)), ("from", s(app.version)), ("to", s(&latest.latest)), ("restart", s("supervisor"))]))
+}
+
 /// `POST /api/update {apply:true}`. 이 컴퓨터의 주소로 연 화면만 설치할 수 있다. 권한 검사가 먼저다.
 pub async fn apply(app: &App, local: bool) -> Result<JsValue> {
     if !local {
@@ -545,10 +573,15 @@ pub async fn apply(app: &App, local: bool) -> Result<JsValue> {
 /// `GET /api/update`. 응답에는 받을 주소와 sha256 을 담지 않는다(서버 안에만 있다).
 pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
     let latest = check_latest(app.version, fresh).await?;
+    // `.app` 안(행 1)은 DMG 자산과 `.app` 위치 규칙으로 판정한다(계획 §7). 응답 모양은 같다.
+    let bundle = app_update::running_bundle();
+    let (installable, reason) = if bundle.is_some() { (latest.available && latest.app.is_some(), latest.app_reason) } else { (latest.installable, latest.reason) };
     let block = if !latest.available {
         None
     } else if !local {
         Some(LOOPBACK_ONLY)
+    } else if let Some(bundle) = &bundle {
+        app_update::block_reason(bundle).await
     } else if installable_exe_blocking().await.is_none() {
         Some(NOT_INSTALLABLE_REASON)
     } else {
@@ -558,9 +591,9 @@ pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
         ("current", s(&latest.current)),
         ("latest", s(&latest.latest)),
         ("available", JsValue::Bool(latest.available)),
-        ("installable", JsValue::Bool(latest.installable)),
+        ("installable", JsValue::Bool(installable)),
     ]);
-    if let Some(reason) = block.or(latest.reason) {
+    if let Some(reason) = block.or(reason) {
         set(&mut out, "reason", s(reason));
     }
     if let Some(app_asset) = &latest.app {
@@ -572,7 +605,7 @@ pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
     if latest.published_at != JsValue::Undefined {
         set(&mut out, "publishedAt", latest.published_at.clone());
     }
-    set(&mut out, "canInstall", JsValue::Bool(latest.installable && block.is_none()));
+    set(&mut out, "canInstall", JsValue::Bool(installable && block.is_none()));
     Ok(out)
 }
 
@@ -876,7 +909,7 @@ mod tests {
         std::fs::write(dir.path().join("CACHEDIR.TAG"), "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n").unwrap();
         assert!(!can_install(&exe, false));
         assert!(can_install(&exe, true));
-        // 앱 묶음 안(행 1)은 P5 전까지 거짓이다.
+        // 앱 묶음 안(행 1)은 실행 파일만 바꾸지 않는다(DMG 교체는 app_update).
         let app = dir.path().join("Docent.app/Contents/MacOS");
         std::fs::create_dir_all(&app).unwrap();
         assert!(!can_install(&temp_exe(&app), true));
