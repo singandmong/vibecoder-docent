@@ -193,3 +193,80 @@ fn an_unsafe_service_label_is_refused_everywhere_before_any_file_or_command() {
     assert!(sb.runner_calls().is_empty(), "{:?}", sb.runner_calls());
     assert!(!sb.home().join("Library").exists() && !sb.dir.path().join("evil.plist").exists());
 }
+
+/// 우리 라벨의 정의를 `program` 을 가리키게 직접 쓴다. 쓴 글을 돌려준다.
+fn define(sb: &Sandbox, label: &str, program: &std::path::Path) -> String {
+    let path = plist_path(&sb.home(), label);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let text = format!("<key>Label</key>\n\t<string>{label}</string>\n<key>ProgramArguments</key>\n\t<array>\n\t\t<string>{}</string>\n\t\t<string>--no-open</string>\n\t</array>\n", program.display());
+    fs::write(&path, &text).unwrap();
+    text
+}
+
+fn install_from(sb: &Sandbox, exe: &std::path::Path) -> std::process::Output {
+    sb.docent_at(exe, "macos", free_port(), &["service", "install"]).output().unwrap()
+}
+
+#[test]
+fn bundled_install_registers_when_no_definition_exists() {
+    let sb = Sandbox::new();
+    let app = sb.bundle_exe("A");
+    let out = install_from(&sb, &app);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(fs::read_to_string(plist_path(&sb.home(), LABEL)).unwrap().contains(&format!("<string>{}</string>\n\t\t<string>--no-open", app.display())));
+    let calls = sb.runner_calls();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls[0].starts_with("launchctl bootout gui/") && calls[1].starts_with("launchctl bootstrap gui/"), "{calls:?}");
+}
+
+#[test]
+fn bundled_install_leaves_a_definition_for_the_same_app_alone() {
+    let sb = Sandbox::new();
+    let app = sb.bundle_exe("A");
+    let before = define(&sb, LABEL, &app);
+    let out = install_from(&sb, &app);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains("그대로 둬요") && text(&out.stdout).contains(&app.display().to_string()), "{}", text(&out.stdout));
+    assert!(sb.runner_calls().is_empty(), "{:?}", sb.runner_calls());
+    assert_eq!(fs::read_to_string(plist_path(&sb.home(), LABEL)).unwrap(), before);
+}
+
+#[test]
+fn bundled_install_re_registers_when_the_definition_points_at_another_app() {
+    let sb = Sandbox::new();
+    let (old, new) = (sb.bundle_exe("Old"), sb.bundle_exe("New"));
+    define(&sb, LABEL, &old);
+    let out = install_from(&sb, &new);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let plist = fs::read_to_string(plist_path(&sb.home(), LABEL)).unwrap();
+    assert!(plist.contains(&new.display().to_string()) && !plist.contains(&old.display().to_string()), "{plist}");
+    let calls = sb.runner_calls();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls[0].starts_with("launchctl bootout gui/") && calls[0].ends_with(&format!("/{LABEL}")) && calls[1].starts_with("launchctl bootstrap gui/"), "{calls:?}");
+}
+
+#[test]
+fn bundled_install_leaves_a_definition_outside_any_app_alone() {
+    let sb = Sandbox::new();
+    let app = sb.bundle_exe("A");
+    let before = define(&sb, LABEL, &sb.home().join(".local/bin/docent"));
+    let out = install_from(&sb, &app);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains("서비스가 이미 다른 docent(") && text(&out.stdout).contains("/.local/bin/docent)로 등록돼 있어 그대로 둬요."), "{}", text(&out.stdout));
+    assert!(sb.runner_calls().is_empty(), "{:?}", sb.runner_calls());
+    assert_eq!(fs::read_to_string(plist_path(&sb.home(), LABEL)).unwrap(), before);
+}
+
+#[test]
+fn bundled_install_registers_beside_a_definition_with_another_label_without_touching_it() {
+    let sb = Sandbox::new();
+    let app = sb.bundle_exe("A");
+    let other = define(&sb, "ai.docent", &sb.home().join(".local/bin/docent"));
+    let out = install_from(&sb, &app);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(plist_path(&sb.home(), LABEL).is_file());
+    assert_eq!(fs::read_to_string(plist_path(&sb.home(), "ai.docent")).unwrap(), other);
+    let calls = sb.runner_calls();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls.iter().all(|call| !call.contains("ai.docent")), "{calls:?}");
+}

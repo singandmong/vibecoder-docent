@@ -194,6 +194,37 @@ fn plist_env(text: &str, key: &str) -> Option<String> {
     Some(unxml(&rest[start..start + len]))
 }
 
+/// 우리가 쓰는 모양의 plist 에서 `Label` 과 `ProgramArguments[0]` 을 읽는다. 어느 쪽이든 없으면 None.
+pub fn plist_program(text: &str) -> Option<(String, String)> {
+    let rest = &text[text.find("<key>ProgramArguments</key>")?..];
+    let rest = &rest[rest.find("<array>")?..];
+    let start = rest.find("<string>")? + "<string>".len();
+    let len = rest[start..].find("</string>")?;
+    Some((plist_env(text, "Label")?, unxml(&rest[start..start + len])))
+}
+
+const BUNDLE_EXE: &str = ".app/Contents/MacOS/docent";
+
+/// 앱 번들 안에서 실행 중일 때의 등록 규칙(계획 §8 P5). 이미 알맞게 등록돼 있으면 건너뛴다는 한 줄을 돌려주고, 등록해야 하면 None.
+/// 정의가 없거나, 있어도 다른 `.app` 의 docent 를 가리키면 등록한다. 같은 경로이거나 번들 밖 경로(`~/.local/bin` 등)면 그대로 둔다. 다른 라벨 파일은 읽지 않는다.
+fn bundle_skip(p: Platform, home: &Path, label: &str, exe: &Path) -> Option<String> {
+    let mine = exe.to_string_lossy();
+    if p != Platform::Mac || !mine.ends_with(BUNDLE_EXE) {
+        return None;
+    }
+    let (found, program) = plist_program(&fs::read_to_string(definition_path(p, home, label)?).ok()?)?;
+    if found != label {
+        return None;
+    }
+    if program == mine {
+        Some(format!("docent: 서비스가 이미 이 앱의 docent({program})로 등록돼 있어 그대로 둬요."))
+    } else if !program.ends_with(BUNDLE_EXE) {
+        Some(format!("docent: 서비스가 이미 다른 docent({program})로 등록돼 있어 그대로 둬요."))
+    } else {
+        None
+    }
+}
+
 fn unit_env(text: &str, key: &str) -> Option<String> {
     let prefix = format!("Environment=\"{key}=");
     text.lines().find_map(|line| line.strip_prefix(&prefix)?.strip_suffix('"').map(sd_unquote))
@@ -546,7 +577,10 @@ pub fn run(args: &[String]) -> ExitCode {
     };
     let (r, p) = (runner(), platform());
     let result = match sub {
-        Some("install") => context(&home, &label, port).and_then(|c| install(&*r, p, &c)),
+        Some("install") => context(&home, &label, port).and_then(|c| match bundle_skip(p, &c.home, &c.label, &c.exe) {
+            Some(line) => Ok(vec![line]),
+            None => install(&*r, p, &c),
+        }),
         Some("uninstall") => uninstall(&*r, p, &home, &label),
         _ => {
             let (lines, registered) = status(&*r, p, &home, &label, port);
@@ -670,6 +704,28 @@ mod tests {
         assert_eq!(text, expected);
         assert_eq!(plist_env(&text, "PATH").as_deref(), Some("/a:/b & c"));
         assert_eq!(plist_env(&text, "DOCENT_HOME"), None);
+    }
+
+    #[test]
+    fn bundle_rule_registers_or_leaves_the_definition_alone() {
+        let text = plist("com.vibecoder.docent", Path::new("/Applications/A.app/Contents/MacOS/docent"), &pairs(), Path::new("/h/log"));
+        assert_eq!(plist_program(&text), Some(("com.vibecoder.docent".into(), "/Applications/A.app/Contents/MacOS/docent".into())));
+        assert_eq!(plist_program("<key>Label</key>\n<string>x</string>"), None);
+
+        let home = tempfile::tempdir().unwrap();
+        let label = "com.vibecoder.docent";
+        let path = definition_path(Platform::Mac, home.path(), label).unwrap();
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let skip = |exe: &str| bundle_skip(Platform::Mac, home.path(), label, Path::new(exe));
+        let (a, b) = ("/Applications/A.app/Contents/MacOS/docent", "/Users/u/B.app/Contents/MacOS/docent");
+        assert_eq!(skip(a), None, "no definition");
+        for (defined, exe, skipped) in [(a, a, true), (b, a, false), ("/Users/u/.local/bin/docent", a, true), (a, "/Users/u/.local/bin/docent", false)] {
+            fs::write(&path, plist(label, Path::new(defined), &pairs(), Path::new("/h/log"))).unwrap();
+            assert_eq!(skip(exe).is_some(), skipped, "{defined} vs {exe}");
+        }
+        fs::write(&path, plist("other.label", Path::new(b), &pairs(), Path::new("/h/log"))).unwrap();
+        assert_eq!(skip(a), None, "a definition for another label is not ours");
+        assert_eq!(bundle_skip(Platform::Linux, home.path(), label, Path::new(a)), None);
     }
 
     #[test]

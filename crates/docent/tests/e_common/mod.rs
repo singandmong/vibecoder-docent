@@ -55,6 +55,30 @@ impl Sandbox {
     pub fn run(&self, platform: &str, port: u16, args: &[&str]) -> Output {
         self.docent(platform, port, args).output().unwrap()
     }
+
+    /// 임시 폴더 안 `<name>.app/Contents/MacOS/docent`(시험 대상 바이너리의 링크 또는 복사본). 정규화한 경로를 돌려준다.
+    pub fn bundle_exe(&self, name: &str) -> PathBuf {
+        let exe = self.dir.path().join(format!("{name}.app/Contents/MacOS/docent"));
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        let src = env!("CARGO_BIN_EXE_docent");
+        if std::fs::hard_link(src, &exe).is_err() {
+            std::fs::copy(src, &exe).unwrap();
+        }
+        std::fs::canonicalize(exe).unwrap()
+    }
+
+    /// `docent` 와 같은 환경으로 다른 실행 파일(`bundle_exe` 의 결과 등)을 실행한다.
+    pub fn docent_at(&self, exe: &Path, platform: &str, port: u16, args: &[&str]) -> Command {
+        let base = self.docent(platform, port, args);
+        let mut cmd = Command::new(exe);
+        cmd.args(args).env_clear().current_dir(self.dir.path());
+        for (key, value) in base.get_envs() {
+            if let Some(value) = value {
+                cmd.env(key, value);
+            }
+        }
+        cmd
+    }
 }
 
 pub fn text(bytes: &[u8]) -> String {
