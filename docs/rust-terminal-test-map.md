@@ -98,7 +98,7 @@
 | 204 끊긴 연결은 설명을 지키고, 재합류는 한 번만 보이며 대기 질문이 이어짐 | `a_dropped_connection_keeps_the_explanation_resuming_replays_it_once_and_then_sends_the_queued_question` | 옮김 | 끊김은 본문 도중에 연결을 닫아 만든다(chunked 끝 표시 없이) |
 | 230 실시간 사건은 세션을 따라가고 스트림이 닫히면 다시 붙음 | `live_events_follow_the_session_and_reconnect_after_the_stream_closes` | 옮김 | 다시 붙는 지연을 시험이 줄여 쓴다(`Timing`). 두 번 열림 알림은 기다려서 본다 |
 
-## terminal.test.mjs 화면 본체 (슬라이스 D1: 마우스가 아닌 123~664행 25건, 마우스는 D2)
+## terminal.test.mjs 화면 본체 (슬라이스 D1: 마우스가 아닌 123~664행 25건)
 
 가짜 omp(sh)를 쓰는 Rust 서버를 임시 HOME 으로 같은 프로세스 안에 띄우고(`tests/common/mod.rs` 의 `Fixture`), 화면을 따로 도는 스레드에서 `run_terminal` 로 붙인다. 출력은 0.x `tests/terminal.test.mjs:14-78` 의 프레임 파서를 옮긴 `Frames` 가 읽는다(`?2026h` 덩어리, `\e[2J\e[H` 전체, `\e[n;1H\e[0m\e[2K` 패치, CUP, `?25h|l`). `OMP_BIN` 은 프로세스 전체 값이라 서버를 쓰는 시험은 한 파일 안에서 하나씩 돈다. 목록 모양만 필요한 시험은 가짜 서버(`Stub`)를 쓴다.
 
@@ -130,7 +130,37 @@
 | 582 설정: 세션 모델이 기본, 모델 범위로 목록 줄임 | `the_settings_selector_defaults_to_the_sessions_model_and_a_model_scope_narrows_the_model_list` | 옮김 | 같다 |
 | 608 3일 넘은 세션은 종료 목록, 검색에는 나옴, 자동 세션 제외 | `tests/app_pickers.rs::sessions_idle_for_over_three_days_are_kept_out_of_the_list_shown_by_the_last_row_and_still_found_by_search` | 옮김 | 목록 응답을 정해 둔 가짜 서버로 |
 
-0.x 시험 298(테마)은 슬라이스 A 가 골든으로 옮겼다. 마우스 시험 674, 686, 709, 723, 745 는 D2 가 더한다.
+0.x 시험 298(테마)은 슬라이스 A 가 골든으로 옮겼다. 마우스 케이스 5건은 아래 D2 절이 옮겼다.
+
+## terminal.test.mjs 마우스 (슬라이스 D2: 674~745행 5건)
+
+마우스 입력은 `Term::mouse` 가 SGR 보고(`\e[<b;x;yM|m`)를 그대로 넣어 0.x 하네스와 같게 만든다. 복사는 시험이 넣은 함수로 받고 실제 클립보드(`pbcopy`)는 부르지 않는다.
+
+| 0.x 시험 | Rust | 운명 | 이유 |
+|---|---|---|---|
+| 674 마우스 켜기 시퀀스, `/마우스` 끄고 켜기 | `tests/app_terminal.rs::the_mouse_command_turns_reporting_off_and_on_again` | 옮김 | 켜기와 끄기 시퀀스만 본다. 그 뒤 마우스가 실제로 동작하는 일은 아래 시험들이 본다 |
+| 686 선택창 휠 한 칸에 한 항목, 끝에서 멈춤, 클릭 고르기 | `tests/app_mouse.rs::in_a_selector_the_wheel_moves_one_item_per_notch_without_wrapping_and_a_click_chooses_on_release` | 옮김 | 누를 때 고르고 뗄 때 연다(0.x 와 같다) |
+| 709 입력창 클릭으로 커서 이동 | `clicking_in_the_composer_puts_the_caret_on_the_clicked_syllable` | 옮김 | 같다 |
+| 723 끌어서 복사, 두 번 눌러 낱말 복사 | `dragging_selects_screen_text_and_copies_it_and_a_double_click_copies_one_word` | 옮김 | 복사 알림이 2초 뒤 사라지는 것도 본다 |
+| 745 긴 대화 휠 3줄 스크롤, 맨 아래에서 새 글 따라가기 | `the_wheel_scrolls_a_long_conversation_three_lines_per_notch_and_follows_new_text_again_at_the_bottom` | 옮김 | 같다 |
+
+0.x 시험에 없던 마우스 규칙은 `tests/app_mouse.rs::ctrl_c_with_selected_text_copies_it_and_does_not_stop_the_explanation`(고른 글자가 있을 때 Ctrl+C 는 복사만), `the_right_button_and_a_mouse_turned_off_by_env_change_nothing`(오른쪽 버튼은 터미널에 맡기고 `DOCENT_MOUSE=0` 이면 듣지 않는다)이 지킨다.
+
+**terminal.test.mjs 35줄 대응 완료**: 골든·순수 모듈 5(90 붙여넣기 외 96, 105, 114, 298) + D1 화면 본체 25 + D2 마우스 5.
+
+## 화면 본체의 나머지 (슬라이스 D2: 패널, 업데이트, Herdr 끊김, mobile)
+
+| 대상 | Rust | 이유 |
+|---|---|---|
+| 근거 패널(현재 원문, 앞뒤 기록, 저장 발췌, Esc 복귀) | `tests/app_panels.rs::the_evidence_panel_shows_the_current_source_around_the_citation_and_esc_returns_to_the_conversation` | 0.x `panelBody`(508~548행). 0.x 직접 시험 없음 |
+| 원문을 못 볼 때와 확인이 실패할 때 저장 발췌로 물러남 | `an_unavailable_source_and_a_failed_lookup_fall_back_to_the_saved_excerpt` | 같다. 0.x 는 발췌를 `entry.text` 로만 찾아 "원문이 비어 있어요." 를 보였고, 여기서는 `excerpt` 로 물러난다(의도된 변경) |
+| 인용이 없는 답에서 근거 열기 | `a_record_without_citations_says_so_instead_of_opening_an_empty_selector` | 안내만 하고 빈 선택창을 열지 않는다 |
+| 자세히 펼치기와 접기, 세부 없음 안내 | `details_open_and_close_on_the_current_answer` | `toggleDetails`(627~637행) |
+| 복습 선택창, 용어 패널, 용어 정리 | `the_review_panel_lists_terms_opens_a_term_and_can_extract_more` | `openReview`, `showGlossaryEntry`, `extractWiki`(550~584행) |
+| `/업데이트` 최신, 설치 불가, 설치 뒤 재시작, 실패 | `an_update_check_that_finds_nothing_new_says_so_and_keeps_the_terminal`, `a_release_that_cannot_be_installed_here_is_explained`, `a_forced_update_installs_waits_for_the_server_and_reopens_this_terminal`, `a_failed_update_check_reports_the_server_message` | `runUpdate`(1625~1645행). 서버가 다시 켜지면 1초 간격으로 확인해 `/재시작` 한다 |
+| 서버가 이 터미널보다 새 버전 | `a_server_newer_than_this_terminal_is_opened_again_even_without_a_new_release` | 알림 줄이 `/재시작` 을 권한다 |
+| Herdr 끊김 보고 | `tests/app_terminal.rs::a_dropped_explanation_connection_is_reported_blocked_and_the_rejoin_goes_back_to_working` | `syncHerdr`(1761~1766행)의 blocked 와 다시 working |
+| `docent mobile` | `crates/docent/tests/mobile_cli.rs`(13건) | 0.x `bin/docent-mobile.mjs` 와 같은 판정: 꺼져 있으면 안내 후 0, `--enable` 이면 serve 호출과 확인, Funnel 거부, 같은 주소의 다른 서비스 거부, 443 선점 거부, 서버 없음 1, 모르는 옵션 1, 포트 범위 1, Tailscale 없음, 별칭 `docent-mobile` |
 
 ## 새로 더한 시험 (0.x 대응 없음)
 

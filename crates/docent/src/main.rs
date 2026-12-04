@@ -2,6 +2,7 @@ mod cli;
 mod doctor;
 mod herdr;
 mod install_omp;
+mod mobile;
 mod secret_cli;
 mod server_process;
 mod service;
@@ -74,11 +75,7 @@ fn main() -> ExitCode {
         Some("secret") => secret_cli::run(rest),
         Some("uninstall") => uninstall::run(rest),
         Some("tui") => tui::run(rest),
-        // 슬라이스 P4-D2 가 채운다. 별칭 `docent-mobile` 도 여기로 온다.
-        Some("mobile") => {
-            eprintln!("docent mobile: 아직 이 빌드에 없어요.");
-            ExitCode::FAILURE
-        }
+        Some("mobile") => mobile::run(rest),
         _ if args.iter().any(|a| a == "-h" || a == "--help") => {
             println!("{}", cli::HELP);
             ExitCode::SUCCESS

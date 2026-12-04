@@ -227,7 +227,7 @@ impl Ui {
         }
         items.push(Item { text: self.theme.span(if selected { "title" } else { "label" }, &format!(" {title}")), role: "text", selected, rich: true });
         self.add(items, &source_label(entry), "muted");
-        let body = truthy_text(entry.get("text")).unwrap_or_else(|| "원문이 비어 있어요.".to_string());
+        let body = truthy_text(entry.get("text")).or_else(|| truthy_text(entry.get("excerpt"))).unwrap_or_else(|| "원문이 비어 있어요.".to_string());
         if text_of(entry.get("role")) == "tool" {
             self.add(items, &body, "text");
         } else {

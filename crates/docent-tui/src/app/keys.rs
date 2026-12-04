@@ -3,12 +3,17 @@ use docent_core::js::{JsValue, utf16_len};
 
 use super::items::{Action, Cmd, ItemMeta};
 use super::util::{move_vertical, text_of};
-use super::{Completion, Draft, Picker, PickerKind, Purpose, Ui};
-use crate::input::{Event, Key};
+use super::{Completion, Draft, MouseDown, MouseLast, Picker, PickerKind, Purpose, Ui};
+use crate::input::{Event, Key, Mouse, MouseAction, MouseButton};
+use crate::mouse::{Point, Selection, index_at_column, selected_text, word_range};
 use crate::select::Query;
 use crate::session_client::AskInput;
 use crate::text::{Line, edit_line};
 use crate::width::graphemes;
+
+const WHEEL_LINES: i64 = 3;
+const DOUBLE_CLICK_MS: u64 = 400;
+const COPIED_NOTE: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// 입력창 첫 글자로 치면 선택창이 열리는 기호(ADR 0068).
 fn trigger(text: &str) -> Option<PickerKind> {
@@ -373,6 +378,7 @@ impl Ui {
     pub(super) fn set_mouse(&mut self, enabled: bool) {
         self.mouse.enabled = enabled;
         self.mouse.selection = None;
+        self.mouse.down = None;
         self.write(if enabled { super::MOUSE_ON } else { super::MOUSE_OFF });
         self.inform(if enabled { "마우스를 켰어요. 끌어서 글자를 고르면 복사돼요." } else { "마우스를 껐어요. 터미널의 글자 선택과 스크롤을 써요." });
     }
@@ -447,9 +453,21 @@ impl Ui {
         if !self.running {
             return;
         }
-        // 마우스 처리(끌어서 복사, 휠, 클릭)는 D2 가 채운다. 보고만 켜 둔다.
-        if matches!(event, Event::Mouse(_)) {
+        if let Event::Mouse(mouse) = event {
+            self.handle_mouse(mouse);
             return;
+        }
+        // 마우스로 고른 글자는 키를 누르면 풀린다. 고른 글자가 있을 때 Ctrl+C 는 복사하고 설명을 멈추지 않는다.
+        if self.mouse.selection.is_some() {
+            let copy_only = *event == Event::Key(Key::Interrupt);
+            if copy_only {
+                self.copy_selection();
+            }
+            self.mouse.selection = None;
+            self.schedule_render();
+            if copy_only {
+                return;
+            }
         }
         // 선택창이 열려 있으면 글자와 붙여넣기는 검색창으로 간다.
         if self.picker.is_some() && matches!(event, Event::Text(_) | Event::Paste { .. }) {
@@ -583,6 +601,130 @@ impl Ui {
             // 대화 안에서 Esc 는 대화 목록으로 돌아간다.
             self.notice.clear();
             self.open_picker(if self.session.is_some() { PickerKind::Conversations } else { PickerKind::Sessions }, false);
+        }
+    }
+
+    // --- 마우스(ADR 0070): 휠은 한 칸에 3줄 스크롤(선택창에서는 항목 이동), 왼쪽 클릭은 선택창 항목 고르기와 입력창 커서 옮기기,
+    // 끌면 글자를 골라 복사하고 두 번 누르면 낱말을 골라 복사한다. 오른쪽 클릭은 터미널(Herdr)에 맡긴다. ---
+    fn copy_selection(&mut self) {
+        let text = self.mouse.selection.as_ref().map(|selection| selected_text(&self.screen_text, selection)).unwrap_or_default();
+        if text.is_empty() {
+            return;
+        }
+        self.copy_out(&text);
+        // 알림 줄을 늘리면 화면이 밀려 고른 자리가 어긋나므로 제목 줄 오른쪽에 잠깐 보인다.
+        self.mouse.copied = format!("{}자 복사함", graphemes(&text).len());
+        self.mouse.copied_at = Some(tokio::time::Instant::now() + COPIED_NOTE);
+        self.schedule_render();
+    }
+
+    fn step_picker(&mut self, delta: i64) {
+        let count = self.visible_count() as i64;
+        if count == 0 {
+            return;
+        }
+        if let Some(picker) = self.picker.as_mut() {
+            picker.touched = true;
+            picker.index = (picker.index as i64 + delta).clamp(0, count - 1) as usize;
+        }
+        self.schedule_render();
+    }
+
+    fn wheel_scroll(&mut self, lines: i64) {
+        let next = (self.body_scroll + lines).max(0);
+        self.follow_selection = false;
+        self.follow_bottom = lines > 0 && next >= self.last_max_scroll as i64; // 맨 아래에 닿으면 새 글을 따라간다
+        self.body_scroll = next;
+        self.schedule_render();
+    }
+
+    fn picker_hit(&self, row: usize) -> Option<crate::select::Hit> {
+        self.mouse_layout.picker.iter().find(|hit| row >= hit.top && row < hit.top + hit.height).cloned()
+    }
+
+    fn click_composer(&mut self, row: usize, col: usize) {
+        let Some(area) = self.mouse_layout.composer.clone().filter(|area| !area.empty) else { return };
+        let Some(shown_row) = row.checked_sub(area.text_top).filter(|r| *r < area.shown) else { return };
+        let line = area.start + shown_row;
+        let cursor = area.starts[line] + index_at_column(&area.lines[line], col.saturating_sub(1));
+        self.edit_draft(|draft| {
+            draft.cursor = cursor;
+            draft.preferred = None;
+        });
+    }
+
+    fn handle_mouse(&mut self, mouse: &Mouse) {
+        if !self.mouse.enabled {
+            return;
+        }
+        if mouse.action == MouseAction::Wheel {
+            let completion = if self.picker.is_some() { None } else { self.active_completion() };
+            if self.picker.is_some() {
+                self.step_picker(i64::from(mouse.delta));
+            } else if let Some(completion) = completion {
+                self.move_completion(completion.items.len(), i64::from(mouse.delta));
+            } else {
+                self.wheel_scroll(i64::from(mouse.delta) * WHEEL_LINES);
+            }
+            return;
+        }
+        if mouse.button != Some(MouseButton::Left) {
+            return;
+        }
+        let (row, col) = (mouse.y.min(self.height() - 1), mouse.x.min(self.width() - 1));
+        match mouse.action {
+            MouseAction::Press => {
+                let now = (self.now_ms)();
+                let count = match self.mouse.last {
+                    Some(last) if now.saturating_sub(last.time) < DOUBLE_CLICK_MS && last.row == row && last.col.abs_diff(col) <= 1 => last.count + 1,
+                    _ => 1,
+                };
+                self.mouse.last = Some(MouseLast { time: now, row, col, count: if count >= 2 { 0 } else { count } });
+                self.mouse.selection = None;
+                self.mouse.dragged = false;
+                let mut down = MouseDown { row, col, handled: false };
+                let hit = if self.picker.is_some() { self.picker_hit(row) } else { None };
+                if let Some(hit) = hit {
+                    if let Some(picker) = self.picker.as_mut() {
+                        picker.index = hit.index;
+                        picker.touched = true;
+                    }
+                } else if count >= 2 {
+                    if let Some(range) = self.screen_text.get(row).and_then(|plain| word_range(plain, col)) {
+                        self.mouse.selection = Some(Selection { anchor: Point { row, col: range.start }, focus: Point { row, col: range.end } });
+                        self.copy_selection();
+                    }
+                    down.handled = true;
+                }
+                self.mouse.down = Some(down);
+                self.schedule_render();
+            }
+            MouseAction::Drag => {
+                let Some(down) = self.mouse.down.filter(|down| !down.handled) else { return };
+                if row != down.row || col != down.col {
+                    self.mouse.dragged = true;
+                }
+                if self.mouse.dragged {
+                    self.mouse.selection = Some(Selection { anchor: Point { row: down.row, col: down.col }, focus: Point { row, col } });
+                    self.schedule_render();
+                }
+            }
+            MouseAction::Release => {
+                let Some(down) = self.mouse.down.take() else { return };
+                if down.handled {
+                    return;
+                }
+                if self.mouse.dragged {
+                    self.copy_selection();
+                } else if self.picker.is_some() {
+                    if self.picker_hit(row).is_some() {
+                        self.choose_picker();
+                    }
+                } else {
+                    self.click_composer(row, col);
+                }
+            }
+            MouseAction::Wheel => {}
         }
     }
 

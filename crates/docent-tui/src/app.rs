@@ -229,11 +229,32 @@ pub(crate) struct AskView {
 pub(crate) struct MouseState {
     pub enabled: bool,
     pub selection: Option<Selection>,
+    /// 누르고 있는 중인 버튼의 시작 칸(`handled` 는 두 번 누르기로 이미 처리했다는 뜻).
+    pub down: Option<MouseDown>,
+    pub dragged: bool,
+    pub last: Option<MouseLast>,
     pub copied: String,
+    /// `copied` 를 지울 시각.
+    pub copied_at: Option<Instant>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct MouseDown {
+    pub row: usize,
+    pub col: usize,
+    pub handled: bool,
+}
+
+/// 직전 누름(두 번 누르기 판정).
+#[derive(Clone, Copy)]
+pub(crate) struct MouseLast {
+    pub time: u64,
+    pub row: usize,
+    pub col: usize,
+    pub count: u32,
 }
 
 /// 입력창의 눌림 판정 영역(마지막 화면 기준).
-#[allow(dead_code)] // D2(마우스)가 읽는다
 #[derive(Clone)]
 pub(crate) struct ComposerLayout {
     pub text_top: usize,
@@ -245,7 +266,6 @@ pub(crate) struct ComposerLayout {
 }
 
 /// 눌림 판정 영역(마지막 화면 기준): 선택창 항목, 입력창 줄.
-#[allow(dead_code)] // D2(마우스)가 읽는다
 #[derive(Default, Clone)]
 pub(crate) struct MouseLayout {
     pub picker: Vec<crate::select::Hit>,
@@ -277,7 +297,6 @@ pub(crate) enum Msg {
 /// 화면 하나의 모든 상태와 동작.
 pub(crate) struct Ui {
     // 주입한 것
-    #[allow(dead_code)] // D2(복사)가 쓴다
     env: Env,
     theme: Rc<Theme>,
     md: Rc<view::Md>,
@@ -285,7 +304,6 @@ pub(crate) struct Ui {
     out: Box<dyn Write + Send>,
     size: Box<dyn Fn() -> (usize, usize) + Send>,
     now_ms: Arc<dyn Fn() -> u64 + Send + Sync>,
-    #[allow(dead_code)] // D2(복사)가 쓴다
     copy: Option<CopyFn>,
     cwd: String,
     api: Arc<HttpTransport>,
@@ -518,7 +536,6 @@ impl Ui {
 
     /// 글을 클립보드로 보낸다. 터미널이 받아 주는 OSC 52 로 보내고(SSH 너머에서도 동작), 이 컴퓨터의 macOS 에서는 `pbcopy` 로도 넣는다.
     /// 너무 큰 글은 OSC 52 한도 때문에 `pbcopy` 만 쓴다.
-    #[allow(dead_code)] // D2(복사)가 쓴다
     pub(crate) fn copy_out(&mut self, text: &str) {
         if let Some(copy) = &self.copy {
             copy(text);
@@ -573,6 +590,7 @@ impl Ui {
         match signal {
             Signal::Resize => {
                 self.mouse.selection = None;
+                self.mouse.down = None;
                 self.schedule_render();
             }
             Signal::Terminate => self.exit(),
@@ -725,7 +743,7 @@ impl Ui {
         let mut signals_open = true;
         while self.running {
             let far = Instant::now() + Duration::from_secs(86_400);
-            let (escape_at, render_at, spinner_at) = (self.escape_at, self.render_at, self.spinner_at);
+            let (escape_at, render_at, spinner_at, copied_at) = (self.escape_at, self.render_at, self.spinner_at, self.mouse.copied_at);
             tokio::select! {
                 bytes = input.recv() => match bytes {
                     Some(bytes) => self.on_input(&bytes),
@@ -748,6 +766,11 @@ impl Ui {
                     self.spinner_at = Some(Instant::now() + SPINNER_TICK);
                     self.schedule_render();
                 }
+                () = sleep_until(copied_at.unwrap_or(far)), if copied_at.is_some() => {
+                    self.mouse.copied.clear();
+                    self.mouse.copied_at = None;
+                    self.schedule_render();
+                }
             }
         }
         Outcome { restart: self.restart_requested, session: self.session.as_ref().map(|s| text_of(s.get("id"))) }
@@ -755,7 +778,6 @@ impl Ui {
 }
 
 /// 표준 base64(OSC 52 용). 표준 라이브러리에 없어 작게 직접 만든다.
-#[allow(dead_code)] // D2(복사)가 쓴다
 fn base64(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);

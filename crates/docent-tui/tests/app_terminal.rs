@@ -134,3 +134,35 @@ async fn outside_herdr_nothing_is_reported() {
     ui.close().await;
     assert!(lock(&ui.herdr.0).is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_dropped_explanation_connection_is_reported_blocked_and_the_rejoin_goes_back_to_working() {
+    let f = Fixture::new().await;
+    f.slow(Some("0.2"));
+    let proxy = CutProxy::start(&f.url).await;
+    let env = vec![("HERDR_ENV", "1".to_string()), ("HERDR_PANE_ID", "pane-1".to_string()), ("HERDR_BIN_PATH", "/fake/herdr".to_string())];
+    let mut ui = Term::start(&proxy.url, TermOptions { env, ..TermOptions::default() });
+    until("세션 선택창", || ui.screen().contains("세션 선택")).await;
+    ui.key("\r").await;
+    until("대화 선택창", || ui.screen().contains("대화 선택")).await;
+    ui.key("\r").await;
+    ui.send("끊길 질문\r");
+    until("blocked 보고", || reports(&ui).iter().any(|(_, state)| state == "blocked")).await;
+    {
+        let calls = lock(&ui.herdr.0);
+        let blocked = calls.iter().find(|(_, args)| args.iter().any(|a| a == "blocked")).expect("blocked 보고");
+        let at = blocked.1.iter().position(|a| a == "--message").expect("끊김 문구");
+        assert_eq!(blocked.1[at + 1], "설명 연결이 끊겼어요. Ctrl+R로 다시 연결하세요.");
+    }
+    ui.send("\u{12}\u{12}");
+    until("다시 working", || {
+        let seen = reports(&ui);
+        match (seen.iter().rposition(|(_, state)| state == "blocked"), seen.iter().rposition(|(_, state)| state == "working")) {
+            (Some(blocked), Some(working)) => working > blocked,
+            _ => false,
+        }
+    })
+    .await;
+    ui.close().await;
+    assert_eq!(reports(&ui).last(), Some(&("release-agent".to_string(), String::new())));
+}

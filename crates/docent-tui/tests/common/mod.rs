@@ -271,6 +271,20 @@ impl Term {
         let _ = self.signals.send(Signal::Terminate);
     }
 
+    /// SGR 마우스 입력. 좌표는 화면의 0부터. action: press, release, drag, wheel-up, wheel-down, right-press, right-release.
+    pub fn mouse(&self, action: &str, x: usize, y: usize) {
+        let code = match action {
+            "press" | "release" => 0,
+            "drag" => 32,
+            "wheel-up" => 64,
+            "wheel-down" => 65,
+            "right-press" | "right-release" => 2,
+            other => panic!("모르는 마우스 동작 {other}"),
+        };
+        let last = if action.ends_with("release") { 'm' } else { 'M' };
+        self.send(&format!("\u{1b}[<{code};{};{}{last}", x + 1, y + 1));
+    }
+
     /// 입력을 보내고 새 프레임이 하나 그려질 때까지 기다린다.
     pub async fn key(&self, keys: &str) {
         let before = self.frames();
@@ -646,7 +660,8 @@ impl Stub {
                         tokio::time::sleep(Duration::from_secs(3600)).await;
                         return;
                     }
-                    let (status, body) = match routes.iter().find(|(route, _)| *route == path) {
+                    let keyed = format!("{} {path}", head.split(' ').next().unwrap_or(""));
+                    let (status, body) = match routes.iter().find(|(route, _)| *route == keyed).or_else(|| routes.iter().find(|(route, _)| *route == path)) {
                         Some((_, body)) => ("200 OK", body.clone()),
                         None => ("404 Not Found", r#"{"error":"없는 경로예요"}"#.to_string()),
                     };
@@ -660,17 +675,23 @@ impl Stub {
 
     /// 화면이 시작하는 데 필요한 응답과 세션 목록을 갖춘 서버.
     pub async fn with_sessions(sessions: &JsValue) -> Self {
-        Self::start(vec![
+        Self::with_routes(sessions, "[]", Vec::new()).await
+    }
+
+    /// `with_sessions` 에 문답 기록(`history` JSON)과 덮어쓸 경로를 더한다. `extra` 가 먼저 맞는다(`"POST /api/update"` 꼴 경로도 된다).
+    pub async fn with_routes(sessions: &JsValue, history: &str, extra: Vec<(&'static str, String)>) -> Self {
+        let mut routes = extra;
+        routes.extend([
             ("/api/profiles", r#"[{"id":"default","name":"기본","defaultDifficulty":"NORMAL"}]"#.to_string()),
             ("/api/sessions", stringify(sessions).unwrap()),
-            ("/api/history", "[]".to_string()),
+            ("/api/history", history.to_string()),
             ("/api/favorites", "[]".to_string()),
             ("/api/jobs", "[]".to_string()),
             ("/api/models", r#"{"models":[]}"#.to_string()),
             ("/api/session-model", r#"{"raw":null,"model":null}"#.to_string()),
             ("/api/health", format!(r#"{{"app":"vibecoder-docent","version":"{}"}}"#, env!("CARGO_PKG_VERSION"))),
-        ])
-        .await
+        ]);
+        Self::start(routes).await
     }
 }
 

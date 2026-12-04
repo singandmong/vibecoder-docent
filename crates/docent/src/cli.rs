@@ -26,7 +26,9 @@ pub const HELP: &str = "usage: docent [--no-open] [--port N] [--host <ip|tailsca
   --host tailscale     이 컴퓨터의 테일스케일 주소에도 열어 다른 컴퓨터의 docent 가 읽어 가게 한다
   --peer book=http://peer-host.example:4747   그 컴퓨터의 세션을 내 목록에 합친다
   ~/.docent/config.json  {\"host\":\"tailscale\",\"peers\":{\"book\":\"http://peer-host.example:4747\"}}
-  TYPESAFE_API_KEY     (선택) Jev 판정 사용";
+  TYPESAFE_API_KEY     (선택) Jev 판정 사용
+  docent-tui [--url URL]  Ghostty, Kaku 등에서 터미널 화면으로 연결
+  docent-mobile [--enable]  모바일 PWA용 Tailscale 사설 HTTPS 연결 확인";
 
 #[derive(Debug)]
 pub struct Parsed {
