@@ -612,7 +612,11 @@ pub fn list(home: &Path, placed: impl Fn(&str) -> bool) -> Vec<Listed> {
                 None
             };
             let project = match &cwd {
-                Some(c) => c.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string(),
+                // Node `basename`: Windows 는 `\` 도 구분자다.
+                Some(c) => {
+                    let sep = |ch: char| ch == '/' || (cfg!(windows) && ch == '\\');
+                    c.trim_end_matches(sep).rsplit(sep).next().unwrap_or("").to_string()
+                }
                 None => "antigravity".into(),
             };
             out.push(Listed {
