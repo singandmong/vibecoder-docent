@@ -1,0 +1,118 @@
+name: Install smoke
+
+# 공개된 릴리스의 설치 명령을 사용자와 같은 경로(릴리스 자산의 install.sh, install.ps1)로 돌려 본다 (ADR 0089).
+# 릴리스 워크플로가 끝나면 그 태그로, 손으로 돌릴 때는 version 을 비우면 latest 로 돈다.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0-rc.1). Empty = latest release.'
+        required: false
+        default: ''
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.r.outputs.version }}
+      base: ${{ steps.r.outputs.base }}
+    steps:
+      - id: r
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          version="${RUN_TAG:-$INPUT_VERSION}"
+          version="${version#v}"
+          if [ -n "$version" ]; then
+            [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::bad version: $version"; exit 1; }
+            base="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
+          else
+            base="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: install.sh / ${{ matrix.image }}
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:20.04', 'rockylinux:8']
+    container: ${{ matrix.image }}
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      BASE: ${{ needs.resolve.outputs.base }}
+    steps:
+      - name: Install curl and tar if the image lacks them
+        run: |
+          if command -v apt-get >/dev/null 2>&1; then
+            apt-get update -qq
+            apt-get install -y -qq curl ca-certificates
+          elif command -v dnf >/dev/null 2>&1; then
+            command -v tar >/dev/null 2>&1 || dnf install -y -q tar gzip
+          fi
+          curl --version | head -1
+          tar --version | head -1
+      - name: curl | sh
+        run: |
+          export DOCENT_VERSION="$VERSION"
+          curl -fsSL "$BASE/install.sh" | sh
+      - name: docent --version, setup, doctor, uninstall
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          docent --version
+          [ -z "$VERSION" ] || [ "$(docent --version)" = "$VERSION" ]
+          [ -L "$HOME/.local/bin/docent-tui" ] && [ -L "$HOME/.local/bin/docent-mobile" ]
+          docent setup --yes
+          # 서버와 omp 가 없으면 점검은 1 로 끝난다. 여기서는 JSON 이 나오는지만 본다.
+          docent doctor --json > doctor.json || true
+          [ "$(head -c 1 doctor.json)" = '{' ]
+          docent uninstall
+          [ ! -e "$HOME/.local/bin/docent" ] && [ ! -L "$HOME/.local/bin/docent-tui" ] && [ ! -L "$HOME/.local/bin/docent-mobile" ]
+
+  windows:
+    name: install.ps1 / windows-latest
+    needs: resolve
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      BASE: ${{ needs.resolve.outputs.base }}
+    steps:
+      - name: irm | iex (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $env:DOCENT_VERSION = $env:VERSION
+          irm "$env:BASE/install.ps1" | iex
+      - name: docent --version, setup, doctor, uninstall
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\docent'
+          $exe = Join-Path $dir 'docent.exe'
+          $v = (& $exe --version).Trim()
+          $v
+          if ($env:VERSION -and $v -ne $env:VERSION) { throw "version is $v, expected $env:VERSION" }
+          if (-not ((Test-Path "$dir\docent-tui.cmd") -and (Test-Path "$dir\docent-mobile.cmd"))) { throw 'shims are missing' }
+          & $exe setup --yes
+          if ($LASTEXITCODE -ne 0) { throw 'docent setup --yes failed' }
+          # 서버와 omp 가 없으면 점검은 1 로 끝난다. 여기서는 JSON 이 나오는지만 본다.
+          & $exe doctor --json | Out-File -Encoding utf8 doctor.json
+          $null = Get-Content -Raw doctor.json | ConvertFrom-Json
+          & $exe uninstall
+          if ($LASTEXITCODE -ne 0) { throw 'docent uninstall failed' }
+          # 실행 중이던 docent.exe 는 종료 뒤에 지워지므로 잠깐 기다린다.
+          $left = { (Test-Path $exe) -or (Test-Path "$dir\docent-tui.cmd") -or (Test-Path "$dir\docent-mobile.cmd") }
+          for ($i = 0; $i -lt 30 -and (& $left); $i++) { Start-Sleep -Seconds 1 }
+          if (& $left) { throw 'uninstall left files behind' }

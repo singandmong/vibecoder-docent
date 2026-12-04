@@ -16,7 +16,7 @@ Vibecoder Docent explains coding-agent sessions in plain Korean without changing
 
 ## 요구 사항
 
-- Node.js 22.19 이상
+- macOS, Linux(x86_64, arm64), Windows(x86_64). Node.js는 필요 없다.
 - [omp](https://omp.sh) 설치 및 로그인. 도슨트가 로컬 omp를 호출해 학습 맥락을 분류하고 설명을 만든다.
 - Claude Code, Codex CLI, Antigravity(IDE와 CLI `agy`), Gemini CLI, pi 세션은 선택 사항이다. 읽을 수 있는 세션이 있으면 omp 세션과 함께 목록에 나온다. Antigravity 는 Node 의 내장 SQLite(`node:sqlite`)로 읽고, 본문 파일이 없는 옛 대화는 목록에만 보인다 (ADR 0086). 설명하는 모델은 omp에 로그인한 공급자(Anthropic, OpenAI Codex, GLM(zai) 등) 중에서 설정에서 고른다.
 - 새 질문·결과·계획의 자동 선별은 선택 사항인 `TYPESAFE_API_KEY`가 있을 때 Jev를 사용한다. 키가 없으면 질문 도구로 보낸 질문과, 차례마다 AI가 마지막으로 남긴 답을 결과 카드로 보여 주며(ADR 0087), 수동 질문은 계속 사용할 수 있다.
@@ -37,24 +37,30 @@ Codex CLI는 기본 설정에서 질문을 글로 보여 주므로 번호나 이
 
 ### 직접 설치
 
-Node.js 22.19 이상이 필요하다. macOS·Linux·Windows 모두 같은 명령으로 설치한다.
+macOS·Linux는 터미널에서 한 줄이면 된다.
 
 ```sh
-# 공개 GitHub Release 패키지
-npm install -g https://github.com/singandmong/vibecoder-docent/releases/latest/download/vibecoder-docent.tgz
-
-# 저장소에서 바로 설치해도 같다
-npm install -g github:singandmong/vibecoder-docent
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.sh | sh
 ```
 
-설치 없이 바로 실행할 수도 있다.
+Windows는 PowerShell에서 다음을 실행한다.
 
-```sh
-npx github:singandmong/vibecoder-docent    # npm
-bunx github:singandmong/vibecoder-docent   # bun
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.ps1 | iex
 ```
 
-Windows에서는 PowerShell이나 명령 프롬프트에서 `docent`를 실행하면 기본 브라우저로 열린다. PowerShell의 스크립트 실행이 막혀 있으면(`UnauthorizedAccess`) `docent.cmd`, `docent-tui.cmd`처럼 `.cmd`를 붙여 실행한다.
+macOS는 `Vibecoder-Docent-<버전>-macos-universal.dmg`로 앱을 설치해도 된다([macOS 앱](#macos-앱)).
+
+설치 스크립트는 OS와 CPU에 맞는 `docent-<버전>-<target>.tar.gz`(Windows는 `.zip`)를 받아 같은 릴리스의 `SHA256SUMS`와 맞는지 확인한 뒤에만 설치한다. 맞지 않으면 아무것도 깔지 않는다. 설치 위치는 macOS·Linux가 `~/.local/bin`, Windows가 `%LOCALAPPDATA%\Programs\docent`이고, `docent-tui`와 `docent-mobile` 명령도 함께 만든다. PATH에 없으면 넣을 한 줄을 알려 줄 뿐 설정 파일은 고치지 않는다. 끝나면 `docent setup`으로 첫 설정을 한다. 환경변수로 바꿀 수 있다.
+
+| 환경변수 | 뜻 |
+| --- | --- |
+| `DOCENT_VERSION` | 받을 버전. 예: `1.0.0-rc.1`. 없으면 스크립트가 들어 있는 릴리스의 버전 |
+| `DOCENT_INSTALL_DIR` | 설치 폴더 |
+| `DOCENT_RELEASE_BASE` | 파일을 받을 주소(시험용) |
+| `DOCENT_SETUP=yes` | 설치 뒤 `docent setup --yes`까지 실행 |
+
+지울 때는 `docent uninstall`(기록 `~/.docent`까지 지우려면 `--purge`)을 쓴다.
 
 ## 업데이트
 
@@ -66,7 +72,7 @@ Windows에서는 PowerShell이나 명령 프롬프트에서 `docent`를 실행�
 - macOS 앱: 앱 메뉴의 **업데이트 확인…**. 앱이 zip 을 받아 sha256 과 서명·버전을 확인하고, 스스로 끝난 뒤 묶음을 바꾸고 다시 연다 (ADR 0081).
 - 텔레그램 봇: 새 버전이 나오면 한 번 알리고, [설치하고 다시 시작]이나 /update 로 봇을 켠 컴퓨터를 올린다. 다시 켜지면 바뀐 버전을 알린다 (ADR 0077).
 
-설치는 서버를 켠 컴퓨터에서 `127.0.0.1`로 연 화면이나 명령에서만 된다. 텔레그램 봇은 예외로, 봇을 켠 컴퓨터가 주인의 버튼을 받아 스스로 올린다 (ADR 0077). 다른 기기(테일스케일로 연 휴대폰 등)는 새 버전 알림만 보인다. `npm install -g`로 설치한 도슨트만 화면에서 이렇게 올릴 수 있고, 저장소 실행은 `git pull`, macOS 앱은 앱 메뉴의 업데이트 확인으로 올린다. omp 확장이 바뀐 릴리스는 CHANGELOG에 적힌 대로 `docent install-omp`를 다시 실행한다.
+설치는 서버를 켠 컴퓨터에서 `127.0.0.1`로 연 화면이나 명령에서만 된다. 텔레그램 봇은 예외로, 봇을 켠 컴퓨터가 주인의 버튼을 받아 스스로 올린다 (ADR 0077). 다른 기기(테일스케일로 연 휴대폰 등)는 새 버전 알림만 보인다. 설치 명령이나 `docent update`로 깐 도슨트는 화면에서 이렇게 올릴 수 있고, 저장소에서 직접 빌드한 실행 파일은 다시 빌드해 바꾸며, macOS 앱은 앱 메뉴의 업데이트 확인으로 올린다. omp 확장이 바뀐 릴리스는 CHANGELOG에 적힌 대로 `docent install-omp`를 다시 실행한다.
 
 ## 실행
 
@@ -128,9 +134,7 @@ docent-tui
 docent-tui --url https://내-컴퓨터.내-사설망.ts.net
 ```
 
-저장소에서는 `npm run terminal -- --url http://127.0.0.1:4747`로 실행한다. Markdown 표시는 Pi 터미널 라이브러리(`@earendil-works/pi-tui`)의 렌더러를 사용하므로 Node 22.19 이상이 필요하다. 클라이언트를 종료해도 서버는 계속 실행된다. 원문의 제어 문자는 렌더링 전에 제거하고, 링크는 터미널 하이퍼링크가 아닌 일반 글자로 표시한다.
-
-Bun에서도 실행된다(Bun 1.4 기준, `bun bin/docent-tui.mjs`). 기본과 지원 기준은 Node이고, CI가 Bun에서 테스트를 파일별로 돌려 호환을 확인한다. 시작이 Node보다 약 45ms 빠른 정도라 체감은 거의 없다. 서버는 Node로 실행해도 클라이언트만 Bun으로 쓸 수 있다.
+저장소에서 빌드한 실행 파일은 `target/release/docent tui --url http://127.0.0.1:4747`로 실행한다. 클라이언트를 종료해도 서버는 계속 실행된다. 원문의 제어 문자는 렌더링 전에 제거하고, 링크는 터미널 하이퍼링크가 아닌 일반 글자로 표시한다.
 
 화면은 Pi와 같은 구조다. 맨 위는 **바이브코더 도슨트**와 단축키, 가운데는 대화, 아래는 전체 너비 가로선 사이의 입력창, 맨 아래는 두 줄의 상태줄이다. 설명이 진행 중이면 입력창 바로 위에 회전 표시와 단계가 나온다. 질문은 파란 배경 메시지, 도슨트 설명은 터미널 기본 배경의 Markdown, AI 원문은 회색 배경 블록으로 구분한다. 색은 OMP `titanium-prompt-focus` 테마의 역할별 값(강조 `#00b4ff`, 질문 `#243B53`, 인라인 코드 `#00ff88`, 원문 블록 `#2a3038`)을 따른다. 지원 터미널에서는 RGB 색을 쓰며, 256색과 기본 ANSI 색도 지원한다. `NO_COLOR=1 docent-tui`는 색 없이 표시한다. 글자 `q`, `i`, `!`는 명령이 아니라 질문에 그대로 입력된다 (ADR 0038).
 
@@ -306,6 +310,8 @@ docent --peer laptop=http://my-laptop.tailxxxx.ts.net:4747
 ## 개발
 
 ```sh
+cargo build --release -p docent   # target/release/docent
+cargo test --workspace
 npm ci
 npm run build
 npm start

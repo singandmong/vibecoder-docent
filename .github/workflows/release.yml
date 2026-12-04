@@ -1,5 +1,7 @@
 name: Release
 
+# v* 태그 → 초안 릴리스를 만들고 모든 자산과 SHA256SUMS 를 올린 뒤 공개한다 (ADR 0089 6절).
+# 버전에 `-` 가 있으면(1.0.0-rc.1) 시험판(prerelease)이다.
 on:
   push:
     tags: ['v*']
@@ -11,90 +13,168 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  CARGO_TERM_COLOR: always
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GH_REPO: ${{ github.repository }}
+  RELEASE_TAG: ${{ github.ref_name }}
+
 jobs:
-  release:
+  prepare:
+    name: draft release
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: 24
       - name: Validate tag and extract release notes
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
+        id: check
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
-          const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
-          if (process.env.RELEASE_TAG !== `v${version}`) {
-            throw new Error(`Tag ${process.env.RELEASE_TAG} does not match package version ${version}`);
-          }
+          import { cargoWorkspaceVersion, checkVersions } from './scripts/build-macos.mjs';
+          const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
+          // 태그에서 v 를 뗀 값, Cargo 작업공간 버전, tauri.conf.json, package.json 이 모두 같아야 한다.
+          const version = checkVersions({
+            cargo: cargoWorkspaceVersion(readFileSync('Cargo.toml', 'utf8')),
+            tauri: json('crates/docent-app/tauri.conf.json').version,
+            pkg: json('package.json').version,
+            tag: process.env.RELEASE_TAG,
+          });
           const lines = readFileSync('CHANGELOG.md', 'utf8').split(/\r?\n/);
-          const start = lines.findIndex(line => line.startsWith(`## [${version}]`));
+          const start = lines.findIndex((line) => line.startsWith(`## [${version}]`));
           if (start < 0) throw new Error(`Missing changelog section for ${version}`);
           const next = lines.findIndex((line, index) => index > start && line.startsWith('## ['));
-          const notes = lines.slice(start, next < 0 ? undefined : next).join('\n').trim();
-          writeFileSync('release-notes.md', `${notes}\n`);
-          appendFileSync(process.env.GITHUB_ENV, `RELEASE_ARCHIVE=${name}-${version}.tgz\n`);
+          writeFileSync('release-notes.md', `${lines.slice(start, next < 0 ? undefined : next).join('\n').trim()}\n`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
           NODE
-      - run: npm ci
-      - run: npm run build
-      - name: Check committed assets
-        run: git diff --exit-code -- app/assets
-      - run: node --test tests/*.test.mjs
-      - name: Pack release archives
-        run: |
-          npm pack
-          cp "$RELEASE_ARCHIVE" vibecoder-docent.tgz
-      - name: Publish or replace release assets
+      - name: Create draft release and upload install scripts
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.check.outputs.version }}
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$RELEASE_ARCHIVE" vibecoder-docent.tgz --clobber
-          else
-            gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" vibecoder-docent.tgz \
-              --verify-tag --title "$RELEASE_TAG" --notes-file release-notes.md
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            flags=()
+            case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --notes-file release-notes.md "${flags[@]}"
           fi
+          [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true ] || { echo "::error::$RELEASE_TAG is already published"; exit 1; }
+          # 설치 스크립트는 자기 버전을 안에 적어 둔다 (ADR 0089 4절).
+          mkdir out
+          sed "s|^DEFAULT_VERSION=\"\"\$|DEFAULT_VERSION=\"$VERSION\"|" install.sh > out/install.sh
+          sed "s|^  \\\$DefaultVersion = ''\$|  \$DefaultVersion = '$VERSION'|" install.ps1 > out/install.ps1
+          grep -qx "DEFAULT_VERSION=\"$VERSION\"" out/install.sh
+          grep -qx "  \$DefaultVersion = '$VERSION'" out/install.ps1
+          gh release upload "$RELEASE_TAG" out/install.sh out/install.ps1 --clobber
 
-  macos-app:
-    # 앱은 npm 패키지 뒤에 같은 릴리스에 붙인다. Apple Silicon 과 Intel 을 각자의 러너에서 만든다 (ADR 0073).
-    needs: release
-    name: macOS app (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+  build:
+    name: docent / ${{ matrix.target }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x64
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, zig: true }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-latest, zig: true }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      # musl 대상은 C 컴파일러(번들 SQLite)와 링커가 필요하다. zig 가 둘 다 맡는다(저장소 의존성 아님).
+      - if: matrix.zig
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: matrix.zig
+        run: pip install ziglang cargo-zigbuild
+      - if: ${{ !matrix.zig }}
+        run: cargo build --release --locked -p docent --target "$TARGET"
+        shell: bash
+      - if: matrix.zig
+        run: cargo zigbuild --release --locked -p docent --target "$TARGET"
+      - name: Package and upload (tar.gz)
+        if: runner.os != 'Windows'
+        run: |
+          asset="docent-$VERSION-$TARGET.tar.gz"
+          tar -C "target/$TARGET/release" -czf "$asset" docent
+          gh release upload "$RELEASE_TAG" "$asset" --clobber
+      - name: Package and upload (zip)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $asset = "docent-$env:VERSION-$env:TARGET.zip"
+          Compress-Archive -LiteralPath "target\$env:TARGET\release\docent.exe" -DestinationPath $asset
+          gh release upload "$env:RELEASE_TAG" $asset --clobber
+
+  macos-dmg:
+    name: macOS universal DMG
+    needs: prepare
+    runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Build ad-hoc signed app
-        run: npm run build:macos -- --output "dist/Vibecoder Docent.app"
-      - name: Check architecture and signature
-        run: |
-          file "dist/Vibecoder Docent.app/Contents/MacOS/Vibecoder Docent" | grep -q "${{ matrix.arch == 'arm64' && 'arm64' || 'x86_64' }}"
-          codesign --verify --deep --strict "dist/Vibecoder Docent.app"
-      - name: Zip and upload
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-dmg
+      - name: Build ad-hoc signed universal app and DMG
+        run: node scripts/build-macos.mjs --tag "$RELEASE_TAG"
+      - name: Upload DMG
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          version="${RELEASE_TAG#v}"
-          zip="Vibecoder-Docent-${version}-macos-${{ matrix.arch }}.zip"
-          ditto -c -k --keepParent "dist/Vibecoder Docent.app" "$zip"
-          gh release upload "$RELEASE_TAG" "$zip" --clobber
+          dmg="dist/Vibecoder-Docent-$VERSION-macos-universal.dmg"
+          test -f "$dmg"
+          gh release upload "$RELEASE_TAG" "$dmg" --clobber
+
+  publish:
+    name: SHA256SUMS and publish
+    needs: [prepare, build, macos-dmg]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download every asset
+        run: gh release download "$RELEASE_TAG" --dir assets --clobber
+      - name: Check asset set and write SHA256SUMS
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          cd assets
+          rm -f SHA256SUMS
+          expected=(
+            "Vibecoder-Docent-$VERSION-macos-universal.dmg"
+            "docent-$VERSION-aarch64-apple-darwin.tar.gz"
+            "docent-$VERSION-x86_64-apple-darwin.tar.gz"
+            "docent-$VERSION-aarch64-unknown-linux-musl.tar.gz"
+            "docent-$VERSION-x86_64-unknown-linux-musl.tar.gz"
+            "docent-$VERSION-x86_64-pc-windows-msvc.zip"
+            install.ps1
+            install.sh
+          )
+          [ "$(printf '%s\n' "${expected[@]}" | sort)" = "$(printf '%s\n' * | sort)" ] || { echo "::error::unexpected asset set"; printf '%s\n' *; exit 1; }
+          sha256sum "${expected[@]}" > SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload SHA256SUMS and publish
+        run: |
+          gh release upload "$RELEASE_TAG" assets/SHA256SUMS --clobber
+          gh release edit "$RELEASE_TAG" --draft=false
