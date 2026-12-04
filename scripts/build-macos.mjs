@@ -1,41 +1,41 @@
 #!/usr/bin/env node
-import { cp, copyFile, lstat, mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, extname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+// macOS 앱 빌드(계획 §7, P5 계약 7): Tauri 앱과 `docent` 를 한 `.app` 에 담고 ad-hoc 서명한 뒤 DMG 를 만든다.
+// Tauri CLI 없이 cargo 로 빌드하고 Info.plist 는 여기서 쓴다. 두 macOS target 이 있으면 `lipo` 로 universal.
+import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const APP_NAME = "Vibecoder Docent";
-const APP_BUNDLE_ID = "com.vibecoder.docent";
-const APP_FILES = [
-  "index.html",
-  "favicon.svg",
-  "mobile.css",
-  "manifest.webmanifest",
-  "sw.js",
-  "offline.html",
-];
+export const APP_NAME = "Vibecoder Docent";
+export const APP_BUNDLE_ID = "com.vibecoder.docent";
+export const DISPLAY_NAME = "바이브코더 도슨트";
+export const MIN_MACOS = "14.5";
+// 앱 실행 파일(cargo 바이너리 이름 그대로). 앱은 같은 폴더의 `docent` 만 찾는다(crates/docent-app/src/app.rs).
+export const APP_EXECUTABLE = "docent-app";
+const ICON = "icon";
+const MAC_TARGETS = { "aarch64-apple-darwin": "arm64", "x86_64-apple-darwin": "x86_64" };
 
 function usage() {
   console.log([
-    "Usage: node scripts/build-macos.mjs [--output <path.app>]",
-    "Builds an ad-hoc signed (not notarized) macOS app bundle for the current Mac architecture.",
-    "Requires the Electron, @electron/packager, and project build dependencies.",
+    "Usage: node scripts/build-macos.mjs [--output <path.app>] [--tag v1.0.0-rc.1]",
+    "Builds an ad-hoc signed (not notarized) macOS app bundle and DMG.",
+    "Universal when both aarch64-apple-darwin and x86_64-apple-darwin targets are installed; otherwise one architecture (universal: false).",
   ].join("\n"));
 }
 
-function parseArgs(args) {
-  const options = { output: join(ROOT, "dist", `${APP_NAME}.app`) };
+export function parseArgs(args, root = ROOT) {
+  const options = { output: join(root, "dist", `${APP_NAME}.app`), tag: null };
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
-    if (arg === "--help" || arg === "-h") {
-      usage();
-      process.exit(0);
-    }
-    if (arg === "--output") {
+    if (arg === "--help" || arg === "-h") return { help: true };
+    if (arg === "--output" || arg === "--tag") {
       const value = args[index + 1];
-      if (!value || value.startsWith("--")) throw new Error("--output requires a path.");
-      options.output = resolve(value);
+      if (!value || value.startsWith("--")) throw new Error(`${arg} requires a value.`);
+      if (arg === "--output") options.output = resolve(value);
+      else options.tag = value;
       index += 1;
       continue;
     }
@@ -44,158 +44,190 @@ function parseArgs(args) {
   return options;
 }
 
-async function requireFile(path) {
-  const info = await lstat(path).catch(() => null);
-  if (!info?.isFile()) throw new Error(`Required app file is missing: ${path}`);
+/** `Cargo.toml` 의 `[workspace.package]` `version`. */
+export function cargoWorkspaceVersion(toml) {
+  const section = toml.match(/^\[workspace\.package\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/m);
+  const version = section?.[1].match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+  if (!version) throw new Error("Cargo.toml has no [workspace.package] version.");
+  return version;
 }
 
-async function buildFrontend() {
-  execFileSync(process.execPath, [join(ROOT, "app", "build.mjs")], {
-    cwd: ROOT,
-    stdio: "inherit",
-  });
+/** 버전 원천은 Cargo 작업공간. `tauri.conf.json`, `package.json`, 그리고 주어지면 태그(`v` 와 `-rc.N` 을 뗀 값)가 같아야 한다. */
+export function checkVersions({ cargo, tauri, pkg, tag = null }) {
+  const wrong = [["tauri.conf.json", tauri], ["package.json", pkg]].filter(([, v]) => v !== cargo);
+  if (tag !== null) {
+    const base = tag.match(/^v(\d+\.\d+\.\d+)(?:-rc\.\d+)?$/)?.[1];
+    if (!base) throw new Error(`Tag must look like vX.Y.Z or vX.Y.Z-rc.N: ${tag}`);
+    if (base !== cargo) wrong.push([`tag ${tag}`, base]);
+  }
+  if (wrong.length) {
+    throw new Error(`Version mismatch with Cargo workspace ${cargo}: ${wrong.map(([n, v]) => `${n}=${v}`).join(", ")}`);
+  }
+  return cargo;
 }
 
-async function buildIcon(tempRoot) {
-  const iconset = join(tempRoot, "docent.iconset");
-  await mkdir(iconset);
-  const source = join(ROOT, "app/assets/app-icon-512.png");
-  for (const size of [16, 32, 128, 256, 512]) {
-    for (const scale of [1, 2]) {
-      execFileSync("/usr/bin/sips", ["-z", String(size * scale), String(size * scale), source, "--out", join(iconset, `icon_${size}x${size}${scale === 2 ? "@2x" : ""}.png`)], { stdio: "ignore" });
-    }
-  }
-  const icon = join(tempRoot, "docent.icns");
-  execFileSync("/usr/bin/iconutil", ["-c", "icns", iconset, "-o", icon]);
-  return icon;
+/** 설치된 target 목록 → 빌드할 macOS target 과 universal 여부. */
+export function pickTargets(installed) {
+  const targets = Object.keys(MAC_TARGETS).filter((t) => installed.includes(t));
+  if (!targets.length) throw new Error("No macOS Rust target installed (aarch64-apple-darwin or x86_64-apple-darwin).");
+  return { targets, archs: targets.map((t) => MAC_TARGETS[t]), universal: targets.length === 2 };
 }
 
-async function copyRuntime(sourceRoot) {
-  const sourceApp = join(ROOT, "app");
-  const runtimeApp = join(sourceRoot, "app");
-  await mkdir(runtimeApp, { recursive: true });
+const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  for (const entry of await readdir(sourceApp, { withFileTypes: true })) {
-    if (entry.isFile() && extname(entry.name) === ".mjs" && entry.name !== "build.mjs") {
-      await copyFile(join(sourceApp, entry.name), join(runtimeApp, entry.name));
-    }
-  }
-  for (const name of APP_FILES) {
-    const source = join(sourceApp, name);
-    await requireFile(source);
-    await copyFile(source, join(runtimeApp, name));
-  }
-  await cp(join(sourceApp, "assets"), join(runtimeApp, "assets"), { recursive: true });
-
-  await mkdir(join(sourceRoot, "desktop"), { recursive: true });
-  for (const name of ["main.cjs", "updater.cjs"]) {
-    const source = join(sourceApp, "desktop", name);
-    await requireFile(source);
-    await copyFile(source, join(sourceRoot, "desktop", name));
-  }
-
-  const scriptsSource = join(ROOT, "scripts");
-  const scriptsTarget = join(sourceRoot, "scripts");
-  await mkdir(scriptsTarget, { recursive: true });
-  for (const entry of await readdir(scriptsSource, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith(".mjs")
-      && (entry.name.startsWith("transcript-") || entry.name === "event-text.mjs")) {
-      await copyFile(join(scriptsSource, entry.name), join(scriptsTarget, entry.name));
-    }
-  }
-  await mkdir(join(sourceRoot, "prompt"), { recursive: true });
-  await copyFile(join(ROOT, "prompt", "docent.md"), join(sourceRoot, "prompt", "docent.md"));
+export function infoPlist({ version, executable = APP_EXECUTABLE, iconFile = ICON }) {
+  const entries = [
+    ["CFBundleDevelopmentRegion", "ko"],
+    ["CFBundleDisplayName", DISPLAY_NAME],
+    ["CFBundleExecutable", executable],
+    ["CFBundleIconFile", iconFile],
+    ["CFBundleIdentifier", APP_BUNDLE_ID],
+    ["CFBundleInfoDictionaryVersion", "6.0"],
+    ["CFBundleName", DISPLAY_NAME],
+    ["CFBundlePackageType", "APPL"],
+    ["CFBundleShortVersionString", version],
+    ["CFBundleVersion", version],
+    ["LSApplicationCategoryType", "public.app-category.developer-tools"],
+    ["LSMinimumSystemVersion", MIN_MACOS],
+    ["NSHighResolutionCapable", true],
+  ];
+  const body = entries.map(([k, v]) => `\t<key>${k}</key>\n\t${v === true ? "<true/>" : `<string>${xml(v)}</string>`}`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+${body}
+</dict>
+</plist>
+`;
 }
 
-async function createAppSource(sourceRoot, version) {
-  await mkdir(sourceRoot, { recursive: true });
-  await copyRuntime(sourceRoot);
-  for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) await copyFile(join(ROOT, name), join(sourceRoot, name));
-  await writeFile(join(sourceRoot, "package.json"), `${JSON.stringify({
-    name: "vibecoder-docent-desktop",
-    productName: APP_NAME,
-    version,
-    private: true,
-    type: "commonjs",
-    main: "desktop/main.cjs",
-  }, null, 2)}\n`);
-}
-
-async function ensureReplaceableApp(output) {
+/** 출력 경로 검사(0.x 와 같음): `.app` 로 끝나고, 프로젝트 폴더가 아니고, 있으면 우리 번들 id 인 폴더여야 교체한다. */
+export async function ensureReplaceableApp(output, root = ROOT, readId = plistValue) {
   if (!output.endsWith(".app")) throw new Error("--output must end in .app.");
-  if (output === ROOT || output === dirname(ROOT)) throw new Error("Refusing to replace a project directory.");
+  if (output === root || output === dirname(root)) throw new Error("Refusing to replace a project directory.");
   const existing = await lstat(output).catch(() => null);
   if (existing && (!existing.isDirectory() || existing.isSymbolicLink())) {
     throw new Error(`Refusing to replace non-app output: ${output}`);
   }
-  if (existing) {
-    const id = execFileSync("/usr/bin/plutil", ["-extract", "CFBundleIdentifier", "raw", "-o", "-", join(output, "Contents/Info.plist")], { encoding: "utf8" }).trim();
-    if (id !== APP_BUNDLE_ID) throw new Error(`Refusing to replace another application: ${output}`);
+  if (existing && readId(join(output, "Contents/Info.plist"), "CFBundleIdentifier") !== APP_BUNDLE_ID) {
+    throw new Error(`Refusing to replace another application: ${output}`);
+  }
+}
+
+function plistValue(plist, key) {
+  try {
+    return execFileSync("/usr/bin/plutil", ["-extract", key, "raw", "-o", "-", plist], { encoding: "utf8" }).trim();
+  } catch {
+    return null;
+  }
+}
+
+const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: "inherit", ...opts });
+const read = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
+
+function installedTargets() {
+  try {
+    return read("rustup", ["target", "list", "--installed"]).split("\n").map((s) => s.trim());
+  } catch {
+    // rustup 이 없으면 rustc 의 host 하나.
+    return [read("rustc", ["-vV"]).match(/^host: (\S+)/m)?.[1]].filter(Boolean);
+  }
+}
+
+async function sha256(path) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+function verifyBundle(app, { version, archs }) {
+  run("codesign", ["--verify", "--deep", "--strict", app]);
+  const plist = join(app, "Contents/Info.plist");
+  const id = plistValue(plist, "CFBundleIdentifier");
+  const found = plistValue(plist, "CFBundleShortVersionString");
+  if (id !== APP_BUNDLE_ID || found !== version) throw new Error(`Bundle id/version mismatch in DMG: ${id} ${found}`);
+  const want = [...archs].sort().join(" ");
+  for (const exe of [APP_EXECUTABLE, "docent"]) {
+    const got = read("lipo", ["-archs", join(app, "Contents/MacOS", exe)]).split(/\s+/).sort().join(" ");
+    if (got !== want) throw new Error(`${exe} slices are "${got}", expected "${want}".`);
   }
 }
 
 async function main() {
   if (process.platform !== "darwin") throw new Error("This build script must run on macOS.");
-  const { output } = parseArgs(process.argv.slice(2));
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) return usage();
+  const { output, tag } = options;
   await ensureReplaceableApp(output);
 
-  const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
-  const electronPkg = JSON.parse(await readFile(join(ROOT, "node_modules", "electron", "package.json"), "utf8").catch(() => {
-    throw new Error("Electron dependency is missing. Install the declared development dependencies first.");
-  }));
-  await buildFrontend();
+  const version = checkVersions({
+    cargo: cargoWorkspaceVersion(await readFile(join(ROOT, "Cargo.toml"), "utf8")),
+    tauri: JSON.parse(await readFile(join(ROOT, "crates/docent-app/tauri.conf.json"), "utf8")).version,
+    pkg: JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")).version,
+    tag,
+  });
+  const { targets, archs, universal } = pickTargets(installedTargets());
+  if (!universal) console.warn(`universal: false — only ${targets[0]} is installed; this DMG is ${archs[0]}-only (test build).`);
+
+  const targetDir = resolve(ROOT, process.env.CARGO_TARGET_DIR || "target");
+  for (const target of targets) {
+    run("cargo", ["build", "--release", "-p", "docent", "-p", "docent-app", "--target", target], { cwd: ROOT });
+  }
 
   const outputParent = dirname(output);
   await mkdir(outputParent, { recursive: true });
   const tempRoot = await mkdtemp(join(outputParent, ".docent-macos-build-"));
-  const sourceRoot = join(tempRoot, "source");
-  const packageOutput = join(tempRoot, "output");
+  const dmg = join(outputParent, `Vibecoder-Docent-${version}-macos-universal.dmg`);
+  const mount = join(tempRoot, "mnt");
   try {
-    await createAppSource(sourceRoot, pkg.version);
-    const icon = await buildIcon(tempRoot);
-    const { packager } = await import("@electron/packager");
-    const bundles = await packager({
-      dir: sourceRoot,
-      out: packageOutput,
-      platform: "darwin",
-      arch: process.arch,
-      name: APP_NAME,
-      executableName: APP_NAME,
-      icon,
-      appBundleId: APP_BUNDLE_ID,
-      appVersion: pkg.version,
-      electronVersion: electronPkg.version,
-      asar: false,
-      prune: false,
-      overwrite: true,
-      extendInfo: { CFBundleDisplayName: "바이브코더 도슨트" },
-    });
-    const packagedRoot = bundles[0];
-    const appPaths = packagedRoot.endsWith(".app")
-      ? [packagedRoot]
-      : (await readdir(packagedRoot, { withFileTypes: true }))
-        .filter((entry) => entry.isDirectory() && entry.name.endsWith(".app"))
-        .map((entry) => join(packagedRoot, entry.name));
-    if (appPaths.length !== 1) throw new Error("Electron Packager must produce exactly one app bundle.");
-    const [appBundle] = appPaths;
-    const appInfo = await lstat(appBundle).catch(() => null);
-    if (!appInfo?.isDirectory()) throw new Error(`Electron Packager did not create the expected .app bundle at ${appBundle}`);
-    const currentOutput = await lstat(output).catch(() => null);
-    if (currentOutput) await rm(output, { recursive: true });
-    await rename(appBundle, output);
-    // 묶은 뒤 바뀐 파일 때문에 Electron 의 원래 서명이 깨지면 Apple Silicon 이 "손상된 앱"으로 거부한다. 임시(ad-hoc) 서명으로 다시 맞춘다.
-    // Developer ID 서명과 공증이 아니므로 내려받은 앱은 처음 한 번 Gatekeeper 확인이 필요하다 (ADR 0073).
-    execFileSync("codesign", ["--force", "--deep", "--sign", "-", output], { stdio: "inherit" });
-    execFileSync("codesign", ["--verify", "--deep", "--strict", output], { stdio: "inherit" });
+    const app = join(tempRoot, `${APP_NAME}.app`);
+    await mkdir(join(app, "Contents/MacOS"), { recursive: true });
+    await mkdir(join(app, "Contents/Resources"), { recursive: true });
+    for (const exe of [APP_EXECUTABLE, "docent"]) {
+      const slices = targets.map((t) => join(targetDir, t, "release", exe));
+      const dest = join(app, "Contents/MacOS", exe);
+      if (slices.length === 1) await copyFile(slices[0], dest);
+      else run("lipo", ["-create", ...slices, "-output", dest]);
+    }
+    await copyFile(join(ROOT, "crates/docent-app/icons/icon.icns"), join(app, "Contents/Resources", `${ICON}.icns`));
+    await writeFile(join(app, "Contents/Info.plist"), infoPlist({ version }));
+    run("/usr/bin/plutil", ["-lint", "-s", join(app, "Contents/Info.plist")]);
+    // Developer ID 서명과 공증이 아니므로 내려받은 앱은 처음 한 번 Gatekeeper 확인이 필요하다 (ADR 0073). DMG 를 만들기 전에 서명한다.
+    run("codesign", ["--force", "--deep", "--sign", "-", app]);
+    run("codesign", ["--verify", "--deep", "--strict", app]);
+
+    if (await lstat(output).catch(() => null)) await rm(output, { recursive: true });
+    await rename(app, output);
+
+    const stage = join(tempRoot, "dmg");
+    await mkdir(stage);
+    run("ditto", [output, join(stage, `${APP_NAME}.app`)]);
+    await symlink("/Applications", join(stage, "Applications"));
+    run("hdiutil", ["create", "-volname", APP_NAME, "-srcfolder", stage, "-format", "UDZO", "-ov", dmg]);
+
+    await mkdir(mount);
+    run("hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mount, dmg]);
+    try {
+      verifyBundle(join(mount, `${APP_NAME}.app`), { version, archs });
+    } finally {
+      run("hdiutil", ["detach", mount]);
+    }
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
 
-  console.log(`Created ad-hoc signed macOS app (${process.arch}): ${output}`);
+  const digest = await sha256(dmg);
+  await writeFile(join(outputParent, "SHA256SUMS"), `${digest}  ${basename(dmg)}\n`);
+  const size = (await lstat(dmg)).size;
+  console.log(`${digest}  ${basename(dmg)}`);
+  console.log(JSON.stringify({ app: output, dmg, version, targets, archs, universal, size, sha256: digest }));
   console.log("Not notarized. A downloaded copy needs a one-time Gatekeeper approval (right-click > Open, or xattr -dr com.apple.quarantine).");
 }
 
-main().catch((error) => {
-  console.error(`macOS app build failed: ${error.stack || error.message}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((error) => {
+    console.error(`macOS app build failed: ${error.stack || error.message}`);
+    process.exitCode = 1;
+  });
+}
