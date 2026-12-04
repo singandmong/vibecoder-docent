@@ -777,6 +777,8 @@ mod tests {
     }
 
     #[test]
+    // launchd·systemd 정의는 유닉스 호스트 경로(`:` 구분 PATH, `/` 구분)를 쓴다. Windows 러너에서는 `C:\` 가 갈라진다.
+    #[cfg(unix)]
     fn service_env_pins_supervision_omp_and_a_widened_path_without_secrets() {
         let dir = tempfile::tempdir().unwrap();
         let bin = dir.path().join("tools");
@@ -829,6 +831,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn install_registers_a_launch_agent_in_the_given_home_and_uninstall_removes_it() {
         let home = tempfile::tempdir().unwrap();
         let r = Rec::new("");
