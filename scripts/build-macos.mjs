@@ -172,7 +172,7 @@ async function main() {
 
   const targetDir = resolve(ROOT, process.env.CARGO_TARGET_DIR || "target");
   for (const target of targets) {
-    run("cargo", ["build", "--release", "-p", "docent", "-p", "docent-app", "--target", target], { cwd: ROOT });
+    run("cargo", ["build", "--locked", "--release", "-p", "docent", "-p", "docent-app", "--target", target], { cwd: ROOT });
   }
 
   const outputParent = dirname(output);

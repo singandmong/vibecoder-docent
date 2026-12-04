@@ -52,7 +52,9 @@ pub fn parse_version(text: &str) -> Option<[u64; 3]> {
 
 /// `latest` 가 `current` 보다 새 버전인가. 읽을 수 없으면 거짓.
 pub fn is_newer(latest: &str, current: &str) -> bool {
-    matches!((parse_version(latest), parse_version(current)), (Some(a), Some(b)) if a > b)
+    // 현재 버전의 `-rc.N` 같은 꼬리는 같은 X.Y.Z 의 정식 버전보다 오래된 것으로 본다. 최신 쪽 시험판은 읽지 않는다.
+    let (base, pre) = current.split_once('-').map_or((current, false), |(base, _)| (base, true));
+    matches!((parse_version(latest), parse_version(base)), (Some(a), Some(b)) if a > b || (pre && a == b))
 }
 
 /// 릴리스 자산 하나. 주소와 sha256 은 서버 안에만 있고 `/api/update` 응답의 맨 위에는 없다.
@@ -532,7 +534,7 @@ async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy) -> Res
         return install_app(app, expect, busy, bundle).await;
     }
     let Some(exe) = installable_exe_blocking().await else { return Err(Error::new(403, NOT_INSTALLABLE_REASON)) };
-    let latest = check_latest(app.version, true).await?;
+    let latest = check_latest(env!("CARGO_PKG_VERSION"), true).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
         return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
     }
@@ -552,7 +554,7 @@ async fn install_app(app: &App, expect: Option<&str>, busy: &mut Busy, bundle: P
     if let Some(reason) = app_update::block_reason(&bundle).await {
         return Err(Error::new(403, reason));
     }
-    let latest = check_latest(app.version, true).await?;
+    let latest = check_latest(env!("CARGO_PKG_VERSION"), true).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
         return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
     }
@@ -572,7 +574,7 @@ pub async fn apply(app: &App, local: bool) -> Result<JsValue> {
 
 /// `GET /api/update`. 응답에는 받을 주소와 sha256 을 담지 않는다(서버 안에만 있다).
 pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
-    let latest = check_latest(app.version, fresh).await?;
+    let latest = check_latest(env!("CARGO_PKG_VERSION"), fresh).await?;
     // `.app` 안(행 1)은 DMG 자산과 `.app` 위치 규칙으로 판정한다(계획 §7). 응답 모양은 같다.
     let bundle = app_update::running_bundle();
     let (installable, reason) = if bundle.is_some() { (latest.available && latest.app.is_some(), latest.app_reason) } else { (latest.installable, latest.reason) };
@@ -647,6 +649,9 @@ mod tests {
         assert!(!is_newer("0.29.2", "0.29.2"));
         assert!(!is_newer("0.29.1", "0.29.2"), "an older release is never offered");
         assert!(!is_newer("1.0.0-rc.1", "0.1.0"));
+        assert!(is_newer("1.0.0", "1.0.0-rc.1"), "a release candidate is older than its release");
+        assert!(!is_newer("1.0.0", "1.0.0"));
+        assert!(is_newer("1.0.1", "1.0.0-rc.1"));
         assert_eq!(parse_version("latest"), None);
         assert_eq!(parse_version("1.2"), None);
         assert_eq!(parse_version("1.2.3.4"), None);

@@ -178,3 +178,10 @@ jobs:
         run: |
           gh release upload "$RELEASE_TAG" assets/SHA256SUMS --clobber
           gh release edit "$RELEASE_TAG" --draft=false
+
+  install-smoke:
+    name: Install smoke
+    needs: [prepare, publish]
+    uses: ./.github/workflows/install-smoke.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}

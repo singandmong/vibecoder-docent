@@ -12,7 +12,15 @@
 
 ## [1.0.0-rc.1] - 2026-12-04
 
-0.x 앱을 쓰고 있다면: 0.x 앱의 업데이트 확인은 1.0 DMG를 고르지 못하고 릴리스 페이지만 안내합니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.1-macos-universal.dmg`를 직접 받아 설치하거나, `install.sh`로 설치하세요.
+0.x 앱을 쓰고 있다면: 0.x 앱의 업데이트 확인은 1.0 DMG를 고르지 못하고 릴리스 페이지만 안내합니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.1-macos-universal.dmg`를 직접 받아 설치하거나, 아래 명령으로 설치하세요.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.1/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.1/install.ps1 | iex
+```
 
 ### 바뀜
 - 터미널과 macOS 앱이 Rust로 다시 만들어졌고, 설치 파일이 하나(`docent` 실행 파일, macOS는 DMG)입니다. Node.js는 더 이상 필요하지 않습니다. npm 배포(`npm install -g`, `npx`)는 이 버전부터 끝납니다.

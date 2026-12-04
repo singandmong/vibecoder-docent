@@ -49,6 +49,8 @@ Windows는 PowerShell에서 다음을 실행한다.
 irm https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.ps1 | iex
 ```
 
+후보(rc) 기간에는 `latest` 대신 릴리스 노트의 버전이 붙은 주소(`releases/download/v1.0.0-rc.N/`)를 쓰세요.
+
 macOS는 `Vibecoder-Docent-<버전>-macos-universal.dmg`로 앱을 설치해도 된다([macOS 앱](#macos-앱)).
 
 설치 스크립트는 OS와 CPU에 맞는 `docent-<버전>-<target>.tar.gz`(Windows는 `.zip`)를 받아 같은 릴리스의 `SHA256SUMS`와 맞는지 확인한 뒤에만 설치한다. 맞지 않으면 아무것도 깔지 않는다. 설치 위치는 macOS·Linux가 `~/.local/bin`, Windows가 `%LOCALAPPDATA%\Programs\docent`이고, `docent-tui`와 `docent-mobile` 명령도 함께 만든다. PATH에 없으면 넣을 한 줄을 알려 줄 뿐 설정 파일은 고치지 않는다. 끝나면 `docent setup`으로 첫 설정을 한다. 환경변수로 바꿀 수 있다.

@@ -118,13 +118,13 @@ Windows 는 `irm https://github.com/singandmong/vibecoder-docent/releases/latest
 - 릴리스는 초안(draft)으로 만들고, 모든 자산과 `SHA256SUMS` 를 올린 뒤에 공개한다.
 - 후보는 `v1.0.0-rc.N` 태그를 GitHub 의 시험판(prerelease)으로 낸다. 바이너리는 `/api/health` 의 `version` 에 늘 `X.Y.Z`(`1.0.0`)를 보고하고, `docent --version` 은 `1.0.0-rc.N` 을 보여 준다. `/api/health` 의 `build`(커밋 앞 7자)는 `docent doctor` 가 보여 준다. `docent doctor` 는 `/api/health.version` 을 `X.Y.Z` 꼴 버전(과 `build` 가 있으면 그것)과 견주므로 rc 바이너리가 자기 자신에게 경고하지 않는다. 0.x 피어는 `app` 과 `version` 만 읽는다. 1.0.0 태그 뒤 주인의 컴퓨터는 설치 명령으로 한 번 다시 깐다.
 - 1.0 뒤에 나오는 0.x 릴리스는 `latest=false` 로 내서 설치 명령의 `latest` 가 0.x 로 가지 않게 한다.
-- 버전의 근원은 Cargo workspace 버전 하나다. CI 가 태그(`-rc.N` 을 뗀 값), `tauri.conf.json`, 개발용 `package.json` 이 Cargo 버전과 같은지 확인한다.
+- 버전의 근원은 Cargo workspace 버전 하나다. CI 가 태그(`v` 를 뗀 전체 버전, rc 면 `1.0.0-rc.N`)가 Cargo 버전과 같은지, `tauri.conf.json`, 개발용 `package.json` 이 Cargo 버전과 같은지 확인한다.
 
 서버와 앱의 업데이트 확인은 지금처럼 GitHub 자산의 `digest` 를 쓰고, 이름과 주소 앞부분(`releases/download/`)을 확인한다.
 
 ### 7. 지우기
 
-`docent uninstall` 은 서비스를 내리고(`service uninstall`) 실행 파일과 `~/.local/bin` 의 `docent`, `docent-tui`, `docent-mobile` 링크를 지운다. Windows 는 실행 중인 `docent.exe` 가 자기 자신을 지울 수 없으므로 이름을 바꿔 두고 종료 뒤 지운다. `~/.docent`(기록)는 남기고, `--purge` 일 때만 지운다. 앱은 메뉴 "도슨트 제거"로 서비스를 먼저 내린 뒤 응용 프로그램 폴더에서 버린다. 그냥 버렸더라도 휴지통 안 서버가 자기 에이전트를 내리므로, 이 명령을 한 번 불러도 된다.
+`docent uninstall` 은 서비스를 내리고(`service uninstall`) 실행 파일과 `~/.local/bin` 의 `docent`, `docent-tui`, `docent-mobile` 링크를 지운다. Windows 는 실행 중인 `docent.exe` 가 자기 자신을 지울 수 없으므로 이름을 `docent.exe.old` 로 바꿔 두고 그대로 남긴다. 다음 설치나 업데이트가 이 파일을 먼저 지운다. `~/.docent`(기록)는 남기고, `--purge` 일 때만 지운다. 앱은 메뉴 "도슨트 제거"로 서비스를 먼저 내린 뒤 응용 프로그램 폴더에서 버린다. 그냥 버렸더라도 휴지통 안 서버가 자기 에이전트를 내리므로, 이 명령을 한 번 불러도 된다.
 
 ## 하지 않는 것
 

@@ -100,7 +100,7 @@ fn update_running_server(port: u16) -> Result<(), String> {
 
 fn check_and_install(port: u16, check_only: bool) -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| format!("비동기 실행기를 만들지 못했어요 ({e})"))?;
-    let info = runtime.block_on(update::check_latest(CURRENT, true)).map_err(|e| e.message)?;
+    let info = runtime.block_on(update::check_latest(env!("CARGO_PKG_VERSION"), true)).map_err(|e| e.message)?;
     if !info.available {
         println!("docent: 최신 버전이에요 (v{CURRENT})");
         return Ok(());

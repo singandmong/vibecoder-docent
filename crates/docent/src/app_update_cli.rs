@@ -27,7 +27,7 @@ pub fn update(args: &[String]) -> ExitCode {
         .enable_all()
         .build()
         .map_err(|e| format!("비동기 실행기를 만들지 못했어요 ({e})"))
-        .and_then(|runtime| runtime.block_on(app_update::start_app_only(CURRENT, app_pid)).map_err(|e| e.message));
+        .and_then(|runtime| runtime.block_on(app_update::start_app_only(env!("CARGO_PKG_VERSION"), app_pid)).map_err(|e| e.message));
     match started {
         Ok(Some(version)) => {
             println!("docent: 앱을 v{version} 으로 바꾸기 시작했어요. 앱이 끝나면 바뀌고 다시 열려요.");

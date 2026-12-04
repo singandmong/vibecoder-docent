@@ -1,24 +1,24 @@
 name: Install smoke
 
 # 공개된 릴리스의 설치 명령을 사용자와 같은 경로(릴리스 자산의 install.sh, install.ps1)로 돌려 본다 (ADR 0089).
-# 릴리스 워크플로가 끝나면 그 태그로, 손으로 돌릴 때는 version 을 비우면 latest 로 돈다.
+# 릴리스 워크플로가 마지막 단계로 부르고(workflow_call), 손으로 돌릴 때는 version 을 넣는다.
 on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.0-rc.1). Empty = latest release.'
-        required: false
-        default: ''
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
+        description: 'Release version (e.g. 1.0.0-rc.1).'
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   resolve:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -28,16 +28,11 @@ jobs:
       - id: r
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
         run: |
-          version="${RUN_TAG:-$INPUT_VERSION}"
+          version="$INPUT_VERSION"
           version="${version#v}"
-          if [ -n "$version" ]; then
-            [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::bad version: $version"; exit 1; }
-            base="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
-          else
-            base="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
-          fi
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::bad version: $version"; exit 1; }
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
 
@@ -112,7 +107,7 @@ jobs:
           $null = Get-Content -Raw doctor.json | ConvertFrom-Json
           & $exe uninstall
           if ($LASTEXITCODE -ne 0) { throw 'docent uninstall failed' }
-          # 실행 중이던 docent.exe 는 종료 뒤에 지워지므로 잠깐 기다린다.
+          # 실행 중이던 docent.exe 는 docent.exe.old 로 이름만 바뀌어 남고 다음 설치가 지운다. 그 파일은 검사에서 뺀다.
           $left = { (Test-Path $exe) -or (Test-Path "$dir\docent-tui.cmd") -or (Test-Path "$dir\docent-mobile.cmd") }
           for ($i = 0; $i -lt 30 -and (& $left); $i++) { Start-Sleep -Seconds 1 }
           if (& $left) { throw 'uninstall left files behind' }

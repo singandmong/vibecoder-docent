@@ -62,7 +62,8 @@ fn check_reports_a_newer_release_without_installing() {
 
 #[test]
 fn the_same_version_is_up_to_date() {
-    let out = docent(&["update", "--port", "1"], &fake_github(&format!("v{CURRENT}")));
+    // The binary is 1.0.0-rc.N, so a release with the same X.Y.Z is newer; an older one is "up to date".
+    let out = docent(&["update", "--port", "1"], &fake_github("v0.9.0"));
     assert!(out.status.success());
     assert_eq!(text(&out.stdout).trim(), format!("docent: 최신 버전이에요 (v{CURRENT})"));
 }
@@ -316,7 +317,7 @@ exit 0
         fs::copy(env!("CARGO_BIN_EXE_docent"), &docent).unwrap();
         fs::write(r.bundle().join("Contents/v"), "old").unwrap();
 
-        let same = r.command(&docent).arg("__app-update").env("DOCENT_UPDATE_API", format!("{}/latest", fake_dmg_release(&format!("v{CURRENT}")))).output().unwrap();
+        let same = r.command(&docent).arg("__app-update").env("DOCENT_UPDATE_API", format!("{}/latest", fake_dmg_release("v0.9.0"))).output().unwrap();
         assert_eq!(same.status.code(), Some(3), "{}", text(&same.stderr));
         assert!(text(&same.stdout).contains("최신"), "{}", text(&same.stdout));
         assert!(r.steps().is_empty());
