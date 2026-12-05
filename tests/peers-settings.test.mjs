@@ -37,14 +37,15 @@ function postWithHost(port, host, path, value) {
 
 test("설정창에서 다른 컴퓨터를 붙이고 떼면 config.json 과 세션 목록이 같이 바뀐다", async (t) => {
 	const peer = await fakeDocent(t);
-	const f = await fixture(t, { config: { telegram: { owner: 1 } } });
+	// 언어가 이미 있어야 1.0 서버가 시작할 때 처음 정하기로 config 를 쓰지 않는다(ADR 0095).
+	const f = await fixture(t, { config: { telegram: { owner: 1 }, language: "ko" } });
 	const config = async () => JSON.parse(await readFile(join(f.stateHome, "config.json"), "utf8"));
 
 	const added = await f.api("/api/peers", "POST", { name: "Book", url: peer });
 	assert.equal(added.status, 200, JSON.stringify(added.body));
 	assert.equal(added.body.editable, true);
 	assert.deepEqual(added.body.peers.map(({ name, url, online, version, source }) => ({ name, url, online, version, source })), [{ name: "book", url: `http://${peer}`, online: true, version: "0.35.1", source: "config" }]);
-	assert.deepEqual(await config(), { telegram: { owner: 1 }, peers: { book: `http://${peer}` } }, "다른 설정은 그대로 두고 peers 만 저장한다");
+	assert.deepEqual(await config(), { telegram: { owner: 1 }, language: "ko", peers: { book: `http://${peer}` } }, "다른 설정은 그대로 두고 peers 만 저장한다");
 	const listed = await f.api("/api/sessions");
 	assert.ok(listed.body.some((s) => s.id === "@book/claude:remote.jsonl" && s.host === "book"), "다시 켜지 않아도 세션 목록에 붙는다");
 
