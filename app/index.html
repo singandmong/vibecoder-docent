@@ -904,6 +904,11 @@
       <p id="autoStatus" class="notice" role="status"></p>
     </section>
     <section class="set-card">
+      <label class="auto"><input type="checkbox" class="switch" id="codeContext" disabled> {{t:settings.docent.code_context}}</label>
+      <p class="notice">{{t:settings.docent.code_context_hint}}</p>
+      <p id="codeContextStatus" class="notice" role="status"></p>
+    </section>
+    <section class="set-card">
       <h3>{{t:settings.model.title}}</h3>
       <form id="modelForm">
         <p id="modelCurrent" class="notice"></p>
@@ -1324,6 +1329,7 @@ function renderProfiles() {
   const p = profiles.find((entry) => entry.id === profileId);
   $("#defaultDifficulty").value = p?.defaultDifficulty ?? "NORMAL";
   $("#defaultDifficulty").disabled = !p;
+  $("#codeContext").checked = p?.codeContext !== false; $("#codeContext").disabled = !p;
   $("#preferencesSave").disabled = !p || preferencesPending.has(profileId);
   for (const select of document.querySelectorAll("#domainPreferences select")) {
     select.value = p?.domainDifficulties?.[select.dataset.domain] ?? "";
@@ -3498,6 +3504,17 @@ $("#auto").onchange = async () => {
   } catch (e) {
     if (isCurrent(c)) $("#autoStatus").textContent = t("web.auto.save_failed", { message: e.message });
   } finally { if (profileId === c.profileId) { renderProfiles(); loadPrefetch(); } }
+};
+$("#codeContext").onchange = async () => {
+  const c = capture(), on = $("#codeContext").checked;
+  $("#codeContextStatus").textContent = t("web.saving");
+  try {
+    const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { codeContext: on } });
+    profiles = profiles.map((entry) => entry.id === p.id ? p : entry);
+    if (isCurrent(c)) $("#codeContextStatus").textContent = t("settings.docent.code_context_saved");
+  } catch (e) {
+    if (isCurrent(c)) $("#codeContextStatus").textContent = t("settings.docent.code_context_failed", { message: e.message });
+  } finally { if (profileId === c.profileId) renderProfiles(); }
 };
 $("#send").onclick = () => { if (busy()) cancelActiveAsk(); };
 $("#steer").onclick = () => steerActiveAsk();
