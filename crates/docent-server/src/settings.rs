@@ -1,7 +1,8 @@
 //! 서버 설정과 환경변수(계획 §3.6). `DOCENT_HOME`, `DOCENT_PORT`, `DOCENT_HOST`, `DOCENT_PEERS`, `HOME`. 비밀값(`TYPESAFE_API_KEY` 등)은 `secret.rs` 가 읽는다.
 //! 값은 환경변수가 `config.json` 보다 앞서고, 둘 다 없으면 기본값이다(`app/server.mjs:59-71`).
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use docent_core::i18n::{Lang, configured_language, initial_language, os_language, t};
 use docent_core::js::{JsObject, JsValue, trim};
 
 use crate::jev::JevConfig;
@@ -24,7 +25,16 @@ pub fn os_home(env: Env) -> Option<PathBuf> {
 pub fn docent_home(env: Env) -> Result<PathBuf, String> {
     match env("DOCENT_HOME") {
         Some(home) => Ok(PathBuf::from(home)),
-        None => os_home(env).map(|home| home.join(".docent")).ok_or_else(|| "홈 폴더를 찾지 못했어요. DOCENT_HOME 을 정해 주세요.".to_string()),
+        None => os_home(env).map(|home| home.join(".docent")).ok_or_else(|| t(home_language(None), "server.settings.no_home").to_string()),
+    }
+}
+
+/// 이 상태 폴더의 화면 언어(ADR 0095 1절, config 에 쓰지 않는다): config 언어, 없으면 처음 정하기 결과. 폴더를 모르면 OS 언어.
+/// CLI 출력과 서버 시작 전 오류가 쓴다. config 에 언어가 있으면 OS 언어를 읽지 않는다.
+pub fn home_language(home: Option<&Path>) -> Lang {
+    match home {
+        Some(home) => configured_language(home).unwrap_or_else(|| initial_language(home, os_language().as_deref())),
+        None => os_language().map_or(Lang::En, |tag| Lang::from_os(&tag)),
     }
 }
 
@@ -73,12 +83,8 @@ fn js_number(text: &str) -> f64 {
     if plain { text.parse().unwrap_or(f64::NAN) } else { f64::NAN }
 }
 
-fn port_of(value: f64) -> Result<u16, String> {
-    if value.fract() == 0.0 && (0.0..=65535.0).contains(&value) {
-        Ok(value as u16)
-    } else {
-        Err("포트는 0~65535 사이의 정수여야 해요.".to_string())
-    }
+fn port_of(value: f64) -> Option<u16> {
+    (value.fract() == 0.0 && (0.0..=65535.0).contains(&value)).then_some(value as u16)
 }
 
 /// 환경변수 `DOCENT_PEERS` 의 "이름=URL,이름=URL"(`parsePeers(env, {})`).
@@ -111,7 +117,7 @@ impl Settings {
         let host = if host_input == "tailscale" { "127.0.0.1".to_string() } else { host_input.clone() };
         Ok(Self {
             sessions_home: env("HOME").map(PathBuf::from).or_else(|| os_home(env)),
-            port: port_of(port)?,
+            port: port_of(port).ok_or_else(|| t(home_language(Some(&docent_home)), "server.settings.bad_port").to_string())?,
             env_peers: env_peers(env("DOCENT_PEERS").as_deref()),
             env_host: env("DOCENT_HOST").is_some(),
             jev_config: JevConfig::from_env(env),

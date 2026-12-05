@@ -5,9 +5,9 @@ use std::net::{TcpListener, TcpStream};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
+use docent_core::i18n::{Lang, t};
 use docent_core::js::{JsValue, parse};
-use docent_server::app_update::NOT_INSTALLABLE_APP_REASON;
-use docent_server::update::{NOT_INSTALLABLE_REASON, app_asset_name, binary_asset_name, target_triple};
+use docent_server::update::{app_asset_name, binary_asset_name, target_triple};
 
 const CURRENT: &str = docent_core::VERSION;
 
@@ -37,8 +37,10 @@ fn fake_release(tag: &str, dmg: bool) -> String {
     base
 }
 
-fn docent(args: &[&str], api: &str) -> Output {
+/// 출력 언어는 임시 `config.json` 의 `language`(OS 언어를 읽지 않게 늘 정한다).
+fn docent_in(language: &str, args: &[&str], api: &str) -> Output {
     let home = tempfile::tempdir().unwrap();
+    std::fs::write(home.path().join("config.json"), format!(r#"{{"language":"{language}"}}"#)).unwrap();
     Command::new(env!("CARGO_BIN_EXE_docent"))
         .args(args)
         .env("DOCENT_UPDATE_API", format!("{api}/latest"))
@@ -47,6 +49,10 @@ fn docent(args: &[&str], api: &str) -> Output {
         .env_remove("DOCENT_ALLOW_TARGET_UPDATE")
         .output()
         .unwrap()
+}
+
+fn docent(args: &[&str], api: &str) -> Output {
+    docent_in("ko", args, api)
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -72,7 +78,7 @@ fn the_same_version_is_up_to_date() {
 fn a_binary_that_cannot_replace_itself_refuses_with_the_one_reason() {
     let out = docent(&["update", "--port", "1"], &fake_github("v99.0.0"));
     assert_eq!(out.status.code(), Some(1));
-    assert!(text(&out.stderr).contains(NOT_INSTALLABLE_REASON), "{}", text(&out.stderr));
+    assert!(text(&out.stderr).contains(t(Lang::Ko, "server.update.not_installable")), "{}", text(&out.stderr));
 }
 
 #[test]
@@ -82,6 +88,18 @@ fn unknown_options_and_bad_ports_exit_2() {
     let out = docent(&["update", "--port", "70000"], &api);
     assert_eq!(out.status.code(), Some(2));
     assert!(text(&out.stderr).contains("포트는 1에서 65535 사이 정수여야 해요."));
+}
+
+/// CLI 출력은 config 의 언어를 따른다(ADR 0095 4절). 거절 이유와 포트 오류가 영어, 중국어로 나온다.
+#[test]
+fn the_output_follows_the_configured_language() {
+    let api = fake_github("v99.0.0");
+    let out = docent_in("en", &["update", "--port", "1"], &api);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stdout).contains(&format!("docent: A new version is available v{CURRENT} → v99.0.0")), "{}", text(&out.stdout));
+    assert!(text(&out.stderr).contains(t(Lang::En, "server.update.not_installable")), "{}", text(&out.stderr));
+    let out = docent_in("zh-CN", &["update", "--port", "70000"], &api);
+    assert!(text(&out.stderr).contains(t(Lang::ZhCn, "cli.port_error")), "{}", text(&out.stderr));
 }
 
 #[test]
@@ -121,6 +139,9 @@ fn a_server_inside_an_app_bundle_answers_by_the_dmg_rules() {
     let macos = apps.join("X.app/Contents/MacOS");
     std::fs::create_dir_all(&macos).unwrap();
     std::fs::copy(env!("CARGO_BIN_EXE_docent"), macos.join("docent")).unwrap();
+    // 화면 글(reason)은 서버 언어를 따르므로 ko 로 정해 둔다.
+    std::fs::create_dir_all(dir.path().join("state")).unwrap();
+    std::fs::write(dir.path().join("state/config.json"), r#"{"language":"ko"}"#).unwrap();
     let status = |dmg: bool| {
         let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let mut server = Command::new(macos.join("docent"))
@@ -149,7 +170,7 @@ fn a_server_inside_an_app_bundle_answers_by_the_dmg_rules() {
     std::fs::set_permissions(&apps, std::fs::Permissions::from_mode(0o555)).unwrap();
     let readonly = status(true);
     std::fs::set_permissions(&apps, std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert_eq!(readonly, (JsValue::Bool(false), JsValue::Bool(true), Some(NOT_INSTALLABLE_APP_REASON.to_string()), None), "the app's folder is not writable");
+    assert_eq!(readonly, (JsValue::Bool(false), JsValue::Bool(true), Some(t(Lang::Ko, "server.app_update.not_installable").to_string()), None), "the app's folder is not writable");
 }
 
 /// 실제로 빌드한 `docent` 의 `__app-replace`(실행자)와 `__app-update`(행 3)를 가짜 도구(`DOCENT_TEST_TOOL_DIR`)로 끝에서 끝까지 돌린다.
@@ -219,6 +240,9 @@ exit 0
             fs::read_dir(self.p("tmp")).unwrap().count()
         }
         fn command(&self, program: &Path) -> Command {
+            // 출력 언어를 ko 로 정해 둔다(OS 언어를 읽지 않게).
+            fs::create_dir_all(self.p("state")).unwrap();
+            fs::write(self.p("state").join("config.json"), r#"{"language":"ko"}"#).unwrap();
             let mut cmd = Command::new(program);
             cmd.env("DOCENT_TEST_TOOL_DIR", self.p("tools"))
                 .env("HOME", self.root.path())

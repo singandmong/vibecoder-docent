@@ -27,7 +27,7 @@ pub trait SecretStore: Send + Sync + 'static {
 
     /// 값을 저장한다(`docent secret set`). 쓰기를 모르는 저장소는 오류. `Err` 의 글에 값이 들어 있으면 안 된다.
     fn store(&self, _name: &str, _value: &str) -> Result<(), String> {
-        Err("이 저장소는 쓰기를 지원하지 않아요".to_string())
+        Err(docent_core::i18n::t(crate::settings::home_language(None), "server.secret.store_unsupported").to_string())
     }
 }
 

@@ -9,5 +9,5 @@ fn main() {
     #[cfg(target_os = "macos")]
     app::run();
     #[cfg(not(target_os = "macos"))]
-    eprintln!("docent-app 은 macOS 에서만 돌아요.");
+    eprintln!("{}", docent_core::i18n::t(docent_core::i18n::os_language().map_or(docent_core::i18n::Lang::En, |tag| docent_core::i18n::Lang::from_os(&tag)), "mac.macos_only"));
 }

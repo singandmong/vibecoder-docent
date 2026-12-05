@@ -4,11 +4,12 @@
 use std::process::{ExitCode, Stdio};
 use std::time::{Duration, Instant};
 
+use docent_core::i18n::{t, t_with, tn};
 use docent_core::js::{JsObject, JsValue, stringify_indent};
 use docent_server::models::omp_command;
 use docent_server::runner::{Explainer, Once, Runner};
 
-use crate::cli::parse_options;
+use crate::cli::{lang, parse_options};
 use crate::server_process::{get_json, port_from};
 
 const USAGE: &str = "usage: docent doctor [--json] [--probe] [--port N]";
@@ -68,7 +69,7 @@ async fn probe() -> Probe {
         let system = tmp.path().join("system.txt");
         std::fs::write(&system, "Reply with the single word OK.").map_err(|e| e.to_string())?;
         let runner = Runner::new(tmp.path(), Duration::from_secs(90)).map_err(|e| e.to_string())?;
-        let answer = runner.once(Once::new(&system.to_string_lossy(), "OK", &JsValue::Null)).await.map_err(|e| e.message);
+        let answer = runner.once(Once { lang: lang(), ..Once::new(&system.to_string_lossy(), "OK", &JsValue::Null) }).await.map_err(|e| e.message);
         runner.close().await;
         answer.map(|_| ())
     }
@@ -124,15 +125,15 @@ pub fn secret_state(port: u16) -> (Option<bool>, Option<String>) {
         _ => None,
     };
     let store = health.get("secretStore");
-    let failures: Vec<String> = [("jev", "Jev 키"), ("telegram", "텔레그램 토큰")]
+    let failures: Vec<String> = [("jev", "cli.doctor.jev_key"), ("telegram", "cli.doctor.telegram_token")]
         .iter()
-        .filter_map(|(key, name)| store.get(key).as_str().map(|reason| format!("{name}: {}", reason.to_utf8_lossy())))
+        .filter_map(|(key, name)| store.get(key).as_str().map(|reason| format!("{}: {}", t(lang(), name), reason.to_utf8_lossy())))
         .collect();
     (jev_on, (!failures.is_empty()).then(|| failures.join(", ")))
 }
 
 fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
-    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| format!("비동기 실행기를 만들지 못했어요 ({e})"))?;
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| t_with(lang(), "cli.runtime_failed", &[("error", &e.to_string())]))?;
     let omp_version = runtime.block_on(run_omp(&["--version"], Duration::from_secs(15))).filter(|v| !v.is_empty());
     let catalog = omp_version.as_ref().and_then(|_| runtime.block_on(run_omp(&["models", "--json"], Duration::from_secs(30))));
     let chat_models = catalog.and_then(|text| {
@@ -145,40 +146,42 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
     let probe = (want_probe && omp_version.is_some()).then(|| runtime.block_on(probe()));
     // ponytail: 폴더 권한 창 때문에 세션 목록이 멈추면 "권한 창 대기 중"으로 보고하는 자리(계획 §6). 서버가 그 상태를 알려 주는 필드는 아직 없다.
     let jev = std::env::var("TYPESAFE_API_KEY").is_ok_and(|key| !key.is_empty()) || jev_server == Some(true);
+    let lang = lang();
     let mut next = vec![];
     if omp_version.is_none() {
-        next.push("omp를 설치하세요 (https://omp.sh). 설치 뒤 omp를 한 번 실행해 로그인하세요.".to_string());
+        next.push(t(lang, "cli.doctor.next.install_omp").to_string());
     } else if chat_models.is_none_or(|n| n == 0) {
-        next.push("omp 모델 목록을 읽지 못했어요. omp를 실행해 로그인과 모델 공급자 설정을 마치세요.".to_string());
+        next.push(t(lang, "cli.doctor.next.models").to_string());
     }
     if matches!(probe, Some(Probe::Failed(_))) {
-        next.push("omp로 모델을 부르지 못했어요. omp를 실행해 로그인했는지, 기본 모델이 쓸 수 있는지 확인하세요.".to_string());
+        next.push(t(lang, "cli.doctor.next.probe").to_string());
     }
     if !server.running {
-        next.push(format!("도슨트 서버가 꺼져 있어요. docent --no-open 으로 켜세요 (주소 {}).", server.url));
+        next.push(t_with(lang, "cli.doctor.next.server_off", &[("url", &server.url)]));
     } else {
         if server.version.as_deref() != Some(VERSION) {
-            next.push(format!("켜져 있는 서버가 설치한 도슨트와 다른 버전({})이에요. 켜 둔 docent를 끄고 docent --no-open 으로 다시 켜세요.", server.version.as_deref().unwrap_or("0.17 이전")));
+            next.push(t_with(lang, "cli.doctor.next.server_version", &[("version", server.version.as_deref().unwrap_or(t(lang, "cli.doctor.before_017")))]));
         }
         if server.sessions.is_empty() && server.auto_sessions == 0 {
-            next.push("읽을 수 있는 세션이 아직 없어요. omp, Claude Code, Codex, Gemini CLI, pi 중 하나로 작업을 한 번 시작하세요.".to_string());
+            next.push(t(lang, "cli.doctor.next.no_sessions").to_string());
         }
     }
     if let Some(bot) = telegram.as_ref().filter(|bot| bot.enabled) {
         if truthy(&bot.last_error) || !truthy(&bot.username) {
-            next.push(match bot.last_error.as_deref().unwrap_or("") {
-                "토큰이 올바르지 않아요" => "텔레그램 봇에 문제가 있어요. DOCENT_TELEGRAM_TOKEN 이 맞는지 확인하고 서버를 다시 켜세요.",
-                "" => "봇이 아직 시작 중이에요. 잠시 뒤 다시 확인하세요.",
-                _ => "텔레그램 연결이 잠시 끊겼을 수 있어요. 계속되면 서버 로그(docent.log)를 보세요.",
-            }
-            .to_string());
+            // 서버가 알려 주는 lastError 는 ko 상태 글이다(텔레그램 진단 글, keep-ko).
+            let key = match bot.last_error.as_deref().unwrap_or("") {
+                "토큰이 올바르지 않아요" => "cli.doctor.next.bot_token",
+                "" => "cli.doctor.next.bot_starting",
+                _ => "cli.doctor.next.bot_disconnected",
+            };
+            next.push(t(lang, key).to_string());
         } else if !bot.paired {
-            next.push("텔레그램 봇이 켜져 있지만 아직 연결 안 됐어요. docent telegram pair 로 연결 링크를 만드세요.".to_string());
+            next.push(t(lang, "cli.doctor.next.bot_unpaired").to_string());
         }
     }
     let ok = omp_version.is_some() && chat_models.is_some_and(|n| n > 0) && probe.as_ref().is_none_or(|p| matches!(p, Probe::Ok(_)));
     if secret_reason.is_some() {
-        next.push("서버가 비밀 저장소(키체인 등)를 읽지 못했어요. 키체인 허용 창이 떠 있으면 허용하고 서버를 다시 켜세요(docent stop, docent start). 저장하지 않았다면 docent secret set jev|telegram.".to_string());
+        next.push(t(lang, "cli.doctor.next.secret_store").to_string());
     }
     Ok(Report { omp_version, chat_models, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
 }
@@ -231,48 +234,51 @@ impl Report {
     }
 
     fn format(&self) -> String {
+        let lang = lang();
         let mark = |ok: bool| if ok { "[ok]" } else { "[!!]" };
-        let omp_version = self.omp_version.as_deref().map_or("없음", |v| v.trim().split('\n').next().unwrap_or(""));
+        let omp_version = self.omp_version.as_deref().map_or(t(lang, "cli.doctor.not_found"), |v| v.trim().split('\n').next().unwrap_or(""));
         let models = self.chat_models.filter(|n| *n > 0);
+        let count = models.map_or_else(|| t(lang, "cli.doctor.unknown").to_string(), |n| tn(lang, "cli.doctor.count", n as u64, &[]));
         let mut lines = vec![
-            format!("도슨트 {VERSION} 점검"),
+            t_with(lang, "cli.doctor.title", &[("version", VERSION)]),
             format!("{} omp {omp_version}", mark(self.omp_version.is_some())),
-            format!("{} omp 채팅 모델 {}", mark(models.is_some()), models.map_or("확인 못 함".to_string(), |n| format!("{n}개"))),
+            format!("{} {}", mark(models.is_some()), t_with(lang, "cli.doctor.models", &[("count", &count)])),
         ];
         lines.push(match &self.probe {
-            Some(Probe::Ok(ms)) => format!("[ok] 모델 호출 성공 ({}초)", (*ms as f64 / 100.0).round() / 10.0),
-            Some(Probe::Failed(_)) => "[!!] 모델 호출 실패".to_string(),
-            None => "[--] 모델 호출은 확인하지 않았어요. docent doctor --probe 로 한 번 확인할 수 있어요.".to_string(),
+            Some(Probe::Ok(ms)) => t_with(lang, "cli.doctor.probe_ok", &[("seconds", &((*ms as f64 / 100.0).round() / 10.0).to_string())]),
+            Some(Probe::Failed(_)) => t(lang, "cli.doctor.probe_failed").to_string(),
+            None => t(lang, "cli.doctor.probe_skipped").to_string(),
         });
         let server = &self.server;
         lines.push(if server.running {
             let sessions = server.sessions.iter().map(|(provider, count)| format!("{provider} {count}")).collect::<Vec<_>>().join(", ");
-            let automatic = if server.auto_sessions > 0 { format!(", 자동 실행 {}개", server.auto_sessions) } else { String::new() };
-            let version = server.version.as_deref().map_or("0.17 이전 버전".to_string(), |v| format!("v{v}"));
-            format!("[ok] 서버 {} ({version}), 세션 {}{automatic}", server.url, if sessions.is_empty() { "없음" } else { &sessions })
+            let automatic = if server.auto_sessions > 0 { tn(lang, "cli.doctor.automatic", u64::from(server.auto_sessions), &[]) } else { String::new() };
+            let version = server.version.as_deref().map_or(t(lang, "cli.doctor.old_version").to_string(), |v| format!("v{v}"));
+            let sessions = if sessions.is_empty() { t(lang, "cli.doctor.none") } else { &sessions };
+            t_with(lang, "cli.doctor.server_on", &[("url", &server.url), ("version", &version), ("sessions", sessions), ("automatic", &automatic)])
         } else {
-            format!("[--] 서버 꺼짐 ({})", server.url)
+            t_with(lang, "cli.doctor.server_off", &[("url", &server.url)])
         });
         if let Some(bot) = &self.telegram {
             lines.push(if !bot.enabled {
-                "[--] 텔레그램 봇 꺼짐 (선택 사항)".to_string()
+                t(lang, "cli.doctor.bot_off").to_string()
             } else if truthy(&bot.last_error) || !truthy(&bot.username) {
-                format!("[!!] 텔레그램 봇 켜짐, 문제가 있어요: {}", bot.last_error.as_deref().filter(|e| !e.is_empty()).unwrap_or("아직 시작 중이에요"))
+                t_with(lang, "cli.doctor.bot_problem", &[("error", bot.last_error.as_deref().filter(|e| !e.is_empty()).unwrap_or(t(lang, "cli.doctor.bot_starting")))])
             } else if bot.paired {
-                format!("[ok] 텔레그램 봇 @{} 연결됨", bot.username.as_deref().unwrap_or(""))
+                t_with(lang, "cli.doctor.bot_paired", &[("username", bot.username.as_deref().unwrap_or(""))])
             } else {
-                "[!!] 텔레그램 봇 켜짐, 아직 연결 안 됨: docent telegram pair".to_string()
+                t(lang, "cli.doctor.bot_unpaired").to_string()
             });
         }
-        let server_jev = self.jev_server.map_or(String::new(), |on| format!(", 서버는 Jev {}", if on { "켜짐" } else { "꺼짐" }));
-        lines.push(format!("[--] Jev 자동 선별 키 {}, 이 셸의 환경변수 기준{server_jev}", if self.jev { "있음" } else { "없음 (선택 사항)" }));
+        let server_jev = self.jev_server.map_or(String::new(), |on| t_with(lang, "cli.doctor.jev_server", &[("state", t(lang, if on { "cli.doctor.on" } else { "cli.doctor.off" }))]));
+        lines.push(t_with(lang, "cli.doctor.jev", &[("state", t(lang, if self.jev { "cli.doctor.present" } else { "cli.doctor.absent" })), ("server", &server_jev)]));
         if let Some(reason) = &self.secret_reason {
-            lines.push(format!("[!!] 서버가 비밀 저장소를 읽지 못했어요 ({reason}). 그 키 없이 돌고 있어요."));
+            lines.push(t_with(lang, "cli.doctor.secret_failed", &[("reason", reason)]));
         }
         if self.next.is_empty() {
-            lines.extend([String::new(), "준비됐어요. docent 를 실행하면 브라우저가 열려요.".to_string()]);
+            lines.extend([String::new(), t(lang, "cli.doctor.ready").to_string()]);
         } else {
-            lines.extend([String::new(), "다음에 할 일:".to_string()]);
+            lines.extend([String::new(), t(lang, "cli.doctor.next").to_string()]);
             lines.extend(self.next.iter().map(|step| format!("- {step}")));
         }
         lines.join("\n")

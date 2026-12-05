@@ -9,16 +9,16 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::Duration;
 
+use docent_core::i18n::{t, t_with};
 use docent_server::settings::{Env, os_home, process_env};
 
-use crate::cli::parse_options;
+use crate::cli::{lang, parse_options};
 use crate::server_process::{health_of, port_from, server_at, server_log, wait_started, wait_stopped};
 
 pub const DEFAULT_LABEL: &str = "com.vibecoder.docent";
 const UNIT: &str = "docent.service";
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_NAME: &str = "Docent";
-const USAGE: &str = "usage: docent service install|uninstall|status";
 const START_WAIT: Duration = Duration::from_secs(15);
 
 /// 디버그 빌드에서만 시험 환경변수를 듣는다. 릴리스 빌드는 늘 None.
@@ -95,7 +95,7 @@ pub fn label(env: Env) -> Result<String, String> {
     if label.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) {
         Ok(label)
     } else {
-        Err("DOCENT_SERVICE_LABEL 은 영문, 숫자, . _ - 만 쓸 수 있어요.".to_string())
+        Err(t(lang(), "cli.service.bad_label").to_string())
     }
 }
 
@@ -217,9 +217,9 @@ fn bundle_skip(p: Platform, home: &Path, label: &str, exe: &Path) -> Option<Stri
         return None;
     }
     if program == mine {
-        Some(format!("docent: 서비스가 이미 이 앱의 docent({program})로 등록돼 있어 그대로 둬요."))
+        Some(format!("docent: {}", t_with(lang(), "cli.service.same_app", &[("program", &program)])))
     } else if !program.ends_with(BUNDLE_EXE) {
-        Some(format!("docent: 서비스가 이미 다른 docent({program})로 등록돼 있어 그대로 둬요."))
+        Some(format!("docent: {}", t_with(lang(), "cli.service.other_docent", &[("program", &program)])))
     } else {
         None
     }
@@ -341,7 +341,7 @@ fn stop_service(r: &dyn Runner, p: Platform, name: &str) -> Result<(), String> {
         Platform::Mac => r.run("launchctl", &["bootout", &format!("{}/{name}", domain())]),
         _ => r.run("systemctl", &["--user", "stop", name]),
     };
-    if out.ok { Ok(()) } else { Err(format!("서비스 {name} 를 멈추지 못했어요: {}", out.stderr.trim())) }
+    if out.ok { Ok(()) } else { Err(t_with(lang(), "cli.service.stop_failed", &[("name", name), ("error", out.stderr.trim())])) }
 }
 
 /// 서비스 정의를 서비스 관리자에 올리고 켠다.
@@ -354,7 +354,7 @@ fn launch(r: &dyn Runner, p: Platform, def: &Defined) -> Result<(), String> {
         }
         _ => r.run("systemctl", &["--user", "start", UNIT]),
     };
-    if out.ok { Ok(()) } else { Err(format!("서비스를 켜지 못했어요: {}", out.stderr.trim())) }
+    if out.ok { Ok(()) } else { Err(t_with(lang(), "cli.service.start_failed", &[("error", out.stderr.trim())])) }
 }
 
 /// `docent start` 의 서비스 분기. 조건이 안 맞으면 None(떼어 낸 프로세스로 켠다).
@@ -376,7 +376,7 @@ pub fn start_managed(port: u16, has_options: bool) -> Option<ExitCode> {
     let port = def.port.as_deref().and_then(|port| port.parse().ok()).unwrap_or(port);
     let url = format!("http://127.0.0.1:{port}/");
     if server_at(port).is_some() {
-        println!("docent: 이미 켜져 있어요 → {url}");
+        println!("docent: {}", t_with(lang(), "cli.already_running", &[("url", &url)]));
         return Some(ExitCode::SUCCESS);
     }
     let log = server_log().ok()?;
@@ -385,10 +385,10 @@ pub fn start_managed(port: u16, has_options: bool) -> Option<ExitCode> {
         return Some(ExitCode::FAILURE);
     }
     if !faked() && !wait_started(port, START_WAIT) {
-        eprintln!("docent start: 서비스를 켰지만 서버가 {}초 안에 답하지 않았어요. 기록: {}", START_WAIT.as_secs(), log.display());
+        eprintln!("docent start: {}", t_with(lang(), "cli.service.no_answer", &[("seconds", &START_WAIT.as_secs().to_string()), ("log", &log.display().to_string())]));
         return Some(ExitCode::FAILURE);
     }
-    println!("docent: 서비스로 켰어요 → {url}\n  기록: {}\n  멈추기: docent stop (이번 로그인 동안), docent service uninstall (영구)", log.display());
+    println!("docent: {}", t_with(lang(), "cli.service.started", &[("url", &url), ("log", &log.display().to_string())]));
     Some(ExitCode::SUCCESS)
 }
 
@@ -401,7 +401,7 @@ pub fn stop_managed(port: u16) -> Option<ExitCode> {
     let stopped = stop_service(&*r, p, &name).and_then(|()| wait_stopped(port, pid).map(|_| ()));
     Some(match stopped {
         Ok(()) => {
-            println!("docent: 서버를 껐어요 → {url}\n  서비스 {name} 를 이번 로그인 동안 멈췄어요. 영구로 끄려면 docent service uninstall 을 하세요.");
+            println!("docent: {}", t_with(lang(), "cli.service.stopped", &[("url", &url), ("name", &name)]));
             ExitCode::SUCCESS
         }
         Err(message) => {
@@ -415,16 +415,16 @@ pub fn stop_managed(port: u16) -> Option<ExitCode> {
 fn refuse(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<(), String> {
     let exe = c.exe.to_string_lossy();
     if exe.contains("/AppTranslocation/") {
-        return Err(format!("macOS 가 앱을 임시 위치({exe})에서 실행해서 등록하지 않았어요. 응용 프로그램 폴더에 있어도 Finder 에서 직접 끌어 넣지 않으면 이렇게 돼요. 앱을 응용 프로그램 폴더 밖으로 끌어냈다가 다시 끌어 넣은 뒤 실행하세요."));
+        return Err(t_with(lang(), "cli.service.translocated", &[("exe", &exe)]));
     }
     if exe.starts_with("/Volumes/") {
-        return Err(format!("실행 파일이 임시 위치({exe})에 있어서 등록하지 않았어요. 응용 프로그램 폴더로 옮긴 뒤 다시 실행하세요."));
+        return Err(t_with(lang(), "cli.service.volume", &[("exe", &exe)]));
     }
     if TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], c.port)), Duration::from_millis(500)).is_ok() {
         let supervisor = health_of(c.port).and_then(|h| h.pid).and_then(|pid| managing(r, p, pid));
         if supervisor.as_deref() != Some(own_name(p, &c.label).as_str()) {
-            let by = supervisor.map_or(String::new(), |name| format!(" (서비스 {name} 가 감독해요)"));
-            return Err(format!("포트 {}를 이미 다른 프로세스가 쓰고 있어서 등록하지 않았어요{by}. 그 서버를 먼저 끄거나 DOCENT_PORT 를 바꿔 다시 실행하세요.", c.port));
+            let by = supervisor.map_or(String::new(), |name| t_with(lang(), "cli.service.supervised_by", &[("name", &name)]));
+            return Err(t_with(lang(), "cli.service.port_busy", &[("port", &c.port.to_string()), ("by", &by)]));
         }
     }
     Ok(())
@@ -433,14 +433,14 @@ fn refuse(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<(), String> {
 /// 정의 파일을 쓴다. 폴더를 못 만들거나 파일을 못 쓰면(읽기 전용 볼륨, 권한) 그 사실을 이유로 알린다.
 fn write_definition(path: &Path, text: &str, log: &Path) -> Result<(), String> {
     let hint = |e: &std::io::Error| match e.kind() {
-        std::io::ErrorKind::ReadOnlyFilesystem => " (읽기 전용 볼륨이에요. 응용 프로그램 폴더 같은 쓸 수 있는 곳으로 옮긴 뒤 다시 실행하세요)",
-        std::io::ErrorKind::PermissionDenied => " (쓸 권한이 없어요)",
+        std::io::ErrorKind::ReadOnlyFilesystem => t(lang(), "cli.service.read_only"),
+        std::io::ErrorKind::PermissionDenied => t(lang(), "cli.service.no_permission"),
         _ => "",
     };
     for dir in [path.parent(), log.parent()].into_iter().flatten() {
-        fs::create_dir_all(dir).map_err(|e| format!("폴더를 만들지 못했어요: {}: {e}{}", dir.display(), hint(&e)))?;
+        fs::create_dir_all(dir).map_err(|e| t_with(lang(), "cli.service.dir_failed", &[("path", &dir.display().to_string()), ("error", &e.to_string()), ("hint", hint(&e))]))?;
     }
-    fs::write(path, text).map_err(|e| format!("서비스 정의를 쓰지 못했어요: {}: {e}{}", path.display(), hint(&e)))
+    fs::write(path, text).map_err(|e| t_with(lang(), "cli.service.write_failed", &[("path", &path.display().to_string()), ("error", &e.to_string()), ("hint", hint(&e))]))
 }
 
 fn must(out: Out, what: &str) -> Result<(), String> {
@@ -453,25 +453,25 @@ pub fn install(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<Vec<String>, Stri
     let mut lines = vec![];
     match p {
         Platform::Mac => {
-            let path = definition_path(p, &c.home, &c.label).ok_or("홈 폴더를 알 수 없어요")?;
+            let path = definition_path(p, &c.home, &c.label).ok_or(t(lang(), "cli.service.no_home"))?;
             write_definition(&path, &plist(&c.label, &c.exe, &c.env, &c.log), &c.log)?;
             // 이미 올라와 있으면 내리고 다시 올린다(다시 등록). 없을 때의 실패는 무시한다.
             let _ = r.run("launchctl", &["bootout", &format!("{}/{}", domain(), c.label)]);
-            must(r.run("launchctl", &["bootstrap", &domain(), &path.to_string_lossy()]), "launchctl bootstrap 이 실패했어요")?;
-            lines.push(format!("docent: LaunchAgent {} 를 등록하고 켰어요\n  정의: {}", c.label, path.display()));
+            must(r.run("launchctl", &["bootstrap", &domain(), &path.to_string_lossy()]), t(lang(), "cli.service.bootstrap_failed"))?;
+            lines.push(format!("docent: {}", t_with(lang(), "cli.service.launch_agent", &[("label", &c.label), ("path", &path.display().to_string())])));
         }
         Platform::Linux => {
-            let path = definition_path(p, &c.home, &c.label).ok_or("홈 폴더를 알 수 없어요")?;
+            let path = definition_path(p, &c.home, &c.label).ok_or(t(lang(), "cli.service.no_home"))?;
             write_definition(&path, &unit(&c.exe, &c.env, &c.log), &c.log)?;
-            must(r.run("systemctl", &["--user", "daemon-reload"]), "systemctl daemon-reload 가 실패했어요")?;
-            must(r.run("systemctl", &["--user", "enable", "--now", UNIT]), "systemctl enable 이 실패했어요")?;
-            lines.push(format!("docent: systemd 사용자 유닛 {UNIT} 를 등록하고 켰어요\n  정의: {}", path.display()));
+            must(r.run("systemctl", &["--user", "daemon-reload"]), t(lang(), "cli.service.reload_failed"))?;
+            must(r.run("systemctl", &["--user", "enable", "--now", UNIT]), t(lang(), "cli.service.enable_failed"))?;
+            lines.push(format!("docent: {}", t_with(lang(), "cli.service.systemd", &[("unit", UNIT), ("path", &path.display().to_string())])));
             lines.extend(linger_note(r));
         }
         Platform::Windows => {
             let port = c.env.iter().find(|(k, _)| k == "DOCENT_PORT").map(|(_, v)| v.as_str());
-            must(r.run("reg", &["add", RUN_KEY, "/v", RUN_NAME, "/t", "REG_SZ", "/d", &run_value(&c.exe, port), "/f"]), "reg add 가 실패했어요")?;
-            lines.push("docent: 로그인할 때 docent start 로 켜지게 등록했어요. 지금 켜려면 docent start 를 실행하세요.".to_string());
+            must(r.run("reg", &["add", RUN_KEY, "/v", RUN_NAME, "/t", "REG_SZ", "/d", &run_value(&c.exe, port), "/f"]), t(lang(), "cli.service.reg_failed"))?;
+            lines.push(format!("docent: {}", t(lang(), "cli.service.windows")));
         }
     }
     Ok(lines)
@@ -481,7 +481,7 @@ pub fn install(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<Vec<String>, Stri
 fn linger_note(r: &dyn Runner) -> Option<String> {
     let user = process_env("USER").or_else(|| process_env("LOGNAME"))?;
     let out = r.run("loginctl", &["show-user", &user, "--property=Linger"]);
-    (!out.stdout.contains("Linger=yes")).then(|| format!("  로그아웃하면 멈춰요. 계속 돌리려면: loginctl enable-linger {user}"))
+    (!out.stdout.contains("Linger=yes")).then(|| t_with(lang(), "cli.service.linger", &[("user", &user)]))
 }
 
 /// 서비스를 내리고 정의를 지운다. 이미 없으면 없다고 알린다.
@@ -501,12 +501,13 @@ pub fn uninstall(r: &dyn Runner, p: Platform, home: &Path, label: &str) -> Resul
         }
         Platform::Windows => r.run("reg", &["delete", RUN_KEY, "/v", RUN_NAME, "/f"]).ok,
     };
-    Ok(vec![if removed { format!("docent: 서비스 {} 를 내리고 정의를 지웠어요", own_name(p, label)) } else { format!("docent: 등록된 서비스가 없어요 ({})", own_name(p, label)) }])
+    let name = own_name(p, label);
+    Ok(vec![format!("docent: {}", t_with(lang(), if removed { "cli.service.removed" } else { "cli.service.none" }, &[("name", &name)]))])
 }
 
 fn remove_definition(p: Platform, home: &Path, label: &str) -> Result<bool, String> {
     let Some(path) = definition_path(p, home, label).filter(|path| path.exists()) else { return Ok(false) };
-    fs::remove_file(&path).map_err(|e| format!("서비스 정의를 지우지 못했어요: {}: {e}", path.display()))?;
+    fs::remove_file(&path).map_err(|e| t_with(lang(), "cli.service.remove_failed", &[("path", &path.display().to_string()), ("error", &e.to_string())]))?;
     Ok(true)
 }
 
@@ -514,21 +515,21 @@ fn remove_definition(p: Platform, home: &Path, label: &str) -> Result<bool, Stri
 fn status(r: &dyn Runner, p: Platform, home: &Path, label: &str, port: u16) -> (Vec<String>, bool) {
     let name = own_name(p, label);
     let (registered, detail) = match p {
-        Platform::Windows => (r.run("reg", &["query", RUN_KEY, "/v", RUN_NAME]).ok, "로그인할 때 docent start".to_string()),
+        Platform::Windows => (r.run("reg", &["query", RUN_KEY, "/v", RUN_NAME]).ok, t(lang(), "cli.service.windows_detail").to_string()),
         _ => {
             let path = definition_path(p, home, label);
             (path.as_ref().is_some_and(|path| path.exists()), path.map_or_else(String::new, |path| path.display().to_string()))
         }
     };
     if !registered {
-        return (vec![format!("서비스: 등록 안 됨 ({name})"), "  등록: docent service install".to_string()], false);
+        return (vec![t_with(lang(), "cli.service.unregistered", &[("name", &name)]), t(lang(), "cli.service.register_hint").to_string()], false);
     }
-    let mut lines = vec![format!("서비스: 등록됨 ({name})"), format!("  정의: {detail}")];
+    let mut lines = vec![t_with(lang(), "cli.service.registered", &[("name", &name)]), t_with(lang(), "cli.service.definition", &[("detail", &detail)])];
     let state = match p {
         Platform::Mac => {
             let list = r.run("launchctl", &["list"]);
             list.stdout.lines().find_map(|line| match line.split_whitespace().collect::<Vec<_>>()[..] {
-                [pid, _, l] if l == label => Some(if pid == "-" { "올라와 있지만 지금은 멈춰 있어요".to_string() } else { format!("실행 중 (프로세스 {pid})") }),
+                [pid, _, l] if l == label => Some(if pid == "-" { t(lang(), "cli.service.loaded_stopped").to_string() } else { t_with(lang(), "cli.service.running", &[("pid", pid)]) }),
                 _ => None,
             })
         }
@@ -538,30 +539,31 @@ fn status(r: &dyn Runner, p: Platform, home: &Path, label: &str, port: u16) -> (
         }
         Platform::Windows => None,
     };
-    lines.push(format!("  상태: {}", state.unwrap_or_else(|| "서비스 관리자에 올라와 있지 않아요 (이번 로그인 동안 멈췄거나 아직 안 켰어요)".to_string())));
+    lines.push(t_with(lang(), "cli.service.state", &[("state", &state.unwrap_or_else(|| t(lang(), "cli.service.not_loaded").to_string()))]));
     if p == Platform::Linux {
         lines.extend(linger_note(r));
     }
     let url = format!("http://127.0.0.1:{port}/");
     lines.push(match server_at(port) {
-        Some(_) => format!("서버: 켜져 있어요 → {url}"),
-        None => format!("서버: 꺼져 있어요 → {url}"),
+        Some(_) => t_with(lang(), "cli.service.server_on", &[("url", &url)]),
+        None => t_with(lang(), "cli.service.server_off", &[("url", &url)]),
     });
     (lines, true)
 }
 
 pub fn run(args: &[String]) -> ExitCode {
     let sub = args.first().map(String::as_str);
-    if let Err(code) = parse_options("service", USAGE, args.get(1..).unwrap_or_default(), &[], &[]) {
+    let usage = t(lang(), "cli.service.usage");
+    if let Err(code) = parse_options("service", usage, args.get(1..).unwrap_or_default(), &[], &[]) {
         return code;
     }
     if !matches!(sub, Some("install" | "uninstall" | "status")) {
-        let problem = sub.map_or_else(|| "하위 명령이 필요해요.".to_string(), |s| format!("알 수 없는 하위 명령이에요: {s}"));
-        eprintln!("docent service: {problem}\n{USAGE}");
+        let problem = sub.map_or_else(|| t(lang(), "cli.subcommand_needed").to_string(), |s| t_with(lang(), "cli.subcommand_unknown", &[("name", s)]));
+        eprintln!("docent service: {problem}\n{usage}");
         return ExitCode::from(2);
     }
     let Some(home) = os_home(&process_env) else {
-        eprintln!("docent service: 홈 폴더를 찾지 못했어요.");
+        eprintln!("docent service: {}", t(lang(), "cli.no_home"));
         return ExitCode::FAILURE;
     };
     let port = match port_from(None, true) {
@@ -606,11 +608,11 @@ pub fn run(args: &[String]) -> ExitCode {
 
 /// 지금 환경(포트, 홈, omp, PATH)으로 등록 값을 만든다. omp 를 못 찾으면 알리고 그대로 간다.
 pub fn context(home: &Path, label: &str, port: u16) -> Result<Ctx, String> {
-    let exe = std::env::current_exe().map_err(|e| format!("실행 파일 경로를 알 수 없어요: {e}"))?;
+    let exe = std::env::current_exe().map_err(|e| t_with(lang(), "cli.exe_unknown", &[("error", &e.to_string())]))?;
     let exe = fs::canonicalize(&exe).unwrap_or(exe);
     let (env, omp) = service_env(label, home, &process_env);
     if omp.is_none() {
-        eprintln!("docent service: omp 를 찾지 못했어요. 서비스가 omp 를 못 찾을 수 있어요 (OMP_BIN 으로 알려 주세요).");
+        eprintln!("docent service: {}", t(lang(), "cli.service.omp_missing"));
     }
     Ok(Ctx { home: home.to_path_buf(), exe, log: server_log()?, label: label.to_string(), port, env })
 }

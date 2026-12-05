@@ -6,37 +6,22 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use docent_core::i18n::{t, t_with};
 use docent_tui::text::terminal_safe_text;
 use docent_tui::tty::Tty;
 use docent_tui::{Options, Outcome};
 
+use crate::cli::lang;
+
 const DEFAULT_URL: &str = "http://127.0.0.1:4747";
 
-const HELP: &str = "사용법: docent-tui [--url <주소>] [--session <세션 id>]
-  --url <주소>          도슨트 서버 주소 (기본값: http://127.0.0.1:4747)
-  --session <세션 id>   시작하자마자 이 세션을 연다 (docent herdr, OMP /docent 가 사용)
-  -h, --help    도움말 보기
+fn help() -> &'static str {
+    t(lang(), "cli.tui.help")
+}
 
-docent-tui 는 이미 실행 중인 서버에 연결하며 서버를 시작하거나 종료하지 않아요.
-별도 터미널에서 docent --no-open 으로 서버를 시작한 다음 실행하세요.
-
-입력창이 항상 화면 아래에 있어요. 그냥 입력하고 Enter 로 질문을 보내세요.
-세션을 고르면 이어서 대화 선택창이 열려요. 카드 목록과 고른 카드의 내용을 보고 Enter 로 열어요.
-입력창에 / 를 쓰면 명령 목록이, @ 는 세션, # 은 대화, $ 는 설정 선택창이 열려요.
-선택창은 맨 위 검색창에 글자(한글 포함)를 쳐서 거르고, 방향키와 PgUp/PgDn 으로 움직이고, Enter 로 골라요.
-Esc 는 검색어를 지우고, 비어 있으면 닫아요. 대화를 읽다가 Esc 를 누르면 대화 선택창으로 돌아가요.
-@ # $ 로 시작하는 질문은 앞에 공백을 하나 두고 쓰세요.
-
-단축키: Ctrl+P 세션 | Ctrl+T 대화 | Ctrl+O 저장된 답변 | Ctrl+G 프로필 | Ctrl+F 즐겨찾기
-/자세히 답변 세부 내용 | /근거 답변 인용 원문 | /복습 배운 용어 검색
-/업데이트 새 버전 받아 설치 후 이 터미널도 새 버전으로 | /재시작 같은 세션으로 다시 열기(서버가 먼저 업데이트됐을 때)
-Ctrl+R 같은 요청 다시 연결, 새로고침 | Ctrl+S 바로잡기 전환 | Ctrl+J 줄바꿈
-붙여넣기로 여러 줄을 입력할 수 있고 q, i, ! 같은 글자도 그대로 입력돼요.
-한글 입력이 어긋나면 DOCENT_HARDWARE_CURSOR=0 으로 진짜 커서를 숨길 수 있어요.
-마우스: 휠 스크롤(한 칸에 3줄), 클릭으로 선택창 항목 고르기와 입력창 커서 옮기기, 끌어서 복사, 두 번 눌러 낱말 복사.
-터미널(Herdr)의 글자 선택이 필요하면 /마우스 로 끄거나 DOCENT_MOUSE=0 으로 시작하세요.";
-
-const ORIGIN_ERROR: &str = "주소에는 http 또는 https 서버의 원점만 지정하세요. 예: http://127.0.0.1:4747";
+fn origin_error() -> String {
+    t(lang(), "cli.tui.origin_error").to_string()
+}
 
 /// 0.x 의 `new URL(주소)` 검사와 `url.origin`: http 와 https 의 원점(사용자 정보, 경로, 질의, 해시 없음)만 받고 기본 포트는 지운다.
 fn origin_of(input: &str) -> Result<String, String> {
@@ -44,19 +29,19 @@ fn origin_of(input: &str) -> Result<String, String> {
     let Some((scheme, rest)) = input.split_once("://") else {
         // `localhost:4747` 같은 글은 URL 로는 다른 프로토콜이라 원점 오류, 콜론이 없으면 URL 이 아니다.
         let looks_like_scheme = input.split_once(':').is_some_and(|(scheme, _)| scheme.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c)));
-        return Err(if looks_like_scheme { ORIGIN_ERROR.to_string() } else { invalid() });
+        return Err(if looks_like_scheme { origin_error() } else { invalid() });
     };
     let scheme = scheme.to_ascii_lowercase();
     if !scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c)) || scheme.is_empty() {
         return Err(invalid());
     }
     if scheme != "http" && scheme != "https" {
-        return Err(ORIGIN_ERROR.to_string());
+        return Err(origin_error());
     }
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (authority, tail) = rest.split_at(end);
     if authority.contains('@') {
-        return Err(ORIGIN_ERROR.to_string());
+        return Err(origin_error());
     }
     // 대괄호 주소(IPv6)는 `]` 뒤의 `:` 만 포트 앞이다.
     let (host, port) = if authority.starts_with('[') {
@@ -80,7 +65,7 @@ fn origin_of(input: &str) -> Result<String, String> {
         None => None,
     };
     if !(tail.is_empty() || tail == "/") {
-        return Err(ORIGIN_ERROR.to_string());
+        return Err(origin_error());
     }
     let default = if scheme == "http" { 80 } else { 443 };
     let port = port.filter(|port| *port != default).map(|port| format!(":{port}")).unwrap_or_default();
@@ -88,13 +73,13 @@ fn origin_of(input: &str) -> Result<String, String> {
 }
 
 fn usage_error(message: &str) -> ExitCode {
-    eprintln!("docent-tui: {message}\n\n{HELP}");
+    eprintln!("docent-tui: {message}\n\n{}", help());
     ExitCode::from(2)
 }
 
 pub fn run(args: &[String]) -> ExitCode {
     if args.iter().any(|a| a == "-h" || a == "--help") {
-        println!("{HELP}");
+        println!("{}", help());
         return ExitCode::SUCCESS;
     }
     let (mut base_url, mut session) = (DEFAULT_URL.to_string(), None);
@@ -103,12 +88,12 @@ pub fn run(args: &[String]) -> ExitCode {
         match args[i].as_str() {
             flag @ ("--url" | "--session") => {
                 let Some(value) = args.get(i + 1).filter(|v| !v.is_empty() && !v.starts_with("--")) else {
-                    return usage_error(if flag == "--url" { "--url 뒤에 서버 주소가 필요해요." } else { "--session 뒤에 세션 id 가 필요해요." });
+                    return usage_error(t(lang(), if flag == "--url" { "cli.tui.url_needed" } else { "cli.tui.session_needed" }));
                 };
                 if flag == "--url" { base_url = value.clone() } else { session = Some(value.clone()) }
                 i += 1;
             }
-            other => return usage_error(&format!("알 수 없는 인자예요: {}", terminal_safe_text(other))),
+            other => return usage_error(&t_with(lang(), "cli.tui.unknown_argument", &[("argument", &terminal_safe_text(other))])),
         }
         i += 1;
     }
@@ -117,10 +102,12 @@ pub fn run(args: &[String]) -> ExitCode {
         Err(message) => return usage_error(&message),
     };
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
-        eprintln!("docent-tui: 대화형 터미널에서 실행해야 해요. 일반 터미널에서 docent-tui 를 실행하세요.");
+        eprintln!("docent-tui: {}", t(lang(), "cli.tui.not_terminal"));
         return ExitCode::FAILURE;
     }
     let exe = canonical_exe();
+    // 서버에 붙기 전 오류(연결 실패 등)도 CLI 와 같은 언어로. 붙은 뒤에는 서버 `/api/health` 의 언어를 따른다.
+    docent_tui::set_language(lang());
     match run_terminal(&base_url, session) {
         Ok(Outcome { restart: true, session }) => restart(exe, &base_url, session.as_deref()),
         Ok(_) => ExitCode::SUCCESS,
@@ -134,8 +121,8 @@ pub fn run(args: &[String]) -> ExitCode {
 /// 원시 모드를 켜고 화면을 돌린다. 끝나면(오류와 패닉 포함) 터미널을 되돌린 뒤에 돌려준다.
 /// 패닉 문구는 화면 위가 아니라 터미널을 되돌린 뒤 오류로 돌려줘 `stderr` 에 남는다.
 fn run_terminal(base_url: &str, session: Option<String>) -> Result<Outcome, String> {
-    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| format!("비동기 실행기를 만들지 못했어요 ({e})"))?;
-    let (tty, input, signals) = Tty::open().map_err(|e| format!("터미널을 원시 모드로 바꾸지 못했어요 ({e})"))?;
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| t_with(lang(), "cli.runtime_failed", &[("error", &e.to_string())]))?;
+    let (tty, input, signals) = Tty::open().map_err(|e| t_with(lang(), "cli.tui.raw_mode_failed", &[("error", &e.to_string())]))?;
     let mut options = Options::new(base_url, input, Box::new(std::io::stdout()), Box::new(docent_tui::tty::size), signals);
     options.initial_session = session;
     options.terminal_guard = Some(Box::new(tty));
@@ -151,13 +138,13 @@ fn run_terminal(base_url: &str, session: Option<String>) -> Result<Outcome, Stri
     runtime.shutdown_background();
     match result {
         Ok(outcome) => outcome,
-        Err(_) => Err(format!("예상하지 못한 오류로 멈췄어요.\n{}", panic_text.lock().unwrap_or_else(PoisonError::into_inner).take().unwrap_or_default())),
+        Err(_) => Err(t_with(lang(), "cli.tui.panicked", &[("panic", &panic_text.lock().unwrap_or_else(PoisonError::into_inner).take().unwrap_or_default())])),
     }
 }
 
 /// 이 프로세스의 실행 파일을 링크까지 풀어 한 번 잡는다. 업데이트로 파일이 바뀌면 Linux 의 `current_exe()` 는 `… (deleted)` 가 되므로 화면을 열기 전에 불러야 한다.
 fn canonical_exe() -> Result<PathBuf, String> {
-    std::env::current_exe().and_then(|exe| canonical_exe_of(&exe)).map_err(|e| format!("실행 파일 경로를 알 수 없어요: {e}"))
+    std::env::current_exe().and_then(|exe| canonical_exe_of(&exe)).map_err(|e| t_with(lang(), "cli.exe_unknown", &[("error", &e.to_string())]))
 }
 
 fn canonical_exe_of(path: &Path) -> std::io::Result<PathBuf> {

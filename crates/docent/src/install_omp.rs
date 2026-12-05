@@ -6,11 +6,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use docent_core::i18n::{self, Lang, docent_prompt};
+use docent_core::i18n::{self, Lang, docent_prompt, t, t_with};
 use docent_server::settings::{docent_home, os_home, process_env};
 use docent_server::store::Store;
 
-use crate::cli::parse_options;
+use crate::cli::{lang, parse_options};
 
 const FRONTMATTER: &[u8] = include_bytes!("../../../adapters/omp/frontmatter.md");
 const EXTENSION: &[u8] = include_bytes!("../../../adapters/omp/docent-command.ts");
@@ -26,7 +26,7 @@ pub struct Installed {
 pub fn ensure_language() -> Result<Lang, String> {
     let home = docent_home(&process_env)?;
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
-    runtime.block_on(Store::new(home).ensure_language(i18n::os_language)).map_err(|e| format!("언어 설정을 저장하지 못했어요: {}", e.message))
+    runtime.block_on(Store::new(home).ensure_language(i18n::os_language)).map_err(|e| t_with(lang(), "cli.install_omp.language_failed", &[("error", &e.message)]))
 }
 
 /// `project` 면 `cwd` 의 `.omp/` 에, 아니면 `home` 의 `.omp/agent/` 에 `lang` 프롬프트로 설치한다.
@@ -48,13 +48,13 @@ pub fn install(project: bool, home: &Path, cwd: &Path, lang: Lang) -> io::Result
 /// 사용자 폴더(`~/.omp/agent/`)에 설치하고 0.x 와 같은 두 줄을 돌려준다.
 pub fn install_user() -> Result<String, String> {
     let lang = ensure_language()?;
-    let home = os_home(&process_env).ok_or("홈 폴더를 찾지 못했어요.")?;
-    let done = install(false, &home, Path::new("."), lang).map_err(|e| format!("omp 연동을 설치하지 못했어요: {e}"))?;
+    let home = os_home(&process_env).ok_or(t(lang, "cli.no_home"))?;
+    let done = install(false, &home, Path::new("."), lang).map_err(|e| t_with(lang, "cli.install_omp.failed", &[("error", &e.to_string())]))?;
     Ok(report(&done))
 }
 
 fn report(done: &Installed) -> String {
-    format!("installed: {}\ninstalled: {} (/docent, 새 omp 세션부터 적용)", done.agent.display(), done.extension.display())
+    t_with(lang(), "cli.install_omp.done", &[("agent", &done.agent.display().to_string()), ("extension", &done.extension.display().to_string())])
 }
 
 pub fn run(args: &[String]) -> ExitCode {
@@ -64,7 +64,7 @@ pub fn run(args: &[String]) -> ExitCode {
     };
     let result = if parsed.has("--project") {
         ensure_language().and_then(|lang| {
-            std::env::current_dir().and_then(|cwd| install(true, Path::new(""), &cwd, lang)).map(|done| report(&done)).map_err(|e| format!("omp 연동을 설치하지 못했어요: {e}"))
+            std::env::current_dir().and_then(|cwd| install(true, Path::new(""), &cwd, lang)).map(|done| report(&done)).map_err(|e| t_with(lang, "cli.install_omp.failed", &[("error", &e.to_string())]))
         })
     } else {
         install_user()

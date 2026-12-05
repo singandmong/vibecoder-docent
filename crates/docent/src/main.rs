@@ -84,7 +84,7 @@ fn main() -> ExitCode {
         Some("tui") => tui::run(rest),
         Some("mobile") => mobile::run(rest),
         _ if args.iter().any(|a| a == "-h" || a == "--help") => {
-            println!("{}", cli::HELP);
+            println!("{}", docent_core::i18n::t(cli::lang(), "cli.help"));
             ExitCode::SUCCESS
         }
         Some(first) if !first.starts_with('-') => {
@@ -101,7 +101,7 @@ fn serve() -> ExitCode {
     match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
         Ok(runtime) => runtime.block_on(docent_server::serve()),
         Err(e) => {
-            eprintln!("docent: 비동기 실행기를 만들지 못했어요 ({e})");
+            eprintln!("docent: {}", docent_core::i18n::t_with(cli::lang(), "cli.runtime_failed", &[("error", &e.to_string())]));
             ExitCode::FAILURE
         }
     }
@@ -116,7 +116,7 @@ fn antigravity(cmd: &str, file: &Path) -> Result<String, ExitCode> {
     match file.to_str().and_then(Target::detect).map(|t| transcript(&t)) {
         Some(Ok(md)) => Ok(md),
         _ => {
-            eprintln!("docent {cmd}: 지원하지 않는 Antigravity 입력이에요");
+            eprintln!("docent {cmd}: {}", docent_core::i18n::t(cli::lang(), "cli.antigravity_unsupported"));
             Err(ExitCode::from(2))
         }
     }
@@ -133,7 +133,7 @@ fn session_input(cmd: &str, usage: &str, host: &str, file: &Path) -> Result<(Hos
         ExitCode::from(1)
     })?;
     let Some(path) = file.to_str() else {
-        eprintln!("docent {cmd}: 경로가 UTF-8 이 아니에요");
+        eprintln!("docent {cmd}: {}", docent_core::i18n::t(cli::lang(), "cli.path_not_utf8"));
         return Err(ExitCode::from(1));
     };
     let text = String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());

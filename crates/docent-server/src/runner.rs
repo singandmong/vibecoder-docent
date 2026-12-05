@@ -98,7 +98,7 @@ pub struct Once<'a> {
     pub model: &'a JsValue,
     pub thinking: &'a str,
     pub signal: Option<&'a Signal>,
-    /// 실패 글의 언어. `new` 는 ko(`docent doctor` 의 확인 호출, L5 가 옮긴다).
+    /// 실패 글의 언어. `new` 는 ko 이고 부르는 쪽(설명, 분류, 용어 뽑기, `docent doctor --probe`)이 지금 언어로 정한다.
     pub lang: Lang,
 }
 

@@ -21,9 +21,6 @@ pub const BUNDLE_ID: &str = "com.vibecoder.docent";
 /// DMG 안의 앱 이름.
 pub const BUNDLE_NAME: &str = "Vibecoder Docent.app";
 const DEFAULT_LABEL: &str = "com.vibecoder.docent";
-/// `.app` 안의 서버나 앱을 여기서 바꿀 수 없을 때의 안내(계획 §7 `canInstall`). 단독 실행 파일용 `update::NOT_INSTALLABLE_REASON` 과 따로다.
-/// 화면에는 `server.app_update.not_installable`(ko 값이 이 글과 같다)로 보낸다. `docent update` 시험이 이 ko 상수를 직접 쓴다(L5 전까지).
-pub const NOT_INSTALLABLE_APP_REASON: &str = "앱이 응용 프로그램 폴더 밖(디스크 이미지 안이나 임시 위치)에서 실행 중이거나 앱이 있는 폴더에 쓸 수 없어 여기서 바꿀 수 없어요. 앱을 응용 프로그램 폴더로 옮긴 뒤 다시 시도하세요.";
 /// 앱과 서버가 끝나기를 기다리는 시간: 0.2초 × 150 = 30초(0.x `updater.cjs:19`, `:148-156`).
 const QUIT_POLL: Duration = Duration::from_millis(200);
 const QUIT_TRIES: u32 = 150;
@@ -619,14 +616,13 @@ pub(crate) async fn start_server_row(bundle: PathBuf, asset: &Asset, version: &s
 }
 
 /// 행 3(`docent __app-update`): 자기 번들을 대상으로 릴리스를 다시 확인하고 1~4 단계 뒤 실행자를 띄운다.
-/// 반환: 바꾸기 시작한 새 버전, 이미 최신이면 None. 글은 ko(`docent __app-update` 의 출력, L5 가 옮긴다).
-pub async fn start_app_only(current: &str, app_pid: Option<u32>) -> Result<Option<String>> {
-    let lang = Lang::Ko;
+/// 반환: 바꾸기 시작한 새 버전, 이미 최신이면 None. 오류 글은 `lang`(`docent __app-update` 의 출력, 앱 대화상자가 마지막 줄을 보인다).
+pub async fn start_app_only(current: &str, app_pid: Option<u32>, lang: Lang) -> Result<Option<String>> {
     let bundle = running_bundle().ok_or_else(|| Error::new(400, t(lang, "server.app_update.not_in_bundle")))?;
     if !target_ok_blocking(bundle.clone()).await {
         return Err(Error::new(403, t(lang, "server.app_update.not_installable")));
     }
-    let latest = update::check_latest_in(current, true, lang).await?;
+    let latest = update::check_latest(current, true, lang).await?;
     if !latest.available {
         return Ok(None);
     }

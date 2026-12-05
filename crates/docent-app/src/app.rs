@@ -1,21 +1,22 @@
 //! Tauri 창, 붙기, 메뉴, 업데이트(P5 계약 1~5). 판정은 `policy` 가 한다. 앱 명령(invoke)과 capability 는 없다: 업데이트·열기는 이 네이티브 메뉴에서만.
-use std::path::PathBuf;
+//! 화면 글은 언어팩(ADR 0095)을 따른다: 붙기 전에는 config 언어(없으면 처음 정하기 결과), 붙은 뒤에는 서버 `/api/health` 의 `language`.
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 use std::{env, fs, thread};
 
+use docent_core::i18n::{Lang, configured_language, initial_language, os_language, t, t_with};
 use serde_json::Value;
 use tauri::menu::{MenuBuilder, MenuItem, Submenu, SubmenuBuilder};
 use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, Wry};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::policy::{self, Nav, Row, UpdateStep};
 
-const TITLE: &str = "바이브코더 도슨트";
 const VERSION: &str = concat!(env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR"), ".", env!("CARGO_PKG_VERSION_PATCH"));
 const RELEASE_PAGE: &str = "https://github.com/singandmong/vibecoder-docent/releases/latest";
 /// 0.x `main.cjs:21-22`, `fetchUpdateInfo` 15초.
@@ -25,11 +26,11 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 /// 행 1 의 `POST /api/update` 는 서버가 DMG 를 다 받은 뒤(최대 15분) 답한다.
 const APPLY_TIMEOUT: Duration = Duration::from_secs(17 * 60);
 const FIRST_RUN_MARK: &str = "first-run-notice";
-const UPDATE_TEXT: &str = "업데이트 확인…";
 
 struct Attached {
     base: Url,
     server_version: String,
+    language: Option<Lang>,
 }
 
 static ATTACHED: OnceLock<Attached> = OnceLock::new();
@@ -37,21 +38,37 @@ static UPDATING: AtomicBool = AtomicBool::new(false);
 static WINDOWS: AtomicUsize = AtomicUsize::new(0);
 /// 확대 배율(모든 창이 같은 출처라 브라우저처럼 하나를 같이 쓴다). f64 비트.
 static ZOOM: AtomicU64 = AtomicU64::new(0x3FF0_0000_0000_0000);
+/// 화면 글의 언어(`Lang` 순번). 시작 때 `start_language`, 붙은 뒤에는 서버 언어.
+static LANG: AtomicU8 = AtomicU8::new(Lang::Ko as u8);
+/// 창이 앞으로 올 때마다 서버 언어를 묻는다. 묻는 중이면 또 묻지 않는다.
+static ASKING: AtomicBool = AtomicBool::new(false);
 
+/// 다시 만들 때 바꿔 끼우는 메뉴 핸들. 업데이트 진행 표시가 `update` 를 고친다.
 struct Menus {
-    app: Submenu<Wry>,
     update: MenuItem<Wry>,
 }
 
+fn lang() -> Lang {
+    Lang::ALL[usize::from(LANG.load(Ordering::SeqCst))]
+}
+
+fn tr(key: &'static str) -> &'static str {
+    t(lang(), key)
+}
+
+fn title() -> &'static str {
+    tr("app.name")
+}
+
 pub fn run() {
+    LANG.store(start_language() as u8, Ordering::SeqCst);
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| focus(app)))
         .plugin(tauri_plugin_dialog::init())
         // 기본값은 모든 웹뷰에 링크 가로채기 스크립트를 넣고 그 스크립트가 (막힌) invoke 를 불러 target=_blank 링크가 죽는다. 새 창은 `on_new_window` 가 맡는다.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .setup(|app| {
-            let menus = install_menu(app.handle())?;
-            app.manage(menus);
+            rebuild_menu(app.handle(), lang(), None, false)?;
             let handle = app.handle().clone();
             thread::spawn(move || boot(&handle));
             Ok(())
@@ -76,6 +93,12 @@ pub fn run() {
             "zoom_reset" => zoom(app, policy::Zoom::Reset),
             _ => {}
         })
+        // 창이 다시 보이면 웹에서 바꾼 언어를 따라간다(ADR 0095 1절).
+        .on_window_event(|window, event| {
+            if let WindowEvent::Focused(true) = event {
+                follow_language(window.app_handle());
+            }
+        })
         .build(tauri::generate_context!())
         .expect("Tauri 앱을 만들지 못했어요");
     app.run(|app, event| match event {
@@ -86,30 +109,75 @@ pub fn run() {
     });
 }
 
-fn install_menu(app: &AppHandle) -> tauri::Result<Menus> {
-    let update = MenuItem::with_id(app, "update", UPDATE_TEXT, true, None::<&str>)?;
-    let browser = MenuItem::with_id(app, "browser", "브라우저에서 열기", true, None::<&str>)?;
-    let reload = MenuItem::with_id(app, "reload", "다시 불러오기", true, Some("CmdOrCtrl+R"))?;
-    let zoom_in = MenuItem::with_id(app, "zoom_in", "확대", true, Some("CmdOrCtrl+="))?;
-    let zoom_out = MenuItem::with_id(app, "zoom_out", "축소", true, Some("CmdOrCtrl+-"))?;
-    let zoom_reset = MenuItem::with_id(app, "zoom_reset", "실제 크기", true, Some("CmdOrCtrl+0"))?;
-    let app_menu = SubmenuBuilder::new(app, TITLE)
-        .about(None)
-        .separator()
-        .hide()
-        .hide_others()
-        .show_all()
-        .separator()
-        .item(&update)
-        .item(&browser)
-        .separator()
-        .quit()
-        .build()?;
-    let edit = SubmenuBuilder::new(app, "편집").undo().redo().separator().cut().copy().paste().select_all().build()?;
-    let view = SubmenuBuilder::new(app, "보기").item(&reload).separator().item(&zoom_reset).item(&zoom_in).item(&zoom_out).separator().fullscreen().build()?;
-    let window = SubmenuBuilder::new(app, "윈도우").minimize().maximize().separator().close_window().build()?;
+/// 홈 폴더(`HOME`, 없으면 OS 가 아는 홈).
+fn home() -> Option<PathBuf> {
+    env::var_os("HOME").map(PathBuf::from).or_else(env::home_dir)
+}
+
+/// 상태 폴더(`DOCENT_HOME`, 없으면 `~/.docent`).
+fn docent_home(home: &Path) -> PathBuf {
+    policy::docent_home(env::var_os("DOCENT_HOME").map(PathBuf::from), home)
+}
+
+/// 붙기 전 화면 언어: config 언어, 없으면 처음 정하기 결과(앱은 config 에 쓰지 않는다. 서비스 등록이나 서버가 쓴다). 홈을 모르면 OS 언어.
+fn start_language() -> Lang {
+    match home().map(|home| docent_home(&home)) {
+        Some(state) => configured_language(&state).unwrap_or_else(|| initial_language(&state, os_language().as_deref())),
+        None => os_language().map_or(Lang::En, |tag| Lang::from_os(&tag)),
+    }
+}
+
+/// 메뉴 전체를 `lang` 으로 다시 만든다. 버전 줄(서버와 앱 버전이 다를 때)과 업데이트 진행 상태도 함께. 주 스레드에서 부른다.
+fn rebuild_menu(app: &AppHandle, lang: Lang, version_note: Option<&str>, updating: bool) -> tauri::Result<()> {
+    let text = |key: &'static str| t(lang, key);
+    let update = MenuItem::with_id(app, "update", text(if updating { "mac.menu.updating" } else { "mac.menu.update" }), !updating, None::<&str>)?;
+    let browser = MenuItem::with_id(app, "browser", text("mac.menu.browser"), true, None::<&str>)?;
+    let reload = MenuItem::with_id(app, "reload", text("mac.menu.reload"), true, Some("CmdOrCtrl+R"))?;
+    let zoom_in = MenuItem::with_id(app, "zoom_in", text("mac.menu.zoom_in"), true, Some("CmdOrCtrl+="))?;
+    let zoom_out = MenuItem::with_id(app, "zoom_out", text("mac.menu.zoom_out"), true, Some("CmdOrCtrl+-"))?;
+    let zoom_reset = MenuItem::with_id(app, "zoom_reset", text("mac.menu.zoom_reset"), true, Some("CmdOrCtrl+0"))?;
+    let note = version_note.map(|note| MenuItem::new(app, note, false, None::<&str>)).transpose()?;
+    let mut app_menu = SubmenuBuilder::new(app, text("app.name")).about(None);
+    if let Some(note) = &note {
+        app_menu = app_menu.item(note);
+    }
+    let app_menu: Submenu<Wry> = app_menu.separator().hide().hide_others().show_all().separator().item(&update).item(&browser).separator().quit().build()?;
+    let edit = SubmenuBuilder::new(app, text("mac.menu.edit")).undo().redo().separator().cut().copy().paste().select_all().build()?;
+    let view = SubmenuBuilder::new(app, text("mac.menu.view")).item(&reload).separator().item(&zoom_reset).item(&zoom_in).item(&zoom_out).separator().fullscreen().build()?;
+    let window = SubmenuBuilder::new(app, text("mac.menu.window")).minimize().maximize().separator().close_window().build()?;
     app.set_menu(MenuBuilder::new(app).items(&[&app_menu, &edit, &view, &window]).build()?)?;
-    Ok(Menus { app: app_menu, update })
+    match app.try_state::<Mutex<Menus>>() {
+        Some(menus) => menus.lock().unwrap_or_else(PoisonError::into_inner).update = update,
+        None => {
+            app.manage(Mutex::new(Menus { update }));
+        }
+    }
+    Ok(())
+}
+
+/// `lang` 으로 메뉴와 열린 창 제목을 맞춘다. 주 스레드에서 부른다.
+fn apply_language(app: &AppHandle, lang: Lang) {
+    let note = ATTACHED.get().and_then(|a| policy::version_note(&a.server_version, VERSION, lang));
+    let _ = rebuild_menu(app, lang, note.as_deref(), UPDATING.load(Ordering::SeqCst));
+    for w in app.webview_windows().into_values() {
+        let _ = w.set_title(t(lang, "app.name"));
+    }
+}
+
+/// 서버 언어를 작업 스레드에서 묻고(주 스레드를 막지 않게) 바뀌었을 때만 주 스레드에서 메뉴와 창 제목을 맞춘다.
+fn follow_language(app: &AppHandle) {
+    let Some(a) = ATTACHED.get() else { return };
+    if ASKING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    thread::spawn(move || {
+        let language = health(&a.base).and_then(|h| h.language);
+        ASKING.store(false, Ordering::SeqCst);
+        let Some(lang) = language.filter(|lang| LANG.swap(*lang as u8, Ordering::SeqCst) != *lang as u8) else { return };
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || apply_language(&handle, lang));
+    });
 }
 
 fn boot(app: &AppHandle) {
@@ -117,17 +185,16 @@ fn boot(app: &AppHandle) {
         Ok(attached) => ATTACHED.get_or_init(|| attached),
         Err((kind, title, detail)) => return quit_with(app, kind, &title, &detail),
     };
+    // 붙은 서버의 언어를 따른다. 창을 열기 전에 정해 창 제목도 그 언어로.
+    if let Some(lang) = attached.language {
+        LANG.store(lang as u8, Ordering::SeqCst);
+    }
     if let Err(e) = open_window(app, attached.base.clone()) {
-        return quit_with(app, MessageDialogKind::Error, "화면을 열지 못했어요.", &e.to_string());
+        return quit_with(app, MessageDialogKind::Error, tr("mac.window_failed"), &e.to_string());
     }
-    if let Some(note) = policy::version_note(&attached.server_version, VERSION) {
-        let handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            if let Ok(item) = MenuItem::new(&handle, note, false, None::<&str>) {
-                let _ = handle.state::<Menus>().app.insert(&item, 1);
-            }
-        });
-    }
+    // 메뉴를 그 언어로 다시 만들고 버전 줄을 단다.
+    let (handle, lang) = (app.clone(), lang());
+    let _ = app.run_on_main_thread(move || apply_language(&handle, lang));
     first_run_notice(app);
 }
 
@@ -136,32 +203,37 @@ type BootError = (MessageDialogKind, String, String);
 /// 붙기(계약 1): 서버가 답하면 붙고, 없으면 번들 안 `docent service install` 뒤 30초 기다린다. 개발 실행(번들 밖)은 등록하지 않는다.
 fn attach() -> Result<Attached, BootError> {
     let fail = |title: &str, detail: String| (MessageDialogKind::Error, title.to_string(), detail);
-    let home = env::var_os("HOME").map(PathBuf::from).or_else(env::home_dir).ok_or_else(|| fail("도슨트를 시작하지 못했어요.", "홈 폴더를 찾지 못했어요.".into()))?;
-    let config = fs::read_to_string(policy::docent_home(env::var_os("DOCENT_HOME").map(PathBuf::from), &home).join("config.json")).ok();
+    let not_started = tr("mac.start_failed");
+    let home = home().ok_or_else(|| fail(not_started, tr("mac.no_home").into()))?;
+    let config = fs::read_to_string(docent_home(&home).join("config.json")).ok();
     let env_port = env::var_os("DOCENT_PORT").map(|v| v.to_string_lossy().into_owned());
-    let port = policy::port(env_port.as_deref(), config.as_deref()).map_err(|e| fail("도슨트를 시작하지 못했어요.", e))?;
-    let base = Url::parse(&format!("http://127.0.0.1:{port}/")).map_err(|e| fail("도슨트를 시작하지 못했어요.", e.to_string()))?;
+    let port = policy::port(env_port.as_deref(), config.as_deref(), lang()).map_err(|e| fail(not_started, e))?;
+    let base = Url::parse(&format!("http://127.0.0.1:{port}/")).map_err(|e| fail(not_started, e.to_string()))?;
     if let Some(h) = health(&base) {
-        return Ok(Attached { base, server_version: h.version });
+        return Ok(Attached { base, server_version: h.version, language: h.language });
     }
-    let exe = app_exe().map_err(|e| fail("도슨트를 시작하지 못했어요.", e))?;
+    let exe = app_exe().map_err(|e| fail(not_started, e))?;
     if policy::bundle_of(&exe).is_none() {
-        let detail = format!("{base} 에서 답하는 도슨트가 없어요. 개발 중에 실행한 앱은 서비스를 등록하지 않아요. `docent serve` 나 `docent service install` 로 서버를 먼저 켜 주세요.");
-        return Err((MessageDialogKind::Info, "도슨트 서버가 꺼져 있어요.".into(), detail));
+        return Err((MessageDialogKind::Info, tr("mac.server_off").into(), t_with(lang(), "mac.server_off_dev", &[("base", base.as_str())])));
     }
     let docent = exe.with_file_name("docent");
-    let out = Command::new(&docent).args(["service", "install"]).output().map_err(|e| fail("서비스를 등록하지 못했어요.", format!("{}: {e}", docent.display())))?;
+    let out = Command::new(&docent).args(["service", "install"]).output().map_err(|e| fail(tr("mac.service_failed"), format!("{}: {e}", docent.display())))?;
     let said = |bytes: &[u8]| String::from_utf8_lossy(bytes).trim().to_string();
     if !out.status.success() {
-        return Err(fail("서비스를 등록하지 못했어요.", said(&out.stderr)));
+        return Err(fail(tr("mac.service_failed"), said(&out.stderr)));
+    }
+    // 새 설치는 `docent service install` 이 언어를 정해 config 에 썼다. 서버가 답하기 전 오류도 그 언어로.
+    if let Some(lang) = configured_language(&docent_home(&home)) {
+        LANG.store(lang as u8, Ordering::SeqCst);
     }
     let started = Instant::now();
     loop {
         if let Some(h) = health(&base) {
-            return Ok(Attached { base, server_version: h.version });
+            return Ok(Attached { base, server_version: h.version, language: h.language });
         }
         if started.elapsed() >= STARTUP_TIMEOUT {
-            return Err(fail("도슨트를 시작하지 못했어요.", format!("30초 안에 {base}api/health 가 답하지 않았어요.\n\n{}", [said(&out.stdout), said(&out.stderr)].iter().filter(|s| !s.is_empty()).map(String::as_str).collect::<Vec<_>>().join("\n"))));
+            let output = [said(&out.stdout), said(&out.stderr)].iter().filter(|s| !s.is_empty()).map(String::as_str).collect::<Vec<_>>().join("\n");
+            return Err(fail(tr("mac.start_failed"), t_with(lang(), "mac.start_timeout", &[("base", base.as_str()), ("output", &output)])));
         }
         thread::sleep(Duration::from_millis(500));
     }
@@ -188,7 +260,7 @@ fn http(method: reqwest::Method, url: Url, body: Option<&'static str>, timeout: 
 }
 
 fn app_exe() -> Result<PathBuf, String> {
-    env::current_exe().and_then(fs::canonicalize).map_err(|e| format!("앱 실행 파일 경로를 찾지 못했어요 ({e})"))
+    env::current_exe().and_then(fs::canonicalize).map_err(|e| t_with(lang(), "mac.app_exe_failed", &[("error", &e.to_string())]))
 }
 
 /// 서버 프로세스의 실행 파일 경로(macOS `proc_pidpath`).
@@ -208,7 +280,7 @@ fn open_window(app: &AppHandle, url: Url) -> tauri::Result<()> {
     let (nav_base, nav_handle, handle) = (base.clone(), app.clone(), app.clone());
     let label = format!("w{}", WINDOWS.fetch_add(1, Ordering::Relaxed));
     WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
-        .title(TITLE)
+        .title(title())
         .inner_size(1440.0, 960.0)
         .min_inner_size(940.0, 620.0)
         // wry(macOS)는 `target=_blank` 에서 이 판정을 `on_new_window` 보다 먼저 부른다. 거절해도 https 는 여기서 브라우저로 넘겨야 열린다.
@@ -274,10 +346,7 @@ fn first_run_notice(app: &AppHandle) {
     if mark.exists() || fs::create_dir_all(&dir).and_then(|()| fs::write(&mark, VERSION)).is_err() {
         return;
     }
-    app.dialog()
-        .message("예전 앱(Electron)에서 정한 글자 크기, 테마, 마지막으로 보던 세션이 이번 한 번 처음 상태로 돌아가요. 화면에서 다시 골라 주세요.")
-        .title("새 앱으로 바뀌었어요")
-        .show(|_| {});
+    app.dialog().message(tr("mac.first_run.detail")).title(tr("mac.first_run.title")).show(|_| {});
 }
 
 fn quit_with(app: &AppHandle, kind: MessageDialogKind, title: &str, detail: &str) {
@@ -294,15 +363,16 @@ fn ask(app: &AppHandle, title: &str, detail: &str, ok: &str, cancel: &str) -> bo
 }
 
 fn offer_release_page(app: &AppHandle, title: &str, detail: &str) {
-    if ask(app, title, detail, "릴리스 페이지 열기", "닫기") {
+    if ask(app, title, detail, tr("mac.release_page"), tr("mac.close")) {
         let _ = app.opener().open_url(RELEASE_PAGE, None::<&str>);
     }
 }
 
 fn progress(app: &AppHandle, busy: bool) {
-    let update = &app.state::<Menus>().update;
-    let _ = update.set_text(if busy { "업데이트 받는 중…" } else { UPDATE_TEXT });
-    let _ = update.set_enabled(!busy);
+    let menus = app.state::<Mutex<Menus>>();
+    let menus = menus.lock().unwrap_or_else(PoisonError::into_inner);
+    let _ = menus.update.set_text(tr(if busy { "mac.menu.updating" } else { "mac.menu.update" }));
+    let _ = menus.update.set_enabled(!busy);
 }
 
 fn check_for_updates(app: &AppHandle) {
@@ -310,7 +380,7 @@ fn check_for_updates(app: &AppHandle) {
         return;
     }
     if let Err(message) = update(app) {
-        offer_release_page(app, "업데이트하지 못했어요.", &message);
+        offer_release_page(app, tr("mac.update.failed"), &message);
     }
     progress(app, false);
     UPDATING.store(false, Ordering::SeqCst);
@@ -319,25 +389,28 @@ fn check_for_updates(app: &AppHandle) {
 /// 업데이트 확인(계약 5): 서버 실행 파일이 이 앱 번들 안이면 행 1(`POST /api/update`), 아니면 행 3(번들 안 `docent __app-update`).
 fn update(app: &AppHandle) -> Result<(), String> {
     let Some(a) = ATTACHED.get() else {
-        say(app, TITLE, "도슨트를 준비하고 있어요. 잠시 뒤 다시 시도하세요.");
+        say(app, title(), tr("mac.update.preparing"));
         return Ok(());
     };
+    let lang = lang();
+    let check_failed = |status: u16| t_with(lang, "mac.update.check_http", &[("status", &status.to_string())]);
     let (status, body) = http(reqwest::Method::GET, a.base.join("api/update?fresh=1").map_err(|e| e.to_string())?, None, CHECK_TIMEOUT)?;
-    let info: Value = serde_json::from_str(&body).map_err(|_| format!("새 버전을 확인하지 못했어요 (HTTP {status})."))?;
+    let info: Value = serde_json::from_str(&body).map_err(|_| check_failed(status))?;
     if !(200..300).contains(&status) {
-        return Err(info.get("error").and_then(Value::as_str).map_or_else(|| format!("새 버전을 확인하지 못했어요 (HTTP {status})."), str::to_string));
+        return Err(info.get("error").and_then(Value::as_str).map_or_else(|| check_failed(status), str::to_string));
     }
     let exe = app_exe()?;
     // 서버는 업데이트나 KeepAlive 로 다시 떴을 수 있으니 판정 직전에 지금 서버의 pid 를 묻는다.
     let server_exe = health(&a.base).and_then(|h| h.pid).and_then(pid_path);
-    let row = policy::update_row(server_exe.as_deref(), &exe);
-    let latest = match policy::update_step(&info, VERSION, row.as_ref().unwrap_or(&Row::AppOnly))? {
+    let row = policy::update_row(server_exe.as_deref(), &exe, lang);
+    let latest_note = || t_with(lang, "mac.update.latest", &[("version", VERSION)]);
+    let latest = match policy::update_step(&info, VERSION, row.as_ref().unwrap_or(&Row::AppOnly), lang)? {
         UpdateStep::Latest => {
-            say(app, TITLE, &format!("지금이 가장 새 버전이에요 (v{VERSION})."));
+            say(app, title(), &latest_note());
             return Ok(());
         }
         UpdateStep::Refuse(reason) => {
-            offer_release_page(app, "이 앱은 여기서 업데이트할 수 없어요.", &reason);
+            offer_release_page(app, t(lang, "mac.update.cannot_here"), &reason);
             return Ok(());
         }
         UpdateStep::Offer(latest) => latest,
@@ -345,12 +418,12 @@ fn update(app: &AppHandle) -> Result<(), String> {
     let row = match row {
         Ok(row) => row,
         Err(reason) => {
-            offer_release_page(app, "이 앱은 스스로 업데이트할 수 없어요.", reason);
+            offer_release_page(app, t(lang, "mac.update.cannot_self"), reason);
             return Ok(());
         }
     };
-    let detail = format!("지금 버전은 v{VERSION}이에요. 내려받는 데 몇 분 걸릴 수 있어요. 받은 뒤 앱이 닫혔다가 새 버전으로 다시 열려요.");
-    if !ask(app, &format!("새 버전 v{latest}이 있어요."), &detail, "새 버전 받기", "나중에") {
+    let detail = t_with(lang, "mac.update.offer_detail", &[("version", VERSION)]);
+    if !ask(app, &t_with(lang, "mac.update.offer_title", &[("version", &latest)]), &detail, t(lang, "mac.update.get"), t(lang, "mac.update.later")) {
         return Ok(());
     }
     progress(app, true);
@@ -359,10 +432,10 @@ fn update(app: &AppHandle) -> Result<(), String> {
             let (status, body) = http(reqwest::Method::POST, a.base.join("api/update").map_err(|e| e.to_string())?, Some(r#"{"apply":true}"#), APPLY_TIMEOUT)?;
             let reply: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
             if !(200..300).contains(&status) || reply.get("restart").is_none() {
-                return Err(reply.get("error").and_then(Value::as_str).map_or_else(|| format!("서버가 업데이트를 시작하지 못했어요 (HTTP {status})."), str::to_string));
+                return Err(reply.get("error").and_then(Value::as_str).map_or_else(|| t_with(lang, "mac.update.start_http", &[("status", &status.to_string())]), str::to_string));
             }
             // 교체 실행자가 앱을 닫고 새 앱을 다시 연다.
-            app.dialog().message("앱이 곧 닫혔다가 새 버전으로 다시 열려요.").title(format!("v{latest} 로 바꾸고 있어요.")).show(|_| {});
+            app.dialog().message(t(lang, "mac.update.restarting")).title(t_with(lang, "mac.update.switching", &[("version", &latest)])).show(|_| {});
             Ok(())
         }
         Row::AppOnly => {
@@ -377,10 +450,10 @@ fn update(app: &AppHandle) -> Result<(), String> {
                     Ok(())
                 }
                 Some(3) => {
-                    say(app, TITLE, &format!("지금이 가장 새 버전이에요 (v{VERSION})."));
+                    say(app, title(), &latest_note());
                     Ok(())
                 }
-                _ => Err(String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("앱을 바꾸지 못했어요.").to_string()),
+                _ => Err(String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or(t(lang, "mac.update.replace_failed")).to_string()),
             }
         }
     }

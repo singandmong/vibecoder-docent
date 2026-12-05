@@ -9,7 +9,7 @@ use docent_core::js::{JsValue, parse};
 use docent_server::secret::SecretStore;
 use docent_server::settings::Settings;
 use docent_server::store::Store;
-use docent_server::update::{self, NOT_INSTALLABLE_REASON, binary_asset_name, target_triple};
+use docent_server::update::{self, binary_asset_name, target_triple};
 use docent_server::{App, open};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -128,5 +128,4 @@ async fn update_endpoint_checks_permission_then_input_then_busy() {
     // 실패한 설치는 독점권을 놓는다. 다음 요청이 다시 받아들여진다.
     let (status, _) = request(port, "POST", "/api/update", r#"{"apply":true}"#).await;
     assert_eq!(status, 502);
-    assert!(!NOT_INSTALLABLE_REASON.is_empty());
 }

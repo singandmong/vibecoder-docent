@@ -9,15 +9,15 @@ use std::process::{Command, ExitCode, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use docent_core::i18n::{t, t_with};
 use docent_core::js::{self, JsValue};
 use docent_server::settings::{self, Settings, process_env};
 
-use crate::cli::parse_options;
+use crate::cli::{lang, parse_options};
 
 const START_WAIT: Duration = Duration::from_secs(15);
 const STOP_WAIT: Duration = Duration::from_secs(10);
 const POLL: Duration = Duration::from_millis(300);
-const PORT_ERROR: &str = "포트는 1에서 65535 사이 정수여야 해요.";
 
 /// `127.0.0.1:port` 에서 JSON 을 가져온다. 2xx 가 아니거나 시간 안에 못 받거나 JSON 이 아니면 None.
 /// HTTP/1.0 으로 물어 응답이 chunked 로 오지 않게 한다. ponytail: 이 모양(로컬 JSON GET)만 안다. 더 필요하면 HTTP 클라이언트 크레이트를 붙인다.
@@ -74,8 +74,9 @@ pub fn port_from(flag: Option<&str>, use_config: bool) -> Result<u16, String> {
     let env = |name: &str| if name == "DOCENT_PORT" && flag.is_some() { flag.map(str::to_string) } else { process_env(name) };
     let home = settings::docent_home(&process_env)?;
     let config = if use_config { fs::read_to_string(home.join("config.json")).ok().and_then(|text| js::parse(&text).ok()) } else { None };
-    let settings = Settings::resolve(&env, home, config.unwrap_or_else(|| JsValue::object([]))).map_err(|_| PORT_ERROR.to_string())?;
-    if settings.port == 0 { Err(PORT_ERROR.to_string()) } else { Ok(settings.port) }
+    let port_error = || t(lang(), "cli.port_error").to_string();
+    let settings = Settings::resolve(&env, home, config.unwrap_or_else(|| JsValue::object([]))).map_err(|_| port_error())?;
+    if settings.port == 0 { Err(port_error()) } else { Ok(settings.port) }
 }
 
 pub struct Started {
@@ -117,15 +118,15 @@ pub fn start_server(port: u16, args: &[String]) -> Result<Started, String> {
         return Ok(Started { started: false, url, log });
     }
     if let Some(dir) = log.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("기록 폴더를 만들지 못했어요: {}: {e}", dir.display()))?;
+        fs::create_dir_all(dir).map_err(|e| t_with(lang(), "cli.server.log_dir_failed", &[("path", &dir.display().to_string()), ("error", &e.to_string())]))?;
     }
-    let file = OpenOptions::new().create(true).append(true).open(&log).map_err(|e| format!("기록 파일을 열지 못했어요: {}: {e}", log.display()))?;
-    let exe = std::env::current_exe().map_err(|e| format!("실행 파일 경로를 알 수 없어요: {e}"))?;
+    let file = OpenOptions::new().create(true).append(true).open(&log).map_err(|e| t_with(lang(), "cli.server.log_file_failed", &[("path", &log.display().to_string()), ("error", &e.to_string())]))?;
+    let exe = std::env::current_exe().map_err(|e| t_with(lang(), "cli.exe_unknown", &[("error", &e.to_string())]))?;
     let mut cmd = Command::new(exe);
     let err = file.try_clone().map_err(|e| e.to_string())?;
     cmd.args(["--no-open", "--port"]).arg(port.to_string()).args(args).stdin(Stdio::null()).stdout(file).stderr(err);
     detach(&mut cmd);
-    let mut child = cmd.spawn().map_err(|e| format!("도슨트 서버를 켜지 못했어요: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| t_with(lang(), "cli.server.spawn_failed", &[("error", &e.to_string())]))?;
     let deadline = Instant::now() + START_WAIT;
     while child.try_wait().ok().flatten().is_none() && Instant::now() < deadline {
         sleep(POLL);
@@ -134,7 +135,7 @@ pub fn start_server(port: u16, args: &[String]) -> Result<Started, String> {
         }
     }
     let last = tail(&log);
-    Err(format!("도슨트 서버를 켜지 못했어요. 기록: {}{}", log.display(), if last.is_empty() { String::new() } else { format!("\n{last}") }))
+    Err(t_with(lang(), "cli.server.start_failed", &[("log", &log.display().to_string()), ("tail", &if last.is_empty() { String::new() } else { format!("\n{last}") })]))
 }
 
 pub enum Stopped {
@@ -193,7 +194,7 @@ pub fn wait_stopped(port: u16, pid: u32) -> Result<Stopped, String> {
             Some(_) => {}
         }
     }
-    Err(format!("서버(프로세스 {pid})가 {}초 안에 꺼지지 않았어요.", STOP_WAIT.as_secs()))
+    Err(t_with(lang(), "cli.server.stop_timeout", &[("pid", &pid.to_string()), ("seconds", &STOP_WAIT.as_secs().to_string())]))
 }
 
 /// 서버가 `wait` 안에 `/api/health` 에 답하면 true.
@@ -210,11 +211,11 @@ pub fn wait_started(port: u16, wait: Duration) -> bool {
 
 /// `--port` 값과 서버에 넘길 나머지 옵션(`--host`, `--peer`)으로 나눈다. 포트가 틀리면 메시지를 찍고 2.
 fn start_args(command: &str, args: &[String], extra: &[&str]) -> Result<(u16, Vec<String>), ExitCode> {
-    let usage = match command {
-        "start" => "usage: docent start [--port N] [--host <ip|tailscale>] [--peer 이름=URL ...]",
-        "open" => "usage: docent open [--port N]",
-        _ => "usage: docent stop [--port N]",
-    };
+    let usage = t(lang(), match command {
+        "start" => "cli.server.start_usage",
+        "open" => "cli.server.open_usage",
+        _ => "cli.server.stop_usage",
+    });
     let mut known = vec!["--port"];
     known.extend_from_slice(extra);
     let parsed = parse_options(command, usage, args, &known, &[])?;
@@ -238,11 +239,11 @@ pub fn start(args: &[String]) -> ExitCode {
     }
     match start_server(port, &rest) {
         Ok(result) if result.started => {
-            println!("docent: 백그라운드로 켰어요 → {}\n  기록: {}\n  끄기: docent stop", result.url, result.log.display());
+            println!("docent: {}", t_with(lang(), "cli.server.started", &[("url", &result.url), ("log", &result.log.display().to_string())]));
             ExitCode::SUCCESS
         }
         Ok(result) => {
-            println!("docent: 이미 켜져 있어요 → {}", result.url);
+            println!("docent: {}", t_with(lang(), "cli.already_running", &[("url", &result.url)]));
             ExitCode::SUCCESS
         }
         Err(message) => {
@@ -264,19 +265,19 @@ pub fn stop(args: &[String]) -> ExitCode {
     }
     match stop_server(port) {
         Ok(Stopped::NoPid) => {
-            eprintln!("docent stop: {url} 의 서버는 0.23.0 이전 버전이라 이 명령으로 끌 수 없어요. 서버를 켠 창에서 Ctrl+C 로 끄세요.");
+            eprintln!("docent stop: {}", t_with(lang(), "cli.server.no_pid", &[("url", &url)]));
             ExitCode::FAILURE
         }
         Ok(Stopped::NotRunning) => {
-            println!("docent: 켜져 있는 서버가 없어요 → {url}");
+            println!("docent: {}", t_with(lang(), "cli.server.not_running", &[("url", &url)]));
             ExitCode::SUCCESS
         }
         Ok(Stopped::Restarted) => {
-            println!("docent: 서버를 껐지만 바로 다시 켜졌어요 → {url}\n  launchd 같은 서비스 관리자가 다시 띄운 것 같아요. 그 서비스에서 멈추세요.");
+            println!("docent: {}", t_with(lang(), "cli.server.restarted", &[("url", &url)]));
             ExitCode::SUCCESS
         }
         Ok(Stopped::Stopped) => {
-            println!("docent: 서버를 껐어요 → {url}");
+            println!("docent: {}", t_with(lang(), "cli.server.stopped", &[("url", &url)]));
             ExitCode::SUCCESS
         }
         Err(message) => {
@@ -294,24 +295,24 @@ pub fn open(args: &[String]) -> ExitCode {
     };
     let url = format!("http://127.0.0.1:{port}/");
     if server_at(port).is_none() {
-        eprintln!("docent open: 켜져 있는 서버가 없어요 → {url}\n  docent start 로 켜세요.");
+        eprintln!("docent open: {}", t_with(lang(), "cli.server.open_not_running", &[("url", &url)]));
         return ExitCode::FAILURE;
     }
     docent_server::open_browser(&url);
-    println!("docent: 브라우저를 열었어요 → {url}");
+    println!("docent: {}", t_with(lang(), "cli.server.opened", &[("url", &url)]));
     ExitCode::SUCCESS
 }
 
 /// `docent __respawn --wait-pid N [--port N] [--host H] [--peer 이름=URL ...]`(숨김): 업데이트 교체 스크립트가 부른다.
 /// 옛 서버(N)가 끝나기를 60초까지 기다린 뒤 `start` 와 같이 서버를 켠다. 부르는 쪽 약속은 슬라이스 C(업데이트)가 정한다.
 pub fn respawn(args: &[String]) -> ExitCode {
-    const USAGE: &str = "usage: docent __respawn --wait-pid N [--port N] [--host <ip|tailscale>] [--peer 이름=URL ...]";
-    let parsed = match parse_options("__respawn", USAGE, args, &["--wait-pid", "--port", "--host", "--peer"], &[]) {
+    let usage = t(lang(), "cli.server.respawn_usage");
+    let parsed = match parse_options("__respawn", usage, args, &["--wait-pid", "--port", "--host", "--peer"], &[]) {
         Ok(parsed) => parsed,
         Err(code) => return code,
     };
     let Some(pid) = parsed.value("--wait-pid").and_then(|v| v.parse::<u32>().ok()) else {
-        eprintln!("docent __respawn: --wait-pid 에 프로세스 번호가 필요해요.\n{USAGE}");
+        eprintln!("docent __respawn: {}\n{usage}", t(lang(), "cli.server.wait_pid"));
         return ExitCode::from(2);
     };
     let port = match port_from(parsed.value("--port"), true) {

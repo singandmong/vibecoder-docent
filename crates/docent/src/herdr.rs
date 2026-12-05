@@ -6,12 +6,12 @@ use std::process::{Command, ExitCode, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use docent_core::i18n::{t, t_with};
 use docent_core::js::{self, JsValue};
 
-use crate::cli::parse_options;
+use crate::cli::{lang, parse_options};
 use crate::server_process::{get_json, port_from, start_server};
 
-const USAGE: &str = "usage: docent herdr [--split] [--session <id> | --session-file <경로>] [--cwd <폴더>] [--port N]";
 const HERDR_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub struct Options {
@@ -37,7 +37,7 @@ impl From<String> for Failure {
 impl Failure {
     fn message(&self) -> &str {
         match self {
-            Self::NotHerdr => "Herdr 창 안에서 실행하세요. Herdr 밖에서는 다른 터미널에서 docent-tui 를 실행하면 돼요.",
+            Self::NotHerdr => t(lang(), "cli.herdr.not_herdr"),
             Self::Other(message) => message,
         }
     }
@@ -126,7 +126,7 @@ pub fn should_open_in_place(split: bool, is_tty: bool) -> bool {
 pub fn launch_in_place(options: &Options, spawn: &dyn Fn(&[String], &Path) -> io::Result<i32>) -> Result<i32, String> {
     start_server(options.port, &[])?;
     let session = pick_session(options);
-    spawn(&tui_args(options.port, session.as_deref()), &resolve(&options.cwd)).map_err(|e| format!("도슨트 TUI 를 실행하지 못했어요: {e}"))
+    spawn(&tui_args(options.port, session.as_deref()), &resolve(&options.cwd)).map_err(|e| t_with(lang(), "cli.herdr.tui_failed", &[("error", &e.to_string())]))
 }
 
 fn spawn_tui(args: &[String], cwd: &Path) -> io::Result<i32> {
@@ -136,9 +136,9 @@ fn spawn_tui(args: &[String], cwd: &Path) -> io::Result<i32> {
 
 /// herdr 명령 하나를 10초 안에 실행하고 stdout 을 받는다.
 fn herdr(bin: &str, args: &[&str]) -> Result<String, String> {
-    let fail = |reason: String| format!("herdr {} 실패: {reason}", args[..args.len().min(2)].join(" "));
+    let fail = |reason: String| t_with(lang(), "cli.herdr.failed", &[("command", &args[..args.len().min(2)].join(" ")), ("reason", &reason)]);
     let mut child = Command::new(bin).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| fail(e.to_string()))?;
-    let mut stdout = child.stdout.take().ok_or_else(|| fail("stdout 이 없어요".to_string()))?;
+    let mut stdout = child.stdout.take().ok_or_else(|| fail(t(lang(), "cli.herdr.no_stdout").to_string()))?;
     let reader = std::thread::spawn(move || {
         let mut out = String::new();
         let _ = stdout.read_to_string(&mut out);
@@ -152,17 +152,17 @@ fn herdr(bin: &str, args: &[&str]) -> Result<String, String> {
             Ok(None) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(fail(format!("{}초 안에 끝나지 않았어요", HERDR_TIMEOUT.as_secs())));
+                return Err(fail(t_with(lang(), "cli.herdr.timeout", &[("seconds", &HERDR_TIMEOUT.as_secs().to_string())])));
             }
             Err(e) => return Err(fail(e.to_string())),
         }
     };
     let out = reader.join().unwrap_or_default();
-    if status.success() { Ok(out) } else { Err(fail(format!("종료 코드 {}", status.code().map_or_else(|| "없음".to_string(), |c| c.to_string())))) }
+    if status.success() { Ok(out) } else { Err(fail(t_with(lang(), "cli.herdr.exit_code", &[("code", &status.code().map_or_else(|| t(lang(), "cli.none").to_string(), |c| c.to_string()))]))) }
 }
 
 fn herdr_json(bin: &str, args: &[&str]) -> Result<JsValue, String> {
-    js::parse(&herdr(bin, args)?).map_err(|_| format!("herdr {} 출력을 읽지 못했어요.", args[..args.len().min(2)].join(" ")))
+    js::parse(&herdr(bin, args)?).map_err(|_| t_with(lang(), "cli.herdr.unreadable", &[("command", &args[..args.len().min(2)].join(" "))]))
 }
 
 /// Herdr 창 오른쪽에 도슨트를 띄우거나, 같은 작업 공간에 이미 있으면 그 창으로 간다. `env` 는 환경변수 읽기(시험이 바꿔 잡는다).
@@ -178,15 +178,15 @@ pub fn launch_in_herdr(env: &dyn Fn(&str) -> Option<String>, options: &Options) 
     let workspace = env("HERDR_WORKSPACE_ID").filter(|v| !v.is_empty());
     let existing = agents.get("result").get("agents").as_array().and_then(|list| list.iter().find(|a| text(a.get("agent")).as_deref() == Some("docent") && workspace.as_ref().is_none_or(|w| text(a.get("workspace_id")).as_ref() == Some(w))));
     if let Some(existing) = existing {
-        let id = text(existing.get("pane_id")).ok_or_else(|| "Herdr 창 번호를 읽지 못했어요.".to_string())?;
+        let id = text(existing.get("pane_id")).ok_or_else(|| t(lang(), "cli.herdr.no_pane_id").to_string())?;
         herdr(&bin, &["agent", "focus", &id])?;
         return Ok(Launched { focused: true, pane: id, session, started_server });
     }
 
     let cwd = resolve(&options.cwd);
     let split = herdr_json(&bin, &["pane", "split", &pane, "--direction", "right", "--cwd", &cwd.to_string_lossy()])?;
-    let created = text(split.get("result").get("pane").get("pane_id")).filter(|id| !id.is_empty()).ok_or_else(|| "Herdr 창을 나누지 못했어요.".to_string())?;
-    let exe = std::env::current_exe().map_err(|e| format!("실행 파일 경로를 알 수 없어요: {e}"))?;
+    let created = text(split.get("result").get("pane").get("pane_id")).filter(|id| !id.is_empty()).ok_or_else(|| t(lang(), "cli.herdr.split_failed").to_string())?;
+    let exe = std::env::current_exe().map_err(|e| t_with(lang(), "cli.exe_unknown", &[("error", &e.to_string())]))?;
     let command = std::iter::once(exe.to_string_lossy().into_owned()).chain(tui_args(options.port, session.as_deref())).map(|w| shell_word(&w)).collect::<Vec<_>>().join(" ");
     herdr(&bin, &["pane", "run", &created, &command])?;
     Ok(Launched { focused: false, pane: created, session, started_server })
@@ -194,7 +194,7 @@ pub fn launch_in_herdr(env: &dyn Fn(&str) -> Option<String>, options: &Options) 
 
 /// `docent herdr [--split] [--session <id> | --session-file <경로>] [--cwd <폴더>] [--port N]`
 pub fn run(args: &[String]) -> ExitCode {
-    let parsed = match parse_options("herdr", USAGE, args, &["--session", "--session-file", "--cwd", "--port"], &["--split"]) {
+    let parsed = match parse_options("herdr", t(lang(), "cli.herdr.usage"), args, &["--session", "--session-file", "--cwd", "--port"], &["--split"]) {
         Ok(parsed) => parsed,
         Err(code) => return code,
     };
@@ -223,10 +223,11 @@ pub fn run(args: &[String]) -> ExitCode {
     match launch_in_herdr(&|name| std::env::var(name).ok(), &options) {
         Ok(launched) => {
             if launched.focused {
-                println!("이미 열린 도슨트 창({})으로 이동했어요.", launched.pane);
+                println!("{}", t_with(lang(), "cli.herdr.focused", &[("pane", &launched.pane)]));
             } else {
-                let place = launched.session.as_ref().map_or_else(|| "세션 목록".to_string(), |id| format!("세션 {id}"));
-                println!("오른쪽 창({})에 도슨트를 띄웠어요. {place}을 열어요.{}", launched.pane, if launched.started_server { " 꺼져 있던 서버도 켰어요." } else { "" });
+                let place = launched.session.as_ref().map_or_else(|| t(lang(), "cli.herdr.place_list").to_string(), |id| t_with(lang(), "cli.herdr.place_session", &[("id", id)]));
+                let started = if launched.started_server { t(lang(), "cli.herdr.started_server") } else { "" };
+                println!("{}", t_with(lang(), "cli.herdr.opened", &[("pane", &launched.pane), ("place", &place), ("started", started)]));
             }
             ExitCode::SUCCESS
         }

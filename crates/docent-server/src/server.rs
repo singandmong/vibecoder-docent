@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
+use docent_core::i18n::t_with;
 use docent_core::js::JsValue;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
@@ -153,7 +154,7 @@ pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, dea
     // 테일스케일 등 다른 주소에 열어도 이 컴퓨터의 `docent` 명령이 127.0.0.1 로 살아 있는지 확인하므로 loopback 은 항상 연다.
     let port = app.settings.port;
     for host in app.settings.listen_hosts() {
-        app.share.listen_on(app, &host).await.map_err(|e| format!("{host}:{port} 을 열 수 없어요 ({e})"))?;
+        app.share.listen_on(app, &host).await.map_err(|e| t_with(app.store.lang(), "server.listen_failed", &[("host", &host), ("port", &port.to_string()), ("error", &e.to_string())]))?;
         if host == "127.0.0.1" && app.settings.open_on_listen {
             open_browser(&format!("http://{host}:{port}/"));
         }

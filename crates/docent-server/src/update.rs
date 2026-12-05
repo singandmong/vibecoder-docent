@@ -31,10 +31,6 @@ const MAX_API: u64 = 4 * 1024 * 1024;
 /// 압축 파일 안에서 찾는 실행 파일 이름.
 const EXE_NAME: &str = if cfg!(windows) { "docent.exe" } else { "docent" };
 
-/// 이 실행 파일을 여기서 바꿀 수 없을 때의 안내(계획 §7 `canInstall` 규칙). 화면에는 `server.update.not_installable`(ko 값이 이 글과 같다)로 보낸다.
-/// `docent update` 와 그 시험이 이 ko 상수를 직접 쓴다(CLI 를 옮기는 L5 전까지). 바깥 시험은 `DOCENT_NOT_INSTALLABLE_REASON` 에 이 글을 넣어 돌린다.
-pub const NOT_INSTALLABLE_REASON: &str = "설치 명령으로 설치한 docent 만 여기서 업데이트할 수 있어요. 소스에서 빌드해 실행 중이면 다시 빌드하고, macOS 앱은 앱 메뉴의 '업데이트 확인'으로 올려 주세요.";
-
 /// `v1.2.3` 또는 `1.2.3` 을 `[1, 2, 3]` 으로. 시험판(`1.2.3-rc.1`)이나 다른 모양은 None.
 pub fn parse_version(text: &str) -> Option<[u64; 3]> {
     let text = text.trim();
@@ -71,14 +67,11 @@ pub struct Latest {
     pub available: bool,
     /// 받을 곳이 이 저장소의 릴리스이고 sha256 이 있을 때만 참이다.
     pub installable: bool,
-    /// 설치할 수 없는 이유(ko 글). `docent update` 가 그대로 찍는다(L5 전까지). 화면은 `reason_key` 를 지금 언어로 바꿔 보낸다.
-    pub reason: Option<&'static str>,
-    /// `reason` 의 카탈로그 키. 확인 결과를 5분 기억하므로 글 대신 키를 두고 보낼 때 언어를 정한다.
+    /// 설치할 수 없는 이유의 카탈로그 키. 확인 결과를 5분 기억하므로 글 대신 키를 두고 보낼 때 언어를 정한다.
     pub reason_key: Option<&'static str>,
     pub file: Option<Asset>,
     /// macOS 앱 DMG(P5 가 쓴다). 서버가 최신이어도 담는다. 앱은 서버보다 오래됐을 수 있다.
     pub app: Option<Asset>,
-    pub app_reason: Option<&'static str>,
     pub app_reason_key: Option<&'static str>,
     pub published_at: JsValue,
 }
@@ -173,15 +166,12 @@ pub fn parse_release(release: &JsValue, current: &str, trust_any_url: bool, targ
     let app = check(&app_asset_name(&latest));
     let reason_key = binary.as_ref().err().copied().filter(|_| available);
     let app_reason_key = app.as_ref().err().copied().filter(|_| available);
-    let ko = |key: Option<&'static str>| key.map(|key| t(Lang::Ko, key));
     Some(Latest {
         current: current.to_string(),
         available,
         installable: available && reason_key.is_none(),
-        reason: ko(reason_key),
         reason_key,
         file: binary.ok().filter(|_| available && reason_key.is_none()),
-        app_reason: ko(app_reason_key),
         app_reason_key,
         app: app.ok(),
         published_at: release.get("published_at").clone(),
@@ -233,13 +223,8 @@ pub fn test_mode() -> bool {
 
 static CACHE: Mutex<Option<(Instant, String, Latest)>> = Mutex::new(None);
 
-/// 가장 새 정식 릴리스를 확인한다. 같은 주소와 버전의 결과는 5분 동안 다시 쓴다(`fresh` 면 건너뛴다). 오류 글은 ko(`docent update`, L5 전까지).
-pub async fn check_latest(current: &str, fresh: bool) -> Result<Latest> {
-    check_latest_in(current, fresh, Lang::Ko).await
-}
-
-/// `check_latest` 의 오류 글을 `lang` 으로.
-pub async fn check_latest_in(current: &str, fresh: bool, lang: Lang) -> Result<Latest> {
+/// 가장 새 정식 릴리스를 확인한다. 같은 주소와 버전의 결과는 5분 동안 다시 쓴다(`fresh` 면 건너뛴다). 오류 글은 `lang`.
+pub async fn check_latest(current: &str, fresh: bool, lang: Lang) -> Result<Latest> {
     let api = std::env::var("DOCENT_UPDATE_API").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| RELEASE_API.to_string());
     let target = target_triple();
     let trust_any_url = api != RELEASE_API;
@@ -466,13 +451,8 @@ fn replace_exe(archive: &[u8], format: Format, exe: &Path, lang: Lang) -> std::r
     persisted
 }
 
-/// 릴리스 파일을 받아 sha256 을 확인하고 `exe` 자리를 바꾼다. 확인이 어긋나면 설치하지 않는다. 오류 글은 ko(`docent update`, L5 전까지).
-pub async fn install_release(url: &str, sha256: &str, exe: &Path, loopback_http: bool, format: Format) -> Result<()> {
-    install_release_in(url, sha256, exe, loopback_http, format, Lang::Ko).await
-}
-
-/// `install_release` 의 오류 글을 `lang` 으로.
-pub async fn install_release_in(url: &str, sha256: &str, exe: &Path, loopback_http: bool, format: Format, lang: Lang) -> Result<()> {
+/// 릴리스 파일을 받아 sha256 을 확인하고 `exe` 자리를 바꾼다. 확인이 어긋나면 설치하지 않는다. 오류 글은 `lang`.
+pub async fn install_release(url: &str, sha256: &str, exe: &Path, loopback_http: bool, format: Format, lang: Lang) -> Result<()> {
     let bytes = download(url, loopback_http, BINARY_TIMEOUT, lang).await.map_err(|why| Error::new(502, t_with(lang, "server.update.download_failed", &[("why", &why)])))?;
     if hex(&Sha256::digest(&bytes)) != sha256 {
         return Err(Error::new(502, t(lang, "server.update.sha_mismatch")));
@@ -562,14 +542,14 @@ async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy, lang: 
         return install_app(app, expect, busy, bundle, lang).await;
     }
     let Some(exe) = installable_exe_blocking().await else { return Err(Error::new(403, t(lang, "server.update.not_installable"))) };
-    let latest = check_latest_in(env!("CARGO_PKG_VERSION"), true, lang).await?;
+    let latest = check_latest(env!("CARGO_PKG_VERSION"), true, lang).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
         return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
     }
     let Some(file) = latest.file.as_ref().filter(|_| latest.installable) else {
         return Err(Error::new(409, t(lang, latest.reason_key.unwrap_or("server.update.no_asset"))));
     };
-    install_release_in(&file.url, &file.sha256, &exe, test_mode(), host_format(), lang).await?;
+    install_release(&file.url, &file.sha256, &exe, test_mode(), host_format(), lang).await?;
     busy.release = false;
     let port = app.settings.port;
     let restart = tokio::task::spawn_blocking(move || schedule_restart(port, &exe)).await.unwrap_or("respawn");
@@ -582,7 +562,7 @@ async fn install_app(app: &App, expect: Option<&str>, busy: &mut Busy, bundle: P
     if let Some(reason) = app_update::block_reason(&bundle).await {
         return Err(Error::new(403, t(lang, reason)));
     }
-    let latest = check_latest_in(env!("CARGO_PKG_VERSION"), true, lang).await?;
+    let latest = check_latest(env!("CARGO_PKG_VERSION"), true, lang).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
         return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
     }
@@ -603,7 +583,7 @@ pub async fn apply(app: &App, local: bool) -> Result<JsValue> {
 /// `GET /api/update`. 응답에는 받을 주소와 sha256 을 담지 않는다(서버 안에만 있다). 이유 글은 지금 언어.
 pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
     let lang = app.store.lang();
-    let latest = check_latest_in(env!("CARGO_PKG_VERSION"), fresh, lang).await?;
+    let latest = check_latest(env!("CARGO_PKG_VERSION"), fresh, lang).await?;
     // `.app` 안(행 1)은 DMG 자산과 `.app` 위치 규칙으로 판정한다(계획 §7). 응답 모양은 같다.
     let bundle = app_update::running_bundle();
     let (installable, reason) = if bundle.is_some() { (latest.available && latest.app.is_some(), latest.app_reason_key) } else { (latest.installable, latest.reason_key) };
@@ -703,7 +683,7 @@ mod tests {
         assert_eq!(ok.file.as_ref().map(|f| f.sha256.as_str()), Some(sum.as_str()));
         let no_digest = parse_release(&release("v0.30.0", &ok_url("v0.30.0"), None, ""), "0.29.2", false, Some(TARGET)).unwrap();
         assert_eq!((no_digest.available, no_digest.installable), (true, false));
-        assert!(no_digest.reason.unwrap().contains("sha256"));
+        assert!(t(Lang::Ko, no_digest.reason_key.unwrap()).contains("sha256"));
         let elsewhere = parse_release(&release("v0.30.0", "https://evil.example/x.tar.gz", Some(&sum), ""), "0.29.2", false, Some(TARGET)).unwrap();
         assert!(!elsewhere.installable, "a file outside the project's release downloads is refused");
         let trusted = parse_release(&release("v0.30.0", "http://127.0.0.1:1/x.tar.gz", Some(&sum), ""), "0.29.2", true, Some(TARGET)).unwrap();
@@ -713,7 +693,7 @@ mod tests {
         let pre = parse_release(&release("v0.30.0", &ok_url("v0.30.0"), Some(&sum), r#","prerelease":true"#), "0.29.2", false, Some(TARGET));
         assert!(pre.is_none());
         let other_platform = parse_release(&release("v0.30.0", &ok_url("v0.30.0"), Some(&sum), ""), "0.29.2", false, Some("x86_64-pc-windows-msvc")).unwrap();
-        assert_eq!((other_platform.installable, other_platform.reason), (false, Some("릴리스에 설치 파일이 없어요.")));
+        assert_eq!((other_platform.installable, other_platform.reason_key), (false, Some("server.update.no_asset")));
         assert!(parse_release(&JsValue::Null, "0.29.2", false, Some(TARGET)).is_none());
     }
 
@@ -836,18 +816,18 @@ mod tests {
             let exe = temp_exe(dir.path());
             let good = archive(format, &[("docent-1.0.0/docent", b"new binary"), ("docent-1.0.0/docent.exe", b"new binary")]);
             let base = fake_server(HashMap::from([("/ok".to_string(), (200, None, good.clone())), ("/bad".to_string(), (200, None, b"tampered".to_vec()))])).await;
-            let err = install_release(&format!("{base}/bad"), &sha(&good), &exe, true, format).await.unwrap_err();
+            let err = install_release(&format!("{base}/bad"), &sha(&good), &exe, true, format, Lang::Ko).await.unwrap_err();
             assert!(err.message.contains("sha256"), "{}", err.message);
             assert_eq!(std::fs::read(&exe).unwrap(), b"old binary");
-            install_release(&format!("{base}/ok"), &sha(&good), &exe, true, format).await.unwrap();
+            install_release(&format!("{base}/ok"), &sha(&good), &exe, true, format, Lang::Ko).await.unwrap();
             assert_eq!(std::fs::read(&exe).unwrap(), b"new binary", "{format:?}");
             #[cfg(unix)]
             assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&exe).unwrap().permissions()) & 0o111, 0o111, "the new file is executable");
             let left = leftovers(dir.path());
             assert_eq!(left.len(), if cfg!(windows) { 2 } else { 1 }, "no temp file is left behind: {left:?}");
-            assert_eq!(install_release(&format!("{base}/missing"), &sha(&good), &exe, true, format).await.unwrap_err().status, 502);
-            assert!(install_release(&format!("{base}/ok"), &sha(&good), &exe, false, format).await.is_err(), "plain http is refused outside tests");
-            assert!(install_release("http://evil.example/x", &sha(&good), &exe, true, format).await.is_err(), "test mode opens loopback only");
+            assert_eq!(install_release(&format!("{base}/missing"), &sha(&good), &exe, true, format, Lang::Ko).await.unwrap_err().status, 502);
+            assert!(install_release(&format!("{base}/ok"), &sha(&good), &exe, false, format, Lang::Ko).await.is_err(), "plain http is refused outside tests");
+            assert!(install_release("http://evil.example/x", &sha(&good), &exe, true, format, Lang::Ko).await.is_err(), "test mode opens loopback only");
         }
     }
 
@@ -867,7 +847,7 @@ mod tests {
             }
             for (what, bytes) in cases {
                 let base = fake_server(HashMap::from([("/a".to_string(), (200, None, bytes.clone()))])).await;
-                let err = install_release(&format!("{base}/a"), &sha(&bytes), &exe, true, format).await.unwrap_err();
+                let err = install_release(&format!("{base}/a"), &sha(&bytes), &exe, true, format, Lang::Ko).await.unwrap_err();
                 assert_eq!(err.status, 500, "{format:?} {what}: {}", err.message);
                 assert_eq!(std::fs::read(&exe).unwrap(), b"old binary", "{format:?} {what}");
             }
@@ -887,9 +867,9 @@ mod tests {
         let base = fake_server(routes).await;
         let dir = tempfile::tempdir().unwrap();
         let exe = temp_exe(dir.path());
-        install_release(&format!("{base}/r1"), &sha(&body), &exe, true, Format::TarGz).await.expect("five redirects");
+        install_release(&format!("{base}/r1"), &sha(&body), &exe, true, Format::TarGz, Lang::Ko).await.expect("five redirects");
         std::fs::write(&exe, b"old binary").unwrap();
-        let err = install_release(&format!("{base}/r0"), &sha(&body), &exe, true, Format::TarGz).await.unwrap_err();
+        let err = install_release(&format!("{base}/r0"), &sha(&body), &exe, true, Format::TarGz, Lang::Ko).await.unwrap_err();
         assert_eq!(err.status, 502, "six redirects");
         assert_eq!(std::fs::read(&exe).unwrap(), b"old binary");
     }
@@ -904,7 +884,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let exe = temp_exe(dir.path());
         for path in ["/down", "/cred"] {
-            let err = install_release(&format!("{base}{path}"), &sha(b"x"), &exe, true, Format::TarGz).await.unwrap_err();
+            let err = install_release(&format!("{base}{path}"), &sha(b"x"), &exe, true, Format::TarGz, Lang::Ko).await.unwrap_err();
             assert_eq!(err.status, 502, "{path}");
             assert!(err.message.contains("내려받지 못했어요"), "{}", err.message);
         }
@@ -916,14 +896,6 @@ mod tests {
         let get = || async { client(true, Duration::from_secs(5), Lang::Ko).unwrap().get(format!("{base}/big")).send().await.unwrap() };
         assert_eq!(read_capped(get().await, 1000, Lang::Ko).await.unwrap().len(), 1000);
         assert!(read_capped(get().await, 999, Lang::Ko).await.is_err());
-    }
-
-    /// 화면 키의 ko 값은 `docent update` 가 쓰는 ko 상수와 같다(L5 가 상수를 옮기기 전까지 두 글이 갈라지지 않게).
-    #[test]
-    fn screen_reasons_match_the_ko_constants() {
-        assert_eq!(t(Lang::Ko, "server.update.not_installable"), NOT_INSTALLABLE_REASON);
-        assert_eq!(t(Lang::Ko, "server.app_update.not_installable"), app_update::NOT_INSTALLABLE_APP_REASON);
-        assert_ne!(t(Lang::En, "server.update.not_installable"), NOT_INSTALLABLE_REASON);
     }
 
     #[test]
@@ -956,6 +928,5 @@ mod tests {
         std::fs::create_dir_all(&app).unwrap();
         assert!(!can_install(&temp_exe(&app), true));
         assert!(!can_install(&dir.path().join("missing/docent"), true), "an unwritable (missing) folder");
-        assert!(!NOT_INSTALLABLE_REASON.is_empty());
     }
 }

@@ -50,6 +50,12 @@ impl Sandbox {
     pub fn docent(&self, platform: &str, port: u16, args: &[&str]) -> Command {
         assert!(cfg!(debug_assertions), "이 시험은 디버그 빌드에서만 돌아요: 릴리스 빌드는 가짜 실행기와 저장소를 무시하고 실제 launchctl, 키체인, 레지스트리를 건드려요");
         std::fs::create_dir_all(self.home()).unwrap();
+        // 출력 언어를 ko 로 정해 둔다(시험이 OS 언어를 읽지 않게). 시험이 언어나 기록을 먼저 두었으면 그대로.
+        let state = self.home().join(".docent");
+        if !state.join("config.json").exists() && !state.join("learning.json").exists() {
+            std::fs::create_dir_all(&state).unwrap();
+            std::fs::write(state.join("config.json"), r#"{"language":"ko"}"#).unwrap();
+        }
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_docent"));
         cmd.args(args)
             .env_clear()

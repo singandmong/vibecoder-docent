@@ -1,4 +1,4 @@
-# 소스에 남겨 두는 한글 문자열 리터럴(ADR 0095 5절 "한글 리터럴 잔존"). 범위는 `crates/docent-core/src`, `crates/docent-server/src`, `crates/docent-tui/src` 전체.
+# 소스에 남겨 두는 한글 문자열 리터럴(ADR 0095 5절 "한글 리터럴 잔존"). 범위는 `crates/docent-core/src`, `crates/docent-server/src`, `crates/docent-tui/src`, `crates/docent-app/src`, `crates/docent/src` 전체.
 # 한 줄에 `경로<TAB>리터럴`, 리터럴은 소스에 적힌 그대로(이스케이프를 풀지 않음). `경로<TAB>*` 는 파일 통째 예외. `#` 로 시작하는 줄과 빈 줄은 주석.
 # 검사(`crates/docent-core/tests/i18n.rs`)는 파일별로 대조하고, 소스에 없는 줄도 실패로 본다.
 # 화면 글은 여기 넣지 않고 카탈로그(`ko.json`, `en.json`, `zh-CN.json`)로 옮긴다.
@@ -58,7 +58,7 @@ crates/docent-core/src/evidence.rs	시스템
 crates/docent-core/src/dialogue.rs	카드 목록은 40개 이내의 {thread, label} 이어야 해요.
 
 # 0.x 골든과 다른 crate 가 읽는 ko 상수(`DOMAINS`, `EXPLAIN_ACTIONS`, `FOLLOWUP_ACTIONS`, `LEVEL_LABEL`, `AUTO_LABEL`, `LOCAL_HOST_LABEL`, `NO_PROJECT_LABEL`).
-# 화면은 `action.*`, `session.*` 키를 쓴다. 소비자(L2b, L4)가 옮긴 뒤 지운다. 터미널 명령 이름(`쉽게`, `10초`, `맥락`)은 한글 별칭이라 남는다
+# 화면은 `action.*`, `session.*` 키를 쓴다. 상수는 순수 함수 골든(`crates/docent-core/tests/golden_pure.rs`)과 모델용 요약(`dialogue::display_of`)이 읽어 남는다. 터미널 명령 이름(`쉽게`, `10초`, `맥락`)은 한글 별칭이라 남는다
 crates/docent-core/src/conversations.rs	프론트엔드
 crates/docent-core/src/conversations.rs	백엔드
 crates/docent-core/src/conversations.rs	서버
@@ -178,15 +178,14 @@ crates/docent-server/src/share.rs	docent: 테일스케일 공유를 껐어요
 crates/docent-server/src/share.rs	docent: 테일스케일 공유를 아직 열 수 없어요. {wait}초 뒤부터 다시 시도해요 ({})
 crates/docent-server/src/store.rs	docent: config.json 을 읽지 못했어요 ({e}). 무시하고 계속해요.
 
-# 서버 시작 오류와 `docent secret set` 오류(터미널에만 찍히고 화면에는 안 간다). CLI 출력을 옮기는 L5 에서 같이 옮긴다
-crates/docent-server/src/secret.rs	이 저장소는 쓰기를 지원하지 않아요
-crates/docent-server/src/server.rs	{host}:{port} 을 열 수 없어요 ({e})
-crates/docent-server/src/settings.rs	홈 폴더를 찾지 못했어요. DOCENT_HOME 을 정해 주세요.
-crates/docent-server/src/settings.rs	포트는 0~65535 사이의 정수여야 해요.
+# CLI(L5): 서버가 알려 주는 텔레그램 진단 상태 글과 맞춰 보는 기계용 글(`docent doctor`), 정규화 전사의 작업 폴더 표식(`__work-map`, 모델용 글), 한글 대답 별칭(`docent setup` 의 아니요)
+crates/docent/src/doctor.rs	토큰이 올바르지 않아요
+crates/docent/src/main.rs	- 작업 폴더: 
+crates/docent/src/setup.rs	아니
+crates/docent/src/setup.rs	아니오
 
-# `docent update` 와 그 시험이 직접 쓰는 ko 상수(L5 전까지). 화면은 같은 ko 값의 `server.update.not_installable`, `server.app_update.not_installable` 키를 쓴다
-crates/docent-server/src/app_update.rs	앱이 응용 프로그램 폴더 밖(디스크 이미지 안이나 임시 위치)에서 실행 중이거나 앱이 있는 폴더에 쓸 수 없어 여기서 바꿀 수 없어요. 앱을 응용 프로그램 폴더로 옮긴 뒤 다시 시도하세요.
-crates/docent-server/src/update.rs	설치 명령으로 설치한 docent 만 여기서 업데이트할 수 있어요. 소스에서 빌드해 실행 중이면 다시 빌드하고, macOS 앱은 앱 메뉴의 '업데이트 확인'으로 올려 주세요.
+# macOS 앱의 내부 글: `expect` 의 멈춤 글(화면에 나가지 않는다)
+crates/docent-app/src/app.rs	Tauri 앱을 만들지 못했어요
 
 # 화면에 나가지 않는 내부 글: `expect` 의 멈춤 글, 호출한 쪽(`ask.rs`)이 `server.ask.extract_unreadable` 로 바꾸는 용어 추출 형식 오류
 crates/docent-server/src/live.rs	start() 뒤에만 부른다

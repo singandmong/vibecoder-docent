@@ -2,8 +2,11 @@
 //! 화면 자체는 터미널이 있어야 해서 `docent-tui` 크레이트의 시험이 본다. 여기서는 TTY 없이 확인되는 것만 본다.
 use std::process::{Command, Output};
 
+/// 출력 언어는 ko(임시 상태 폴더의 `learning.json` 이 기존 사용자로 정한다. 진짜 홈의 config 나 OS 언어를 읽지 않게).
 fn docent(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_docent")).args(args).output().unwrap()
+    let state = tempfile::tempdir().unwrap();
+    std::fs::write(state.path().join("learning.json"), "{}").unwrap();
+    Command::new(env!("CARGO_BIN_EXE_docent")).args(args).env("DOCENT_HOME", state.path()).output().unwrap()
 }
 
 fn text(bytes: &[u8]) -> String {

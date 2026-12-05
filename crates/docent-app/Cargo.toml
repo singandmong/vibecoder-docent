@@ -8,6 +8,8 @@ publish.workspace = true
 # macOS 앱(계획 §8 P5). 창은 4747 서버에 붙을 뿐이고 서버를 띄우지 않는다(P5 계약 1).
 # Tauri 는 macOS 에서만 끌어온다. 다른 OS 에서는 정책 함수와 시험만 빌드된다(Linux 의 webkit2gtk 없이 작업공간 시험이 돈다).
 [dependencies]
+# 언어팩(ADR 0095): 메뉴, 창 제목, 대화상자 글과 처음 언어 정하기. 작업공간 크레이트다.
+docent-core.workspace = true
 serde_json = "1"
 url = "2"
 

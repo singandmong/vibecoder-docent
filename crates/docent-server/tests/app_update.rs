@@ -180,7 +180,7 @@ fn only_this_projects_universal_dmg_with_a_sha256_is_offered() {
     let sum = sha(DMG);
     let ok = parse_release(&release(&asset(&name, &format!("{DOWNLOAD}/v{NEW}/{name}"), Some(&sum))), "1.0.0", false, None).unwrap();
     assert_eq!(ok.app.as_ref().map(|a| a.sha256.as_str()), Some(sum.as_str()));
-    assert_eq!(ok.app_reason, None);
+    assert_eq!(ok.app_reason_key, None);
     // sha256 없음, 다른 주소, 0.x 의 CPU 별 zip 은 앱 자산이 아니다.
     for (assets, why) in [
         (asset(&name, &format!("{DOWNLOAD}/v{NEW}/{name}"), None), "sha256"),
@@ -189,7 +189,7 @@ fn only_this_projects_universal_dmg_with_a_sha256_is_offered() {
     ] {
         let latest = parse_release(&release(&assets), "1.0.0", false, None).unwrap();
         assert!(latest.app.is_none(), "{assets}");
-        assert!(latest.app_reason.unwrap().contains(why), "{assets}");
+        assert!(docent_core::i18n::t(docent_core::i18n::Lang::Ko, latest.app_reason_key.unwrap()).contains(why), "{assets}");
     }
 }
 
@@ -244,7 +244,6 @@ fn install_target_rules_for_an_app_bundle() {
     assert!(!readonly, "the parent folder is not writable");
     assert!(!target_ok(Path::new("/Volumes/Vibecoder Docent/Vibecoder Docent.app")), "inside a mounted DMG");
     assert!(!target_ok(&dir.path().join("AppTranslocation/ABC/d/X.app")), "App Translocation");
-    assert!(!app_update::NOT_INSTALLABLE_APP_REASON.is_empty());
 }
 
 #[test]

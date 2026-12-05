@@ -150,6 +150,7 @@ fn purge_refuses_to_delete_the_home_folder_itself() {
     let mut cmd = sb.docent("macos", free_port(), &["uninstall", "--purge"]);
     cmd.env("DOCENT_HOME", sb.home());
     fs::write(sb.home().join("keep.txt"), "x").unwrap();
+    fs::write(sb.home().join("config.json"), r#"{"language":"ko"}"#).unwrap();
     let out = cmd.output().unwrap();
     assert!(!out.status.success());
     assert!(sb.home().join("keep.txt").is_file());

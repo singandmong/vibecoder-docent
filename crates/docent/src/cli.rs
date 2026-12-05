@@ -1,33 +1,24 @@
 //! 명령 없이 실행(`bin/docent.mjs` 끝부분), `--version`, 도움말, 하위 명령 공통 옵션 해석.
 use std::process::{ExitCode, Stdio};
+use std::sync::LazyLock;
+
+use docent_core::i18n::{Lang, t, t_with};
+use docent_server::settings::{docent_home, home_language, process_env};
 
 use crate::server_process::{port_from, server_at};
+
+/// CLI 출력 언어(ADR 0095 4절): config 언어, 없으면 처음 정하기 결과(여기서는 config 에 쓰지 않는다). 한 번 정하면 실행 동안 같다.
+/// 단위 시험은 ko 로 고정한다(진짜 홈의 config 나 OS 언어를 읽지 않게).
+static LANG: LazyLock<Lang> = LazyLock::new(|| if cfg!(test) { Lang::Ko } else { home_language(docent_home(&process_env).ok().as_deref()) });
+
+pub fn lang() -> Lang {
+    *LANG
+}
 
 /// `docent --version`. 계획 §7: 후보 빌드는 `1.0.0-rc.N`(Cargo 버전 전체), `/api/health.version` 은 늘 `X.Y.Z`(`docent_core::VERSION`).
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
-
-/// 슬라이스 C, D, E 가 자기 명령 줄을 덧붙인다. 아직 없는 명령은 적지 않는다.
-pub const HELP: &str = "usage: docent [--no-open] [--port N] [--host <ip|tailscale>] [--peer 이름=URL ...]
-       docent start [--port N] [--host ...] [--peer ...]   서버를 백그라운드로 켬. 기록은 ~/.docent/server.log
-       docent stop [--port N]   백그라운드로 켠 서버를 끔
-       docent open [--port N]   켜 둔 서버의 화면을 브라우저로 엶
-       docent update [--check] [--port N]   GitHub 릴리스의 새 버전을 확인하고 설치. 켜 둔 서버는 새 파일로 다시 켜짐
-       docent doctor [--json] [--probe] [--port N]   설치 상태 점검. --probe 는 모델을 한 번 불러 로그인까지 확인
-       docent telegram pair [--port N]   텔레그램 도슨트 봇을 내 계정에 연결하는 링크를 만듦. 서버에 DOCENT_TELEGRAM_TOKEN 필요
-       docent herdr [--split] [--session <id> | --session-file <경로>] [--cwd <폴더>] [--port N]   이 터미널 창에서 바로 도슨트 TUI 를 엶. --split 이면 Herdr 창 오른쪽에 띄움
-       docent install-omp [--project]   omp 서브에이전트 정의와 /docent 명령 설치. 코어나 확장을 고친 뒤에도 다시 실행
-       docent service install|uninstall|status   로그인할 때 서버가 켜지는 서비스(LaunchAgent, systemd 사용자 유닛, Windows 로그인 시작) 등록, 해제, 확인
-       docent setup [--yes] [--service] [--open]   첫 설정: omp 확인, omp 연동 설치, 서비스 등록, 키 안내. --yes 는 묻지 않고 기본값(서비스와 브라우저는 옵션으로만)
-       docent secret set <jev|telegram>   Jev 키나 텔레그램 토큰을 OS 비밀 저장소에 저장. 값은 숨김 입력이나 표준 입력으로만 받음
-       docent uninstall [--purge]   서비스와 설치한 명령을 지움. --purge 는 ~/.docent(기록)도 지움
-  --host tailscale     이 컴퓨터의 테일스케일 주소에도 열어 다른 컴퓨터의 docent 가 읽어 가게 한다
-  --peer book=http://peer-host.example:4747   그 컴퓨터의 세션을 내 목록에 합친다
-  ~/.docent/config.json  {\"host\":\"tailscale\",\"peers\":{\"book\":\"http://peer-host.example:4747\"}}
-  TYPESAFE_API_KEY     (선택) Jev 판정 사용
-  docent-tui [--url URL]  Ghostty, Kaku 등에서 터미널 화면으로 연결
-  docent-mobile [--enable]  모바일 PWA용 Tailscale 사설 HTTPS 연결 확인";
 
 #[derive(Debug)]
 pub struct Parsed {
@@ -62,11 +53,11 @@ pub fn parse_options(command: &str, usage: &str, args: &[String], values: &[&str
         } else if values.contains(&arg.as_str()) {
             match args.get(i + 1).filter(|v| !v.is_empty() && !values.contains(&v.as_str())) {
                 Some(value) => parsed.values.push((arg.clone(), value.clone())),
-                None => return Err(fail("옵션 뒤에 값이 필요해요.".to_string())),
+                None => return Err(fail(t(lang(), "cli.option_value").to_string())),
             }
             i += 1;
         } else {
-            return Err(fail(format!("알 수 없는 옵션이에요: {arg}")));
+            return Err(fail(t_with(lang(), "cli.option_unknown", &[("option", arg)])));
         }
         i += 1;
     }
@@ -109,14 +100,14 @@ pub fn bare(args: &[String]) -> ExitCode {
         }
     }
     if server_at(port).is_some() {
-        println!("docent: 이미 켜져 있어요 → {url}");
+        println!("docent: {}", t_with(lang(), "cli.already_running", &[("url", &url)]));
         if open_browser {
             docent_server::open_browser(&url);
         }
         return ExitCode::SUCCESS;
     }
     if omp_missing() {
-        eprintln!("docent: omp 를 찾을 수 없어요. 도슨트는 설치된 omp 로 답을 만들어요. https://omp.sh 에서 설치하고 로그인한 뒤 다시 실행하세요.");
+        eprintln!("docent: {}", t(lang(), "cli.omp_missing"));
         return ExitCode::FAILURE;
     }
     // SAFETY: 위와 같다(omp 확인용 실행기는 이미 버렸다).

@@ -4,10 +4,11 @@
 use std::io::{self, IsTerminal, Read};
 use std::process::ExitCode;
 
+use docent_core::i18n::{t, t_with};
 use docent_server::secret::{self, Keyring, SecretStore};
 use docent_server::settings::process_env;
 
-const USAGE: &str = "usage: docent secret set <jev|telegram>\n  값은 숨김 입력이나 표준 입력(예: pbpaste | docent secret set jev)으로만 받아요.";
+use crate::cli::lang;
 
 /// `jev`, `telegram` 이나 환경변수 이름. 다른 글은 값일 수 있어서 오류에 되돌려 쓰지 않는다.
 fn secret_name(arg: &str) -> Option<&'static str> {
@@ -19,7 +20,7 @@ fn secret_name(arg: &str) -> Option<&'static str> {
 }
 
 fn label(name: &str) -> &'static str {
-    if name == secret::JEV_KEY { "Jev 키" } else { "텔레그램 봇 토큰" }
+    t(lang(), if name == secret::JEV_KEY { "cli.secret.jev_key" } else { "cli.secret.telegram_token" })
 }
 
 /// 숨김 입력 중에 처음 읽어 둔 터미널 설정. 시그널 처리기가 읽는다.
@@ -83,7 +84,7 @@ fn read_hidden(prompt: &str) -> io::Result<String> {
 #[cfg(not(unix))]
 fn read_hidden(_prompt: &str) -> io::Result<String> {
     // ponytail: Windows 콘솔 숨김 입력은 P6 윈도 시험 때 붙인다. 그때까지는 표준 입력으로 넘긴다.
-    Err(io::Error::other("이 운영체제에서는 숨김 입력을 아직 지원하지 않아요. 값을 표준 입력으로 넘겨 주세요."))
+    Err(io::Error::other(t(lang(), "cli.secret.no_hidden_input")))
 }
 
 #[cfg(debug_assertions)]
@@ -115,41 +116,41 @@ fn store() -> Box<dyn SecretStore> {
 /// 값 하나를 받는다. 터미널이면 숨김 입력, 아니면 표준 입력 전체.
 fn read_value(name: &str) -> Result<String, String> {
     let raw = if io::stdin().is_terminal() {
-        read_hidden(&format!("{} 입력 (붙여 넣고 Enter, 입력은 보이지 않아요): ", label(name)))
+        read_hidden(&t_with(lang(), "cli.secret.prompt", &[("label", label(name))]))
     } else {
         let mut text = String::new();
         io::stdin().read_to_string(&mut text).map(|_| text)
     }
-    .map_err(|e| format!("값을 읽지 못했어요: {e}"))?;
+    .map_err(|e| t_with(lang(), "cli.secret.read_failed", &[("error", &e.to_string())]))?;
     let value = raw.trim().to_string();
     if value.is_empty() {
-        return Err("값이 비어 있어요.".to_string());
+        return Err(t(lang(), "cli.secret.empty").to_string());
     }
     if value.contains(['\r', '\n']) {
-        return Err("값은 한 줄이어야 해요.".to_string());
+        return Err(t(lang(), "cli.secret.one_line").to_string());
     }
     Ok(value)
 }
 
 pub fn run(args: &[String]) -> ExitCode {
     let usage_error = |problem: &str| {
-        eprintln!("docent secret: {problem}\n{USAGE}");
+        eprintln!("docent secret: {}\n{}", t(lang(), problem), t(lang(), "cli.secret.usage"));
         ExitCode::from(2)
     };
     match args.first().map(String::as_str) {
         Some("set") => {}
         // 값이 하위 명령 자리에 붙여 넣어졌을 수 있다. 되돌려 쓰지 않는다.
-        Some(_) => return usage_error("알 수 없는 하위 명령이에요. set 만 있어요."),
-        None => return usage_error("하위 명령이 필요해요."),
+        Some(_) => return usage_error("cli.secret.unknown_subcommand"),
+        None => return usage_error("cli.subcommand_needed"),
     }
     // 값이 인자로 오면 셸 기록과 프로세스 목록에 남는다. 값이 오류에 되돌려 쓰이지 않게 인자는 이름만 따로 본다.
     if args.len() > 2 {
-        return usage_error("값을 인자로 줄 수 없어요. 셸 기록과 프로세스 목록에 남아요.");
+        return usage_error("cli.secret.value_in_args");
     }
-    let Some(arg) = args.get(1) else { return usage_error("이름이 필요해요.") };
-    let Some(name) = secret_name(arg) else { return usage_error("알 수 없는 이름이에요. jev 나 telegram 이어야 해요.") };
+    let Some(arg) = args.get(1) else { return usage_error("cli.secret.name_needed") };
+    let Some(name) = secret_name(arg) else { return usage_error("cli.secret.unknown_name") };
     if !secret::store_allowed(&process_env) {
-        eprintln!("docent secret: 이 환경에서는 비밀 저장소를 쓰지 않아요 (DOCENT_NO_KEYRING=1 이거나 비대화형 SSH 세션). 서버 환경변수 {name} 로 주세요.");
+        eprintln!("docent secret: {}", t_with(lang(), "cli.secret.store_off", &[("name", name)]));
         return ExitCode::FAILURE;
     }
     let value = match read_value(name) {
@@ -161,11 +162,11 @@ pub fn run(args: &[String]) -> ExitCode {
     };
     match store().store(name, &value) {
         Ok(()) => {
-            println!("docent: 저장했어요 ({}). 이미 켜져 있는 서버는 docent stop 뒤 docent start 로 다시 켜야 읽어요.", label(name));
+            println!("docent: {}", t_with(lang(), "cli.secret.saved", &[("label", label(name))]));
             ExitCode::SUCCESS
         }
         Err(reason) => {
-            eprintln!("docent secret: 저장하지 못했어요: {reason}");
+            eprintln!("docent secret: {}", t_with(lang(), "cli.secret.save_failed", &[("reason", &reason)]));
             ExitCode::FAILURE
         }
     }

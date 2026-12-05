@@ -4,13 +4,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use docent_core::i18n::{t, t_with};
 use docent_server::settings::{self, os_home, process_env};
 
-use crate::cli::parse_options;
+use crate::cli::{lang, parse_options};
 use crate::server_process::{port_from, server_at};
 use crate::service;
-
-const USAGE: &str = "usage: docent uninstall [--purge]   서비스와 설치한 명령을 지움. --purge 는 ~/.docent(기록)도 지움";
 
 /// 설치 폴더: `DOCENT_INSTALL_DIR`, Windows 는 `%LOCALAPPDATA%\Programs\docent`, 그 밖에는 `~/.local/bin`.
 pub fn install_dir(home: &Path) -> PathBuf {
@@ -35,11 +34,11 @@ fn remove_entry(path: &Path) -> Option<Result<String, String>> {
         // 실행 중인 docent.exe 는 자기 자신을 지울 수 없다. 이름을 바꿔 두면 종료 뒤 지울 수 있다.
         let old = path.with_extension("exe.old");
         let _ = fs::remove_file(&old);
-        fs::rename(path, &old).map(|()| format!("이름을 바꿨어요: {} (종료 뒤 {} 를 지우세요)", path.display(), old.display()))
+        fs::rename(path, &old).map(|()| t_with(lang(), "cli.uninstall.renamed", &[("path", &path.display().to_string()), ("old", &old.display().to_string())]))
     } else {
-        fs::remove_file(path).map(|()| format!("지웠어요: {}", path.display()))
+        fs::remove_file(path).map(|()| t_with(lang(), "cli.uninstall.removed", &[("path", &path.display().to_string())]))
     };
-    Some(result.map_err(|e| format!("{} 를 지우지 못했어요: {e}", path.display())))
+    Some(result.map_err(|e| t_with(lang(), "cli.uninstall.remove_failed", &[("path", &path.display().to_string()), ("error", &e.to_string())])))
 }
 
 /// `--purge` 가 지울 폴더가 홈이나 루트가 아닌지.
@@ -48,12 +47,12 @@ fn purgeable(dir: &Path, home: &Path) -> bool {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    let parsed = match parse_options("uninstall", USAGE, args, &[], &["--purge"]) {
+    let parsed = match parse_options("uninstall", t(lang(), "cli.uninstall.usage"), args, &[], &["--purge"]) {
         Ok(parsed) => parsed,
         Err(code) => return code,
     };
     let Some(home) = os_home(&process_env) else {
-        eprintln!("docent uninstall: 홈 폴더를 찾지 못했어요.");
+        eprintln!("docent uninstall: {}", t(lang(), "cli.no_home"));
         return ExitCode::FAILURE;
     };
     let mut failed = false;
@@ -78,21 +77,21 @@ pub fn run(args: &[String]) -> ExitCode {
     let docent_home = settings::docent_home(&process_env);
     match (parsed.has("--purge"), docent_home) {
         (true, Ok(dir)) if dir.exists() && purgeable(&dir, &home) => match fs::remove_dir_all(&dir) {
-            Ok(()) => println!("지웠어요: {}", dir.display()),
+            Ok(()) => println!("{}", t_with(lang(), "cli.uninstall.removed", &[("path", &dir.display().to_string())])),
             Err(e) => {
-                eprintln!("docent uninstall: {} 를 지우지 못했어요: {e}", dir.display());
+                eprintln!("docent uninstall: {}", t_with(lang(), "cli.uninstall.remove_failed", &[("path", &dir.display().to_string()), ("error", &e.to_string())]));
                 failed = true;
             }
         },
         (true, Ok(dir)) if dir.exists() => {
-            eprintln!("docent uninstall: {} 는 지우지 않아요 (홈이나 루트 폴더).", dir.display());
+            eprintln!("docent uninstall: {}", t_with(lang(), "cli.uninstall.not_purgeable", &[("path", &dir.display().to_string())]));
             failed = true;
         }
-        (false, Ok(dir)) => println!("기록은 남겼어요: {} (지우려면 docent uninstall --purge)", dir.display()),
+        (false, Ok(dir)) => println!("{}", t_with(lang(), "cli.uninstall.kept", &[("path", &dir.display().to_string())])),
         _ => {}
     }
     if port_from(None, true).ok().and_then(server_at).is_some() {
-        println!("켜져 있는 서버는 그대로예요. docent stop 으로 끄세요.");
+        println!("{}", t(lang(), "cli.uninstall.server_left"));
     }
     if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
 }

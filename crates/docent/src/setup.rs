@@ -5,9 +5,10 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 use std::time::Duration;
 
+use docent_core::i18n::{t, t_with};
 use docent_server::settings::{os_home, process_env};
 
-use crate::cli::{omp_missing, parse_options};
+use crate::cli::{lang, omp_missing, parse_options};
 use crate::install_omp;
 use crate::server_process::{port_from, server_at, start_server, wait_started};
 use crate::service;
@@ -39,7 +40,7 @@ pub fn run(args: &[String]) -> ExitCode {
         }
     };
     let Some(home) = os_home(&process_env) else {
-        eprintln!("docent setup: 홈 폴더를 찾지 못했어요.");
+        eprintln!("docent setup: {}", t(lang(), "cli.no_home"));
         return ExitCode::FAILURE;
     };
     let mut failed = false;
@@ -49,10 +50,10 @@ pub fn run(args: &[String]) -> ExitCode {
         failed = true;
     }
 
-    println!("{}", if omp_missing() { "[!!] omp 를 찾을 수 없어요. 도슨트는 설치된 omp 로 답을 만들어요. https://omp.sh 에서 설치하고 로그인하세요." } else { "[ok] omp 를 찾았어요" });
-    println!("[ok] 포트 {port}");
+    println!("{}", t(lang(), if omp_missing() { "cli.setup.omp_missing" } else { "cli.setup.omp_found" }));
+    println!("{}", t_with(lang(), "cli.setup.port", &[("port", &port.to_string())]));
 
-    if want(None, true, "omp 에 도슨트 서브에이전트와 /docent 명령을 설치할까요?") {
+    if want(None, true, t(lang(), "cli.setup.ask_omp")) {
         match install_omp::install_user() {
             Ok(text) => println!("{text}"),
             Err(message) => {
@@ -63,7 +64,7 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 
     let mut service_on = false;
-    if want(Some("--service"), false, "로그인할 때 서버가 켜지는 서비스를 등록할까요?") {
+    if want(Some("--service"), false, t(lang(), "cli.setup.ask_service")) {
         let registered = service::label(&process_env).and_then(|label| service::context(&home, &label, port)).and_then(|c| service::install(&*service::runner(), service::platform(), &c));
         match registered {
             Ok(lines) => {
@@ -71,18 +72,18 @@ pub fn run(args: &[String]) -> ExitCode {
                 service_on = true;
             }
             Err(message) => {
-                eprintln!("docent setup: 서비스를 등록하지 못했어요: {message}");
+                eprintln!("docent setup: {}", t_with(lang(), "cli.setup.service_failed", &[("error", &message)]));
                 failed = true;
             }
         }
     }
 
-    println!("선택 키(OS 비밀 저장소에 넣으면 서버가 시작할 때 읽어요. 환경변수가 있으면 그쪽이 먼저예요):\n  Jev 자동 선별 키:  docent secret set jev\n  텔레그램 봇 토큰:  docent secret set telegram   (그 뒤 docent telegram pair)");
+    println!("{}", t(lang(), "cli.setup.keys"));
 
-    if want(Some("--open"), false, "서버를 켜고 브라우저를 열까요?") {
+    if want(Some("--open"), false, t(lang(), "cli.setup.ask_open")) {
         failed |= !open_ui(port, service_on);
     }
-    println!("점검: docent doctor");
+    println!("{}", t(lang(), "cli.setup.check"));
     if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
 }
 
@@ -97,9 +98,9 @@ fn open_ui(port: u16, service_on: bool) -> bool {
         };
     if up {
         docent_server::open_browser(&url);
-        println!("[ok] 브라우저를 열었어요 → {url}");
+        println!("{}", t_with(lang(), "cli.setup.opened", &[("url", &url)]));
     } else {
-        eprintln!("docent setup: 서버가 아직 켜지지 않아 브라우저를 열지 못했어요 → {url}");
+        eprintln!("docent setup: {}", t_with(lang(), "cli.setup.not_up", &[("url", &url)]));
     }
     up
 }

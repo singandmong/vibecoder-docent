@@ -8,6 +8,7 @@ mod e_common;
 /// 어떤 요청에도 `health_body` 를 답하는 가짜 서버에 `docent doctor --json` 을 돌린다. 공백을 모두 뗀 stdout.
 fn doctor(health_body: &'static str) -> String {
     let home = tempfile::tempdir().unwrap();
+    std::fs::write(home.path().join("config.json"), r#"{"language":"ko"}"#).unwrap();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     std::thread::spawn(move || {

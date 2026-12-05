@@ -51,6 +51,9 @@ impl Sandbox {
         std::fs::write(dir.path().join("status.json"), format!(r#"{{"BackendState":"Running","Self":{{"DNSName":"{DNS}."}}}}"#)).unwrap();
         std::fs::write(dir.path().join("serve.json"), serve).unwrap();
         std::fs::write(dir.path().join("calls.log"), "").unwrap();
+        // 출력 언어를 ko 로 정해 둔다(기존 사용자 기록). 시험이 config.json 을 갈아 끼워도 OS 언어를 읽지 않는다.
+        std::fs::create_dir_all(dir.path().join("state")).unwrap();
+        std::fs::write(dir.path().join("state/learning.json"), "{}").unwrap();
         // 포트를 잡아 두어 다른 시험의 가짜 서버와 겹치지 않게 한다.
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
