@@ -9,7 +9,8 @@ use axum::body::Body;
 use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderMap, Method, header};
 use docent_core::ask_request::parse_focus;
-use docent_core::dialogue::display_of;
+use docent_core::dialogue::action_of;
+use docent_core::i18n::{Lang, catalog, t};
 use docent_core::evidence::{is_ref_id, resolve_evidence};
 use docent_core::js::{JsValue, stringify, to_js_string};
 use docent_core::review::glossary;
@@ -285,8 +286,13 @@ fn static_reply(ctx: &Ctx, app: &App) -> Option<Reply> {
         return None;
     }
     if ctx.path == "/" {
-        let html = String::from_utf8_lossy(&web_file("index.html")?).replace("__DOCENT_VERSION__", app.version);
+        let html = render_index(&String::from_utf8_lossy(&web_file("index.html")?), app.version, app.store.lang());
         return Some(reply(200, &[(header::CONTENT_TYPE, "text/html; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")], html));
+    }
+    // PWA 이름과 설명은 지금 언어로 만들어 보낸다. 헤더는 다른 내장 파일과 같다.
+    if ctx.path == "/manifest.webmanifest" {
+        let body = manifest(&String::from_utf8_lossy(&web_file("manifest.webmanifest")?), app.store.lang())?;
+        return Some(reply(200, &[(header::CONTENT_TYPE, "application/manifest+json; charset=utf-8"), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], body));
     }
     if ctx.path == "/favicon.svg" {
         return Some(reply(200, &[(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, "no-cache")], web_file("favicon.svg")?));
@@ -296,18 +302,63 @@ fn static_reply(ctx: &Ctx, app: &App) -> Option<Reply> {
     Some(reply(200, &[(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, cache.unwrap_or("no-cache")), (nosniff, "nosniff")], web_file(file)?))
 }
 
+/// HTML 글과 속성 값에 넣을 수 있게 바꾼다.
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
+}
+
+/// 카탈로그 하나를 `<script type="application/json">` 안에 넣을 JSON 으로. `<` 를 `\u003c` 로 바꿔 번역문 안의 `</script>`, `<!--` 가 문서를 깨지 못하게 한다.
+fn catalog_json(catalog: &std::collections::HashMap<String, String>) -> String {
+    let mut entries: Vec<_> = catalog.iter().collect();
+    entries.sort();
+    let mut out = docent_core::js::JsObject::new();
+    for (key, value) in entries {
+        out.set(key, s(value));
+    }
+    stringify(&JsValue::Object(out)).unwrap_or_default().replace('<', "\\u003c")
+}
+
+/// index.html 을 지금 언어로 그린다(ADR 0095 4절): `{{t:키}}` 는 이스케이프한 화면 글, `__DOCENT_VERSION__`, `<html lang>` 자리 `__DOCENT_LANG__`,
+/// 카탈로그 자리 `__DOCENT_I18N__`. `{{t:}}` 를 먼저 채워 카탈로그 JSON 안의 글은 건드리지 않는다.
+fn render_index(html: &str, version: &str, lang: Lang) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(at) = rest.find("{{t:") {
+        let after = &rest[at + 4..];
+        let Some(end) = after.find("}}") else { break };
+        out.push_str(&rest[..at]);
+        out.push_str(&escape_html(t(lang, &after[..end])));
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out.replace("__DOCENT_VERSION__", version).replace("__DOCENT_LANG__", lang.tag()).replace("__DOCENT_I18N__", &catalog_json(catalog(lang)))
+}
+
+/// `manifest.webmanifest` 의 이름, 짧은 이름, 설명, 언어를 지금 언어로 바꾼다. 나머지 항목은 파일 그대로.
+fn manifest(text: &str, lang: Lang) -> Option<String> {
+    let mut value = docent_core::js::parse(text).ok()?;
+    for (field, key) in [("name", "app.name"), ("short_name", "app.short_name"), ("description", "app.description")] {
+        jv::set(&mut value, field, s(t(lang, key)));
+    }
+    jv::set(&mut value, "lang", s(lang.tag()));
+    let mut out = docent_core::js::stringify_indent(&value, "  ")?;
+    out.push('\n');
+    Some(out)
+}
+
 /// `/api/<prefix>/<id>` 의 `<id>`(슬래시 없는 한 조각)를 `decodeURIComponent` 로 푼다.
 fn tail<'a>(path: &'a str, prefix: &str) -> Option<&'a str> {
     path.strip_prefix(prefix).filter(|rest| !rest.is_empty() && !rest.contains('/'))
 }
 
-/// `/api/health`. 0.x 의 키 순서(app, version, pid) 뒤에 새 키를 붙인다: Jev 가 켜졌는지, 저장소에서 읽지 못한 비밀의 이유(값은 없다, 없으면 null).
+/// `/api/health`. 0.x 의 키 순서(app, version, pid) 뒤에 새 키를 붙인다: 지금 언어(ADR 0095), Jev 가 켜졌는지, 저장소에서 읽지 못한 비밀의 이유(값은 없다, 없으면 null).
 fn health(app: &App) -> JsValue {
     let reason = |name: &str| app.secret_failure_reason(name).map_or(JsValue::Null, |reason| s(&reason));
     object([
         ("app", s("vibecoder-docent")),
         ("version", s(app.version)),
         ("pid", JsValue::Number(f64::from(std::process::id()))),
+        ("language", s(app.store.lang().tag())),
         ("jev", JsValue::Bool(app.jev.enabled())),
         ("secretStore", object([("jev", reason(crate::secret::JEV_KEY)), ("telegram", reason(crate::secret::TELEGRAM_TOKEN))])),
     ])
@@ -323,6 +374,14 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
     let ok = |value: JsValue| Ok(Some(json(200, &value)));
     match path {
         "/api/health" if get => return ok(health(app)),
+        // 정본은 config.json 의 language. 세 값만 받고 저장한 뒤 메모리도 바꾼다. 다음 설명부터 새 언어다(ADR 0095 1절).
+        "/api/language" if post => {
+            let input = read_json_object(&ctx.headers, body).await?;
+            let lang = input.get("language").as_str().and_then(|tag| Lang::parse(&tag.to_utf8_lossy()));
+            let Some(lang) = lang else { return Err(Error::new(400, t(app.store.lang(), "server.language.invalid"))) };
+            store.set_language(lang).await?;
+            return ok(object([("language", s(lang.tag()))]));
+        }
         "/api/bot" if get => return ok(app.bot_status()),
         "/api/host" if get => return ok(app.share.status(app.settings.port)),
         // 0.x 결함 그대로(장부): 테일스케일 공유 켜고 끄기에는 localRequest 가드가 없다. 고칠 일은 0.x main 이 먼저다.
@@ -378,13 +437,14 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         }
         "/api/history" if get => {
             let rows = store.history(ctx.session_id().as_deref(), &ctx.profile_id()).await?;
-            // 앱이 만든 요청문은 화면에 보일 행동 이름을 붙인다.
+            // 앱이 만든 요청문은 화면에 보일 행동 이름을 지금 언어로 붙인다. 요청문은 언어와 상관없이 같아 옛 기록도 같은 이름으로 풀린다.
+            let lang = store.lang();
             let rows = rows
                 .into_iter()
-                .map(|row| match display_of(row.get("question")) {
-                    Some(name) => {
+                .map(|row| match action_of(row.get("question")) {
+                    Some(action) => {
                         let mut out = jv::spread(&row);
-                        out.set("display", s(name));
+                        out.set("display", s(t(lang, &format!("action.{action}"))));
                         JsValue::Object(out)
                     }
                     None => row,
@@ -460,4 +520,87 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         return ok(learning::feedback(store, &s(&id), &input_profile(&input), input.get("status"), input.get("unresolved")).await?);
     }
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::Settings;
+    use crate::store::Store;
+    use docent_core::dialogue::EVENT_REQUEST;
+    use docent_core::js::parse;
+
+    #[test]
+    fn index_is_rendered_in_the_language_and_translations_cannot_break_the_document() {
+        let html = r#"<html lang="__DOCENT_LANG__"><title>{{t:app.name}}</title><b title="{{t:action.explain}}">v__DOCENT_VERSION__</b><script type="application/json" id="i18n">__DOCENT_I18N__</script>{{t:"#;
+        let en = render_index(html, "1.2.3", Lang::En);
+        assert!(en.starts_with(r#"<html lang="en"><title>Vibecoder Docent</title>"#), "{en}");
+        assert!(en.contains(&format!(r#"title="{}">v1.2.3</b>"#, escape_html(t(Lang::En, "action.explain")))) && en.ends_with("</script>{{t:"), "{en}");
+        assert!(render_index(html, "1", Lang::ZhCn).starts_with(r#"<html lang="zh-CN">"#));
+        assert_eq!(escape_html(r#"<a href="x">&'"#), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;");
+        let hostile: std::collections::HashMap<String, String> = [("k".to_string(), "</script><!-- x".to_string())].into();
+        let json = catalog_json(&hostile);
+        assert!(!json.contains('<'), "{json}");
+        assert_eq!(parse(&json).unwrap().get("k").as_str().unwrap().to_utf8_lossy(), "</script><!-- x");
+    }
+
+    #[test]
+    fn manifest_names_follow_the_language() {
+        let file = String::from_utf8(web_file("manifest.webmanifest").unwrap()).unwrap();
+        let ko = parse(&manifest(&file, Lang::Ko).unwrap()).unwrap();
+        let original = parse(&file).unwrap();
+        assert_eq!(stringify(&ko), stringify(&original), "ko 는 파일과 같은 값");
+        let en = parse(&manifest(&file, Lang::En).unwrap()).unwrap();
+        assert_eq!((en.get("name"), en.get("short_name"), en.get("lang")), (&s("Vibecoder Docent"), &s("Docent"), &s("en")));
+        assert_eq!(en.get("icons"), original.get("icons"));
+    }
+
+    async fn call(app: &App, method: Method, target: &str, body: &str) -> (u16, JsValue) {
+        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        let mut headers = HeaderMap::new();
+        headers.insert(header::CONTENT_TYPE, "application/json".parse().unwrap());
+        let ctx = Ctx { method, path: path.to_string(), query: query.to_string(), headers, remote: "127.0.0.1:1".parse().unwrap(), conn: ConnFd(None) };
+        let res = match route(app, &ctx, Body::from(body.to_string())).await {
+            Ok(Some(res)) => res,
+            Ok(None) => panic!("no route {target}"),
+            Err(e) => error_reply(&e),
+        };
+        let status = res.status().as_u16();
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        (status, parse(&String::from_utf8_lossy(&bytes)).unwrap())
+    }
+
+    /// 언어를 바꾸면 health 와 config.json 이 따르고, 기록의 요청문은 지금 언어의 행동 이름으로 보인다. 잘못된 값은 400.
+    #[tokio::test]
+    async fn language_api_and_action_display_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("state");
+        let env = |name: &str| (name == "HOME").then(|| dir.path().to_string_lossy().into_owned());
+        let settings = Settings::resolve(&env, home.clone(), JsValue::Undefined).unwrap();
+        let app = App::new(settings, Store::new(home.clone()), "0.0.0", dir.path()).unwrap();
+        let record = |question: &str| object([("profileId", s("default")), ("sessionId", s("s1")), ("ts", s("2026-01-01T00:00:00.000Z")), ("question", s(question))]);
+        app.store
+            .update_state(|state| {
+                let records = state.get_mut("records").and_then(JsValue::as_array_mut).unwrap();
+                records.push(record(EVENT_REQUEST[0]));
+                records.push(record("내가 쓴 질문"));
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let displays = |rows: &JsValue| rows.as_array().unwrap().iter().map(|r| r.get("display").clone()).collect::<Vec<_>>();
+
+        let (_, rows) = call(&app, Method::GET, "/api/history?id=s1", "").await;
+        assert_eq!(displays(&rows), [s("쉽게 설명해줘"), JsValue::Undefined]);
+        assert_eq!(call(&app, Method::GET, "/api/health", "").await.1.get("language"), &s("ko"));
+
+        let (status, body) = call(&app, Method::POST, "/api/language", r#"{"language":"zh-TW"}"#).await;
+        assert_eq!((status, body.get("error")), (400, &s(t(Lang::Ko, "server.language.invalid"))));
+        assert_eq!(call(&app, Method::POST, "/api/language", r#"{"language":"en"}"#).await, (200, object([("language", s("en"))])));
+        assert_eq!(call(&app, Method::GET, "/api/health", "").await.1.get("language"), &s("en"));
+        assert_eq!(docent_core::i18n::configured_language(&home), Some(Lang::En));
+        let (_, rows) = call(&app, Method::GET, "/api/history?id=s1", "").await;
+        assert_eq!(displays(&rows), [s(t(Lang::En, "action.explain")), JsValue::Undefined]);
+        assert_ne!(t(Lang::En, "action.explain"), "쉽게 설명해줘");
+    }
 }

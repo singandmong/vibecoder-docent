@@ -3,9 +3,11 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 use docent_core::ask_request::{Focus, request_key};
+use docent_core::i18n::{Lang, configured_language, initial_language};
 use docent_core::js::{JsObject, JsStr, JsValue, locale_compare_root, parse, stringify, stringify_indent};
 use docent_core::thread::{thread_key, thread_text, with_threads};
 use tokio::fs;
@@ -23,6 +25,10 @@ pub struct Store {
     home: PathBuf,
     /// 모든 변경을 한 줄로 세운다(0.x 의 `writes` 약속 사슬).
     writes: Mutex<()>,
+    /// `config.json` 쓰기를 한 줄로 세운다. 잡는 순서는 늘 `writes` 다음이다(ADR 0095 1절).
+    config_lock: Mutex<()>,
+    /// 지금 언어(`config.json` 의 `language` 사본). 정본은 파일이고 바꿀 때 둘을 함께 고친다.
+    lang: AtomicU8,
     run_id: String,
 }
 
@@ -297,17 +303,51 @@ fn list_of<'a>(state: &'a JsValue, field: &str) -> Result<&'a [JsValue]> {
 }
 
 impl Store {
+    /// 언어는 `config.json` 의 올바른 `language`, 없으면 ko(서버 시작은 `ensure_language` 로 처음 정한다).
     pub fn new(home: PathBuf) -> Self {
-        Self { home, writes: Mutex::new(()), run_id: uuid::Uuid::new_v4().to_string() }
+        let lang = configured_language(&home).unwrap_or_default();
+        Self { home, writes: Mutex::new(()), config_lock: Mutex::new(()), lang: AtomicU8::new(lang as u8), run_id: uuid::Uuid::new_v4().to_string() }
+    }
+
+    /// 지금 언어. 질문마다 읽으므로 바꾸면 바로 다음 설명부터 따른다.
+    pub fn lang(&self) -> Lang {
+        Lang::ALL[usize::from(self.lang.load(Ordering::SeqCst))]
+    }
+
+    /// 언어를 바꾼다. 파일에 쓴 뒤 메모리를 고친다.
+    pub async fn set_language(&self, lang: Lang) -> Result<()> {
+        self.update_config(|config| config.set("language", s(lang.tag()))).await?;
+        self.lang.store(lang as u8, Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// 처음 언어 정하기(ADR 0095 1절)의 서버 쪽. config 에 올바른 값이 없으면 `initial_language` 로 정해 써 넣는다. 이미 있으면 쓰지 않고 OS 언어도 읽지 않는다.
+    pub async fn ensure_language(&self, os_language: impl FnOnce() -> Option<String>) -> Result<Lang> {
+        let lang = match configured_language(&self.home) {
+            Some(lang) => lang,
+            None => {
+                let os = os_language();
+                let mut chosen = Lang::Ko;
+                self.update_config(|config| {
+                    chosen = Lang::parse(&string_of(config.get("language").unwrap_or(&JsValue::Undefined))).unwrap_or_else(|| initial_language(&self.home, os.as_deref()));
+                    config.set("language", s(chosen.tag()));
+                })
+                .await?;
+                chosen
+            }
+        };
+        self.lang.store(lang as u8, Ordering::SeqCst);
+        Ok(lang)
     }
 
     pub fn home(&self) -> &Path {
         &self.home
     }
 
-    /// 쓰기 잠금을 잡는다. 잡고 있는 동안 새 변경이 시작되지 않고 진행 중인 변경은 끝나 있다. 종료 전에 쓰고 있는 파일을 두고 나가지 않으려고 쓴다.
-    pub async fn quiesce(&self) -> tokio::sync::MutexGuard<'_, ()> {
-        self.writes.lock().await
+    /// 쓰기 잠금을 잡는다(기록, 그다음 config). 잡고 있는 동안 새 변경이 시작되지 않고 진행 중인 변경은 끝나 있다. 종료 전에 쓰고 있는 파일을 두고 나가지 않으려고 쓴다.
+    pub async fn quiesce(&self) -> (tokio::sync::MutexGuard<'_, ()>, tokio::sync::MutexGuard<'_, ()>) {
+        let writes = self.writes.lock().await;
+        (writes, self.config_lock.lock().await)
     }
 
     pub async fn read_state(&self) -> Result<JsValue> {
@@ -620,13 +660,19 @@ impl Store {
         }
     }
 
-    /// `config.json` 의 일부 항목만 고친다. 나머지 항목과 옛 모양은 그대로 둔다.
-    pub async fn save_config(&self, patch: &JsValue) -> Result<JsValue> {
+    /// `config.json` 을 잠금 안에서 읽고, 고치고, 원자적으로 쓴다. 다른 쓰기와 섞여 서로의 항목을 지우지 않는다.
+    pub async fn update_config(&self, change: impl FnOnce(&mut JsObject)) -> Result<JsValue> {
+        let _turn = self.config_lock.lock().await;
         let mut next = jv::spread(&self.config().await);
-        next.spread(patch);
+        change(&mut next);
         let next = JsValue::Object(next);
         self.write_json(CONFIG_FILE, &next).await?;
         Ok(next)
+    }
+
+    /// `config.json` 의 일부 항목만 고친다. 나머지 항목과 옛 모양은 그대로 둔다.
+    pub async fn save_config(&self, patch: &JsValue) -> Result<JsValue> {
+        self.update_config(|config| config.spread(patch)).await
     }
 
     /// JSON 을 2칸 들여쓰기 + LF 로 원자적으로 쓴다(`config.json`, `telegram.json`).

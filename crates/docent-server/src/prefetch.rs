@@ -245,7 +245,8 @@ impl Hub {
             Some(sub) if sub.eq_str("plan") => s(EVENT_REQUEST[2]),
             _ => JsValue::Undefined,
         };
-        let ask = object([("requestId", s(&request_id)), ("question", question.clone()), ("display", s("쉽게 설명해줘")), ("difficulty", s("EASY"))]);
+        let display = docent_core::i18n::t(self.store.lang(), "action.explain");
+        let ask = object([("requestId", s(&request_id)), ("question", question.clone()), ("display", s(display)), ("difficulty", s("EASY"))]);
         let key = format!("{profile_id}\n{request_id}");
         {
             let mut st = lock(&self.state);

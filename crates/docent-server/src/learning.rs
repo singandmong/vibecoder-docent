@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use docent_core::ask_request::fingerprint;
 use docent_core::depth::{DIFFICULTIES, DOMAINS};
+use docent_core::i18n::{Lang, fill_slots};
 use docent_core::js::{JsObject, JsStr, JsValue, cmp_utf16, locale_compare_root, parse, stringify, trim, trim_end, trim_start, utf16_len};
 
 use crate::error::{Error, Result};
@@ -218,7 +219,27 @@ const TARGETS: [&str; 4] = ["ai-process", "language", "dev-process", "code"];
 const KINDS: [&str; 7] = ["what", "error", "why", "next", "file", "choice", "other"];
 const MAX_CATALOG_CHARS: usize = 24_000;
 const HINTS_MAX_CHARS: usize = 6000;
-pub const PLANNING_PROMPT: &str = include_str!("prompts/learning-planner.txt");
+const PLANNING_TEMPLATE: &str = include_str!("prompts/learning-planner.txt");
+
+/// 학습 분류와 용어 추출 프롬프트의 출력 언어 자리표시(ADR 0095 2절). 값은 모델용 글이라 한국어다. `note` 는 그 파일의 `{{LANGUAGE_NOTE}}` 문장이고 ko 는 빈 글.
+pub(crate) fn fill_output_language(template: &str, lang: Lang, note: &str) -> String {
+    let (language, gloss, title, name) = match lang {
+        Lang::Ko => ("쉬운 한국어", "80", "20자 안팎", ""),
+        Lang::En => ("쉬운 영어", "120", "영어 40자 안팎", "영어"),
+        Lang::ZhCn => ("쉬운 중국어 간체", "80", "20자 안팎", "중국어 간체"),
+    };
+    let note = if lang == Lang::Ko { String::new() } else { format!("\n{}", note.replace("{언어}", name)) };
+    fill_slots(template, &[("OUTPUT_LANGUAGE", language), ("GLOSS_LENGTH", gloss), ("TITLE_LENGTH", title), ("LANGUAGE_NOTE", &note)])
+}
+
+/// 학습 분류 프롬프트. ko 는 언어팩 전 파일과 바이트가 같다.
+pub fn planning_prompt(lang: Lang) -> String {
+    fill_output_language(
+        PLANNING_TEMPLATE,
+        lang,
+        "title, concept, doubt, strategy, gloss 는 {언어}로 쓰고 위 예시가 한국어여도 따르지 않는다. 학습 기억 후보에 의미가 같은 개념이 있으면 언어가 달라도 그 priorId 를 쓰고 새 개념을 만들지 않는다.",
+    )
+}
 
 /// `/^- 작업 폴더: (.+)$/m` 의 첫 줄(다듬은 것). `?` 이거나 비었으면 None.
 pub(crate) fn transcript_cwd(markdown: &str) -> Option<String> {
@@ -417,11 +438,12 @@ fn is_one_of(v: &JsValue, allowed: &[&str]) -> bool {
 }
 
 /// 모델 출력은 신뢰된 저장 명령이 아니다. 잘못된 식별자/범위는 어떤 기록도 갱신하지 않는다(알 수 없음).
-pub fn parse_plan(raw: &str, context: &JsValue) -> JsValue {
-    parse_plan_checked(raw, context).unwrap_or_else(|| JsValue::Object(unknown_plan()))
+/// `lang` 은 답한 때의 언어로, 카드 제목 상한(UTF-16)을 정한다: ko, zh-CN 40, en 60.
+pub fn parse_plan(raw: &str, context: &JsValue, lang: Lang) -> JsValue {
+    parse_plan_checked(raw, context, lang).unwrap_or_else(|| JsValue::Object(unknown_plan()))
 }
 
-fn parse_plan_checked(raw: &str, context: &JsValue) -> Option<JsValue> {
+fn parse_plan_checked(raw: &str, context: &JsValue, lang: Lang) -> Option<JsValue> {
     let value = parse(strip_fence(raw)).ok()?;
     value.as_object()?;
     let domains = labels(value.get("domains"), &DOMAINS)?;
@@ -492,7 +514,8 @@ fn parse_plan_checked(raw: &str, context: &JsValue) -> Option<JsValue> {
         ]));
     }
     let keywords = parse_keywords(value.get("keywords")).unwrap_or_else(|| arr(vec![]));
-    let title = value.get("title").as_str().map(JsStr::trim).filter(|t| t.len() <= 40).map_or_else(|| s(""), JsValue::String);
+    let title_max = if lang == Lang::En { 60 } else { 40 };
+    let title = value.get("title").as_str().map(JsStr::trim).filter(|t| t.len() <= title_max).map_or_else(|| s(""), JsValue::String);
     let cards = context.get("cards").as_array().map(Vec::as_slice).unwrap_or_default();
     let card = value.get("card");
     let card = if card.as_str().is_some() && cards.iter().any(|c| jv::strict_eq(c.get("thread"), card)) { card.clone() } else { JsValue::Null };
@@ -674,4 +697,38 @@ pub async fn apply_classification(store: &Store, context: &JsValue, record_id: &
             Ok(answer)
         })
         .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sha2::{Digest, Sha256};
+
+    fn sha(text: &str) -> String {
+        crate::update::hex(&Sha256::digest(text.as_bytes()))
+    }
+
+    /// ko 로 채운 내부 프롬프트는 언어팩 전 파일(4bd77f4)과 바이트가 같다. 채운 결과에 자리표시가 남지 않는다.
+    #[test]
+    fn ko_internal_prompts_match_the_files_before_the_language_pack() {
+        assert_eq!(sha(&planning_prompt(Lang::Ko)), "f50d56009f39071f5f02d812664610b3fb6a9affd25612903e09b301d487cdb2");
+        assert_eq!(sha(&crate::wiki::keyword_prompt(Lang::Ko)), "9173bd80f958e271c03f07693a1f22724210853505156ea80a3bf6f17fd74bb9");
+        for lang in Lang::ALL {
+            assert!(!planning_prompt(lang).contains("{{") && !crate::wiki::keyword_prompt(lang).contains("{{"), "{lang:?}");
+        }
+        let en = planning_prompt(Lang::En);
+        assert!(en.contains("쉬운 영어 한 문장(최대 120자)") && en.contains("영어 40자 안팎으로") && en.ends_with("새 개념을 만들지 않는다."), "{en}");
+        assert!(crate::wiki::keyword_prompt(Lang::ZhCn).ends_with("keywords:[].\ngloss 는 중국어 간체로 쓰고 예시가 한국어여도 따르지 않는다."));
+    }
+
+    #[test]
+    fn card_title_limit_follows_the_answer_language() {
+        let context = object([("source", object([("sessionId", s("s1"))]))]);
+        let plan = |title: &str, lang| parse_plan(&format!(r#"{{"kind":"what","domains":[],"concepts":[],"title":"{title}"}}"#), &context, lang).get("title").clone();
+        let title = "a".repeat(50);
+        assert_eq!(plan(&title, Lang::Ko), s(""));
+        assert_eq!(plan(&title, Lang::ZhCn), s(""));
+        assert_eq!(plan(&title, Lang::En), s(&title));
+        assert_eq!(plan(&"a".repeat(61), Lang::En), s(""));
+    }
 }

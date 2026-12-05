@@ -13,11 +13,11 @@ use crate::store::row_key;
 
 const MAX_CONTEXTS: usize = 6;
 
-/// 사전에 넣을 단어인가. 한 글자 한글 낱말(개, 줄, 번 같은 단위와 일상어)은 기술 용어가 아니고, 화면에서는 거의 모든 답의 글자와 겹쳐 보인다.
+/// 사전에 넣을 단어인가. 한 글자 한글이나 한자 낱말(개, 줄, 번, 个 같은 단위와 일상어)은 기술 용어가 아니고, 화면에서는 거의 모든 답의 글자와 겹쳐 보인다.
 fn glossary_term(term: &JsValue) -> bool {
     let text = string_of(term);
     let mut chars = text.chars();
-    !matches!((chars.next(), chars.next()), (Some('\u{AC00}'..='\u{D7A3}'), None))
+    !matches!((chars.next(), chars.next()), (Some('\u{AC00}'..='\u{D7A3}' | '\u{4E00}'..='\u{9FFF}'), None))
 }
 
 static LIST_MARK: LazyLock<Regex> = LazyLock::new(|| {
@@ -149,7 +149,12 @@ pub fn wiki(rows: &[JsValue]) -> Result<JsValue> {
 
 const MAX_KEYWORDS: usize = 5;
 const EXTRACT_BATCH: usize = 30;
-pub const KEYWORD_PROMPT: &str = include_str!("prompts/keyword-extractor.txt");
+const KEYWORD_TEMPLATE: &str = include_str!("prompts/keyword-extractor.txt");
+
+/// 용어 추출 프롬프트. ko 는 언어팩 전 파일과 바이트가 같다.
+pub fn keyword_prompt(lang: docent_core::i18n::Lang) -> String {
+    crate::learning::fill_output_language(KEYWORD_TEMPLATE, lang, "gloss 는 {언어}로 쓰고 예시가 한국어여도 따르지 않는다.")
+}
 
 /// 모델 출력의 keywords 배열을 검증한다. 잘못된 항목은 건너뛰고, 배열이 아니면 None.
 pub fn parse_keywords(value: &JsValue) -> Option<JsValue> {

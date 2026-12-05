@@ -23,11 +23,6 @@ use rust_embed::RustEmbed;
 #[include = "offline.html"]
 struct Web;
 
-#[derive(RustEmbed)]
-#[folder = "../../prompt/"]
-#[include = "docent.md"]
-struct Prompt;
-
 /// 경로 → (내장 파일 이름, MIME, cache-control. 없으면 no-cache). `/` 와 `/favicon.svg` 는 따로 다룬다.
 pub const STATIC_ASSETS: [(&str, &str, &str, Option<&str>); 15] = [
     ("/assets/docent-markdown.js", "assets/docent-markdown.js", "text/javascript; charset=utf-8", None),
@@ -51,14 +46,15 @@ pub fn web_file(name: &str) -> Option<Vec<u8>> {
     Web::get(name).map(|f| f.data.into_owned())
 }
 
-/// 도슨트 시스템 프롬프트. 시작할 때 임시 폴더에 써서 omp 에 파일 경로로 넘긴다.
-pub fn prompt() -> Vec<u8> {
-    Prompt::get("docent.md").expect("embedded prompt").data.into_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ko 합본 시스템 프롬프트는 언어팩 시작 때 뜬 `docent.md` 기준 자료와 바이트까지 같다(ADR 0095 3절).
+    #[test]
+    fn ko_system_prompt_matches_the_baseline() {
+        assert_eq!(docent_core::i18n::docent_prompt(docent_core::i18n::Lang::Ko), include_str!("../tests/data/docent-ko-baseline.md"));
+    }
 
     /// 내장 파일은 허용 목록(15개 + index.html + favicon.svg)과 정확히 같다. 소스 파일과 터미널 CJK 번들은 없다.
     #[test]

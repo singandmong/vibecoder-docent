@@ -98,9 +98,9 @@ impl App {
         let peers = Peers::new(settings.env_peers.clone(), settings.config.get("peers"), Arc::new(SshAliases::new(home)));
         catalog.replace_peers(peers.providers(&[]));
         let store = Arc::new(store);
+        // 언어별 프롬프트를 모두 쓴다. 준비 줄에는 ko 도슨트 프롬프트(`docent.md`) 경로를 보인다.
+        let prompts = Prompts::write(tmp_root)?;
         let docent = tmp_root.join("docent.md");
-        std::fs::write(&docent, assets::prompt())?;
-        let prompts = Prompts::write(tmp_root, &docent)?;
         let runner = Runner::new(tmp_root, OMP_TIMEOUT)?;
         let jev = Arc::new(Jev::new(settings.jev_config.clone()));
         let mut providers = live::local_providers(&catalog, &jev);

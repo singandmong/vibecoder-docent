@@ -9,10 +9,11 @@ use std::time::{Duration, Instant};
 use docent_core::ask_request::{AskRequest, parse_ask, request_key};
 use docent_core::conversations::thread_rows;
 use docent_core::depth::{parse_domains, resolve, thinking};
-use docent_core::dialogue::{Card, display_of, parse_cards, question_context, recent_dialogue, steer_message, style_instruction};
+use docent_core::dialogue::{Card, action_of, parse_cards, question_context, recent_dialogue, steer_message, style_instruction};
 use docent_core::evidence::{Prepared, extract_citations_indexed, prepare_evidence};
 use docent_core::js::{JsObject, JsValue, stringify};
-use docent_core::review::extract_terms;
+use docent_core::i18n::{Lang, docent_prompt, t};
+use docent_core::review::extract_term_spans;
 use docent_core::slots::parse_answer;
 use docent_core::thread::thread_of;
 use docent_core::trim::{MAX_CHARS, trim_plan};
@@ -40,26 +41,30 @@ const MAX_JOBS: usize = 8;
 /// 뒤늦은 학습 분류가 보고 있는 화면에 알리는 곳 `(sessionId, profileId, payload)`. 라이브 허브(슬라이스 D)가 붙는다.
 pub type Notify = Box<dyn Fn(&str, &str, JsValue) + Send + Sync>;
 
-/// 프롬프트 파일 경로.
+/// 프롬프트 파일 경로. 도슨트, 학습 분류, 용어 추출은 언어별로 셋(`Lang as usize` 차례), 분야 판정은 영어 열거값만 내므로 한 벌.
 pub struct Prompts {
-    pub docent: String,
-    pub planner: String,
+    pub docent: [String; 3],
+    pub planner: [String; 3],
     pub domains: String,
-    pub keywords: String,
+    pub keywords: [String; 3],
 }
 
 impl Prompts {
-    /// 학습 분류, 용어 추출, 분야 판정 프롬프트를 `tmp_root` 에 쓴다. 도슨트 프롬프트는 이미 거기 있다.
-    pub fn write(tmp_root: &Path, docent: &Path) -> std::io::Result<Self> {
+    /// 모든 프롬프트를 `tmp_root` 에 쓴다. ko 는 예전 이름(`docent.md` 등), 다른 언어는 이름 뒤에 `-<언어>` 를 붙인다.
+    pub fn write(tmp_root: &Path) -> std::io::Result<Self> {
         let file = |name: &str, text: &str| -> std::io::Result<String> {
             let path = tmp_root.join(name);
             std::fs::write(&path, text)?;
             Ok(path.to_string_lossy().into_owned())
         };
+        let per_lang = |stem: &str, ext: &str, text: fn(Lang) -> String| -> std::io::Result<[String; 3]> {
+            let name = |lang: Lang| if lang == Lang::Ko { format!("{stem}.{ext}") } else { format!("{stem}-{}.{ext}", lang.tag()) };
+            Ok([file(&name(Lang::Ko), &text(Lang::Ko))?, file(&name(Lang::En), &text(Lang::En))?, file(&name(Lang::ZhCn), &text(Lang::ZhCn))?])
+        };
         Ok(Self {
-            docent: docent.to_string_lossy().into_owned(),
-            planner: file("learning-planner.txt", learning::PLANNING_PROMPT)?,
-            keywords: file("keyword-extractor.txt", wiki::KEYWORD_PROMPT)?,
+            docent: per_lang("docent", "md", docent_prompt)?,
+            planner: per_lang("learning-planner", "txt", learning::planning_prompt)?,
+            keywords: per_lang("keyword-extractor", "txt", wiki::keyword_prompt)?,
             domains: file("domain-classifier.txt", docent_core::depth::DOMAINS_PROMPT)?,
         })
     }
@@ -359,6 +364,8 @@ impl<E: Explainer> Ask<E> {
             return Err(Error::cancelled());
         }
         let session_id = ask.id.to_utf8_lossy();
+        // 이 답의 언어. 진행 중에 언어가 바뀌어도 이 답과 그 학습 분류는 시작한 언어로 끝난다.
+        let lang = store.lang();
         let chosen = models::selected_model(input.current.get("model")).await?;
         let provider = self.catalog.provider_id(&session_id)?;
         let (source, records) = tokio::join!(self.session_source(&session_id), store.history(Some(&session_id), &input.profile_id));
@@ -383,7 +390,8 @@ impl<E: Explainer> Ask<E> {
         let steers = job.steers();
         let early: String = steers.iter().map(|m| format!("\n(바로잡기) {m}")).collect();
         let selector = model.get("selector");
-        let key = format!("{}\n{session_id}\n{}\n{}", string_of(&input.profile_id), input.thread, if selector.is_nullish() { String::new() } else { string_of(selector) });
+        // 언어가 바뀌면 키가 달라 새 스레드가 새 언어 프롬프트로 열린다. 카드의 스레드 id(저장 키)는 그대로다.
+        let key = format!("{}\n{session_id}\n{}\n{}\n{}", string_of(&input.profile_id), input.thread, if selector.is_nullish() { String::new() } else { string_of(selector) }, lang.tag());
         let (on_delta, on_restart) = (job.clone(), job.clone());
         let hooks = TurnHooks {
             on_delta: Box::new(move |text| on_delta.emit(object([("type", s("delta")), ("text", s(text))]))),
@@ -404,6 +412,7 @@ impl<E: Explainer> Ask<E> {
                 instructions: format!("{}\n{}{}", learning::explanation_hints(&context, &difficulty, difficulty_source), style_instruction(ask.style.as_deref()), question_context(ask.focus.as_ref())),
                 question: format!("{}{early}", ask.question.to_utf8_lossy()),
                 thinking,
+                lang,
                 signal: &job.signal,
                 hooks,
                 register: &register,
@@ -412,10 +421,10 @@ impl<E: Explainer> Ask<E> {
         let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
         let raw = cited.raw;
         // Jev 가 있으면 "앞 단어의 뜻 풀이인가" 로 거른다(`review.mjs` filterTerms). 없거나 실패하면 규칙 결과.
-        let rule_terms = extract_terms(&raw);
+        let rule_terms = extract_term_spans(&raw, lang);
         let jev_terms = filter_terms(&self.jev, &raw, &rule_terms).await;
         let terms_by = if jev_terms.is_some() { "jev" } else { "rule" };
-        let terms = arr(jev_terms.unwrap_or(rule_terms).into_iter().map(|(term, gloss)| object([("term", s(&term)), ("gloss", s(&gloss))])).collect());
+        let terms = arr(jev_terms.unwrap_or(rule_terms).into_iter().map(|term| object([("term", s(&term.term)), ("gloss", s(&term.gloss))])).collect());
         let mut answer = JsObject::new();
         answer.set("raw", s(&raw));
         answer.spread(&parse_answer(&raw).to_js());
@@ -430,28 +439,28 @@ impl<E: Explainer> Ask<E> {
         answer.set("thread", thread.clone());
         let cwd = scope.get("cwd");
         let project = if cwd.truthy() { s(Path::new(&string_of(cwd)).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().as_str()) } else { JsValue::Null };
-        let mut entry = object([("provider", s(&provider)), ("project", project), ("terms", terms), ("termsBy", s(terms_by))]);
+        let mut entry = object([("provider", s(&provider)), ("project", project), ("terms", terms), ("termsBy", s(terms_by)), ("lang", s(lang.tag()))]);
         let steers = job.steers();
         if !steers.is_empty() {
             jv::set(&mut entry, "steers", arr(steers.iter().map(|m| s(m)).collect()));
         }
         let done = store.complete_answer(request, &context, &JsValue::Object(answer), &entry).await?;
         let response = done.get("response").clone();
-        self.classify_later(context, response.clone(), done.get("startedAt").clone(), model, session_id, input.thread.clone(), input.cards.clone());
+        self.classify_later(context, response.clone(), done.get("startedAt").clone(), model, lang, session_id, input.thread.clone(), input.cards.clone());
         Ok(response)
     }
 
     /// 답이 나온 뒤 학습 분류를 채우고, 보고 있는 화면에 카드 제목·핵심 단어·카드 제안을 알린다. 실패해도 답은 그대로다.
     #[allow(clippy::too_many_arguments)]
-    fn classify_later(self: &Arc<Self>, context: JsValue, response: JsValue, started_at: JsValue, model: JsValue, session_id: String, thread: String, cards: Vec<Card>) {
+    fn classify_later(self: &Arc<Self>, context: JsValue, response: JsValue, started_at: JsValue, model: JsValue, lang: Lang, session_id: String, thread: String, cards: Vec<Card>) {
         let this = self.clone();
         tokio::spawn(async move {
             let task = learning::planning_input(&context, &response);
-            let plan = match this.explainer.once(Once::new(&this.prompts.planner, &task, &model)).await {
-                Ok(raw) => learning::parse_plan(&raw, &context),
+            let plan = match this.explainer.once(Once::new(&this.prompts.planner[lang as usize], &task, &model)).await {
+                Ok(raw) => learning::parse_plan(&raw, &context, lang),
                 Err(_) => {
                     // 선택한 모델이 실패해도 다른 모델로 바꾸지 않는다. 분류를 추측하지 않고 알 수 없음으로 남긴다.
-                    let mut plan = learning::parse_plan("", &context);
+                    let mut plan = learning::parse_plan("", &context, lang);
                     jv::set(&mut plan, "warning", s("학습 분류를 실행하지 못했어요. 개념, 분야를 추측하지 않았어요."));
                     plan
                 }
@@ -566,9 +575,10 @@ impl<E: Explainer> Ask<E> {
         Err(Error::new(409, "지금 진행 중인 설명이 없어 바로잡을 수 없어요."))
     }
 
-    /// 세션의 진행 중 작업 (새로고침 뒤 다시 붙기용).
+    /// 세션의 진행 중 작업 (새로고침 뒤 다시 붙기용). 앱이 만든 요청문에는 지금 언어의 행동 이름(`display`)을 붙인다.
     pub async fn list(&self, profile_id: &str, session_id: &str) -> Result<Vec<JsValue>> {
         learning::profile(&self.store, &s(profile_id)).await?;
+        let lang = self.store.lang();
         let jobs = self.jobs.list(|meta| meta.profile_id == profile_id && meta.session_id == session_id);
         Ok(jobs
             .iter()
@@ -577,8 +587,8 @@ impl<E: Explainer> Ask<E> {
                 let mut out = JsObject::new();
                 out.set("requestId", s(&meta.request_id));
                 out.set("question", s(&meta.question));
-                if let Some(display) = display_of(&s(&meta.question)) {
-                    out.set("display", s(display));
+                if let Some(action) = action_of(&s(&meta.question)) {
+                    out.set("display", s(t(lang, &format!("action.{action}"))));
                 }
                 out.set("focus", meta.focus.clone());
                 out.set("thread", s(&meta.thread));
@@ -641,8 +651,9 @@ impl<E: Explainer> Ask<E> {
             return Ok(object([("updated", JsValue::Number(0.0))]));
         }
         let model = models::selected_model(current.get("model")).await?;
+        let lang = self.store.lang();
         let task = "위 문답 목록에서 용어를 뽑아 형식대로 출력한다.";
-        let call = Once { input: &input, ..Once::new(&self.prompts.keywords, task, &model) };
+        let call = Once { input: &input, ..Once::new(&self.prompts.keywords[lang as usize], task, &model) };
         let by_id = match self.explainer.once(call).await {
             Ok(raw) => wiki::parse_extract(&raw, &ids).map_err(|_| Error::new(502, "용어 추출 결과를 읽지 못했어요. 다시 시도해 주세요."))?,
             Err(e) => return Err(e),

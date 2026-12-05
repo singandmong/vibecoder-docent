@@ -152,3 +152,64 @@ async fn request_lifecycle_never_reruns_a_started_request() {
     assert!(matches!(store.stored_request(&profile, &s("req-3"), "sig").await.unwrap(), Some(Settled::Cancelled(_))));
     assert_eq!(store.begin_request(&profile, &s(&" ".repeat(3)), "sig").await.unwrap_err().status, 400);
 }
+
+/// 언어, peers, 텔레그램 주인을 동시에 저장해도 셋 다 남는다(config 잠금 안에서 읽고 고치고 쓴다). 처음 정하기는 이미 있는 언어를 바꾸지 않는다.
+#[tokio::test]
+async fn concurrent_config_writes_keep_every_field() {
+    use docent_core::i18n::Lang;
+    let (_dir, store) = store();
+    let store = std::sync::Arc::new(store);
+    let mut tasks = Vec::new();
+    for i in 0..10 {
+        let (a, b, c) = (store.clone(), store.clone(), store.clone());
+        tasks.push(tokio::spawn(async move { a.set_language(if i % 2 == 0 { Lang::En } else { Lang::ZhCn }).await.unwrap() }));
+        tasks.push(tokio::spawn(async move { b.save_config(&object([("peers", object([("book", s("http://b"))]))])).await.map(drop).unwrap() }));
+        tasks.push(tokio::spawn(async move {
+            c.update_config(|config| {
+                let mut telegram = docent_server::jv::spread(config.get("telegram").unwrap_or(&JsValue::Undefined));
+                telegram.set("owner", JsValue::Number(f64::from(i)));
+                config.set("telegram", JsValue::Object(telegram));
+            })
+            .await
+            .map(drop)
+            .unwrap()
+        }));
+    }
+    for task in tasks {
+        task.await.unwrap();
+    }
+    let config = store.config().await;
+    assert!(config.get("language").as_str().is_some() && config.get("peers").get("book") == &s("http://b") && matches!(config.get("telegram").get("owner"), JsValue::Number(_)), "{config:?}");
+    assert_eq!(Lang::parse(&config.get("language").as_str().unwrap().to_utf8_lossy()), Some(store.lang()));
+    assert_eq!(store.ensure_language(|| Some("ko-KR".into())).await.unwrap(), store.lang(), "이미 정한 언어는 그대로");
+}
+
+/// 처음 정하기: 기존 사용자(`learning.json`)는 ko, 새 설치는 OS 언어, 번체는 en. 정한 값을 써 두어 다음 시작에도 같다.
+#[tokio::test]
+async fn first_start_decides_the_language_once() {
+    use docent_core::i18n::Lang;
+    for (existing, os, want) in [(true, Some("en-US"), Lang::Ko), (false, Some("zh-Hans-CN"), Lang::ZhCn), (false, Some("zh-TW"), Lang::En), (false, None, Lang::En)] {
+        let (_dir, store) = store();
+        if existing {
+            write_state(&store, OLD).await;
+        }
+        assert_eq!(store.ensure_language(|| os.map(str::to_string)).await.unwrap(), want);
+        assert_eq!((store.lang(), Store::new(store.home().to_path_buf()).lang()), (want, want));
+        assert_eq!(store.ensure_language(|| Some("ko".into())).await.unwrap(), want);
+    }
+}
+
+/// `quiesce` 는 config 쓰기도 기다린다. 잡고 있는 동안 새 config 쓰기가 시작되지 않는다.
+#[tokio::test]
+async fn quiesce_holds_config_writes() {
+    let (_dir, store) = store();
+    let store = std::sync::Arc::new(store);
+    let writes = store.quiesce().await;
+    let writer = store.clone();
+    let pending = tokio::spawn(async move { writer.save_config(&object([("tailscale", JsValue::Bool(true))])).await.map(drop) });
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    assert!(!pending.is_finished() && !store.home().join("config.json").exists());
+    drop(writes);
+    pending.await.unwrap().unwrap();
+    assert_eq!(store.config().await.get("tailscale"), &JsValue::Bool(true));
+}

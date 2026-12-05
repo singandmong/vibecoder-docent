@@ -75,7 +75,12 @@ fn install_on_windows_registers_a_login_start_without_a_file() {
     let calls = sb.runner_calls();
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert!(calls[0].starts_with(r"reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Docent /t REG_SZ /d") && calls[0].contains(" start --port "), "{calls:?}");
-    assert_eq!(fs::read_dir(sb.home()).unwrap().count(), 0, "nothing written to the home");
+    // 처음 언어 정하기가 `.docent/config.json` 을 쓴다(ADR 0095 1절). 그 밖에는 홈에 아무것도 쓰지 않는다.
+    let written: Vec<_> = fs::read_dir(sb.home()).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(written, [".docent"], "only the docent home");
+    let docent: Vec<_> = fs::read_dir(sb.home().join(".docent")).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(docent, ["config.json"]);
+    assert!(fs::read_to_string(sb.home().join(".docent/config.json")).unwrap().contains("\"language\""));
 }
 
 #[test]

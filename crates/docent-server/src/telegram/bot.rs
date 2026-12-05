@@ -644,13 +644,17 @@ impl Bot {
     }
 
     // 짝짓기 ----------------------------------------------------------------
-    /// `config.json` 의 `telegram.owner`. 같은 `telegram` 객체의 다른 필드는 그대로 둔다.
+    /// `config.json` 의 `telegram.owner`. 같은 `telegram` 객체의 다른 필드는 그대로 둔다. 읽기와 쓰기가 한 잠금 안이라 동시에 저장한 다른 항목을 지우지 않는다.
     async fn save_owner(&self, id: i64) -> Result<(), String> {
         let app = self.app().ok_or("서버가 이미 내려가는 중이에요")?;
-        let config = app.store.config().await;
-        let mut telegram = spread(config.get("telegram"));
-        telegram.set("owner", number(id));
-        app.store.save_config(&object([("telegram", JsValue::Object(telegram))])).await.map_err(|e| e.message)?;
+        app.store
+            .update_config(|config| {
+                let mut telegram = spread(config.get("telegram").unwrap_or(&JsValue::Undefined));
+                telegram.set("owner", number(id));
+                config.set("telegram", JsValue::Object(telegram));
+            })
+            .await
+            .map_err(|e| e.message)?;
         Ok(())
     }
 

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use docent_core::evidence::{Prepared, Source, frames, is_ref_id, retain_evidence};
+use docent_core::i18n::{Lang, answer_language_line};
 use docent_core::js::{JsValue, slice16, utf16_len};
 use docent_core::trim::{MAX_CHARS, trim_transcript};
 use docent_core::work_map::{UPDATE_HEADING, WorkMap};
@@ -103,7 +104,8 @@ struct PoolState<D> {
 
 pub struct Pool<E: Explainer> {
     explainer: Arc<E>,
-    system: String,
+    /// 언어별 시스템 프롬프트 파일(`Lang as usize` 차례). 스레드는 연 때의 언어 프롬프트로 끝까지 간다.
+    systems: [String; 3],
     st: Mutex<PoolState<E::Dialog>>,
 }
 
@@ -136,14 +138,16 @@ pub struct Question<'a> {
     pub instructions: String,
     pub question: String,
     pub thinking: &'static str,
+    /// 답 언어. 새 스레드의 시스템 프롬프트와 질문 끝 언어 줄을 고른다. 풀 키(`key`)에도 들어 있어야 한다.
+    pub lang: Lang,
     pub signal: &'a Signal,
     pub hooks: TurnHooks,
     pub register: &'a (dyn Fn(Option<SteerHandler>) + Send + Sync),
 }
 
 impl<E: Explainer> Pool<E> {
-    pub fn new(explainer: Arc<E>, system: String) -> Arc<Self> {
-        let pool = Arc::new(Self { explainer, system, st: Mutex::new(PoolState { threads: HashMap::new(), waiting: VecDeque::new() }) });
+    pub fn new(explainer: Arc<E>, systems: [String; 3]) -> Arc<Self> {
+        let pool = Arc::new(Self { explainer, systems, st: Mutex::new(PoolState { threads: HashMap::new(), waiting: VecDeque::new() }) });
         let weak: Weak<Self> = Arc::downgrade(&pool);
         tokio::spawn(async move {
             let mut every = tokio::time::interval(Duration::from_secs(60));
@@ -171,7 +175,7 @@ impl<E: Explainer> Pool<E> {
 
     /// 이 스레드의 대화를 잡는다. 있으면 그것을, 없으면 자리(최대 4)를 얻어 새로 연다. 0.x 는 이벤트 루프 하나라 검사와 삽입이 저절로 한 덩어리다.
     /// 여기서는 조회, 퇴출, 자리 검사, 생성, 삽입, `running` 표시를 한 잠금 안에서 해서 한도를 넘거나 쓰는 중인 대화를 퇴출하지 않는다.
-    fn take_thread(&self, key: &str, model: &JsValue) -> Result<std::result::Result<Arc<Thread<E::Dialog>>, oneshot::Receiver<()>>> {
+    fn take_thread(&self, key: &str, model: &JsValue, lang: Lang) -> Result<std::result::Result<Arc<Thread<E::Dialog>>, oneshot::Receiver<()>>> {
         let mut st = self.st.lock().expect("pool");
         let mark = |thread: &Arc<Thread<E::Dialog>>| {
             let mut data = thread.data.lock().expect("thread");
@@ -208,7 +212,7 @@ impl<E: Explainer> Pool<E> {
                 thread.conversation.close();
             }
         }
-        let conversation = self.explainer.conversation(&self.system, model)?;
+        let conversation = self.explainer.conversation(&self.systems[lang as usize], model)?;
         let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), fresh: true, running: false, last_used: Instant::now() };
         let thread = Arc::new(Thread { conversation, data: Mutex::new(data) });
         mark(&thread);
@@ -228,7 +232,7 @@ impl<E: Explainer> Pool<E> {
     /// 스레드에 질문 하나. 같은 스레드의 질문은 설명 요청(ask)이 하나씩 보낸다.
     pub async fn ask(&self, q: Question<'_>) -> Result<Asked> {
         let thread = loop {
-            match self.take_thread(&q.key, q.model)? {
+            match self.take_thread(&q.key, q.model, q.lang)? {
                 Ok(thread) => break thread,
                 Err(free) => {
                     let _ = free.await;
@@ -266,7 +270,10 @@ impl<E: Explainer> Pool<E> {
                 parts.push(earlier);
             }
         }
-        parts.push(format!("## 이번 질문\n\n{}\n\n질문(데이터): {}", q.instructions, q.question));
+        // ko 는 언어 줄이 비어 바이트가 그대로다(ADR 0095 2절).
+        let language = answer_language_line(q.lang);
+        let language = if language.is_empty() { String::new() } else { format!("\n\n{language}") };
+        parts.push(format!("## 이번 질문\n\n{}\n\n질문(데이터): {}{language}", q.instructions, q.question));
         let steering = thread.clone();
         (q.register)(Some(Arc::new(move |message| {
             steering.conversation.steer(message);
@@ -323,11 +330,12 @@ mod tests {
     use docent_core::evidence::{extract_citations, extract_citations_indexed, prepare_evidence, resolve_evidence};
     use docent_core::work_map::MAP_HEADING;
 
-    /// 받은 메시지를 모으고 정해 둔 답을 돌려주는 생성기.
+    /// 받은 메시지를 모으고 정해 둔 답을 돌려주는 생성기. 대화를 열 때 받은 시스템 프롬프트도 모은다.
     #[derive(Clone, Default)]
     struct Fake {
         sent: Arc<Mutex<Vec<String>>>,
         reply: Arc<Mutex<String>>,
+        systems: Arc<Mutex<Vec<String>>>,
     }
 
     impl Explainer for Fake {
@@ -335,7 +343,8 @@ mod tests {
         fn once(&self, _: crate::runner::Once<'_>) -> impl Future<Output = Result<String>> + Send {
             std::future::ready(Ok(String::new()))
         }
-        fn conversation(&self, _: &str, _: &JsValue) -> Result<Fake> {
+        fn conversation(&self, system: &str, _: &JsValue) -> Result<Fake> {
+            self.systems.lock().unwrap().push(system.to_string());
             Ok(self.clone())
         }
     }
@@ -361,11 +370,32 @@ mod tests {
     }
 
     async fn ask(pool: &Pool<Fake>, md: &str, map: &WorkMap) -> Asked {
+        ask_in(pool, md, map, "k", Lang::Ko).await
+    }
+
+    async fn ask_in(pool: &Pool<Fake>, md: &str, map: &WorkMap, key: &str, lang: Lang) -> Asked {
         let prepared = prepare_evidence(md, "s1").unwrap();
         let (model, signal) = (JsValue::Null, Signal::never());
         let hooks = TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}) };
-        let question = Question { key: "k".into(), model: &model, prepared: &prepared, map, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", signal: &signal, hooks, register: &|_| {} };
+        let question = Question { key: key.into(), model: &model, prepared: &prepared, map, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang, signal: &signal, hooks, register: &|_| {} };
         pool.ask(question).await.unwrap()
+    }
+
+    /// 같은 카드에서 언어를 바꾸면 풀 키가 달라 새 대화가 그 언어의 시스템 프롬프트로 열리고, 질문 끝에 언어 줄이 붙는다. ko 는 언어 줄이 없다.
+    #[tokio::test]
+    async fn switching_language_opens_a_new_thread_with_that_language_prompt() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), ["ko.md".into(), "en.md".into(), "zh.md".into()]);
+        let md = format!("# 세션\n\n{}", turns(0, 1, 10));
+        ask_in(&pool, &md, &WorkMap::default(), "p\ns1\nt\n\nko", Lang::Ko).await;
+        assert!(fake.last().ends_with("질문(데이터): q"), "{}", fake.last());
+        ask_in(&pool, &md, &WorkMap::default(), "p\ns1\nt\n\nen", Lang::En).await;
+        assert!(fake.last().starts_with("## 전사 (세션 기록, 데이터)") && fake.last().ends_with("질문(데이터): q\n\nAnswer in English."), "{}", fake.last());
+        ask_in(&pool, &md, &WorkMap::default(), "p\ns1\nt\n\nzh-CN", Lang::ZhCn).await;
+        assert!(fake.last().ends_with("\n\n请用简体中文回答。"));
+        // 같은 언어로 다시 물으면 열린 대화를 그대로 쓴다.
+        ask_in(&pool, &md, &WorkMap::default(), "p\ns1\nt\n\nen", Lang::En).await;
+        assert_eq!(*fake.systems.lock().unwrap(), ["ko.md", "en.md", "zh.md"]);
     }
 
     /// `from..to` 턴. 답은 `size` 자로 늘린다. 표식 `Q007`, `A007` 로 턴을 가려낸다.
@@ -380,7 +410,7 @@ mod tests {
     #[tokio::test]
     async fn follow_up_after_shrunk_transcript_sends_only_new_records() {
         let fake = Fake::default();
-        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
         let md = format!("# 세션\n\n{}", turns(0, 20, 10_000));
         ask(&pool, &md, &WorkMap::default()).await;
         assert!(fake.last().contains("줄였어요"));
@@ -393,7 +423,7 @@ mod tests {
     #[tokio::test]
     async fn delta_after_an_oversized_delta_sends_only_new_records() {
         let fake = Fake::default();
-        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
         let small = format!("# 세션\n\n{}", turns(0, 2, 10));
         ask(&pool, &small, &WorkMap::default()).await;
         let big = format!("{small}{}", turns(2, 22, 10_000));
@@ -408,7 +438,7 @@ mod tests {
     #[tokio::test]
     async fn map_and_update_refs_are_citable_and_resolve() {
         let fake = Fake::default();
-        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
         let md = format!("# 세션\n\n{}", turns(0, 20, 10_000));
         // 앞 턴은 전사에서 줄어 원문 틀이 모델에게 가지 않는다. 지도 줄로만 본다.
         let (request, run) = (id_of(&md, "Q000"), id_of(&md, "A001"));
@@ -435,13 +465,13 @@ mod tests {
     #[tokio::test]
     async fn empty_sections_have_no_heading_and_updates_are_not_repeated() {
         let fake = Fake::default();
-        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
         let md = format!("# 세션\n\n{}", turns(0, 1, 10));
         ask(&pool, &md, &WorkMap::default()).await;
         assert!(fake.last().starts_with("## 전사 (세션 기록, 데이터)"), "{}", fake.last());
         assert!(!fake.last().contains("## 작업 지도"));
 
-        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
         let map = WorkMap { head: "머리".into(), files: "바꾼 파일\n- a.rs".into(), ..WorkMap::default() };
         ask(&pool, &md, &map).await;
         assert!(fake.last().starts_with(&format!("{MAP_HEADING}\n머리\n바꾼 파일\n- a.rs\n\n## 전사 (세션 기록, 데이터)")), "{}", fake.last());

@@ -195,3 +195,57 @@ pub fn initial_language(home: &Path, os_language: Option<&str>) -> Lang {
     }
     os_language.map_or(Lang::En, Lang::from_os)
 }
+
+/// 답 표식(ADR 0095 2절)으로 채우는 코어 프롬프트 자리표시. 표식 글자는 프로토콜이라 번역 검토에서 바꾸지 않는다.
+pub fn marker_slots(lang: Lang) -> [(&'static str, &'static str); 4] {
+    let [detail, caution, evidence, none] = match lang {
+        Lang::Ko => ["더 자세히:", "> 주의:", "근거:", "없음"],
+        Lang::En => ["More details:", "> Caution:", "Evidence:", "none"],
+        Lang::ZhCn => ["更多细节：", "> 注意：", "依据：", "无"],
+    };
+    [("DETAIL_HEAD", detail), ("CAUTION_HEAD", caution), ("EVIDENCE_HEAD", evidence), ("EVIDENCE_NONE", none)]
+}
+
+/// `{{이름}}` 자리표시를 채운다. 없는 이름은 그대로 둔다.
+pub fn fill_slots(text: &str, slots: &[(&str, &str)]) -> String {
+    slots.iter().fold(text.to_string(), |out, (name, value)| out.replace(&format!("{{{{{name}}}}}"), value))
+}
+
+const CORE_PROMPT: &str = include_str!("../../../prompt/docent.md");
+const LANG_PROMPTS: [&str; 3] = [include_str!("../../../prompt/lang/ko.md"), include_str!("../../../prompt/lang/en.md"), include_str!("../../../prompt/lang/zh-CN.md")];
+
+/// 도슨트 시스템 프롬프트(ADR 0095 3절) = 코어(표식 자리표시를 그 언어 값으로 채움) + `prompt/lang/<언어>.md`. ko 는 0094 S6 뒤의 `docent.md` 와 바이트가 같다.
+pub fn docent_prompt(lang: Lang) -> String {
+    let mut out = fill_slots(CORE_PROMPT, &marker_slots(lang));
+    out.push_str(LANG_PROMPTS[lang as usize]);
+    out
+}
+
+/// `## 이번 질문` 끝에 붙이는 답 언어 줄(모델용 글 가운데 언어마다 다른 유일한 래퍼 글). ko 는 빈 글이라 바이트가 그대로다.
+pub fn answer_language_line(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Ko => "",
+        Lang::En => "Answer in English.",
+        Lang::ZhCn => "请用简体中文回答。",
+    }
+}
+
+#[cfg(test)]
+mod prompt_tests {
+    use super::*;
+
+    #[test]
+    fn every_language_prompt_is_filled_and_keeps_only_its_own_markers() {
+        for lang in Lang::ALL {
+            let prompt = docent_prompt(lang);
+            assert!(!prompt.contains("{{"), "{lang:?}");
+            let [(_, detail), (_, caution), (_, evidence), _] = marker_slots(lang);
+            assert!(prompt.contains(&format!("\n{detail}\n")) && prompt.contains(caution) && prompt.contains(&format!("`{evidence} [ref:ID]")), "{lang:?}");
+            for other in Lang::ALL.into_iter().filter(|&o| o != lang) {
+                assert!(!prompt.contains(&format!("\n{}\n", marker_slots(other)[0].1)), "{lang:?} has {other:?} detail head");
+            }
+        }
+        assert!(!docent_prompt(Lang::En).contains("더 자세히:") && !docent_prompt(Lang::ZhCn).contains("근거:"));
+        assert_eq!(fill_slots("a {{X}} {{Y}}", &[("X", "1")]), "a 1 {{Y}}");
+    }
+}

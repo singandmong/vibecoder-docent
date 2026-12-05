@@ -94,6 +94,11 @@ pub async fn serve() -> ExitCode {
         }
     };
     let store = Store::new(home.clone());
+    // 처음 언어 정하기의 서버 쪽(ADR 0095 1절). 서비스로 뜬 서버는 고정한 LANG 을 믿지 않는다: macOS 는 사용자 기본 설정(AppleLanguages), 다른 OS 는 en.
+    let os_language = || if crate::update::supervised() && !cfg!(target_os = "macos") { Some("en".to_string()) } else { docent_core::i18n::os_language() };
+    if let Err(e) = store.ensure_language(os_language).await {
+        eprintln!("docent: 언어 설정을 저장하지 못했어요 ({}). 이번에는 한국어로 시작해요.", e.message);
+    }
     let settings = match Settings::resolve(&env, home, store.config().await) {
         Ok(settings) => settings,
         Err(message) => {

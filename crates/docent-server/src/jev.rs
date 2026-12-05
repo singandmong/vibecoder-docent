@@ -5,6 +5,7 @@ use std::sync::{LazyLock, PoisonError, RwLock};
 use std::time::Duration;
 
 use docent_core::js::{JsObject, JsStr, JsValue, parse, stringify};
+use docent_core::review::Term;
 
 use crate::settings::Env;
 
@@ -80,14 +81,15 @@ pub static EVENT_QUESTIONS: LazyLock<JsValue> = LazyLock::new(|| {
 });
 
 /// Jev 가 있으면 "앞 단어의 뜻 풀이인가"(noul) 로 거른 용어. Jev 가 없거나 실패하면 None.
+/// 따옴표 안에는 답에 적힌 겉모양(`surface`: 괄호 앞 공백, 전각 괄호 포함)을 그대로 넣는다(ADR 0095 2절).
 // ponytail: 0.x 의 `(noul ?? 1) >= 0.5` 는 문자열·불리언도 숫자로 바꿔 견준다. 여기서는 숫자와 null/undefined 만 본다(Jev 는 숫자를 준다).
-pub async fn filter_terms(jev: &Jev, raw: &str, terms: &[(String, String)]) -> Option<Vec<(String, String)>> {
+pub async fn filter_terms(jev: &Jev, raw: &str, terms: &[Term]) -> Option<Vec<Term>> {
     if terms.is_empty() {
         return None;
     }
     let mut questions = JsObject::new();
-    for (i, (term, gloss)) in terms.iter().enumerate() {
-        let instructions = format!("\"{term}({gloss})\" — 괄호 안은 \"{term}\" 이라는 용어의 뜻을 풀어 쓴 것이다 (예시·부연·조건이 아니다)");
+    for (i, Term { term, surface, .. }) in terms.iter().enumerate() {
+        let instructions = format!("\"{surface}\" — 괄호 안은 \"{term}\" 이라는 용어의 뜻을 풀어 쓴 것이다 (예시·부연·조건이 아니다)");
         questions.set(&format!("t{i}"), JsValue::object([("type", JsValue::str("noul")), ("instructions", JsValue::str(&instructions))]));
     }
     let answers = jev.judge(&JsStr::from(raw), &JsValue::Object(questions)).await?;

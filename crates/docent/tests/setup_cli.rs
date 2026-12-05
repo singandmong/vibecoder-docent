@@ -14,16 +14,36 @@ fn repo(file: &str) -> Vec<u8> {
     fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(file)).unwrap()
 }
 
+/// ko 설치본은 프론트매터 + 언어팩 시작 때 뜬 ko 기준 자료와 바이트까지 같다(ADR 0095 3절). 언어는 config 에 명시해 이 컴퓨터의 OS 언어와 상관없게 한다.
 #[test]
 fn install_omp_writes_the_agent_definition_and_the_extension_under_the_home() {
     let sb = Sandbox::new();
+    fs::create_dir_all(sb.home().join(".docent")).unwrap();
+    fs::write(sb.home().join(".docent/config.json"), r#"{"language":"ko"}"#).unwrap();
     let out = sb.run("linux", free_port(), &["install-omp"]);
     assert!(out.status.success(), "{}", text(&out.stderr));
     let agent = sb.home().join(".omp/agent/agents").join("vibecoder-docent.md");
     let extension = sb.home().join(".omp/agent/extensions").join("vibecoder-docent-command.ts");
-    assert_eq!(fs::read(&agent).unwrap(), [repo("adapters/omp/frontmatter.md"), repo("prompt/docent.md")].concat());
+    assert_eq!(fs::read(&agent).unwrap(), [repo("adapters/omp/frontmatter.md"), repo("crates/docent-server/tests/data/docent-ko-baseline.md")].concat());
     assert_eq!(fs::read(&extension).unwrap(), repo("adapters/omp/docent-command.ts"));
     assert_eq!(text(&out.stdout), format!("installed: {}\ninstalled: {} (/docent, 새 omp 세션부터 적용)\n", agent.display(), extension.display()));
+}
+
+/// config 에 언어가 없으면 처음 정하기로 정해 config 에 써 넣고 그 언어로 설치한다. 기존 사용자(`learning.json` 있음)는 ko.
+#[test]
+fn install_omp_without_a_language_decides_it_once_and_installs_in_it() {
+    let sb = Sandbox::new();
+    fs::create_dir_all(sb.home().join(".docent")).unwrap();
+    fs::write(sb.home().join(".docent/learning.json"), "{}").unwrap();
+    let out = sb.run("linux", free_port(), &["install-omp"]);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(fs::read_to_string(sb.home().join(".docent/config.json")).unwrap(), "{\n  \"language\": \"ko\"\n}\n");
+
+    fs::write(sb.home().join(".docent/config.json"), r#"{"language":"en","port":1}"#).unwrap();
+    assert!(sb.run("linux", free_port(), &["install-omp"]).status.success());
+    let agent = fs::read_to_string(sb.home().join(".omp/agent/agents/vibecoder-docent.md")).unwrap();
+    assert!(agent.contains("\nMore details:\n") && agent.contains("## Language and style") && !agent.contains("{{"), "{agent}");
+    assert_eq!(fs::read_to_string(sb.home().join(".docent/config.json")).unwrap(), r#"{"language":"en","port":1}"#, "이미 있으면 쓰지 않는다");
 }
 
 #[test]

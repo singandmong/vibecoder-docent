@@ -43,6 +43,11 @@ pub fn run(args: &[String]) -> ExitCode {
         return ExitCode::FAILURE;
     };
     let mut failed = false;
+    // 처음 언어 정하기(ADR 0095 1절). 다른 설치보다 먼저 config 에 써 둔다.
+    if let Err(message) = install_omp::ensure_language() {
+        eprintln!("docent setup: {message}");
+        failed = true;
+    }
 
     println!("{}", if omp_missing() { "[!!] omp 를 찾을 수 없어요. 도슨트는 설치된 omp 로 답을 만들어요. https://omp.sh 에서 설치하고 로그인하세요." } else { "[ok] omp 를 찾았어요" });
     println!("[ok] 포트 {port}");

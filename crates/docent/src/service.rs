@@ -580,7 +580,8 @@ pub fn run(args: &[String]) -> ExitCode {
     };
     let (r, p) = (runner(), platform());
     let result = match sub {
-        Some("install") => context(&home, &label, port).and_then(|c| match bundle_skip(p, &c.home, &c.label, &c.exe) {
+        // 처음 언어 정하기(ADR 0095 1절)는 서비스를 등록하기 전에. DMG 앱이 이 명령만 부르는 길도 여기서 정해진다.
+        Some("install") => crate::install_omp::ensure_language().and_then(|_| context(&home, &label, port)).and_then(|c| match bundle_skip(p, &c.home, &c.label, &c.exe) {
             Some(line) => Ok(vec![line]),
             None => install(&*r, p, &c),
         }),
