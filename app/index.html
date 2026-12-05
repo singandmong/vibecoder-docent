@@ -137,18 +137,29 @@
   .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
   #sessionNotice:not(:empty) { margin:0; padding:8px var(--side-pad) 0 }
   #sessionNotice:empty { display:none }
-  /* 드릴다운: 위에 경로 줄(기기 › 구동환경 › 프로젝트), 그 아래 세션 수와 작업 중만 보기. 경로가 목록의 머리라 크게, 단계마다 아이콘과 색. 글은 자르지 않고 줄을 바꾼다. */
-  .drill-bar { position:sticky; top:0; z-index:2; display:grid; gap:2px; padding:6px var(--side-pad) 4px; background:var(--panel); border-bottom:1px solid var(--line) }
+  /* 드릴다운: 위에 경로 줄(기기 › 구동환경 › 프로젝트), 그 아래 지금 연 세션(접힘)과 세션 수, 작업 중만 보기. 경로가 목록의 머리라 크게, 단계마다 아이콘과 색. 글은 자르지 않고 줄을 바꾼다.
+     머리 영역은 패널보다 한 단계 밝은(밝은 테마는 어두운) 바탕에 아주 엷은 노랑을 섞고, 위아래에 진한 선을 둔다. 검색 줄의 아래 선은 바로 붙을 때 지운다. */
+  .drill-bar { --path-bg:color-mix(in srgb, var(--accent) 3%, color-mix(in srgb, var(--ink) 9%, var(--panel))); --path-line:color-mix(in srgb, var(--ink) 24%, var(--panel)); position:sticky; top:0; z-index:2; display:grid; grid-template-columns:minmax(0, 1fr); gap:2px; padding:6px var(--side-pad) 4px; background:var(--path-bg); border-block:1px solid var(--path-line) }
+  aside:has(#sessionNotice:empty + #sessions > .drill-bar:first-child) .filter-row { border-bottom-color:transparent }
   .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:2px; max-width:100%; margin-left:-6px; font-size:var(--side-fs); line-height:1.4 }
   .crumb { display:inline-flex; align-items:center; gap:5px; min-width:0; max-width:100%; min-height:28px; padding:2px 6px; border:0; border-radius:var(--radius); background:none; font:inherit; font-weight:500; color:var(--ink); text-align:left; overflow-wrap:anywhere; cursor:pointer }
   .crumb svg { flex:none; width:15px; height:15px }
   .crumb.host { color:var(--host) } .crumb.agent { color:var(--platform) } .crumb.project { color:var(--project) }
   .crumb.unset { color:var(--mute); font-weight:400 }
-  .crumb[aria-current] { color:var(--ink); background:var(--muted) }
+  .crumb[aria-current] { color:var(--ink); background:var(--panel) }
   .crumb:not(:disabled):hover { background:var(--hover) }
   .crumb:disabled { cursor:default }
   .crumb-sep { color:var(--mute) }
   .drill-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:28px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums }
+  /* 지금 연 세션이 아래 목록에 없을 때 경로 아래에 접어 둔다. 펼친 카드는 목록 줄과 같은 가로 위치(고정 버튼 정렬)다. */
+  .current-fold > summary { list-style:none; display:flex; align-items:center; gap:8px; min-height:28px; font-size:12px; color:var(--mute); cursor:pointer }
+  .current-fold > summary::-webkit-details-marker { display:none }
+  .current-fold > summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px; border-radius:var(--radius) }
+  .current-fold .current-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink) }
+  .current-fold > summary svg { flex:none; width:14px; height:14px; transition:transform .15s }
+  .current-fold[open] > summary svg { transform:rotate(180deg) }
+  .current-fold > :is(.sess-row, .sess-auto) { margin-inline:calc(var(--row-inset) - var(--side-pad)) }
+  .current-fold > .sess-auto { width:calc(100% + 2 * (var(--side-pad) - var(--row-inset))) }
   .working-only { min-height:28px; color:var(--ink) }
   .working-only b { font-weight:500; color:var(--activity) }
   .list-head { margin:0; padding:10px var(--side-pad) 4px; font-size:12px; font-weight:500; color:var(--mute) }
@@ -228,8 +239,9 @@
   .option-item .markdown { flex:1; min-width:0 }
   .option-badge { flex:none; display:inline-flex; align-items:center; height:20px; padding:0 8px; margin-top:2px; border-radius:999px; background:var(--soft); color:var(--accent-ink); font-size:11px; line-height:1; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
   /* 진행 중 말풍선: 질문(오른쪽)과 마주 보는 왼쪽 말풍선에 입력 중 점 모션과 진행 상태. 글이 오면 설명 아래에 점만 남는다. */
-  #log .a.pending-answer.typing, .pip-log .a.pending-answer.typing { align-self:flex-start; display:inline-flex; align-items:center; gap:10px; width:auto; min-width:0; min-height:0; max-width:70%; resize:none; overflow:visible; padding:10px 14px; border-radius:14px 14px 14px 2px }
-  .typing-text { color:var(--mute); font-size:var(--content-size, 14px) }
+  #log .a.pending-answer.typing, .pip-log .a.pending-answer.typing { align-self:flex-start; display:inline-flex; align-items:center; gap:10px; width:auto; min-width:0; min-height:0; max-width:100%; resize:none; overflow:visible; padding:10px 14px; border-radius:14px 14px 14px 2px }
+  /* 진행 상태가 바뀔 때 두 줄에서 한 줄로 줄며 대화창이 흔들리지 않게 한 줄로 둔다. */
+  .typing-text { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--mute); font-size:var(--content-size, 14px) }
   .typing-dots { display:inline-flex; align-items:center; gap:4px; flex:none; height:14px }
   .pending-answer:not(.typing) > .typing-dots { display:flex; margin-top:10px }
   .typing-dots i { width:6px; height:6px; border-radius:50%; background:var(--mute); animation:typingDot 1.2s ease-in-out infinite }
@@ -572,10 +584,10 @@
   /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 경로 줄, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
   html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--platform) 30%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--project) 18%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
   html[data-material="glass"] aside { background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
-  html[data-material="glass"] .drill-bar { background:color-mix(in srgb, var(--panel) 45%, transparent); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
+  html[data-material="glass"] .drill-bar { background:color-mix(in srgb, var(--path-bg) 80%, transparent); border-color:color-mix(in srgb, var(--path-line) 85%, transparent); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
   html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
   html[data-material="glass"] aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn) 50%, transparent) }
-  html[data-material="glass"] aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
+  html[data-material="glass"] aside :is(h1, .filter-row, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
   html[data-material="glass"] :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
   html[data-material="glass"] :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
@@ -1948,8 +1960,8 @@ function goTo(level, key) {
 }
 
 const CRUMB_ICON = { host: () => MACHINE_ICON, agent: (key) => agentIcon(key), project: () => FOLDER_ICON };
-/** 목록 머리: 경로 줄(단계마다 아이콘과 색)과 그 아래 세션 수, 작업 중만 보기 스위치. */
-function drillBar(view, pool, total) {
+/** 목록 머리: 경로 줄(단계마다 아이콘과 색), 그 아래 접어 둔 지금 연 세션(fold), 세션 수와 작업 중만 보기 스위치. */
+function drillBar(view, pool, total, fold) {
   const bar = el("div", "drill-bar");
   const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || hasOtherHosts(pool)));
   if (levels.length) {
@@ -1968,6 +1980,7 @@ function drillBar(view, pool, total) {
     }
     bar.append(crumbs);
   }
+  if (fold) bar.append(fold);
   const meta = el("div", "drill-meta"), working = view.sessions.filter((s) => isWorking(s)).length;
   const toggle = el("label", "sess-switch working-only"), box = el("input", "switch");
   box.type = "checkbox"; box.checked = workingOnly; box.disabled = !working && !workingOnly; box.dataset.focus = "working";
@@ -2030,13 +2043,16 @@ function renderSessionList(box) {
   if (pool.length) resolvedScope = view.scope;
   const choosing = !workingOnly && view.level !== null;
   const items = (workingOnly ? view.sessions.filter((s) => isWorking(s)) : choosing ? [] : view.sessions.slice()).sort(sessionOrder);
-  if (pool.length) box.append(drillBar(view, pool, countText(workingOnly ? items.length : view.sessions.length)));
-  // 고정한 세션과 지금 연 세션이 아래 목록에 없으면 어느 단계에서든 위에 남긴다.
+  // 고정한 세션과 지금 연 세션이 아래 목록에 없으면 어느 단계에서든 남긴다. 지금 연 세션은 경로 아래에 접어 두고, 고정 목록에는 다시 넣지 않는다.
   const outside = sessions.filter((s) => kept(s) && !items.includes(s)).sort(sessionOrder);
-  if (outside.length) {
+  const open = outside.find((s) => s.id === current?.id), pinnedOut = outside.filter((s) => s !== open);
+  const fold = open && currentFold(open, show, first, allChips);
+  if (pool.length) box.append(drillBar(view, pool, countText(workingOnly ? items.length : view.sessions.length), fold));
+  else if (fold) box.append(fold);
+  if (pinnedOut.length) {
     const section = el("section", "pinned-list");
-    section.append(el("h3", "list-head", outside.some(isPinned) ? "고정" : "지금 연 세션"));
-    for (const s of outside) section.append(isAuto(s) && !isPinned(s) ? autoRow(s) : sessionRow(s, show, first, allChips));
+    section.append(el("h3", "list-head", "고정"));
+    for (const s of pinnedOut) section.append(sessionRow(s, show, first, allChips));
     box.append(section);
   }
   if (!pool.length) { empty(emptyAll); return; }
@@ -2048,9 +2064,21 @@ function renderSessionList(box) {
     return;
   }
   if (!items.length) { empty(workingOnly ? "작업 중인 세션이 없어요." : emptyAll); return; }
-  if (outside.length) box.append(el("h3", "list-head", workingOnly ? "작업 중" : "이 범위의 세션"));
+  if (pinnedOut.length) box.append(el("h3", "list-head", workingOnly ? "작업 중" : "이 범위의 세션"));
   const passed = new Set(view.steps.map((step) => step.level));
   box.append(sessionList(items, `${workingOnly ? "w" : "s"}:${JSON.stringify(view.steps.map((step) => step.key))}`, show, first, { agent: !passed.has("agent"), host: multiHost && !passed.has("host") }));
+}
+
+/** 지금 연 세션 접기. 요약 줄은 이름 한 줄, 펼치면 세션 카드. 열림은 기억해 15초 새로 그리기에도 그대로다. */
+function currentFold(s, show, first, chips) {
+  const fold = el("details", "current-fold"), summary = el("summary");
+  fold.open = saved("currentFold") === "1";
+  fold.ontoggle = () => remember("currentFold", fold.open ? "1" : "0");
+  summary.dataset.focus = "current";
+  summary.append(el("span", "", "지금 연 세션"), el("span", "current-name", sessionName(s)));
+  summary.insertAdjacentHTML("beforeend", Q_MORE_SVG);
+  fold.append(summary, isAuto(s) && !isPinned(s) ? autoRow(s) : sessionRow(s, show, first, chips));
+  return fold;
 }
 
 /** 세션 정보 팝업. 목록을 다시 받을 때마다 새 값(Herdr 작업 공간 이름 등)으로 다시 그린다. 그때 열려 있었으면 연 채로 둔다. 이름을 고치는 중에는 다시 그리지 않는다. */
@@ -2349,6 +2377,8 @@ const logFollow = new MutationObserver(() => {
   requestAnimationFrame(() => { followScheduled = false; followLog(); });
 });
 logFollow.observe($("#log"), { childList: true, subtree: true, characterData: true });
+// 입력창이 늘거나 줄어 대화 칸 높이가 바뀌어도, 맨 아래를 보던 사용자는 마지막 줄이 입력창 뒤로 가려지지 않게 따라간다.
+new ResizeObserver(() => followLog()).observe(logBox);
 
 /** 원문 보기 꺾쇠: lucide-static 1.88.0 chevron-down, chevron-up (ISC). */
 const Q_MORE_SVG = '<svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
