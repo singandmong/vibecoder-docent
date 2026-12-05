@@ -37,7 +37,8 @@ import { checkLatest, installPrefix, installRelease, scheduleRestart } from "./u
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 // 화면 하단 정보 줄에 보여 줄 버전. 설치 패키지와 저장소 모두 package.json 이 함께 온다.
-const VERSION = JSON.parse(readFileSync(join(ROOT, "../package.json"), "utf8")).version.split("-")[0]; // 후보 접미사(-rc.N)는 뗀다: health.version 은 늘 X.Y.Z
+const RELEASE = JSON.parse(readFileSync(join(ROOT, "../package.json"), "utf8")).version;
+const VERSION = RELEASE.split("-")[0]; // 후보 접미사(-rc.N)는 뗀다: health.version 은 늘 X.Y.Z, 화면에는 RELEASE 를 보인다
 const STATIC_ASSETS = new Map([
 	["/assets/docent-markdown.js", ["assets/docent-markdown.js", "text/javascript; charset=utf-8"]],
 	["/assets/docent-markdown.css", ["assets/docent-markdown.css", "text/css; charset=utf-8"]],
@@ -366,7 +367,7 @@ const handler = async (req, res) => {
 		if (req.method === "GET" && url.pathname === "/") {
 			res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
 			// 화면의 버전 표시 칸을 package.json 버전으로 채운다.
-			return res.end((await readFile(join(ROOT, "index.html"), "utf8")).replaceAll("__DOCENT_VERSION__", VERSION));
+			return res.end((await readFile(join(ROOT, "index.html"), "utf8")).replaceAll("__DOCENT_VERSION__", VERSION).replaceAll("__DOCENT_RELEASE__", RELEASE));
 		}
 		if (req.method === "GET" && url.pathname === "/favicon.svg") {
 			res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "no-cache" });

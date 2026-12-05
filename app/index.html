@@ -702,7 +702,7 @@
   <p id="sessionNotice" class="notice" role="status"></p>
   <div id="sessions"></div>
   <footer class="side-foot">
-    <span class="foot-version">v__DOCENT_VERSION__</span>
+    <span class="foot-version">v__DOCENT_RELEASE__</span>
     <button id="reloadNew" class="control" type="button" hidden>{{t:web.foot.reload_new}}</button>
     <button id="reloadLang" class="control" type="button" hidden>{{t:web.language.changed}}</button>
     <a class="foot-author" href="https://singandmong.com" target="_blank" rel="noopener" title="{{t:web.foot.studio}}">foxion37, {{t:web.foot.studio}}</a>
@@ -2681,7 +2681,7 @@ $("#peerDiscover").onclick = async () => {
 };
 /** 업데이트 (ADR 0072): GitHub 릴리스의 새 버전을 확인하고, 서버가 설치한 뒤 다시 켜지면 이 화면도 새로고침한다. */
 const PAGE_VERSION = "__DOCENT_VERSION__";
-$("#updateStatus").textContent = t("settings.update.now", { version: PAGE_VERSION });
+$("#updateStatus").textContent = t("settings.update.now", { version: "__DOCENT_RELEASE__" });
 const sleepMs = (ms) => new Promise((done) => setTimeout(done, ms));
 async function waitForVersion(version, status) {
   for (let i = 0; i < 300; i++) {

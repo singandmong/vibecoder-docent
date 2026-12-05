@@ -333,7 +333,10 @@ fn render_index(html: &str, version: &str, lang: Lang) -> String {
         rest = &after[end + 2..];
     }
     out.push_str(rest);
-    out.replace("__DOCENT_VERSION__", version).replace("__DOCENT_LANG__", lang.tag()).replace("__DOCENT_I18N__", &catalog_json(catalog(lang)))
+    out.replace("__DOCENT_VERSION__", version)
+        .replace("__DOCENT_RELEASE__", docent_core::RELEASE)
+        .replace("__DOCENT_LANG__", lang.tag())
+        .replace("__DOCENT_I18N__", &catalog_json(catalog(lang)))
 }
 
 /// `manifest.webmanifest` 의 이름, 짧은 이름, 설명, 언어를 지금 언어로 바꾼다. 나머지 항목은 파일 그대로.
@@ -353,13 +356,15 @@ fn tail<'a>(path: &'a str, prefix: &str) -> Option<&'a str> {
     path.strip_prefix(prefix).filter(|rest| !rest.is_empty() && !rest.contains('/'))
 }
 
-/// `/api/health`. 0.x 의 키 순서(app, version, pid) 뒤에 새 키를 붙인다: 지금 언어(ADR 0095), Jev 가 켜졌는지, 저장소에서 읽지 못한 비밀의 이유(값은 없다, 없으면 null).
+/// `/api/health`. 0.x 의 키 순서(app, version, pid) 뒤에 새 키를 붙인다: 보여 줄 전체 버전(`release`, 후보면 `-rc.N` 까지), 지금 언어(ADR 0095),
+/// Jev 가 켜졌는지, 저장소에서 읽지 못한 비밀의 이유(값은 없다, 없으면 null). 버전 맞대기는 늘 `X.Y.Z` 인 `version` 으로 한다.
 fn health(app: &App) -> JsValue {
     let reason = |name: &str| app.secret_failure_reason(name).map_or(JsValue::Null, |reason| s(&reason));
     object([
         ("app", s("vibecoder-docent")),
         ("version", s(app.version)),
         ("pid", JsValue::Number(f64::from(std::process::id()))),
+        ("release", s(docent_core::RELEASE)),
         ("language", s(app.store.lang().tag())),
         ("jev", JsValue::Bool(app.jev.enabled())),
         ("secretStore", object([("jev", reason(crate::secret::JEV_KEY)), ("telegram", reason(crate::secret::TELEGRAM_TOKEN))])),

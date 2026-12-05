@@ -20,6 +20,8 @@ struct Server {
     url: String,
     /// 0.17 이전 서버는 `/api/health` 가 없어 모른다.
     version: Option<String>,
+    /// 보여 줄 전체 버전(`/api/health.release`, rc.3 이전 서버에는 없다).
+    release: Option<String>,
     sessions: Vec<(String, u32)>,
     auto_sessions: u32,
 }
@@ -88,7 +90,7 @@ fn server(port: u16) -> Server {
     let sessions = list.as_ref().and_then(JsValue::as_array);
     // 0.17 이전 서버에는 /api/health 가 없다. docent 명령과 같은 기준(/api/sessions 응답)으로 켜져 있음을 판단한다.
     if !is_docent && sessions.is_none() {
-        return Server { running: false, url, version: None, sessions: vec![], auto_sessions: 0 };
+        return Server { running: false, url, version: None, release: None, sessions: vec![], auto_sessions: 0 };
     }
     // 자동 실행(봇, 워커 등)은 사람 세션과 따로 센다(ADR 0085).
     let (mut counts, mut auto_sessions): (Vec<(String, u32)>, u32) = (vec![], 0);
@@ -103,8 +105,8 @@ fn server(port: u16) -> Server {
             None => counts.push((provider, 1)),
         }
     }
-    let version = health.as_ref().filter(|_| is_docent).and_then(|h| h.get("version").as_str().map(|v| v.to_utf8_lossy())).filter(|v| !v.is_empty());
-    Server { running: true, url, version, sessions: counts, auto_sessions }
+    let text = |key: &str| health.as_ref().filter(|_| is_docent).and_then(|h| h.get(key).as_str().map(|v| v.to_utf8_lossy())).filter(|v| !v.is_empty());
+    Server { running: true, url, version: text("version"), release: text("release"), sessions: counts, auto_sessions }
 }
 
 /// 0.17 이전처럼 /api/bot 이 없는 서버는 봇이 꺼진 것으로 본다.
@@ -240,7 +242,7 @@ impl Report {
         let models = self.chat_models.filter(|n| *n > 0);
         let count = models.map_or_else(|| t(lang, "cli.doctor.unknown").to_string(), |n| tn(lang, "cli.doctor.count", n as u64, &[]));
         let mut lines = vec![
-            t_with(lang, "cli.doctor.title", &[("version", VERSION)]),
+            t_with(lang, "cli.doctor.title", &[("version", docent_core::RELEASE)]),
             format!("{} omp {omp_version}", mark(self.omp_version.is_some())),
             format!("{} {}", mark(models.is_some()), t_with(lang, "cli.doctor.models", &[("count", &count)])),
         ];
@@ -253,7 +255,7 @@ impl Report {
         lines.push(if server.running {
             let sessions = server.sessions.iter().map(|(provider, count)| format!("{provider} {count}")).collect::<Vec<_>>().join(", ");
             let automatic = if server.auto_sessions > 0 { tn(lang, "cli.doctor.automatic", u64::from(server.auto_sessions), &[]) } else { String::new() };
-            let version = server.version.as_deref().map_or(t(lang, "cli.doctor.old_version").to_string(), |v| format!("v{v}"));
+            let version = server.release.as_deref().or(server.version.as_deref()).map_or(t(lang, "cli.doctor.old_version").to_string(), |v| format!("v{v}"));
             let sessions = if sessions.is_empty() { t(lang, "cli.doctor.none") } else { &sessions };
             t_with(lang, "cli.doctor.server_on", &[("url", &server.url), ("version", &version), ("sessions", sessions), ("automatic", &automatic)])
         } else {

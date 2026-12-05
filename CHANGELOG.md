@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.4] - 2026-12-06
+
+시험판을 쓰고 있다면: 앱 안의 업데이트 확인은 시험판을 고르지 않아 rc.4 를 알려 주지 않습니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.4-macos-universal.dmg`를 받아 설치하거나, 아래 명령으로 설치하세요.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.4/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.4/install.ps1 | iex
+```
+
+### 바뀜
+- 화면 아래 버전, 설정의 지금 버전, `docent doctor` 가 시험판 꼬리까지 보인다(예: `1.0.0-rc.4`). `/api/health` 에 전체 버전 `release` 를 더했다. 버전 맞대기에 쓰는 `version` 은 그대로 `X.Y.Z` 라서 macOS 앱, 다른 컴퓨터, 업데이트 확인은 예전처럼 동작한다.
+
 ## [1.0.0-rc.3] - 2026-12-06
 
 rc.2 이전 시험판을 쓰고 있다면: 앱 안의 업데이트 확인은 시험판을 고르지 않아 rc.3 을 알려 주지 않습니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.3-macos-universal.dmg`를 받아 설치하거나, 아래 명령으로 설치하세요.
