@@ -10,12 +10,12 @@ const RECENT_TURNS: usize = 12;
 const MIN_RECENT: usize = 4;
 const EARLY_USER_MAX: usize = 500;
 
-struct Turns<'a> {
-    header: String,
-    turns: Vec<Vec<&'a str>>,
+pub(crate) struct Turns<'a> {
+    pub(crate) header: String,
+    pub(crate) turns: Vec<Vec<&'a str>>,
 }
 
-fn split_turns(md: &str) -> Turns<'_> {
+pub(crate) fn split_turns(md: &str) -> Turns<'_> {
     let lines: Vec<&str> = md.split('\n').collect();
     let ranges = frames(md);
     let (mut position, mut range_index) = (0, 0);
