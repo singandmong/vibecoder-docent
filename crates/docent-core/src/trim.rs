@@ -67,12 +67,22 @@ fn user_only(turn: &[&str]) -> String {
 
 /// 전사가 `max`(UTF-16 단위)를 넘으면 줄인다. 안 넘으면 그대로.
 pub fn trim_transcript(md: &str, max: usize) -> Cow<'_, str> {
+    fit(md, max).map_or(Cow::Borrowed(md), |(_, _, out)| Cow::Owned(out))
+}
+
+/// `trim_transcript` 가 고르는 (줄인 앞 턴 수 `cut`, 그대로 둔 최근 턴 수 `recent`). 줄이지 않으면 `(0, 전체 턴 수)`.
+pub fn trim_plan(md: &str, max: usize) -> (usize, usize) {
+    fit(md, max).map_or_else(|| (0, split_turns(md).turns.len()), |(cut, recent, _)| (cut, recent))
+}
+
+/// 줄여야 하면 (cut, recent, 줄인 전사). 그대로 두면 None.
+fn fit(md: &str, max: usize) -> Option<(usize, usize, String)> {
     if utf16_len(md) <= max {
-        return Cow::Borrowed(md);
+        return None;
     }
     let Turns { header, turns } = split_turns(md);
     if turns.len() <= MIN_RECENT {
-        return Cow::Borrowed(md);
+        return None;
     }
     let mut recent = RECENT_TURNS.min(turns.len() - 1);
     loop {
@@ -85,7 +95,7 @@ pub fn trim_transcript(md: &str, max: usize) -> Cow<'_, str> {
         parts.extend(turns[cut..].iter().map(|t| t.join("\n")));
         let out = parts.join("\n\n");
         if utf16_len(&out) <= max || recent <= MIN_RECENT {
-            return Cow::Owned(format!("{out}\n"));
+            return Some((cut, recent, format!("{out}\n")));
         }
         recent = MIN_RECENT.max(recent / 2);
     }
