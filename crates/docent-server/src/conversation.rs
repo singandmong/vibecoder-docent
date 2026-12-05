@@ -4,9 +4,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
-use docent_core::evidence::{Prepared, Source, frames, retain_evidence};
+use docent_core::evidence::{Prepared, Source, frames, is_ref_id, retain_evidence};
 use docent_core::js::{JsValue, slice16, utf16_len};
 use docent_core::trim::{MAX_CHARS, trim_transcript};
+use docent_core::work_map::{UPDATE_HEADING, WorkMap};
 use tokio::sync::oneshot;
 
 use crate::error::Result;
@@ -17,6 +18,8 @@ use crate::runner::{Dialog, Explainer, Signal, TurnHooks};
 const MAX_LIVE: usize = 4;
 const IDLE: Duration = Duration::from_secs(10 * 60);
 const REHYDRATE_MAX: usize = 40_000;
+/// 후속 질문의 작업 지도 갱신 상한(UTF-16).
+const UPDATE_MAX: usize = 4_000;
 
 fn fit_transcript(text: &str) -> String {
     let trimmed = trim_transcript(text, MAX_CHARS);
@@ -76,9 +79,15 @@ pub fn rehydration(records: &[&JsValue]) -> String {
 }
 
 struct ThreadData {
+    /// delta 기준. 보냈거나 보낼 때 잘려 못 보낸 기록까지 모두.
     sent_refs: HashSet<String>,
     sent: String,
+    /// 보낸 전사 본문에 온전히 든 틀.
     sources: Vec<Source>,
+    /// 보낸 작업 지도 줄과 갱신 줄이 가리킨 기록.
+    indexed: Vec<Source>,
+    /// 마지막으로 보낸 지도의 바꾼 파일, 실행, 남은 것.
+    map_tail: String,
     fresh: bool,
     running: bool,
     last_used: Instant,
@@ -100,11 +109,31 @@ pub struct Pool<E: Explainer> {
     st: Mutex<PoolState<E::Dialog>>,
 }
 
+/// 스레드 답 하나와 인용을 고를 재료.
+pub struct Asked {
+    pub raw: String,
+    /// 이 대화가 받은 전사와 그 안에 온전히 든 근거.
+    pub prepared: Prepared,
+    /// 작업 지도 줄이 가리킨 근거. 본문 포함 검사 없이 인용을 받는다.
+    pub indexed: Vec<Source>,
+}
+
+/// 지도 글의 `[ref:ID]` 들.
+fn map_refs(text: &str) -> impl Iterator<Item = &str> {
+    text.split("[ref:").skip(1).filter_map(|rest| rest.split_once(']').map(|(id, _)| id)).filter(|id| is_ref_id(id))
+}
+
+fn record_refs(transcript: &str) -> impl Iterator<Item = String> + '_ {
+    frames(transcript).into_iter().filter_map(|f| f.reference.filter(|r| !r.is_empty()).map(str::to_string))
+}
+
 /// 스레드에 보낼 질문 하나.
 pub struct Question<'a> {
     pub key: String,
     pub model: &'a JsValue,
     pub prepared: &'a Prepared,
+    /// 이 원문으로 렌더한 작업 지도.
+    pub map: &'a WorkMap,
     pub records: &'a [&'a JsValue],
     pub instructions: String,
     pub question: String,
@@ -182,7 +211,7 @@ impl<E: Explainer> Pool<E> {
             }
         }
         let conversation = self.explainer.conversation(&self.system, model)?;
-        let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], fresh: true, running: false, last_used: Instant::now() };
+        let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), fresh: true, running: false, last_used: Instant::now() };
         let thread = Arc::new(Thread { conversation, data: Mutex::new(data) });
         mark(&thread);
         st.threads.insert(key.to_string(), thread.clone());
@@ -198,8 +227,8 @@ impl<E: Explainer> Pool<E> {
         }
     }
 
-    /// 스레드에 질문 하나. 같은 스레드의 질문은 설명 요청(ask)이 하나씩 보낸다. `(답 원문, 이 대화가 받은 전사와 근거)`.
-    pub async fn ask(&self, q: Question<'_>) -> Result<(String, Prepared)> {
+    /// 스레드에 질문 하나. 같은 스레드의 질문은 설명 요청(ask)이 하나씩 보낸다.
+    pub async fn ask(&self, q: Question<'_>) -> Result<Asked> {
         let thread = loop {
             match self.take_thread(&q.key, q.model)? {
                 Ok(thread) => break thread,
@@ -208,12 +237,23 @@ impl<E: Explainer> Pool<E> {
                 }
             }
         };
-        let (fresh, transcript) = {
+        // seen: 보낸 것으로 칠 전사 범위(줄이거나 잘라 못 보낸 기록 포함). map: 보낼 지도 구간. tail: 보낸 뒤의 map_tail.
+        let (fresh, seen, transcript, map, tail) = {
             let data = thread.data.lock().expect("thread");
-            let part = if data.fresh { fit_transcript(&q.prepared.transcript) } else { fit_transcript(transcript_delta(&q.prepared.transcript, &data.sent_refs)) };
-            (data.fresh, part)
+            if data.fresh {
+                (true, q.prepared.transcript.as_str(), fit_transcript(&q.prepared.transcript), q.map.render(), Some(q.map.tail()))
+            } else {
+                let delta = transcript_delta(&q.prepared.transcript, &data.sent_refs);
+                let tail = q.map.tail();
+                let update = !delta.is_empty() && !tail.is_empty() && tail != data.map_tail;
+                let map = if update { format!("{UPDATE_HEADING}\n{}", if utf16_len(&tail) > UPDATE_MAX { slice16(&tail, -(UPDATE_MAX as i64), None) } else { tail.clone() }) } else { String::new() };
+                (false, delta, fit_transcript(delta), map, update.then_some(tail))
+            }
         };
         let mut parts = Vec::new();
+        if !map.is_empty() {
+            parts.push(map.clone());
+        }
         if !transcript.is_empty() {
             parts.push(if fresh {
                 format!("## 전사 (세션 기록, 데이터)\n\n{transcript}")
@@ -236,10 +276,11 @@ impl<E: Explainer> Pool<E> {
         let out = match out {
             Ok(raw) => {
                 let mut data = thread.data.lock().expect("thread");
+                let data = &mut *data;
+                data.sent_refs.extend(record_refs(seen));
                 if !transcript.is_empty() {
                     let kept = retain_evidence(q.prepared, &transcript);
                     for source in kept.sources {
-                        data.sent_refs.insert(source.id.clone());
                         match data.sources.iter().position(|s| s.id == source.id) {
                             Some(at) => data.sources[at] = source,
                             None => data.sources.push(source),
@@ -248,8 +289,16 @@ impl<E: Explainer> Pool<E> {
                     data.sent.push('\n');
                     data.sent.push_str(&transcript);
                 }
+                for id in map_refs(&map) {
+                    if let Some(source) = q.prepared.get(id).filter(|_| !data.indexed.iter().any(|s| s.id == id)) {
+                        data.indexed.push(source.clone());
+                    }
+                }
+                if let Some(tail) = tail {
+                    data.map_tail = tail;
+                }
                 data.fresh = false;
-                Ok((raw, Prepared::new(data.sent.clone(), data.sources.clone())))
+                Ok(Asked { raw, prepared: Prepared::new(data.sent.clone(), data.sources.clone()), indexed: data.indexed.clone() })
             }
             Err(e) => {
                 // 중단·실패한 대화의 상태는 믿을 수 없으니 다음 질문은 새 대화로 다시 연다.
@@ -272,7 +321,142 @@ impl<E: Explainer> Pool<E> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use docent_core::evidence::prepare_evidence;
+    use docent_core::evidence::{extract_citations, extract_citations_indexed, prepare_evidence, resolve_evidence};
+    use docent_core::work_map::MAP_HEADING;
+
+    /// 받은 메시지를 모으고 정해 둔 답을 돌려주는 생성기.
+    #[derive(Clone, Default)]
+    struct Fake {
+        sent: Arc<Mutex<Vec<String>>>,
+        reply: Arc<Mutex<String>>,
+    }
+
+    impl Explainer for Fake {
+        type Dialog = Fake;
+        fn once(&self, _: crate::runner::Once<'_>) -> impl Future<Output = Result<String>> + Send {
+            std::future::ready(Ok(String::new()))
+        }
+        fn conversation(&self, _: &str, _: &JsValue) -> Result<Fake> {
+            Ok(self.clone())
+        }
+    }
+
+    impl Dialog for Fake {
+        fn alive(&self) -> bool {
+            true
+        }
+        fn ask(&self, message: String, _: &'static str, _: TurnHooks, _: &Signal) -> impl Future<Output = Result<String>> + Send {
+            self.sent.lock().unwrap().push(message);
+            std::future::ready(Ok(self.reply.lock().unwrap().clone()))
+        }
+        fn steer(&self, _: String) -> bool {
+            false
+        }
+        fn close(&self) {}
+    }
+
+    impl Fake {
+        fn last(&self) -> String {
+            self.sent.lock().unwrap().last().cloned().unwrap()
+        }
+    }
+
+    async fn ask(pool: &Pool<Fake>, md: &str, map: &WorkMap) -> Asked {
+        let prepared = prepare_evidence(md, "s1").unwrap();
+        let (model, signal) = (JsValue::Null, Signal::never());
+        let hooks = TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}) };
+        let question = Question { key: "k".into(), model: &model, prepared: &prepared, map, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", signal: &signal, hooks, register: &|_| {} };
+        pool.ask(question).await.unwrap()
+    }
+
+    /// `from..to` 턴. 답은 `size` 자로 늘린다. 표식 `Q007`, `A007` 로 턴을 가려낸다.
+    fn turns(from: usize, to: usize, size: usize) -> String {
+        (from..to).map(|i| format!("## user\n\nQ{i:03}\n\n## assistant\n\nA{i:03} {}\n\n", "가".repeat(size))).collect()
+    }
+
+    fn id_of(md: &str, marker: &str) -> String {
+        prepare_evidence(md, "s1").unwrap().sources.iter().find(|s| s.text.contains(marker)).unwrap().id.clone()
+    }
+
+    #[tokio::test]
+    async fn follow_up_after_shrunk_transcript_sends_only_new_records() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let md = format!("# 세션\n\n{}", turns(0, 20, 10_000));
+        ask(&pool, &md, &WorkMap::default()).await;
+        assert!(fake.last().contains("줄였어요"));
+        ask(&pool, &format!("{md}{}", turns(20, 21, 10)), &WorkMap::default()).await;
+        let message = fake.last();
+        assert!(message.starts_with("## 전사 갱신") && message.contains("Q020"), "{message}");
+        assert!(!message.contains("Q000") && !message.contains("A019"), "{message}");
+    }
+
+    #[tokio::test]
+    async fn delta_after_an_oversized_delta_sends_only_new_records() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let small = format!("# 세션\n\n{}", turns(0, 2, 10));
+        ask(&pool, &small, &WorkMap::default()).await;
+        let big = format!("{small}{}", turns(2, 22, 10_000));
+        ask(&pool, &big, &WorkMap::default()).await;
+        assert!(fake.last().contains("줄였어요"));
+        ask(&pool, &format!("{big}{}", turns(22, 23, 10)), &WorkMap::default()).await;
+        let message = fake.last();
+        assert!(message.contains("Q022"), "{message}");
+        assert!(!message.contains("Q002") && !message.contains("A021"), "{message}");
+    }
+
+    #[tokio::test]
+    async fn map_and_update_refs_are_citable_and_resolve() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let md = format!("# 세션\n\n{}", turns(0, 20, 10_000));
+        // 앞 턴은 전사에서 줄어 원문 틀이 모델에게 가지 않는다. 지도 줄로만 본다.
+        let (request, run) = (id_of(&md, "Q000"), id_of(&md, "A001"));
+        let map = WorkMap { head: "머리".into(), requests: format!("요청\n- 턴 1: Q000 [ref:{request}]"), ..WorkMap::default() };
+        *fake.reply.lock().unwrap() = format!("설명\n근거: [ref:{request}]");
+        let asked = ask(&pool, &md, &map).await;
+        assert!(fake.last().starts_with(MAP_HEADING));
+        assert!(extract_citations(&asked.raw, &asked.prepared).citations.is_empty());
+        let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
+        assert_eq!((cited.raw.as_str(), cited.citations.iter().map(|c| c.id.as_str()).collect::<Vec<_>>()), ("설명", vec![request.as_str()]));
+
+        let md = format!("{md}{}", turns(20, 21, 10));
+        let map = WorkMap { files: format!("실행과 검증\n- 턴 2: A001 [ref:{run}]"), ..map };
+        *fake.reply.lock().unwrap() = format!("설명\n근거: [ref:{run}] [ref:{request}]");
+        let asked = ask(&pool, &md, &map).await;
+        assert!(fake.last().starts_with(&format!("{UPDATE_HEADING}\n실행과 검증")), "{}", fake.last());
+        let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
+        assert_eq!(cited.citations.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), vec![run.as_str(), request.as_str()]);
+        for id in [&request, &run] {
+            assert_eq!(resolve_evidence(&md, "s1", id).unwrap().get("available"), &JsValue::Bool(true));
+        }
+    }
+
+    #[tokio::test]
+    async fn empty_sections_have_no_heading_and_updates_are_not_repeated() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let md = format!("# 세션\n\n{}", turns(0, 1, 10));
+        ask(&pool, &md, &WorkMap::default()).await;
+        assert!(fake.last().starts_with("## 전사 (세션 기록, 데이터)"), "{}", fake.last());
+        assert!(!fake.last().contains("## 작업 지도"));
+
+        let pool = Pool::new(Arc::new(fake.clone()), String::new());
+        let map = WorkMap { head: "머리".into(), files: "바꾼 파일\n- a.rs".into(), ..WorkMap::default() };
+        ask(&pool, &md, &map).await;
+        assert!(fake.last().starts_with(&format!("{MAP_HEADING}\n머리\n바꾼 파일\n- a.rs\n\n## 전사 (세션 기록, 데이터)")), "{}", fake.last());
+        // 첫 메시지와 같은 갱신은 다시 보내지 않는다.
+        let md = format!("{md}{}", turns(1, 2, 10));
+        ask(&pool, &md, &map).await;
+        assert!(fake.last().starts_with("## 전사 갱신"), "{}", fake.last());
+        let changed = WorkMap { files: "바꾼 파일\n- a.rs\n- b.rs".into(), ..map };
+        let md = format!("{md}{}", turns(2, 3, 10));
+        ask(&pool, &md, &changed).await;
+        assert!(fake.last().starts_with(&format!("{UPDATE_HEADING}\n바꾼 파일\n- a.rs\n- b.rs\n\n## 전사 갱신")), "{}", fake.last());
+        ask(&pool, &format!("{md}{}", turns(3, 4, 10)), &changed).await;
+        assert!(fake.last().starts_with("## 전사 갱신"), "{}", fake.last());
+    }
 
     #[test]
     fn delta_starts_at_the_first_unsent_record_heading() {

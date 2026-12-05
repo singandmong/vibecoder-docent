@@ -221,7 +221,7 @@ const HINTS_MAX_CHARS: usize = 6000;
 pub const PLANNING_PROMPT: &str = include_str!("prompts/learning-planner.txt");
 
 /// `/^- 작업 폴더: (.+)$/m` 의 첫 줄(다듬은 것). `?` 이거나 비었으면 None.
-fn transcript_cwd(markdown: &str) -> Option<String> {
+pub(crate) fn transcript_cwd(markdown: &str) -> Option<String> {
     let line = markdown.split(['\n', '\r', '\u{2028}', '\u{2029}']).find_map(|line| line.strip_prefix("- 작업 폴더: ").filter(|rest| !rest.is_empty()))?;
     let cwd = trim(line);
     (!cwd.is_empty() && cwd != "?").then(|| cwd.to_string())

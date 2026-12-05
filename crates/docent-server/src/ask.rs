@@ -10,11 +10,13 @@ use docent_core::ask_request::{AskRequest, parse_ask, request_key};
 use docent_core::conversations::thread_rows;
 use docent_core::depth::{parse_domains, resolve, thinking};
 use docent_core::dialogue::{Card, display_of, parse_cards, question_context, recent_dialogue, steer_message, style_instruction};
-use docent_core::evidence::{Prepared, extract_citations, prepare_evidence};
+use docent_core::evidence::{Prepared, extract_citations_indexed, prepare_evidence};
 use docent_core::js::{JsObject, JsValue, stringify};
 use docent_core::review::extract_terms;
 use docent_core::slots::parse_answer;
 use docent_core::thread::thread_of;
+use docent_core::trim::{MAX_CHARS, trim_plan};
+use docent_core::work_map::{MapContext, WorkMap, build_map};
 use tokio::sync::{oneshot, watch};
 
 use crate::capacity::Capacity;
@@ -211,6 +213,8 @@ pub enum Opened {
 struct Source {
     original: Arc<String>,
     prepared: Arc<Prepared>,
+    /// 첫 메시지의 작업 지도. 같은 원문이면 cut 도 같으므로 렌더한 그대로 둔다.
+    map: Arc<WorkMap>,
 }
 
 struct Input {
@@ -274,9 +278,10 @@ impl<E: Explainer> Ask<E> {
         })
     }
 
-    /// 정규화 전사와 근거 표식. 같은 전사면 표식 계산을 다시 하지 않는다.
+    /// 정규화 전사, 근거 표식, 작업 지도. 같은 전사면 다시 계산하지 않는다.
     async fn session_source(&self, id: &str) -> Result<Arc<Source>> {
-        let original = self.catalog.transcript(id).await?;
+        let text = self.catalog.session_text(id).await?;
+        let original = text.md;
         let mut cache = self.sources.lock().expect("sources");
         if let Some(at) = cache.iter().position(|(key, _)| key == id) {
             let (_, cached) = cache.remove(at).expect("found");
@@ -285,7 +290,13 @@ impl<E: Explainer> Ask<E> {
                 return Ok(cached);
             }
         }
-        let entry = Arc::new(Source { prepared: Arc::new(prepare_evidence(&original, id)?), original });
+        let prepared = prepare_evidence(&original, id)?;
+        let cut = trim_plan(&prepared.transcript, MAX_CHARS).0;
+        let cwd = learning::transcript_cwd(&original);
+        let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64);
+        let ctx = MapContext { cwd: cwd.as_deref(), offset_min: docent_core::js::local_offset_min(now_ms), adapter: text.facts.is_some(), remote: text.remote };
+        let map = build_map(&prepared.transcript, text.facts.as_deref().cloned().unwrap_or_default(), cut, &ctx);
+        let entry = Arc::new(Source { prepared: Arc::new(prepared), map: Arc::new(map), original });
         cache.push_back((id.to_string(), entry.clone()));
         while cache.len() > SOURCE_CACHE {
             cache.pop_front();
@@ -374,12 +385,13 @@ impl<E: Explainer> Ask<E> {
         let register = move |steer: Option<crate::jobs::SteerHandler>| {
             registrar.set_steer_handler(steer.map(|steer| Arc::new(move |message: String| steer(steer_message(&message))) as crate::jobs::SteerHandler));
         };
-        let (generated, evidence) = self
+        let asked = self
             .threads
             .ask(Question {
                 key,
                 model: &model,
                 prepared: &source.prepared,
+                map: &source.map,
                 records: &own,
                 instructions: format!("{}\n{}{}", learning::explanation_hints(&context, &difficulty, difficulty_source), style_instruction(ask.style.as_deref()), question_context(ask.focus.as_ref())),
                 question: format!("{}{early}", ask.question.to_utf8_lossy()),
@@ -389,7 +401,7 @@ impl<E: Explainer> Ask<E> {
                 register: &register,
             })
             .await?;
-        let cited = extract_citations(&generated, &evidence);
+        let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
         let raw = cited.raw;
         // Jev 가 있으면 "앞 단어의 뜻 풀이인가" 로 거른다(`review.mjs` filterTerms). 없거나 실패하면 규칙 결과.
         let rule_terms = extract_terms(&raw);

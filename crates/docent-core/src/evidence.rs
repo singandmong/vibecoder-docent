@@ -644,7 +644,9 @@ pub struct Citations<'a> {
     pub citations: Vec<&'a Source>,
 }
 
-pub fn extract_citations<'a>(raw: &str, prepared: &'a Prepared) -> Citations<'a> {
+/// 답 끝의 `근거:` 줄(코드 울타리 밖, 마지막 비지 않은 줄)을 찾는다. (그 줄을 뺀 본문, 줄에 적힌 근거 id 들).
+/// 인용 뽑기 두 가지가 함께 쓴다. 표식 글을 바꿀 때는 여기만 고친다.
+fn citation_footer(raw: &str) -> (String, Vec<&str>) {
     let mut lines: Vec<&str> = raw.split('\n').collect();
     let mut fence: Option<&str> = None;
     let eligible: Vec<bool> = lines
@@ -669,33 +671,66 @@ pub fn extract_citations<'a>(raw: &str, prepared: &'a Prepared) -> Citations<'a>
         })
         .collect();
     let end = lines.iter().rposition(|l| !trim(l).is_empty());
-    let mut citations: Vec<&Source> = Vec::new();
+    let mut ids = Vec::new();
     if let Some(end) = end.filter(|&e| {
         eligible[e]
             && trim_start(lines[e])
                 .strip_prefix("근거")
                 .is_some_and(|r| trim_start(r).starts_with(':'))
     }) {
-        for m in CITED_REF.captures_iter(lines[end]).filter_map(Result::ok) {
-            let id = &m[1];
-            let Some(source) = is_ref_id(id).then(|| prepared.get(id)).flatten() else {
-                continue;
-            };
-            if citations.iter().any(|c| c.id == id) || !prepared.transcript.contains(&source.block)
-            {
-                continue;
-            }
-            citations.push(source);
-            if citations.len() >= CITATION_MAX {
-                break;
-            }
-        }
+        ids = CITED_REF
+            .captures_iter(lines[end])
+            .filter_map(Result::ok)
+            .filter_map(|m| m.get(1).map(|g| g.as_str()))
+            .filter(|id| is_ref_id(id))
+            .collect();
         lines.truncate(end);
     }
-    Citations {
-        raw: trim(&lines.join("\n")).to_string(),
-        citations,
+    (trim(&lines.join("\n")).to_string(), ids)
+}
+
+/// 푸터의 id 를 `find` 로 고른다. 같은 id 는 한 번, 최대 `CITATION_MAX`.
+fn pick_citations<'a>(
+    raw: &str,
+    find: impl Fn(&str) -> Option<&'a Source>,
+) -> Citations<'a> {
+    let (raw, ids) = citation_footer(raw);
+    let mut citations: Vec<&Source> = Vec::new();
+    for id in ids {
+        let Some(source) = find(id) else { continue };
+        if citations.iter().any(|c| c.id == id) {
+            continue;
+        }
+        citations.push(source);
+        if citations.len() >= CITATION_MAX {
+            break;
+        }
     }
+    Citations { raw, citations }
+}
+
+fn sent_source<'a>(prepared: &'a Prepared, id: &str) -> Option<&'a Source> {
+    prepared
+        .get(id)
+        .filter(|s| prepared.transcript.contains(&s.block))
+}
+
+pub fn extract_citations<'a>(raw: &str, prepared: &'a Prepared) -> Citations<'a> {
+    pick_citations(raw, |id| sent_source(prepared, id))
+}
+
+/// `extract_citations` 와 같고, 작업 지도 줄이 가리킨 `indexed` 의 id 는 본문 포함 검사 없이 받는다 (ADR 0094 3절).
+pub fn extract_citations_indexed<'a>(
+    raw: &str,
+    prepared: &'a Prepared,
+    indexed: &'a [Source],
+) -> Citations<'a> {
+    pick_citations(raw, |id| {
+        indexed
+            .iter()
+            .find(|s| s.id == id)
+            .or_else(|| sent_source(prepared, id))
+    })
 }
 
 /// 호출자가 준 세션 안에서만 찾는다. 경로나 URL 은 열지 않는다.
