@@ -167,7 +167,8 @@
   .sess-chips .chip { height:auto; min-height:22px; padding-block:2px; line-height:1.35; white-space:normal; overflow-wrap:anywhere }
   /* 설정창 세션 카드 항목 */
   .card-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; min-width:0; margin:14px 0 0; padding:0; border:0 }
-  .card-fields legend { padding:0; margin-bottom:8px; font-size:var(--fs-sub); font-weight:500; color:var(--mute) }
+  /* WebKit 은 grid fieldset 의 legend 를 첫 칸에 넣는다. 한 줄 전체를 차지하게 한다(Chrome 에서는 효과 없음). */
+  .card-fields legend { grid-column:1 / -1; padding:0; margin-bottom:8px; font-size:var(--fs-sub); font-weight:500; color:var(--mute) }
   /* 세션 정보 팝업의 이름 바꾸기와 고정 */
   .info-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px }
   .rename-form { display:flex; flex:1 1 100%; gap:6px; min-width:0 }
@@ -275,6 +276,8 @@
   .ev details, .ev .event-error { position:relative; z-index:1 }
   .event-error .control { margin:8px 8px 0 0 }
   .event-lead { margin:0 0 8px; color:var(--mute); line-height:1.6; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden } .event-lead:empty { display:none }
+  /* 설정 작업 내용 탭의 흐린 출력 줄 수(ADR 0093). 0줄은 line-clamp:0 이 클램프를 꺼 버리므로 숨긴다. */
+  html[data-work-lines="4"] .event-lead { -webkit-line-clamp:4 } html[data-work-lines="0"] .event-lead { display:none }
   .ev.tiny { border:0; background:none; color:var(--mute); font-size:12px; padding:0 }
   .hint { margin-top:8px; color:var(--mute); font-size:13px }
   .inline-answer { margin-top:8px }
@@ -433,26 +436,30 @@
   aside > h1, .filter-row { flex:0 0 auto }
   #sessions { flex:1; min-height:0; overflow:auto }
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
-     본문은 모양 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
+     본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
      태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
   #settings { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
   @media (max-width:1024px), (pointer:coarse) { #settings { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
-  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label { font-size:var(--fs-body) }
+  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child { font-size:var(--fs-body) }
   #settings .notice, #settings .set-list { font-size:var(--fs-sub) }
   /* 세로로 쌓인 폼(flex 세로)에서 입력칸이 줄어들지 않게 최소 높이도 같이 둔다. */
   #settings input:not([type=checkbox]), #settings select { height:var(--control-h); min-height:var(--control-h) }
   #settings input:not([type=checkbox]) { padding:0 12px; box-shadow:var(--shadow-xs) }
+  /* 세션 탭의 카드 모양 단추: 팝오버의 .seg 를 설정창 본문 크기와 입력칸 높이로. 숨긴 라디오에는 입력칸 높이를 주지 않는다. */
+  #settings .seg { flex:none; box-sizing:border-box; width:190px; height:var(--control-h) }
+  #settings .seg label { display:grid; place-items:center; padding:0 }
+  #settings .seg input { height:auto; min-height:0; padding:0; box-shadow:none }
   #settings .notice .control { display:flex; width:max-content; margin-top:8px }
   #settings::backdrop { background:#0006 }
   #settings > header { position:sticky; top:0; z-index:1 }
   #settings h2 { margin:0; font-size:var(--fs-title) }
   .settings-cards { display:flex; flex-direction:column; gap:14px; padding:14px 20px 20px }
-  /* 설정창 탭: shadcn Tabs 의 칸 모양에 beUI Tabs 의 미끄러지는 표시. --tab-i 는 고른 탭 순서(스크립트가 넣는다). */
-  .settings-tabs { --tabs:4; position:relative; flex:none; display:flex; height:36px; margin:4px 20px 0; padding:3px; border-radius:10px; background:var(--muted) }
-  .settings-tabs::before { content:""; position:absolute; top:3px; bottom:3px; left:calc(3px + var(--tab-i, 0) * (100% - 6px) / var(--tabs)); width:calc((100% - 6px) / var(--tabs)); border-radius:var(--radius); background:light-dark(var(--panel), #3a3a3a); box-shadow:var(--shadow-sm); transition:left .3s var(--spring) }
-  .settings-tabs [role=tab] { position:relative; flex:1 1 0; min-width:0; font:inherit; font-size:var(--fs-body); font-weight:500; color:var(--mute); background:none; border:0; border-radius:var(--radius); padding:0 8px; cursor:pointer; transition:color .15s }
+  /* 설정창 탭(ADR 0093): shadcn Tabs 의 칸 모양. 고른 탭 자체에 바탕을 둬 탭 이름 길이와 상관없이 겹친다. 탭은 내용 폭보다 줄지 않고, 넘치면 탭 줄을 옆으로 민다. */
+  .settings-tabs { flex:none; display:flex; gap:2px; height:36px; margin:4px 20px 0; padding:3px; box-sizing:border-box; border-radius:10px; background:var(--muted); overflow-x:auto; overscroll-behavior-x:contain; scroll-padding-inline:3px; scrollbar-width:none }
+  .settings-tabs::-webkit-scrollbar { display:none }
+  .settings-tabs [role=tab] { flex:1 0 auto; min-width:64px; font:inherit; font-size:var(--fs-body); font-weight:500; white-space:nowrap; color:var(--mute); background:none; border:0; border-radius:var(--radius); padding:0 12px; cursor:pointer; transition:color .15s, background-color .2s, box-shadow .2s }
   .settings-tabs [role=tab]:hover { color:var(--ink) }
-  .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink) }
+  .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink); background:light-dark(var(--panel), #3a3a3a); box-shadow:var(--shadow-sm) }
   .size-row { margin:0; gap:10px }
   .size-row input { flex:none; width:90px; padding:0 12px }
   .size-unit { color:var(--mute); font-size:var(--fs-sub) }
@@ -505,6 +512,14 @@
   .composer textarea::placeholder { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .composer textarea:focus-visible { outline:none }
   .q-text { white-space:pre-wrap }
+  /* 질문 말풍선 원문 보기(ADR 0093 시안 A): 축약 오른쪽 원문 버튼, 펼치면 구분선 아래 흐린 원문. 버튼 높이는 첫 줄 높이(1lh)라 첫 줄과 세로 중심이 같다. */
+  .q-row { display:flex; align-items:flex-start; gap:8px }
+  .q-row .q-text { flex:1; min-width:0 }
+  .q-more { flex:none; display:inline-flex; align-items:center; gap:2px; height:1lh; margin-right:-4px; padding:0 4px 0 6px; border:0; border-radius:6px; background:none; color:var(--mute); font:inherit; cursor:pointer }
+  .q-more span { font-size:12px; line-height:1 }
+  .q-more svg { width:14px; height:14px }
+  .q-more:hover { color:var(--ink); background:color-mix(in srgb, var(--ink) 6%, transparent) }
+  .q-full { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); color:var(--mute); white-space:pre-wrap; overflow-wrap:anywhere }
   .composer .send { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:var(--accent); color:var(--on-accent); cursor:pointer }
   .send svg { width:18px; height:18px }
   .explain-menu { position:relative }
@@ -642,10 +657,10 @@
     <details id="listMenu" class="list-menu">
       <summary class="icon-btn" aria-label="목록 설정" data-tip="목록 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="menu-dot" hidden></span></summary>
       <div class="list-pop">
-        <div class="pop-row"><label for="sortMode">정렬</label><select id="sortMode"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></div>
-        <div class="pop-row"><label for="period">기간</label><select id="period"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></div>
-        <div class="pop-row"><span id="cardLayoutLabel">카드 모양</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutLabel"><label><input type="radio" name="cardLayout" value="one">한 줄</label><label><input type="radio" name="cardLayout" value="two">두 줄</label><label><input type="radio" name="cardLayout" value="full">펼침</label></div></div>
-        <fieldset id="cardFields" class="pop-fields">
+        <div class="pop-row"><label for="sortMode">정렬</label><select id="sortMode" data-pref="sessionSort"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></div>
+        <div class="pop-row"><label for="period">기간</label><select id="period" data-pref="sessionPeriod"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></div>
+        <div class="pop-row"><span id="cardLayoutLabel">카드 모양</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutLabel"><label><input type="radio" name="cardLayoutPop" data-card-layout value="one">한 줄</label><label><input type="radio" name="cardLayoutPop" data-card-layout value="two">두 줄</label><label><input type="radio" name="cardLayoutPop" data-card-layout value="full">펼침</label></div></div>
+        <fieldset class="pop-fields" data-card-fields>
           <legend>카드에 보일 정보</legend>
           <div class="pop-grid">
           <label class="auto"><input type="checkbox" data-card-field="folder"> 경로</label>
@@ -659,8 +674,8 @@
           </div>
         </fieldset>
         <div class="pop-switches">
-          <label class="sess-switch"><input type="checkbox" class="switch" id="hideEnded"> 끝난 세션 숨기기</label>
-          <label class="sess-switch"><input type="checkbox" class="switch" id="showAuto"> 자동 실행 보기</label>
+          <label class="sess-switch"><input type="checkbox" class="switch" id="hideEnded" data-pref="sessionHideEnded"> 끝난 세션 숨기기</label>
+          <label class="sess-switch"><input type="checkbox" class="switch" id="showAuto" data-pref="sessionShowAuto"> 자동 실행 보기</label>
         </div>
       </div>
     </details>
@@ -737,12 +752,14 @@
     <div id="profileNotice" class="notice" role="status"></div>
   </div>
   <div class="settings-tabs" role="tablist" aria-label="설정 항목">
-    <button id="tabLook" type="button" role="tab" aria-selected="true" aria-controls="paneLook">모양</button>
-    <button id="tabExplain" type="button" role="tab" aria-selected="false" aria-controls="paneExplain" tabindex="-1">설명</button>
-    <button id="tabModel" type="button" role="tab" aria-selected="false" aria-controls="paneModel" tabindex="-1">모델</button>
+    <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral">일반</button>
+    <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1">세션</button>
+    <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1">작업 내용</button>
+    <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1">대화</button>
+    <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1">도슨트</button>
     <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1">연결</button>
   </div>
-  <section id="paneLook" class="settings-cards" role="tabpanel" aria-labelledby="tabLook">
+  <section id="paneGeneral" class="settings-cards" role="tabpanel" aria-labelledby="tabGeneral">
     <section class="set-card">
       <h3>글자 크기</h3>
       <div class="depth-row size-row"><label for="contentSize">본문 글자</label><input id="contentSize" type="number" inputmode="numeric" min="12" max="20" step="1" value="14" /><span class="size-unit">px</span></div>
@@ -753,15 +770,39 @@
       <div class="look-rows">
         <div class="depth-row"><label for="theme">테마</label><select id="theme"><option value="auto">자동</option><option value="light">밝음</option><option value="dark">어둠</option></select></div>
         <div class="depth-row"><label for="material">재질</label><select id="material"><option value="classic">클래식</option><option value="glass">글래스</option></select></div>
-        <div class="depth-row"><label for="density">밀도</label><select id="density"><option value="comfortable">넉넉</option><option value="compact">촘촘</option></select></div>
-        <div class="depth-row"><label for="sideFont">사이드바 글자</label><select id="sideFont"><option value="14">보통</option><option value="15">크게</option><option value="16">아주 크게</option></select></div>
       </div>
-      <p class="notice">글래스는 세션 목록을 반투명하게 흐려 바탕색이 비치게 해요. 밀도는 세션 목록 줄 간격이에요. 이 기기에만 적용돼요.</p>
+      <p class="notice">글래스는 세션 목록을 반투명하게 흐려 바탕색이 비치게 해요. 이 기기에만 적용돼요.</p>
+    </section>
+  </section>
+  <section id="paneSession" class="settings-cards" role="tabpanel" aria-labelledby="tabSession" hidden>
+    <section class="set-card">
+      <h3>목록</h3>
+      <div class="look-rows">
+        <div class="depth-row"><label for="setSortMode">정렬</label><select id="setSortMode" data-pref="sessionSort"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></div>
+        <div class="depth-row"><label for="setPeriod">기간</label><select id="setPeriod" data-pref="sessionPeriod"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></div>
+        <label class="auto"><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"> 끝난 세션 숨기기</label>
+        <label class="auto"><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"> 자동 실행 보기</label>
+      </div>
+      <p class="notice">세션 목록 위 목록 설정 버튼에서도 같은 값을 바꿀 수 있고, 두 곳이 함께 바뀌어요. 이 기기에만 적용돼요.</p>
     </section>
     <section class="set-card">
       <h3>세션 카드</h3>
-      <div class="depth-row"><label for="cardFirst">첫 줄</label><select id="cardFirst"><option value="name">세션 이름</option><option value="recent">최근 작업</option></select></div>
-      <p class="notice">카드 모양과 보일 정보는 세션 목록 위 목록 설정 버튼에서 골라요. 첫 줄이 세션 이름이면 펼침 카드에 최근 작업을, 최근 작업이면 세션 이름을 함께 보여 줘요. 이 기기에만 적용돼요.</p>
+      <div class="look-rows">
+        <div class="depth-row"><span id="cardLayoutSetLabel">카드 모양</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutSetLabel"><label><input type="radio" name="cardLayoutSet" data-card-layout value="one">한 줄</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="two">두 줄</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="full">펼침</label></div></div>
+        <div class="depth-row"><label for="cardFirst">첫 줄</label><select id="cardFirst"><option value="name">세션 이름</option><option value="recent">최근 작업</option></select></div>
+      </div>
+      <fieldset class="card-fields" data-card-fields>
+        <legend>카드에 보일 정보</legend>
+        <label class="auto"><input type="checkbox" data-card-field="folder"> 경로</label>
+        <label class="auto"><input type="checkbox" data-card-field="branch"> 브랜치</label>
+        <label class="auto"><input type="checkbox" data-card-field="time"> 활동 시간</label>
+        <label class="auto"><input type="checkbox" data-card-field="provider"> 구동환경</label>
+        <label class="auto"><input type="checkbox" data-card-field="host"> 기기</label>
+        <label class="auto" title="Herdr 작업 공간"><input type="checkbox" data-card-field="workspace"> 작업 공간</label>
+        <label class="auto"><input type="checkbox" data-card-field="repo"> 레포</label>
+        <label class="auto"><input type="checkbox" data-card-field="recent"> 최근 작업</label>
+      </fieldset>
+      <p class="notice">한 줄 카드는 이름만 보여요. 최근 작업은 펼침 카드에서만 보여요. 첫 줄이 세션 이름이면 펼침 카드에 최근 작업을, 최근 작업이면 세션 이름을 함께 보여 줘요. 목록 설정 버튼과 함께 바뀌고 이 기기에만 적용돼요.</p>
     </section>
     <section class="set-card">
       <h3>세션 목록 단계</h3>
@@ -773,8 +814,33 @@
       </fieldset>
       <p class="notice">끈 단계는 건너뛰어요. 모두 끄면 세션이 한 목록으로 보여요. 이 기기에만 적용돼요.</p>
     </section>
+    <section class="set-card">
+      <h3>목록 모양</h3>
+      <div class="look-rows">
+        <div class="depth-row"><label for="density">밀도</label><select id="density"><option value="comfortable">넉넉</option><option value="compact">촘촘</option></select></div>
+        <div class="depth-row"><label for="sideFont">사이드바 글자</label><select id="sideFont"><option value="14">보통</option><option value="15">크게</option><option value="16">아주 크게</option></select></div>
+      </div>
+      <p class="notice">밀도는 세션 목록 줄 간격이에요. 이 기기에만 적용돼요.</p>
+    </section>
   </section>
-  <section id="paneExplain" class="settings-cards" role="tabpanel" aria-labelledby="tabExplain" hidden>
+  <section id="paneWork" class="settings-cards" role="tabpanel" aria-labelledby="tabWork" hidden>
+    <section class="set-card">
+      <h3>작업 내용 카드</h3>
+      <div class="look-rows">
+        <div class="depth-row"><label for="workTitle">첫 줄</label><select id="workTitle"><option value="summary">요약</option><option value="first">출력 첫 문장</option></select></div>
+        <div class="depth-row"><label for="workLines">흐린 출력 줄</label><select id="workLines"><option value="0">0줄</option><option value="2">2줄</option><option value="4">4줄</option></select></div>
+      </div>
+      <p class="notice">요약은 설명이 있으면 설명의 요약, 없으면 출력의 첫 문장이에요. 작은 창 카드 제목도 같은 첫 줄을 따라요. 창이 좁아 작업 내용과 대화가 위아래로 나뉘면 흐린 줄은 고른 카드에만 보여요. 이 기기에만 적용돼요.</p>
+    </section>
+  </section>
+  <section id="paneChat" class="settings-cards" role="tabpanel" aria-labelledby="tabChat" hidden>
+    <section class="set-card">
+      <h3>질문 말풍선</h3>
+      <div class="depth-row"><label for="questionView">질문 보기</label><select id="questionView"><option value="short">축약</option><option value="full">원문 펼쳐 두기</option></select></div>
+      <p class="notice">축약은 질문의 첫 줄이나 누른 버튼 이름만 보여요. 원문이 다르면 말풍선의 원문 버튼으로 펼치고 접을 수 있어요. 이 기기에만 적용돼요.</p>
+    </section>
+  </section>
+  <section id="paneDocent" class="settings-cards" role="tabpanel" aria-labelledby="tabDocent" hidden>
     <details id="preferences" class="set-card key">
       <summary><h3>설명 모드 설정</h3></summary>
       <table class="mode-table">
@@ -806,8 +872,6 @@
       </ul>
       <p id="autoStatus" class="notice" role="status"></p>
     </section>
-  </section>
-  <section id="paneModel" class="settings-cards" role="tabpanel" aria-labelledby="tabModel" hidden>
     <section class="set-card">
       <h3>도슨트 모델</h3>
       <form id="modelForm">
@@ -881,7 +945,7 @@ import { createSessionClient } from "/session-client.mjs";
 import { AUTO_LABEL, LEVELS, LEVEL_LABEL, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, shortPath } from "/session-view.mjs";
 const $ = (s) => document.querySelector(s);
 $("#settingsBtn").onclick = () => {
-  $("#settings").showModal();
+  $("#settings").showModal(); revealSettingsTab();
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
   loadPrefetch();
   loadTailscale();
@@ -1575,39 +1639,51 @@ function cardShow() {
 function syncCardSettings() {
   $("#cardFirst").value = cardFirst();
   const show = cardShow(), layout = cardLayout();
-  for (const radio of document.querySelectorAll('input[name="cardLayout"]')) radio.checked = radio.value === layout;
+  // 카드 모양 단추는 팝오버와 세션 탭에 하나씩(라디오 name 이 달라 서로 체크를 풀지 않는다). 둘 다 같은 저장 값을 따른다.
+  for (const radio of document.querySelectorAll("input[data-card-layout]")) radio.checked = radio.value === layout;
   // 한 줄은 정보를 보이지 않고(구동환경 아이콘만), 최근 작업 줄은 펼침에서만 보인다.
-  $("#cardFields").disabled = layout === "one";
+  for (const fields of document.querySelectorAll("[data-card-fields]")) fields.disabled = layout === "one";
   for (const box of document.querySelectorAll("[data-card-field]")) {
     box.checked = show[box.dataset.cardField];
     if (box.dataset.cardField === "recent") box.disabled = layout !== "full";
   }
   for (const box of document.querySelectorAll("[data-level]")) box.checked = levelsOn[box.dataset.level];
 }
-for (const radio of document.querySelectorAll('input[name="cardLayout"]')) {
+for (const radio of document.querySelectorAll("input[data-card-layout]")) {
   radio.onchange = () => { remember("cardLayout", radio.value); syncCardSettings(); renderSessions(); };
 }
 /** 목록 설정 버튼의 점: 정렬, 기간, 끝난 세션 숨기기, 자동 실행 보기가 기본값과 다르면 보인다. */
 const syncListMenuDot = () => { $("#listMenu .menu-dot").hidden = sortMode === "recent" && period === "30" && hideEndedValue && !showAuto; };
 $("#cardFirst").onchange = () => { remember("cardFirst", $("#cardFirst").value); renderSessions(); };
 for (const box of document.querySelectorAll("[data-card-field]")) {
-  box.onchange = () => { const show = cardShow(); show[box.dataset.cardField] = box.checked; remember("cardShow", JSON.stringify(show)); renderSessions(); };
+  box.onchange = () => { const show = cardShow(); show[box.dataset.cardField] = box.checked; remember("cardShow", JSON.stringify(show)); syncCardSettings(); renderSessions(); };
 }
 for (const box of document.querySelectorAll("[data-level]")) {
   box.onchange = () => { levelsOn[box.dataset.level] = box.checked; remember("sessionLevels", JSON.stringify(levelsOn)); workingOnly = false; renderSessions(); };
 }
-$("#sortMode").value = sortMode;
-$("#sortMode").onchange = () => { sortMode = oneOf($("#sortMode").value, SORT_MODES, "recent"); remember("sessionSort", sortMode); renderSessions(); };
 /** 끝난 세션 숨기기(기본 켬). 저장소를 못 읽어도 이번 실행에서는 고른 값을 쓴다. */
 let hideEndedValue = saved("sessionHideEnded") !== "0";
 const hideEnded = () => hideEndedValue;
 
-$("#period").value = period;
-$("#period").onchange = () => { period = oneOf($("#period").value, PERIODS, "30"); remember("sessionPeriod", period); renderSessions(); };
-$("#hideEnded").checked = hideEnded();
-$("#hideEnded").onchange = () => { hideEndedValue = $("#hideEnded").checked; remember("sessionHideEnded", hideEndedValue ? "1" : "0"); renderSessions(); };
-$("#showAuto").checked = showAuto;
-$("#showAuto").onchange = () => { showAuto = $("#showAuto").checked; remember("sessionShowAuto", showAuto ? "1" : "0"); renderSessions(); };
+/** 목록 값(ADR 0093): 저장 값은 하나, 컨트롤은 목록 설정 팝오버와 설정창 세션 탭에 하나씩(data-pref). 값마다 setter 하나가 저장하고 나머지는 syncListPrefs 가 양쪽에 맞춘다. */
+const LIST_PREFS = {
+  sessionSort: (control) => { sortMode = oneOf(control.value, SORT_MODES, "recent"); remember("sessionSort", sortMode); },
+  sessionPeriod: (control) => { period = oneOf(control.value, PERIODS, "30"); remember("sessionPeriod", period); },
+  sessionHideEnded: (control) => { hideEndedValue = control.checked; remember("sessionHideEnded", hideEndedValue ? "1" : "0"); },
+  sessionShowAuto: (control) => { showAuto = control.checked; remember("sessionShowAuto", showAuto ? "1" : "0"); },
+};
+const prefControls = (key) => document.querySelectorAll(`[data-pref="${key}"]`);
+function syncListPrefs() {
+  for (const control of prefControls("sessionSort")) control.value = sortMode;
+  for (const control of prefControls("sessionPeriod")) control.value = period;
+  for (const control of prefControls("sessionHideEnded")) control.checked = hideEndedValue;
+  for (const control of prefControls("sessionShowAuto")) control.checked = showAuto;
+  syncListMenuDot();
+}
+for (const [key, set] of Object.entries(LIST_PREFS)) {
+  for (const control of prefControls(key)) control.onchange = () => { set(control); syncListPrefs(); renderSessions(); };
+}
+syncListPrefs();
 
 /** 목록 도구 아래 알림. 고정과 이름 저장이 실패했을 때 잠시 보여 준다. */
 function sessionNotice(text) {
@@ -2133,7 +2209,7 @@ function renderThread({ top = false } = {}) {
   const base = log.childElementCount;
   const rows = threadRecords.filter((record) => inThread(record, key));
   for (const r of rows) {
-    log.append(questionNode(r.display || displayOf(r.question), source ? null : r.focus));
+    log.append(questionNode(r.question, r.display, source ? null : r.focus));
     if (r.steers?.length) {
       const lines = el("div", "steer-lines");
       for (const message of r.steers) lines.append(el("div", "steer-line", `바로잡기: ${message}`));
@@ -2228,10 +2304,29 @@ const logFollow = new MutationObserver(() => {
 });
 logFollow.observe($("#log"), { childList: true, subtree: true, characterData: true });
 
-function questionNode(text, focus) {
-  const q = el("div", "q");
+/** 원문 보기 꺾쇠: lucide-static 1.88.0 chevron-down, chevron-up (ISC). */
+const Q_MORE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>';
+const Q_LESS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>';
+/**
+ * 질문 말풍선(ADR 0093 시안 A). 축약(받은 화면 글, 없으면 첫 줄이나 버튼 이름)을 보이고, 원문이 축약과 다르면 오른쪽 원문 버튼으로 그 자리에서 펼친다.
+ * 진행 중과 끝난 뒤가 같은 모양이다. 앱이 만든 요청문(ACTION_LABEL)은 일부러 감춘 것이라 펼치지 않는다.
+ * 같은지는 toDisplay 와 240자 자르기 전의 다듬은 글로 비교한다. 대화 탭의 질문 보기가 원문 펼쳐 두기면 펼친 채 시작한다.
+ */
+function questionNode(question, display, focus) {
+  const raw = String(question ?? ""), full = raw.trim(), first = full.split("\n")[0].trim();
+  const q = el("div", "q"), row = el("div", "q-row");
   if (focus?.label) q.append(el("span", "q-focus", focus.label));
-  q.append(el("span", "q-text", toDisplay(text)));
+  row.append(el("span", "q-text", toDisplay(display || displayOf(raw))));
+  q.append(row);
+  if (!full || String(display || first).trim() === full || ACTION_LABEL.has(raw) || ACTION_LABEL.has(first)) return q;
+  const more = el("button", "q-more"), body = el("div", "q-full", toDisplay(full));
+  more.type = "button";
+  q.setOpen = (open) => {
+    body.hidden = !open; more.setAttribute("aria-expanded", String(open));
+    more.innerHTML = `<span>${open ? "접기" : "원문"}</span>${open ? Q_LESS_SVG : Q_MORE_SVG}`;
+  };
+  more.onclick = () => q.setOpen(body.hidden);
+  row.append(more); q.append(body); q.setOpen(questionFull);
   return q;
 }
 
@@ -2250,13 +2345,17 @@ function attachCardAnswer(card, answer) {
   eventState(card, "", "ready");
 }
 
-/** 카드 글: 첫 줄은 한 줄 요약(답의 요약, 없으면 출력의 첫 문장), 그 아래는 출력의 시작 문장(요약이 없으면 첫 문장 다음) (ADR 0092). */
+/** 카드 첫 줄(ADR 0092, 0093): 작업 내용 탭이 요약이면 답의 요약, 없거나 출력 첫 문장이면 출력의 첫 문장. 본문 카드와 작은 창 카드가 같이 쓴다. */
+function cardHeadline(card, mode = workPref("workTitle")) {
+  card.firstSentence ??= summarySentences(card.source.text, 1);
+  const summary = mode === "summary" && card.displayTitle !== card.focus.label && card.displayTitle;
+  return { summary, title: summary || card.firstSentence || card.focus.label };
+}
+/** 카드 글: 첫 줄 아래는 출력의 시작 문장(첫 줄이 첫 문장이면 그다음). 4줄을 채우도록 8문장까지 두고 줄 수는 CSS 가 자른다. */
 function showCardText(card) {
-  const start = summarySentences(card.source.text, 4), first = summarySentences(card.source.text, 1);
-  const summary = card.displayTitle !== card.focus.label && card.displayTitle;
-  const title = summary || first || card.focus.label, open = card.querySelector(".event-open");
+  const { summary, title } = cardHeadline(card), start = summarySentences(card.source.text, 8), open = card.querySelector(".event-open");
   open.textContent = title; open.title = title;
-  card.querySelector(".event-lead").textContent = summary ? start : start.slice(first.length).trim();
+  card.querySelector(".event-lead").textContent = summary ? start : start.slice(card.firstSentence.length).trim();
 }
 
 /** 카드를 누르면 그 카드의 대화가 열린다. 모델을 부르지 않는다. */
@@ -2511,10 +2610,10 @@ async function checkServerVersion() {
   } catch { /* 서버가 꺼진 동안은 표시를 바꾸지 않는다. */ }
 }
 
-/** 설정창 탭: 모양(글자 크기·테마), 설명, 모델, 연결. 방향 키로도 옮겨 간다. */
-const SETTINGS_TAB_IDS = ["tabLook", "tabExplain", "tabModel", "tabLink"];
+/** 설정창 탭(ADR 0093): 일반, 세션, 작업 내용, 대화, 도슨트, 연결. 고른 탭은 탭 줄을 옆으로 밀어서라도 보이게 한다. 방향 키로도 옮겨 간다. */
+const SETTINGS_TAB_IDS = ["tabGeneral", "tabSession", "tabWork", "tabChat", "tabDocent", "tabLink"];
+const revealSettingsTab = () => $(".settings-tabs [aria-selected=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
 function showSettingsTab(id) {
-  $(".settings-tabs").style.setProperty("--tab-i", String(SETTINGS_TAB_IDS.indexOf(id)));
   for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
     const on = tab.id === id;
     tab.setAttribute("aria-selected", String(on));
@@ -2522,6 +2621,7 @@ function showSettingsTab(id) {
     const pane = document.getElementById(tab.getAttribute("aria-controls"));
     if (pane) pane.hidden = !on;
   }
+  revealSettingsTab();
 }
 for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
   tab.addEventListener("click", () => showSettingsTab(tab.id));
@@ -2536,7 +2636,29 @@ for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
   });
 }
 
-/** 본문 글자 크기(px): 모양 탭에서 숫자로 정하고 이 기기에 기억한다. */
+/** 작업 내용 카드 설정(ADR 0093, 이 기기에만): 첫 줄(요약, 출력 첫 문장)과 흐린 출력 줄 수(0, 2, 4). 첫 값이 기본이고 ADR 0092 그대로다. */
+const WORK_PREFS = { workTitle: ["summary", "first"], workLines: ["2", "0", "4"] };
+const workPref = (key) => oneOf(saved(key), WORK_PREFS[key], WORK_PREFS[key][0]);
+function syncWorkPrefs() {
+  document.documentElement.dataset.workLines = workPref("workLines");
+  for (const key of Object.keys(WORK_PREFS)) $(`#${key}`).value = workPref(key);
+}
+for (const key of Object.keys(WORK_PREFS)) $(`#${key}`).onchange = () => {
+  remember(key, $(`#${key}`).value); syncWorkPrefs();
+  for (const card of eventCards.values()) showCardText(card);
+  syncPip();
+};
+/** 대화 탭의 질문 보기(ADR 0093, 이 기기에만): 축약(기본)이나 원문 펼쳐 두기. 바꾸면 그려진 말풍선, 진행 중인 질문, 작은 창이 바로 따른다. */
+let questionFull = saved("questionView") === "full";
+$("#questionView").value = questionFull ? "full" : "short";
+$("#questionView").onchange = () => {
+  questionFull = $("#questionView").value === "full"; remember("questionView", questionFull ? "full" : "short");
+  for (const q of document.querySelectorAll(".q")) q.setOpen?.(questionFull);
+  for (const job of client.manual) job.view.nodes?.[0]?.setOpen?.(questionFull);
+  syncPip();
+};
+
+/** 본문 글자 크기(px): 일반 탭에서 숫자로 정하고 이 기기에 기억한다. */
 const CONTENT_MIN = 12, CONTENT_MAX = 20, CONTENT_DEFAULT = 14;
 const contentFontSize = () => {
   const v = Math.round(Number(saved("contentSize")));
@@ -2736,7 +2858,7 @@ function showJob(job, change) {
   const parts = job.view;
   if (!parts.nodes && !job.disconnected) {
     parts.failure?.remove(); parts.failure = null;
-    const question = questionNode(job.display || job.question, cardByThread.get(job.thread)?.source ? null : job.focus);
+    const question = questionNode(job.question, job.display, cardByThread.get(job.thread)?.source ? null : job.focus);
     const steerBox = el("div", "steer-lines"), bubble = el("div", "a pending-answer");
     parts.steerBox = steerBox; parts.bubble = bubble; parts.nodes = [question, steerBox, bubble]; parts.steersShown = 0;
     fillBubble(job, bubble);
@@ -2785,7 +2907,7 @@ function showFailure(job, error, status) {
   parts.failure?.remove();
   parts.failure = box; parts.failureText = message; parts.bubble = null;
   if (job.auto) { card?.append(box); parts.nodes = null; return; }
-  const [question, steerBox] = parts.nodes ?? [questionNode(job.display || job.question, cardByThread.get(job.thread)?.source ? null : job.focus), el("div", "steer-lines")];
+  const [question, steerBox] = parts.nodes ?? [questionNode(job.question, job.display, cardByThread.get(job.thread)?.source ? null : job.focus), el("div", "steer-lines")];
   if (bubble?.isConnected) bubble.replaceWith(box);
   else parts.nodes?.forEach((node) => node.remove());
   // 연결이 끊긴 설명은 진행 중으로 남는다. 실패 상자가 유일한 출구이므로 스레드를 다시 그리거나 다른 스레드에서 돌아와도 다시 붙인다.
@@ -2809,7 +2931,7 @@ function finishJob(job, outcome) {
     threadRecords.push(record);
     if (record.thread) pastByThread.set(record.thread, r);
     if (chatOpen && inThread(record, currentThread())) {
-      if (job.auto) toLog([questionNode(job.display || displayOf(job.question)), renderAnswer(r, c)]);
+      if (job.auto) toLog([questionNode(job.question, job.display), renderAnswer(r, c)]);
       else if (currentThread() !== job.thread) renderThread();
       state.latest = r;
     }
@@ -2947,14 +3069,16 @@ function syncPip() {
   ui.chatClose.hidden = !chatOpen;
   // 작업 내용(미니): 최신이 위. 카드 제목·즐겨찾기·선택이 바뀌면 다시 그린다.
   const cards = [...eventCards.values()].reverse(), selected = state.focus?.card ?? null;
-  const cardsKey = [scope, ...cards.map((card) => `${card.dataset.eventType}\u0001${card.displayTitle ?? card.focus.label}\u0001${card.thread && favoriteThreads.has(card.thread) ? 1 : 0}\u0001${card === selected ? 1 : 0}`)].join("\u0002");
+  // 카드 제목은 본문 카드와 같은 첫 줄(작업 내용 탭의 카드 첫 줄 설정)을 따른다 (ADR 0093).
+  const titleMode = workPref("workTitle"), titles = new Map(cards.map((card) => [card, cardHeadline(card, titleMode).title]));
+  const cardsKey = [scope, ...cards.map((card) => `${card.dataset.eventType}\u0001${titles.get(card)}\u0001${card.thread && favoriteThreads.has(card.thread) ? 1 : 0}\u0001${card === selected ? 1 : 0}`)].join("\u0002");
   if (cardsKey !== ui.cardsKey) {
     ui.cardsKey = cardsKey; ui.cards.replaceChildren(); ui.workCount.textContent = cards.length ? String(cards.length) : "";
     for (const card of cards) {
       const on = card === selected;
       const row = button("", () => { if (!isCurrent(c)) return; openThread(card.focus); if (!ui.input.disabled) ui.input.focus(); }, `pip-card${on ? " on" : ""}`);
-      row.title = card.displayTitle ?? card.focus.label; row.setAttribute("aria-pressed", String(on));
-      row.append(catChip(card.dataset.eventType), el("span", "pip-card-title", card.displayTitle ?? card.focus.label));
+      row.title = titles.get(card); row.setAttribute("aria-pressed", String(on));
+      row.append(catChip(card.dataset.eventType), el("span", "pip-card-title", titles.get(card)));
       if (card.thread && favoriteThreads.has(card.thread)) { const fav = el("span", "pip-fav"); fav.innerHTML = STAR_SVG; fav.setAttribute("role", "img"); fav.setAttribute("aria-label", "즐겨찾기"); row.append(fav); }
       ui.cards.append(row);
     }
@@ -2963,7 +3087,7 @@ function syncPip() {
   // 대화(미니): 현재 스레드의 문답과 진행 중인 수동 요청.
   const rows = chatOpen ? threadRecords.filter((record) => inThread(record, key)) : [];
   const pending = chatOpen ? client.manual.filter((job) => job.thread === key && job.view.nodes) : [];
-  const threadKey = `${scope}\u0001${chatOpen ? 1 : 0}\u0001${key}\u0001${rows.length}\u0001${pending.map((job) => `${job.requestId}:${job.steers.length}:${job.view.failure ? 1 : 0}`).join(",")}`;
+  const threadKey = `${scope}\u0001${chatOpen ? 1 : 0}\u0001${key}\u0001${rows.length}\u0001${questionFull ? 1 : 0}\u0001${pending.map((job) => `${job.requestId}:${job.steers.length}:${job.view.failure ? 1 : 0}`).join(",")}`;
   if (threadKey === ui.threadKey) return;
   ui.threadKey = threadKey; clearSurface(ui.log);
   for (const job of pending) job.view.pipBubble = null;
@@ -2978,7 +3102,7 @@ function syncPip() {
   if (source) ui.log.append(source);
   const base = ui.log.childElementCount;
   for (const r of rows) {
-    ui.log.append(questionNode(r.display || displayOf(r.question), cardByThread.get(key)?.source ? null : r.focus));
+    ui.log.append(questionNode(r.question, r.display, cardByThread.get(key)?.source ? null : r.focus));
     if (r.steers?.length) {
       const lines = el("div", "steer-lines");
       for (const message of r.steers) lines.append(el("div", "steer-line", `바로잡기: ${message}`));
@@ -2987,7 +3111,7 @@ function syncPip() {
     ui.log.append(renderAnswer(r.answer, c, true));
   }
   for (const job of pending) {
-    const question = questionNode(job.display || job.question, key ? null : job.focus);
+    const question = questionNode(job.question, job.display, key ? null : job.focus);
     const lines = el("div", "steer-lines");
     for (const message of job.steers) lines.append(el("div", "steer-line", `바로잡기: ${message}`));
     // 끊긴 설명은 작은 창에서도 실패 문구로 보인다. 다시 확인하기는 본문 대화의 실패 상자에서 한다.
@@ -3248,7 +3372,7 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("pagehide", (event) => { client.close(); pipWindow?.close(); if (!event.persisted) unmountMarkdown(document); });
 window.addEventListener("pageshow", (e) => { if (e.persisted && current) select(current); });
-applyContentFont(); applyTheme(); applyLook(); updatePipButton(); showSettingsTab("tabLook"); syncCardSettings();
+applyContentFont(); applyTheme(); applyLook(); syncWorkPrefs(); updatePipButton(); showSettingsTab("tabGeneral"); syncCardSettings();
 async function initialize() {
   await Promise.all([loadProfiles(), loadSessions()]);
   renderSessions();
