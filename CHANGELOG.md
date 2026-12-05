@@ -4,16 +4,27 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.2] - 2026-12-05
+
+rc.1 을 쓰고 있다면: 앱 안의 업데이트 확인은 시험판을 고르지 않아 rc.2 를 알려 주지 않습니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.2-macos-universal.dmg`를 받아 설치하거나, 아래 명령으로 설치하세요.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.2/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.2/install.ps1 | iex
+```
+
 ### 바뀜
 - 작업 내용 카드는 첫 줄에 한 줄 요약(설명이 있으면 설명의 요약, 없으면 출력의 첫 문장), 그 아래 흐린 글씨로 출력의 시작 문장을 두 줄까지 보여 준다 (ADR 0092). 카드의 풀이 문단은 대화에서만 보인다. "세션", "작업 내용", "대화" 세 영역 이름이 같은 높이에 같은 노란 글자로 보이고, 대화 칸 제목 줄은 대화를 열기 전에도 보인다. 작은 창을 지원하지 않는 브라우저와 macOS 앱에서 대화 칸 위에 뜨던 미지원 안내를 지웠다. 창이 좁아 작업 내용과 대화가 위아래로 나뉘면 고른 카드만 펼치고 나머지는 한 줄 요약만 보이며, 두 칸 사이 경계를 위아래로 끌어 높이를 바꿀 수 있다(두 번 누르면 기본값). 설정창 글자 크기는 모양 탭의 본문 글자를 따른다.
 - 세션 목록을 컴팩트하게 바꿨다 (ADR 0091). 검색만 한 줄로 남기고 정렬, 기간, 카드 모양(한 줄, 두 줄, 펼침), 카드에 보일 정보, 끝난 세션 숨기기, 자동 실행 보기는 검색칸 옆 목록 설정 버튼으로 옮겼다. 기본값과 다른 거름이 있으면 버튼에 점이 찍히고 `/` 키로 검색칸에 간다. "작업 중" 칩은 "작업 중만 보기" 스위치가 됐고, 경로 줄(기기, 구동환경, 프로젝트)은 아이콘과 색을 넣어 크게 보인다. 세션 줄은 구분선 없는 둥근 줄이고 작업 중이면 점으로 보인다. 설정 모양 탭에 재질(클래식, 글래스), 밀도(넉넉, 촘촘), 사이드바 글자 크기가 생겼고 세션 카드 항목 체크는 목록 설정으로 옮겼다.
-- 질문 도구를 호스트(omp, pi, Claude Code, Codex, Gemini CLI, Antigravity)와 상관없이 한 규칙으로 읽는다. 모양을 못 읽어도 인자 글 전체를 선택지 없는 질문 카드 하나로 남기고, 서버 로그에 호스트와 도구마다 한 번 경고한다. Codex 와 Antigravity 의 질문 줄에도 머리말, 선택지 설명, 추천 표시가 붙는다.
 
 ### 고침
 - macOS 앱 아이콘이 Dock 에서 다른 앱보다 크게 보이던 문제. 노란 판이 그림 전체를 채우던 것을 macOS 아이콘 격자(1024 중 824, 둘레 투명 여백)에 맞춰 `docs/assets/logo.svg` 에서 다시 그렸다.
 
-### 개발
-- Rust 1.0 준비(P0): 숨은 명령 `docent serve` 와 `docent __transcript`, 시험의 `DOCENT_BIN` 배선, `tests/golden/` 골든 자료와 생성기, 빈 라우트와 라이브 바깥 시험, `scripts/parity-diff.mjs`, 시험 운명표(`docs/rust-test-fates.md`).
+### 알아 둘 것
+- 실행 파일이 바뀌면 macOS 가 데스크탑, 문서 폴더 접근을 다시 물을 수 있습니다. 답하기 전까지는 그 폴더에서 작업한 세션이 있으면 세션 목록이 뜨지 않습니다. 허용을 누르면 바로 이어집니다.
 
 ## [1.0.0-rc.1] - 2026-12-04
 
@@ -37,9 +48,13 @@ irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.
 - 앱 창의 브라우저 저장소(localStorage)는 한 번 초기화됩니다. 입력 초안과 화면 설정은 다시 정해야 합니다. 설명 기록은 `~/.docent`에 있어 그대로입니다.
 - 비밀값(Jev 키, 텔레그램 토큰)은 환경변수를 먼저 읽고, 없으면 OS 키체인(keyring)을 읽습니다. 키체인을 쓰고 싶지 않으면 `DOCENT_NO_KEYRING`을 설정하세요. `docent secret set <jev|telegram>`으로 저장합니다.
 - `docent --version`은 `1.0.0-rc.1`처럼 전체 버전을 보여 주고, `/api/health`의 `version`은 `1.0.0`처럼 후보 표시를 뗀 값입니다.
+- 질문 도구를 호스트(omp, pi, Claude Code, Codex, Gemini CLI, Antigravity)와 상관없이 한 규칙으로 읽는다. 모양을 못 읽어도 인자 글 전체를 선택지 없는 질문 카드 하나로 남기고, 서버 로그에 호스트와 도구마다 한 번 경고한다. Codex 와 Antigravity 의 질문 줄에도 머리말, 선택지 설명, 추천 표시가 붙는다.
 
 ### 알아 둘 것
 - 앱은 임시(ad-hoc) 서명만 되어 있고 Apple 공증을 받지 않았습니다. 처음 열 때 Gatekeeper가 막으면 "그래도 열기"를 고르세요. 업데이트할 때마다 키체인 허용이나 폴더 접근 허가를 다시 물을 수 있습니다.
+
+### 개발
+- Rust 1.0 준비(P0): 숨은 명령 `docent serve` 와 `docent __transcript`, 시험의 `DOCENT_BIN` 배선, `tests/golden/` 골든 자료와 생성기, 빈 라우트와 라이브 바깥 시험, `scripts/parity-diff.mjs`, 시험 운명표(`docs/rust-test-fates.md`).
 
 ## [0.38.4] — 2026-12-02
 

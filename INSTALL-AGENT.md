@@ -92,12 +92,12 @@ command -v docent       # 예전 npm 설치(0.x)가 PATH 앞에 있는지 (Windo
 
 ## 4. 설치
 
-공개 GitHub Release 의 설치 스크립트를 쓴다. 특정 버전은 `DOCENT_VERSION`(예: `1.0.0-rc.1`)으로 고른다.
+공개 GitHub Release 의 설치 스크립트를 쓴다. 특정 버전은 `DOCENT_VERSION`(예: `1.0.0-rc.2`)으로 고른다.
 
 macOS, Linux:
 
 ```sh
-curl -fsSL https://github.com/singandmong/vibecoder-docent/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.1/install.sh | sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.2/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"   # 스크립트가 PATH 안내를 하면 이 셸에만 적용
 docent --version
 ```
@@ -105,7 +105,7 @@ docent --version
 Windows PowerShell:
 
 ```powershell
-irm https://github.com/singandmong/vibecoder-docent/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.1/install.ps1 | iex
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.2/install.ps1 | iex
 & "$env:LOCALAPPDATA\Programs\docent\docent.exe" --version
 ```
 
