@@ -1,7 +1,7 @@
 # 0094: 작업 지도와 코드 맥락으로 설명을 깊게
 
 Date: 2026-12-05
-Status: Accepted (주인 승인 2026-12-05, 초안 3판, 두 차례 검토 반영).
+Status: Accepted, 구현됨(2026-12-06, branch rust) (주인 승인 2026-12-05, 초안 3판, 두 차례 검토 반영).
 - [0009](0009-long-transcripts.md)의 "앞쪽 에이전트 결정 이유가 사라진다"는 단점을 직접 다룬다.
 - [0003](0003-eval-transcripts-and-normalizer.md)을 넓힌다. 정규화 출력은 그대로 두되, 설명 모델에 바꾼 파일의 코드 일부를 함께 보낸다(2절, 끌 수 있음).
 - [0014](0014-learning-evidence-and-pip.md)의 근거 계약을 지도 줄에 한해 완화한다(3절).
@@ -545,3 +545,11 @@ _local/engine-compare/docent-<이름> serve
   - `crates/docent-server/src/{code_context.rs,conversation.rs,ask.rs,catalog.rs,learning.rs,store.rs,lib.rs}`
   - `crates/docent/src/main.rs`, `app/index.html`(스위치), `prompt/docent.md`
 - 영향 범위(문서): `AGENTS.md`, `CHANGELOG.md`, `docs/architecture.md` 는 오케스트레이터가 마지막에 갱신한다.
+
+## 구현 결과
+
+- 1단계 비교(before 대 map): 세션 5개 x 질문 6개, 30쌍을 가린 채 Fable 이 판정했다. map 우세 8, before 우세 2, 같음 20.
+- 결정 고르기 보정은 이미 1절에 반영했다.
+- 2단계(같은 바이너리에서 코드 맥락 끔 대 켬): 끔 2, 켬 1, 같음 27. 이득은 측정되지 않았다. 사용자 결정으로 기본 켬을 유지한다.
+- 검토 반영(Fable 코드 검토 세 번: S1/S2, S3/S5, S4): 비밀값 경로 규칙과 공통 가림(따옴표 값, URL 비밀번호)을 넓혔다. 결정이 넘쳐도 구간이 통째로 사라지지 않게 했고, 닻 후보 줄에 길이 상한을 뒀다. 코드 줄 가림은 타입이 붙은 선언과 첨자 대입까지 덮고, 긴 토큰 한 줄이 코드 맥락을 죽이던 패닉을 없앴다. 근거와 지도 계산을 `sources` 잠금 밖으로 옮기고, 지도 ref 는 줄 끝 것만 받는다. 남긴 것: 보낸 "남은 것" 줄이 모두 풀려 갱신 꼬리가 비면 갱신을 보내지 않는다(같은 차례 전사 갱신에 답이 들어가 영향이 작다). 어댑터 층 픽스처가 `.gitignore` 의 `data/` 에 가려 빠져 있던 것을 넣었다.
+- `__work-map` 은 세션 전체 턴으로 요청과 결정을 뽑고, 구간 상한은 그대로다.

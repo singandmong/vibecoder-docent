@@ -1,7 +1,7 @@
 # 0095: 언어팩 (영어, 중국어 간체)
 
 Date: 2026-12-05
-Status: Accepted (2판. 주인 결정 2026-12-05: CLI 포함, 제품 이름과 역할어, 번체 OS 는 en, 문서는 README 영어판만). 1판의 Fable, Agy 1차 검토와 2판의 2차 검토(`_local/reviews/fable-design2.md`, `_local/reviews/agy-design2.md`)를 반영했다. 확정 결정은 `_local/2026-12-05-next-wave-relay.md` "확정된 결정" 절이다. [0034](0034-host-toggle-in-settings.md)와 [0084](0084-telegram-settings.md)의 공유 설정(config.json), [0004](0004-answer-format.md)의 답 형식 표식, [0014](0014-learning-evidence-and-pip.md)의 근거 푸터, [0037](0037-mobile-terminal-and-macos.md)의 화면 묶음, [0088](0088-rust-rewrite.md)의 바깥 계약을 이어 받는다. [0093](0093-settings-area-tabs.md)(설정창 영역별 탭, 커밋 42d1171)은 이미 들어갔고, [0094](0094-work-map-and-code-context.md) S5, S6 뒤에 시작한다.
+Status: Accepted, 구현됨(2026-12-06, branch rust) (2판. 주인 결정 2026-12-05: CLI 포함, 제품 이름과 역할어, 번체 OS 는 en, 문서는 README 영어판만). 1판의 Fable, Agy 1차 검토와 2판의 2차 검토(`_local/reviews/fable-design2.md`, `_local/reviews/agy-design2.md`)를 반영했다. 확정 결정은 `_local/2026-12-05-next-wave-relay.md` "확정된 결정" 절이다. [0034](0034-host-toggle-in-settings.md)와 [0084](0084-telegram-settings.md)의 공유 설정(config.json), [0004](0004-answer-format.md)의 답 형식 표식, [0014](0014-learning-evidence-and-pip.md)의 근거 푸터, [0037](0037-mobile-terminal-and-macos.md)의 화면 묶음, [0088](0088-rust-rewrite.md)의 바깥 계약을 이어 받는다. [0093](0093-settings-area-tabs.md)(설정창 영역별 탭, 커밋 42d1171)은 이미 들어갔고, [0094](0094-work-map-and-code-context.md) S5, S6 뒤에 시작한다.
 
 ## 문제
 
@@ -344,3 +344,14 @@ README 영어판을 L7 에 두는 이유: 화면 이름, 설정 위치, 명령 �
 - (-) 모델용 글이 한국어라 작은 모델이 섞어 답할 위험이 남는다. L2 직후 표본으로 먼저 확인한다.
 - (-) Node 서버(`node app/server.mjs`) 미리보기는 더 쓸 수 없다.
 - 영향 범위: `crates/docent-core/src/{i18n.rs,slots.rs,evidence.rs,review.rs,dialogue.rs,conversations.rs,session_view.rs,telegram_format.rs,js/collate.rs}`, `crates/docent-server/src/**`, `crates/docent-tui/src/**`, `crates/docent-app/**`, `crates/docent/src/**`, `crates/docent/tests/**`, `app/{index.html,mobile.css,*.mjs,markdown.jsx,assets/docent-markdown.js,manifest.webmanifest,offline.html,sw.js,i18n/*}`, `prompt/docent.md`, `prompt/lang/*`, `scripts/check-design.mjs`, `docs/design-check.md`, `tests/routes-outer.test.mjs`(필요할 때), `AGENTS.md`, `CHANGELOG.md`, `docs/architecture.md`, `README.md`, `README.en.md`.
+
+## 구현 결과
+
+- 표식 파서: ko 는 반각 콜론만 받는다(0.x 골든 유지). en, zh-CN 은 반각과 전각 콜론을 받고, 라틴 표식은 대소문자를 구분하지 않는다.
+- en, zh-CN 용어는 답에서 `**용어** (풀이)` 꼴로 쓴 것만 모은다(표본 1차 근거).
+- 자동 다시 읽기는 초안, 진행 중인 설명, 작은 창이 있으면 버튼만 보인다(초안은 메모리에만 있기 때문).
+- en 한 줄 글자 수는 소문자 평균 폭으로 셈한다(약 83자).
+- 프롬프트 내장은 `docent-core` 의 `include_str!` 한 곳이다.
+- `GET /api/health` 의 `language` 가 화면이 현재 언어를 아는 자리다.
+- 텔레그램 명령 재등록은 L4 에서 했다.
+- 검토(Fable, Agy) 지적은 반영했고, 확정한 용어는 `app/i18n/glossary.tsv` 에 있다.

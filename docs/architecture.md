@@ -108,6 +108,10 @@ docs/                     개념·범위·결정
 5. 대화에는 짧은 결론과 핵심 설명을 먼저 그리고 세부 내용을 접어 둔다. "원문 보기"는 `/api/evidence`로 왼쪽 서랍(세션 목록 + 작업 내용 칸 너비)을 열고, 에이전트·사용자 원문은 Markdown으로, 도구 결과는 고정폭으로 보여 준다. 앱이 만든 요청문은 서버가 준 `display`로 보여 준다. 답의 `suggest`가 있으면 해당 카드 대화로 옮기기 버튼을 둔다.
 6. 프로필/세션 전환 시 이전 응답을 새 화면에 반영하지 않는다. 같은 requestId의 재전송은 저장한 결과를 돌려주고, 새로운 의문은 새 ID로 다시 설명한다.
 
+설명 요청에는 긴 세션을 위한 두 맥락이 붙는다. 작업 지도(`docent-core::work_map`)는 앞쪽 요청과 결정, 바꾼 파일, 실행과 검증, 남은 일을 모은 구간이고, 어댑터 층 사실(`docent-transcripts::work_facts`)로 만든다. 세션 카탈로그가 전사와 사실을 한 번에 캐시해 같은 파일을 두 번 읽지 않는다. 코드 맥락(`docent-server::code_context`)은 지도에 든 바꾼 파일의 지금 내용 가운데 바뀐 곳 주변을 남는 자리에서만 보낸다(프로필 설정, 비밀값 파일 제외). 스레드는 `sent_refs`(이미 보낸 전사 줄, delta 기준)로 새 기록만 보내고, 근거는 보낸 `sources` 안에서 검증하되 지도 줄이 가리킨 `indexed` 의 ref 는 본문 포함 검사 없이 받는다(`extract_citations_indexed`) (ADR 0094).
+
+언어(ADR 0095): 정본은 `~/.docent/config.json` 의 `language`(ko, en, zh-CN)이다. `GET /api/health` 의 `language` 로 화면이 현재 값을 알고, `POST /api/language {language}` 가 저장한 뒤 다음 설명부터 새 언어를 쓴다. 시스템 프롬프트는 언어마다 하나(코어의 표식 자리표시를 그 언어 값으로 채우고 `prompt/lang/<언어>.md` 를 이음)이고, 스레드 풀 키에 언어가 들어 있어 언어가 바뀌면 새 대화를 연다. 라이브 알림은 키와 값으로 두고 보낼 때 지금 언어로 만든다(`docent_core::watch::render_notice`). 화면 글은 `app/i18n/*.json` 카탈로그를 서버가 `docent_core::i18n` 으로 읽는다.
+
 `GET /api/models`는 설치된 omp 카탈로그를 공개 필드만 골라 반환한다. 프로필의 `model`은 정확한 selector 또는 null이며, `PATCH /api/profiles/:id`로 저장한다. `model`이 null(기본)이면 설명 대상 세션의 모델을 쓴다: `session-model.mjs`가 정규화 전사의 마지막 `(모델: X)` 표식을 카탈로그의 정확한 모델 하나로 바꾸고(omp는 `공급자/id`, Claude와 Codex는 id만 적으므로 같은 id가 여러 공급자에 있으면 세션 호스트의 공급자가 하나로 가려질 때만 고름), 못 찾으면 omp 기본 모델로 간다. `GET /api/session-model?id=`가 이 결과를 `{raw, model}`로 보여 준다. 새 설명 요청은 시작 시 모델을 고정하고 분류·설명 모두 같은 provider/model로 호출한다. 프로필에서 명시적으로 고른 모델의 실행 실패는 다른 모델로 대체하지 않는다. `answer.model`은 요청 당시 선택값이고 `answer.modelSource`는 `profile`, `session`, `default`(omp 기본 모델) 중 하나이며 실제 과금·호스트 내부 실행 계측값은 아니다. 프로필의 `modelScope`는 모델 선택 목록을 좁히는 selector 목록 또는 null(전체)이고 설명에 쓰이는 모델은 바꾸지 않는다. 가격은 USD/백만 토큰 참고값으로 입력·출력을 나눠 표시한다. 완료 요청 재전송은 이후 모델 설정이나 카탈로그가 바뀌어도 기존 답과 모델 선택을 유지한다 (ADR 0016·0069).
 
 ## 라이브 흐름 (ADR 0006)
