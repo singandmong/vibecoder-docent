@@ -1140,7 +1140,7 @@ dependencies = [
 
 [[package]]
 name = "docent"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 dependencies = [
  "clap",
  "docent-core",
@@ -1154,7 +1154,7 @@ dependencies = [
 
 [[package]]
 name = "docent-app"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 dependencies = [
  "libc",
  "reqwest 0.12.28",
@@ -1169,7 +1169,7 @@ dependencies = [
 
 [[package]]
 name = "docent-core"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 dependencies = [
  "fancy-regex",
  "icu_collator",
@@ -1182,7 +1182,7 @@ dependencies = [
 
 [[package]]
 name = "docent-server"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 dependencies = [
  "axum",
  "docent-core",
@@ -1208,7 +1208,7 @@ dependencies = [
 
 [[package]]
 name = "docent-transcripts"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 dependencies = [
  "docent-core",
  "fancy-regex",
@@ -1217,7 +1217,7 @@ dependencies = [
 
 [[package]]
 name = "docent-tui"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 dependencies = [
  "comrak",
  "crossterm",
