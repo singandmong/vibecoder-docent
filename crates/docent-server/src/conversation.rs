@@ -212,7 +212,7 @@ impl<E: Explainer> Pool<E> {
                 thread.conversation.close();
             }
         }
-        let conversation = self.explainer.conversation(&self.systems[lang as usize], model)?;
+        let conversation = self.explainer.conversation(&self.systems[lang as usize], model, lang)?;
         let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), fresh: true, running: false, last_used: Instant::now() };
         let thread = Arc::new(Thread { conversation, data: Mutex::new(data) });
         mark(&thread);
@@ -343,7 +343,7 @@ mod tests {
         fn once(&self, _: crate::runner::Once<'_>) -> impl Future<Output = Result<String>> + Send {
             std::future::ready(Ok(String::new()))
         }
-        fn conversation(&self, system: &str, _: &JsValue) -> Result<Fake> {
+        fn conversation(&self, system: &str, _: &JsValue, _: Lang) -> Result<Fake> {
             self.systems.lock().unwrap().push(system.to_string());
             Ok(self.clone())
         }

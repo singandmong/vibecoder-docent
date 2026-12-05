@@ -7,7 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use crate::errors::HttpError;
-use crate::js::JsValue;
+use crate::i18n::{Lang, t, t_with};
+use crate::js::{JsObject, JsValue};
 
 pub const LIVE_PER_SESSION: usize = 16;
 pub const LIVE_TOTAL: usize = 128;
@@ -98,17 +99,45 @@ struct State {
 pub struct WatchRegistry {
     state: Arc<Mutex<State>>,
     clock: Box<dyn Fn() -> String + Send + Sync>,
+    /// 지금 언어(자리 없음 503 의 글). 기본은 ko.
+    lang: Box<dyn Fn() -> Lang + Send + Sync>,
 }
 
 fn is_kind(ev: &JsValue, kind: &str) -> bool {
     ev.get("kind").as_str().is_some_and(|k| k.eq_str(kind))
 }
 
+/// 장부와 감시기는 알림(hello, warn)에 글 대신 카탈로그 키(`notice`)와 값(`values`)을 둔다(ADR 0095 4절).
+/// 화면에 보낼 때마다 이 함수로 지금 언어의 `text` 를 만들어 키 자리에 넣는다. 늦게 붙은 화면도 장부의 같은 사건을 받으므로
+/// 언어를 바꾼 뒤에 붙으면 새 언어로 받는다. 키가 없는 사건(다른 컴퓨터가 글로 보낸 알림, 카드)은 None.
+pub fn render_notice(ev: &JsValue, lang: Lang) -> Option<JsValue> {
+    let key = ev.get("notice").as_str()?.to_utf8_lossy();
+    let JsValue::Object(fields) = ev else { return None };
+    let values: Vec<(String, String)> = ev.get("values").as_object().map_or_else(Vec::new, |o| {
+        o.iter().map(|(k, v)| (k.to_utf8_lossy(), v.as_str().map(|v| v.to_utf8_lossy()).unwrap_or_default())).collect()
+    });
+    let vars: Vec<(&str, &str)> = values.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let mut out = JsObject::new();
+    for (k, v) in fields.iter() {
+        if k.eq_str("notice") {
+            out.set("text", JsValue::str(&t_with(lang, &key, &vars)));
+        } else if !k.eq_str("values") {
+            out.insert(k.clone(), v.clone());
+        }
+    }
+    Some(JsValue::Object(out))
+}
+
 impl WatchRegistry {
     /// `clock` 은 지금 시각의 ISO 글(제공자가 바뀌어 감시가 끊길 때 알림의 `at`).
     pub fn new(providers: Vec<Arc<dyn WatchProvider>>, clock: impl Fn() -> String + Send + Sync + 'static) -> Self {
         let state = State { providers, watches: Vec::new(), live: 0, next_subscription: 0 };
-        WatchRegistry { state: Arc::new(Mutex::new(state)), clock: Box::new(clock) }
+        WatchRegistry { state: Arc::new(Mutex::new(state)), clock: Box::new(clock), lang: Box::new(|| Lang::Ko) }
+    }
+
+    /// 오류 글을 만들 때 읽는 지금 언어.
+    pub fn with_lang(self, lang: impl Fn() -> Lang + Send + Sync + 'static) -> Self {
+        WatchRegistry { lang: Box::new(lang), ..self }
     }
 
     /// 다른 컴퓨터 제공자만 바꾼다. 이 컴퓨터 제공자는 그대로 앞에 둔다. 빠진 제공자의 감시는 멈추고 지켜보던 화면에 알린다.
@@ -136,7 +165,7 @@ impl WatchRegistry {
             }
             let notice = JsValue::object([
                 ("kind", JsValue::str("warn")),
-                ("text", JsValue::str("다른 컴퓨터 연결이 바뀌어 이 세션을 더 지켜볼 수 없어요. 세션을 다시 열어 주세요.")),
+                ("notice", JsValue::str("live.notice.peers_changed")),
                 ("at", JsValue::str(&(self.clock)())),
             ]);
             for send in subscribers {
@@ -156,7 +185,7 @@ fn provider_of(st: &State, session_id: &str) -> Result<Arc<dyn WatchProvider>, H
     Ok(provider.clone())
 }
 
-fn check(st: &State, session_id: &str) -> Result<Arc<dyn WatchProvider>, HttpError> {
+fn check(st: &State, session_id: &str, lang: Lang) -> Result<Arc<dyn WatchProvider>, HttpError> {
     let provider = provider_of(st, session_id)?;
     let own = st
         .watches
@@ -164,19 +193,19 @@ fn check(st: &State, session_id: &str) -> Result<Arc<dyn WatchProvider>, HttpErr
         .find(|(id, _)| id == session_id)
         .map_or(0, |(_, e)| lock(&e.data).subscribers.len());
     if own >= LIVE_PER_SESSION || st.live >= LIVE_TOTAL {
-        return Err(HttpError::new(503, "지금은 이 세션을 지켜볼 수 없어요. 잠시 뒤 다시 시도해 주세요."));
+        return Err(HttpError::new(503, t(lang, "live.busy")));
     }
     Ok(provider)
 }
 
 impl SessionWatch for WatchRegistry {
     fn check_watch(&self, session_id: &str) -> Result<(), HttpError> {
-        check(&lock(&self.state), session_id).map(drop)
+        check(&lock(&self.state), session_id, (self.lang)()).map(drop)
     }
 
     fn watch(&self, session_id: &str, send: Sender) -> Result<Subscription, HttpError> {
         let mut st = lock(&self.state);
-        let provider = check(&st, session_id)?;
+        let provider = check(&st, session_id, (self.lang)())?;
         let existing = st.watches.iter().find(|(id, _)| id == session_id).map(|(_, e)| e.clone());
         let shared = match &existing {
             Some(shared) => shared.clone(),

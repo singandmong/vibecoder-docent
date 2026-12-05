@@ -5,6 +5,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 
 use docent_core::errors::HttpError;
+use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsObject, JsStr, JsValue, object_prototype_member, parse, to_js_string, trim, utf16_len};
 use docent_core::session_view::AUTO_KINDS;
 use docent_core::watch::{Sender, Stop, WatchProvider};
@@ -15,6 +16,7 @@ use crate::error::{Error, Result};
 use crate::jv::{is_str, now_iso, object, s};
 use crate::share::tailscale_status;
 use crate::ssh_aliases::SshAliases;
+use crate::store::LangOf;
 
 const LIST_TIMEOUT: Duration = Duration::from_millis(5000);
 const FETCH_TIMEOUT: Duration = Duration::from_millis(30_000);
@@ -29,7 +31,6 @@ const HEALTH_MAX_BYTES: usize = 4096;
 const MAX_FRAME_UNITS: usize = 1024 * 1024;
 const NAME_MAX: usize = 32;
 const DEFAULT_PORT: &str = "4747";
-const PEERS_LOCAL_ONLY: &str = "다른 컴퓨터 연결은 서버를 켠 컴퓨터에서 이 컴퓨터의 주소로 연 화면에서만 바꿀 수 있어요.";
 
 /// peers 의 HTTP 클라이언트(계획 §3.7). 다른 주소로 돌려도 따라가지 않고(우리 서버가 다른 곳을 부르는 통로가 되면 안 된다), 환경 프록시를 쓰지 않는다.
 static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).no_proxy().build().expect("http client"));
@@ -81,8 +82,8 @@ async fn get(name: &str, url: &str, timeout: Option<Duration>) -> std::result::R
 }
 
 /// 본문을 max 바이트까지만 읽는다. 넘으면 끊고 오류로 알린다.
-async fn read_capped(name: &str, mut r: reqwest::Response, max: usize) -> std::result::Result<String, String> {
-    let too_big = || format!("{name}: 응답이 너무 커요");
+async fn read_capped(name: &str, mut r: reqwest::Response, max: usize, lang: Lang) -> std::result::Result<String, String> {
+    let too_big = || t_with(lang, "server.peers.too_big", &[("name", name)]);
     let declared = r.headers().get(reqwest::header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| trim(v).parse::<f64>().ok()).unwrap_or(0.0);
     if declared > max as f64 {
         return Err(too_big());
@@ -100,7 +101,8 @@ async fn read_capped(name: &str, mut r: reqwest::Response, max: usize) -> std::r
 /// 다른 컴퓨터 docent 의 /api/health 에서 버전만 읽는다. 읽지 못하거나 모양이 다르면 None.
 pub async fn peer_health(name: &str, base: &str, timeout: Duration) -> Option<String> {
     let r = get(name, &format!("{}/api/health", strip_slash(base)), Some(timeout)).await.ok()?;
-    let body = parse(&read_capped(name, r, HEALTH_MAX_BYTES).await.ok()?).ok()?;
+    // 읽기 오류 글은 버리므로 언어는 상관없다.
+    let body = parse(&read_capped(name, r, HEALTH_MAX_BYTES, Lang::Ko).await.ok()?).ok()?;
     let version = body.get("version").as_str()?.to_utf8_lossy();
     let parts: Vec<&str> = version.split('.').collect();
     let semver = parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
@@ -168,11 +170,13 @@ pub struct PeerProvider {
     prefix: String,
     ssh: Arc<SshAliases>,
     last: Mutex<Last>,
+    /// 지금 언어. 목록 오류(설정창에 보인다)와 끊김 알림의 이유를 만들 때 읽는다.
+    lang: LangOf,
 }
 
 impl PeerProvider {
-    pub fn new(name: &str, url: &str, ssh: Arc<SshAliases>) -> Self {
-        Self { name: name.to_string(), url: url.to_string(), prefix: format!("@{name}/"), ssh, last: Mutex::default() }
+    pub fn new(name: &str, url: &str, ssh: Arc<SshAliases>, lang: LangOf) -> Self {
+        Self { name: name.to_string(), url: url.to_string(), prefix: format!("@{name}/"), ssh, last: Mutex::default(), lang }
     }
 
     pub fn id(&self) -> String {
@@ -199,11 +203,12 @@ impl PeerProvider {
             let (ssh, name, url) = (self.ssh.clone(), self.name.clone(), self.url.clone());
             tokio::spawn(async move { ssh.alias_for(&name, &url).await })
         };
+        let lang = (self.lang)();
         let result = async {
             let r = get(&self.name, &format!("{}/api/sessions?local=1", strip_slash(&self.url)), Some(LIST_TIMEOUT)).await?;
             let alias = found.await.ok().flatten();
-            let raw = parse(&read_capped(&self.name, r, MAX_LIST_BYTES).await?).map_err(|e| e.to_string())?;
-            let items = raw.as_array().ok_or_else(|| format!("{}: 세션 목록이 배열이 아니에요", self.name))?;
+            let raw = parse(&read_capped(&self.name, r, MAX_LIST_BYTES, lang).await?).map_err(|e| e.to_string())?;
+            let items = raw.as_array().ok_or_else(|| t_with(lang, "server.peers.not_array", &[("name", &self.name)]))?;
             // 자기 컴퓨터가 알린 세션(host 참)과 ssh 값은 믿지 않고 버린다. 별칭만 이 컴퓨터의 ssh 설정에서 붙인다.
             let list: Vec<JsValue> = items
                 .iter()
@@ -241,7 +246,7 @@ impl PeerProvider {
 
     pub async fn transcript(&self, sid: &str) -> Result<String> {
         let r = get(&self.name, &self.endpoint("/api/transcript", sid), Some(FETCH_TIMEOUT)).await.map_err(Error::internal)?;
-        read_capped(&self.name, r, MAX_TRANSCRIPT_BYTES).await.map_err(Error::internal)
+        read_capped(&self.name, r, MAX_TRANSCRIPT_BYTES, (self.lang)()).await.map_err(Error::internal)
     }
 }
 
@@ -273,14 +278,14 @@ fn decode_into(buf: &mut String, carry: &mut Vec<u8>) {
 }
 
 /// 원격 SSE 를 그대로 흘려보낸다. 그쪽이 스트림을 닫으면 조용히 끝난다(0.x 와 같다).
-async fn relay(name: &str, url: &str, send: &Sender) -> std::result::Result<(), String> {
+async fn relay(name: &str, url: &str, send: &Sender, lang: &LangOf) -> std::result::Result<(), String> {
     let mut r = get(name, url, None).await?;
     let (mut buf, mut carry) = (String::new(), Vec::new());
     while let Some(chunk) = r.chunk().await.map_err(|e| fetch_message(&e))? {
         carry.extend_from_slice(&chunk);
         decode_into(&mut buf, &mut carry);
         if utf16_len(&buf) > MAX_FRAME_UNITS {
-            return Err(format!("{name}: 응답이 너무 커요"));
+            return Err(t_with(lang(), "server.peers.too_big", &[("name", name)]));
         }
         while let Some(nl) = buf.find("\n\n") {
             let frame: String = buf.drain(..nl + 2).collect();
@@ -307,10 +312,12 @@ impl WatchProvider for PeerProvider {
     }
 
     fn watch(&self, session_id: &str, send: Sender) -> Stop {
-        let (name, url) = (self.name.clone(), self.endpoint("/api/live", session_id));
+        let (name, url, lang) = (self.name.clone(), self.endpoint("/api/live", session_id), self.lang.clone());
         let task = tokio::spawn(async move {
-            if let Err(message) = relay(&name, &url, &send).await {
-                send(&object([("kind", s("warn")), ("text", s(&format!("{name} 연결이 끊겼어요: {message}"))), ("at", s(&now_iso()))]));
+            if let Err(message) = relay(&name, &url, &send, &lang).await {
+                // 알림 글은 보낼 때 지금 언어로 만든다(`live::render_notice`). 장부에는 키와 값만 둔다.
+                let values = object([("name", s(&name)), ("message", s(&message))]);
+                send(&object([("kind", s("warn")), ("notice", s("live.notice.peer_lost")), ("values", values), ("at", s(&now_iso()))]));
             }
         });
         Box::new(move || task.abort())
@@ -320,18 +327,18 @@ impl WatchProvider for PeerProvider {
 // ---- 설정창에서 고르는 다른 컴퓨터 (ADR 0080) ----
 
 /// 세션 id 앞부분(`@이름/`)으로 쓰는 이름. 영문 소문자, 숫자, -, _ 만, 첫 글자는 영문이나 숫자.
-pub fn clean_peer_name(value: &JsValue) -> std::result::Result<String, String> {
+pub fn clean_peer_name(value: &JsValue, lang: Lang) -> std::result::Result<String, String> {
     let text = if value.is_nullish() { JsStr::default() } else { to_js_string(value) };
     let name = text.trim().to_utf8_lossy().to_lowercase();
     if name.is_empty() {
-        return Err("이름을 적어 주세요.".into());
+        return Err(t(lang, "server.peers.name_empty").into());
     }
     if utf16_len(&name) > NAME_MAX {
-        return Err(format!("이름은 {NAME_MAX}자까지예요."));
+        return Err(t_with(lang, "server.peers.name_long", &[("max", &NAME_MAX.to_string())]));
     }
     let ok = name.bytes().next().is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
     if !ok {
-        return Err("이름은 영문 소문자, 숫자, -, _ 로 적어 주세요.".into());
+        return Err(t(lang, "server.peers.name_chars").into());
     }
     Ok(name)
 }
@@ -344,10 +351,10 @@ fn ipv4_shape(host: &str) -> bool {
 
 /// 사람이 적은 주소를 `http://호스트:포트` 로 고친다. 스킴이 없으면 http, 포트가 없으면 4747.
 /// 받는 쪽 도슨트는 IP, `.ts.net`, `.local` 이름만 받는다. 짧은 이름(q-book)은 `short_name` 이 테일스케일 전체 이름으로 바꿔 준다.
-pub fn clean_peer_url(value: &str, short_name: impl Fn(&str) -> Option<String>) -> std::result::Result<String, String> {
+pub fn clean_peer_url(value: &str, short_name: impl Fn(&str) -> Option<String>, lang: Lang) -> std::result::Result<String, String> {
     let mut text = trim(value).to_string();
     if text.is_empty() {
-        return Err("주소를 적어 주세요.".into());
+        return Err(t(lang, "server.peers.url_empty").into());
     }
     // `/^[a-z][a-z0-9+.-]*:\/\//i`
     let scheme_end = text.find("://");
@@ -358,23 +365,23 @@ pub fn clean_peer_url(value: &str, short_name: impl Fn(&str) -> Option<String>) 
     if !has_scheme {
         text = format!("http://{text}");
     }
-    let url = Url::parse(&text).map_err(|_| "주소 모양이 올바르지 않아요.".to_string())?;
+    let url = Url::parse(&text).map_err(|_| t(lang, "server.peers.url_shape").to_string())?;
     if url.scheme() != "http" && url.scheme() != "https" {
-        return Err("http 나 https 주소만 쓸 수 있어요.".into());
+        return Err(t(lang, "server.peers.url_scheme").into());
     }
     if !url.username().is_empty() || url.password().is_some_and(|p| !p.is_empty()) {
-        return Err("주소에 아이디나 비밀번호를 넣지 마세요.".into());
+        return Err(t(lang, "server.peers.url_credentials").into());
     }
     if (!url.path().is_empty() && url.path() != "/") || url.query().is_some_and(|q| !q.is_empty()) || url.fragment().is_some_and(|f| !f.is_empty()) {
-        return Err("주소는 컴퓨터 이름과 포트까지만 적어 주세요.".into());
+        return Err(t(lang, "server.peers.url_path").into());
     }
     let mut host = url.host_str().unwrap_or("").to_lowercase();
     let known = ipv4_shape(&host) || host.ends_with(".ts.net") || host.ends_with(".local") || host == "localhost";
     if !known {
         if host.contains('.') {
-            return Err("Tailscale 주소(100.x.x.x 나 이름.ts.net)를 적어 주세요.".into());
+            return Err(t(lang, "server.peers.url_tailscale").into());
         }
-        host = short_name(&host).ok_or_else(|| format!("Tailscale에서 '{host}' 기기를 찾지 못했어요. Tailscale 기기 이름이나 100.x.x.x 주소를 적어 주세요."))?;
+        host = short_name(&host).ok_or_else(|| t_with(lang, "server.peers.url_unknown_device", &[("host", &host)]))?;
     }
     let port = url.port().map_or_else(|| DEFAULT_PORT.to_string(), |p| p.to_string());
     Ok(format!("{}://{host}:{port}", url.scheme()))
@@ -506,13 +513,14 @@ pub struct Peers {
     /// 동시에 두 번 바꿔도 앞의 변경을 잃지 않도록 하나씩 처리한다(`setPeerInOrder`).
     writes: tokio::sync::Mutex<()>,
     ssh: Arc<SshAliases>,
+    lang: LangOf,
 }
 
 impl Peers {
-    pub fn new(env: JsObject, config_peers: &JsValue, ssh: Arc<SshAliases>) -> Self {
+    pub fn new(env: JsObject, config_peers: &JsValue, ssh: Arc<SshAliases>, lang: LangOf) -> Self {
         let mut config = JsObject::new();
         config.spread(config_peers);
-        Self { env, config: Mutex::new(config), writes: tokio::sync::Mutex::default(), ssh }
+        Self { env, config: Mutex::new(config), writes: tokio::sync::Mutex::default(), ssh, lang }
     }
 
     /// `name in ENV_PEERS`. JS 의 `in` 은 프로토타입도 보므로 `constructor`, `toString` 같은 Object.prototype 이름도 참이다(0.x 그대로).
@@ -538,7 +546,7 @@ impl Peers {
             .iter()
             .filter_map(|(name, base)| {
                 let (name, base) = (name.to_utf8_lossy(), base.as_str()?.to_utf8_lossy());
-                Some(existing.iter().find(|p| p.name == name && p.url == base).cloned().unwrap_or_else(|| Arc::new(PeerProvider::new(&name, &base, self.ssh.clone()))))
+                Some(existing.iter().find(|p| p.name == name && p.url == base).cloned().unwrap_or_else(|| Arc::new(PeerProvider::new(&name, &base, self.ssh.clone(), self.lang.clone()))))
             })
             .collect()
     }
@@ -596,13 +604,14 @@ impl Peers {
             self.apply(app, next).await?;
             return Ok(self.status(app, true).await);
         }
-        let name = clean_peer_name(input.get("name")).map_err(|e| Error::new(400, e))?;
+        let lang = app.store.lang();
+        let name = clean_peer_name(input.get("name"), lang).map_err(|e| Error::new(400, e))?;
         if self.from_env(&name) {
-            return Err(Error::new(409, "환경변수(DOCENT_PEERS)로 정한 컴퓨터는 여기서 바꿀 수 없어요."));
+            return Err(Error::new(409, t(lang, "server.peers.env_fixed")));
         }
         if *url == JsValue::Null {
             if config.get(&name).is_none() {
-                return Err(Error::new(404, "붙어 있지 않은 컴퓨터예요."));
+                return Err(Error::new(404, t(lang, "server.peers.not_attached")));
             }
             let mut next = config;
             next.remove(&name);
@@ -610,16 +619,16 @@ impl Peers {
             return Ok(self.status(app, true).await);
         }
         let Some(url) = url.as_str().map(JsStr::to_utf8_lossy) else {
-            return Err(Error::new(400, "url 은 문자열이나 null 이어야 해요."));
+            return Err(Error::new(400, t(lang, "server.peers.url_type")));
         };
         let status = tailscale_status().await;
-        let url = clean_peer_url(&url, |short| tailnet_name(status.as_ref(), short)).map_err(|e| Error::new(400, e))?;
+        let url = clean_peer_url(&url, |short| tailnet_name(status.as_ref(), short), lang).map_err(|e| Error::new(400, e))?;
         // 자기 자신을 붙이면 세션 목록을 부를 때마다 자기에게 다시 묻는 고리가 생긴다.
         if self_address(&url, app.settings.port, status.as_ref(), &local_hostname()) {
-            return Err(Error::new(400, "이 도슨트 자신은 다른 컴퓨터로 붙일 수 없어요."));
+            return Err(Error::new(400, t(lang, "server.peers.self")));
         }
         if peer_health(&name, &url, HEALTH_TIMEOUT).await.is_none() {
-            return Err(Error::new(502, format!("{url} 에서 도슨트가 답하지 않아요. 그 컴퓨터에서 도슨트가 켜져 있고 설정의 '다른 기기에서 열기'가 켜져 있는지 확인해 주세요.")));
+            return Err(Error::new(502, t_with(lang, "server.peers.no_answer", &[("url", &url)])));
         }
         let mut next = config;
         next.set(&name, s(&url));
@@ -640,7 +649,7 @@ impl Peers {
     /// 테일스케일에서 찾은 도슨트. 이름, 전체 이름, IP 중 무엇으로 붙였어도 같은 컴퓨터면 연결된 것으로 본다(ADR 0082).
     pub async fn discover(&self) -> Result<JsValue> {
         let Some(status) = tailscale_status().await.filter(JsValue::truthy) else {
-            return Err(Error::new(503, "이 컴퓨터에서 Tailscale을 찾지 못했어요. 이름과 주소를 직접 적어 주세요."));
+            return Err(Error::new(503, t((self.lang)(), "server.peers.no_tailscale")));
         };
         let found = discover_peers(&status).await;
         let saved: Vec<(String, Option<String>)> = self.now().iter().map(|(name, url)| (name.to_utf8_lossy(), host_of(url))).collect();
@@ -660,8 +669,8 @@ impl Peers {
 }
 
 /// 이 화면에서 peers 를 바꿀 수 있는가. 아니면 403.
-pub fn require_local(local: bool) -> Result<()> {
-    if local { Ok(()) } else { Err(Error::new(403, PEERS_LOCAL_ONLY)) }
+pub fn require_local(local: bool, lang: Lang) -> Result<()> {
+    if local { Ok(()) } else { Err(Error::new(403, t(lang, "server.peers.local_only"))) }
 }
 
 #[cfg(test)]
@@ -679,23 +688,24 @@ mod tests {
 
     #[test]
     fn peer_names_and_urls_follow_the_settings_rules() {
-        assert_eq!(clean_peer_name(&s(" Book ")).unwrap(), "book");
-        assert!(clean_peer_name(&s("a b")).is_err());
-        assert!(clean_peer_name(&s("-a")).is_err());
-        assert!(clean_peer_name(&JsValue::Null).is_err());
-        assert!(clean_peer_name(&s(&"a".repeat(33))).is_err());
+        let ko = Lang::Ko;
+        assert_eq!(clean_peer_name(&s(" Book "), ko).unwrap(), "book");
+        assert!(clean_peer_name(&s("a b"), ko).is_err());
+        assert!(clean_peer_name(&s("-a"), ko).is_err());
+        assert!(clean_peer_name(&JsValue::Null, ko).is_err());
+        assert!(clean_peer_name(&s(&"a".repeat(33)), ko).is_err());
         let none = |_: &str| None;
-        assert_eq!(clean_peer_url("100.1.2.3", none).unwrap(), "http://100.1.2.3:4747");
-        assert_eq!(clean_peer_url("127.0.0.1:1", none).unwrap(), "http://127.0.0.1:1");
-        assert_eq!(clean_peer_url("HTTPS://Mini.Tail.ts.net/", none).unwrap(), "https://mini.tail.ts.net:4747");
-        assert_eq!(clean_peer_url("http://10.0.0.1:80", none).unwrap(), "http://10.0.0.1:4747");
-        assert!(clean_peer_url("evil.example", none).is_err());
-        assert!(clean_peer_url("ftp://1.2.3.4", none).is_err());
-        assert!(clean_peer_url("http://u:p@1.2.3.4", none).is_err());
-        assert!(clean_peer_url("1.2.3.4/x", none).is_err());
-        assert!(clean_peer_url("q-book", none).unwrap_err().contains("'q-book'"));
+        assert_eq!(clean_peer_url("100.1.2.3", none, ko).unwrap(), "http://100.1.2.3:4747");
+        assert_eq!(clean_peer_url("127.0.0.1:1", none, ko).unwrap(), "http://127.0.0.1:1");
+        assert_eq!(clean_peer_url("HTTPS://Mini.Tail.ts.net/", none, ko).unwrap(), "https://mini.tail.ts.net:4747");
+        assert_eq!(clean_peer_url("http://10.0.0.1:80", none, ko).unwrap(), "http://10.0.0.1:4747");
+        assert!(clean_peer_url("evil.example", none, ko).is_err());
+        assert!(clean_peer_url("ftp://1.2.3.4", none, ko).is_err());
+        assert!(clean_peer_url("http://u:p@1.2.3.4", none, ko).is_err());
+        assert!(clean_peer_url("1.2.3.4/x", none, ko).is_err());
+        assert!(clean_peer_url("q-book", none, ko).unwrap_err().contains("'q-book'"));
         let status = parse(r#"{"Self":{"TailscaleIPs":["100.9.9.9"],"DNSName":"me.t.ts.net."},"Peer":{"a":{"DNSName":"q-book.t.ts.net.","HostName":"Q-Book"}}}"#).unwrap();
-        assert_eq!(clean_peer_url("q-book", |short| tailnet_name(Some(&status), short)).unwrap(), "http://q-book.t.ts.net:4747");
+        assert_eq!(clean_peer_url("q-book", |short| tailnet_name(Some(&status), short), ko).unwrap(), "http://q-book.t.ts.net:4747");
         assert!(self_address("http://127.0.0.1:4747", 4747, None, ""));
         assert!(!self_address("http://127.0.0.1:4748", 4747, None, ""));
         assert!(self_address("http://100.9.9.9:4747", 4747, Some(&status), ""));

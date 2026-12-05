@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 use docent_core::ask_request::{Focus, request_key};
-use docent_core::i18n::{Lang, configured_language, initial_language};
+use docent_core::i18n::{Lang, configured_language, initial_language, t, t_with};
 use docent_core::js::{JsObject, JsStr, JsValue, locale_compare_root, parse, stringify, stringify_indent};
 use docent_core::thread::{thread_key, thread_text, with_threads};
 use tokio::fs;
@@ -32,14 +32,15 @@ pub struct Store {
     run_id: String,
 }
 
-fn empty_state() -> JsValue {
+/// 아직 파일이 없을 때의 상태. 기본 프로필 이름은 처음 쓰는 언어로 정해지고, 저장된 뒤에는 기록이라 바꾸지 않는다(ADR 0095 4절).
+fn empty_state(lang: Lang) -> JsValue {
     object([
         ("version", JsValue::Number(1.0)),
         (
             "profiles",
             arr(vec![object([
                 ("id", s("default")),
-                ("name", s("기본")),
+                ("name", s(t(lang, "server.store.default_profile"))),
                 ("defaultDifficulty", s("NORMAL")),
                 ("domainDifficulties", object([])),
                 ("model", JsValue::Null),
@@ -97,29 +98,29 @@ pub async fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// 저장 상태 안의 프로필 자리. 없으면 404, 비었으면 400.
-fn profile_index(state: &JsValue, id: &JsValue) -> Result<usize> {
+fn profile_index(state: &JsValue, id: &JsValue, lang: Lang) -> Result<usize> {
     if id.as_str().is_none_or(|v| v.is_empty()) {
-        return Err(Error::new(400, "profileId 가 필요해요."));
+        return Err(Error::new(400, t(lang, "server.store.profile_required")));
     }
     state
         .get("profiles")
         .as_array()
         .and_then(|list| list.iter().position(|p| jv::strict_eq(p.get("id"), id)))
-        .ok_or_else(|| Error::new(404, "프로필을 찾을 수 없어요."))
+        .ok_or_else(|| Error::new(404, t(lang, "server.store.profile_missing")))
 }
 
-pub fn profile_from<'a>(state: &'a JsValue, id: &JsValue) -> Result<&'a JsValue> {
-    let at = profile_index(state, id)?;
+pub fn profile_from<'a>(state: &'a JsValue, id: &JsValue, lang: Lang) -> Result<&'a JsValue> {
+    let at = profile_index(state, id, lang)?;
     Ok(&state.get("profiles").as_array().expect("validated profiles")[at])
 }
 
-pub fn profile_mut<'a>(state: &'a mut JsValue, id: &JsValue) -> Result<&'a mut JsValue> {
-    let at = profile_index(state, id)?;
+pub fn profile_mut<'a>(state: &'a mut JsValue, id: &JsValue, lang: Lang) -> Result<&'a mut JsValue> {
+    let at = profile_index(state, id, lang)?;
     Ok(&mut state.get_mut("profiles").and_then(JsValue::as_array_mut).expect("validated profiles")[at])
 }
 
 /// 읽은 상태의 모양을 확인하고 옛 파일을 바로잡는다. 깨졌으면 시끄럽게 실패하고 파일은 건드리지 않는다.
-fn parse_state(text: &str) -> Result<JsValue> {
+fn parse_state(text: &str, lang: Lang) -> Result<JsValue> {
     let mut state = parse(text)?;
     let valid = matches!(state.get("version"), JsValue::Number(n) if *n == 1.0)
         && state.get("profiles").as_array().is_some_and(|list| list.iter().any(|p| is_str(p.get("id"), "default")))
@@ -127,7 +128,7 @@ fn parse_state(text: &str) -> Result<JsValue> {
         && state.get("records").as_array().is_some()
         && state.get("requests").as_object().is_some();
     if !valid {
-        return Err(Error::internal("학습 저장 파일 형식이 올바르지 않아요. 기존 파일을 보존하고 읽기를 중단했어요."));
+        return Err(Error::internal(t(lang, "server.store.state_invalid")));
     }
     // autoExplain 이 없는 프로필은 0.24 전에 만든 것이다. 그때 기본값이 켜짐이었으니 켜진 채로 둔다 (ADR 0063).
     if let Some(profiles) = state.get_mut("profiles").and_then(JsValue::as_array_mut) {
@@ -245,9 +246,9 @@ pub enum Begun {
 }
 
 /// 저장된 요청 결과. 완료는 답, 실패·중단·이전 실행의 미완료는 오류.
-fn settled(state: &JsValue, profile_id: &str, stored: &JsValue, signature: &str) -> Result<Settled> {
+fn settled(state: &JsValue, profile_id: &str, stored: &JsValue, signature: &str, lang: Lang) -> Result<Settled> {
     if !is_str(stored.get("signature"), signature) {
-        return Err(Error::new(409, "같은 requestId 를 다른 질문에 사용할 수 없어요."));
+        return Err(Error::new(409, t(lang, "server.ask.request_reused")));
     }
     let stored_state = stored.get("state");
     if is_str(stored_state, "complete") {
@@ -257,7 +258,7 @@ fn settled(state: &JsValue, profile_id: &str, stored: &JsValue, signature: &str)
         let stored_answer = stored.get("answer");
         let answer = if stored_answer.is_nullish() { record.map_or(stored_answer, |r| r.get("answer")) } else { stored_answer };
         if !answer.truthy() {
-            return Err(Error::internal("완료된 요청의 원본 답변을 찾을 수 없어요. 중복 실행을 막기 위해 다시 생성하지 않아요."));
+            return Err(Error::internal(t(lang, "server.store.answer_missing")));
         }
         return Ok(Settled::Answer(answer.clone()));
     }
@@ -269,9 +270,9 @@ fn settled(state: &JsValue, profile_id: &str, stored: &JsValue, signature: &str)
         return Ok(Settled::Error(Error::new(status, string_or_empty(stored.get("error")))));
     }
     if is_str(stored_state, "cancelled") {
-        return Ok(Settled::Cancelled(Error { cancelled: true, ..Error::new(409, "이 요청은 중단됐어요. 다시 물으려면 새로 질문해 주세요.") }));
+        return Ok(Settled::Cancelled(Error { cancelled: true, ..Error::new(409, t(lang, "server.store.request_cancelled")) }));
     }
-    Ok(Settled::Error(Error::new(409, "이 요청은 이전 실행에서 중단되었거나 아직 처리 중이에요. 같은 요청을 자동 재실행하지 않아요. 다시 묻으려면 새 requestId 를 사용하세요.")))
+    Ok(Settled::Error(Error::new(409, t(lang, "server.store.request_unfinished"))))
 }
 
 fn pref_output(entry: &JsValue) -> JsValue {
@@ -302,6 +303,9 @@ fn list_of<'a>(state: &'a JsValue, field: &str) -> Result<&'a [JsValue]> {
     }
 }
 
+/// 지금 언어를 읽는 함수. 요청 밖에서 화면 글을 만드는 곳(세션 목록, 다른 컴퓨터 제공자, 감시 장부)이 저장소 대신 쥔다.
+pub type LangOf = std::sync::Arc<dyn Fn() -> Lang + Send + Sync>;
+
 impl Store {
     /// 언어는 `config.json` 의 올바른 `language`, 없으면 ko(서버 시작은 `ensure_language` 로 처음 정한다).
     pub fn new(home: PathBuf) -> Self {
@@ -312,6 +316,12 @@ impl Store {
     /// 지금 언어. 질문마다 읽으므로 바꾸면 바로 다음 설명부터 따른다.
     pub fn lang(&self) -> Lang {
         Lang::ALL[usize::from(self.lang.load(Ordering::SeqCst))]
+    }
+
+    /// `lang` 을 부르는 함수(`LangOf`).
+    pub fn lang_of(self: &std::sync::Arc<Self>) -> LangOf {
+        let store = self.clone();
+        std::sync::Arc::new(move || store.lang())
     }
 
     /// 언어를 바꾼다. 파일에 쓴 뒤 메모리를 고친다.
@@ -353,10 +363,10 @@ impl Store {
     pub async fn read_state(&self) -> Result<JsValue> {
         let bytes = match fs::read(self.home.join(STATE_FILE)).await {
             Ok(bytes) => bytes,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(empty_state()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(empty_state(self.lang())),
             Err(e) => return Err(e.into()),
         };
-        parse_state(&String::from_utf8_lossy(&bytes))
+        parse_state(&String::from_utf8_lossy(&bytes), self.lang())
     }
 
     /// 모든 변경(기록+학습+요청 완료 포함)을 같은 파일에 커밋한다. 실패한 변경은 원본을 건드리지 않는다.
@@ -373,7 +383,7 @@ impl Store {
     /// 프로필의 문답. `session_id` 가 없으면 모든 세션. 시간순이고 각 문답에 스레드 식별자(`thread`)가 붙는다.
     pub async fn history(&self, session_id: Option<&str>, profile_id: &JsValue) -> Result<Vec<JsValue>> {
         let state = self.read_state().await?;
-        profile_from(&state, profile_id)?;
+        profile_from(&state, profile_id, self.lang())?;
         let wanted = |row: &JsValue| session_id.is_none_or(|id| is_str(row.get("sessionId"), id));
         let mut rows: Vec<JsValue> = state
             .get("records")
@@ -414,7 +424,7 @@ impl Store {
     /// 용어 추출 결과를 저장한다. 새 문답은 레코드에, 옛 questions.jsonl 줄은 원본을 고치지 않고 따로 보관한다.
     pub async fn save_keywords(&self, profile_id: &JsValue, by_id: &JsObject) -> Result<usize> {
         self.update_state(|state| {
-            profile_from(state, profile_id)?;
+            profile_from(state, profile_id, self.lang())?;
             for (id, keywords) in by_id.iter() {
                 let at = state.get("records").as_array().into_iter().flatten().position(|row| {
                     jv::strict_eq(row.get("profileId"), profile_id) && row_key(row).as_str() == Some(id)
@@ -438,9 +448,9 @@ impl Store {
     /// 읽기 전용 확인. 저장된 결과가 없으면 None.
     pub async fn stored_request(&self, profile_id: &JsValue, request_id: &JsValue, signature: &str) -> Result<Option<Settled>> {
         let state = self.read_state().await?;
-        profile_from(&state, profile_id)?;
+        profile_from(&state, profile_id, self.lang())?;
         let key = request_key(&string_of(profile_id), request_id)?;
-        state.get("requests").get(&key).truthy().then(|| settled(&state, &string_of(profile_id), state.get("requests").get(&key), signature)).transpose()
+        state.get("requests").get(&key).truthy().then(|| settled(&state, &string_of(profile_id), state.get("requests").get(&key), signature, self.lang())).transpose()
     }
 
     /// 모델을 부르기 직전에 시작 상태를 저장한다. 프로세스가 중단돼도 같은 ID로 모델을 다시 부르지 않는다.
@@ -448,11 +458,11 @@ impl Store {
     pub async fn begin_request(&self, profile_id: &JsValue, request_id: &JsValue, signature: &str) -> Result<Begun> {
         let key = request_key(&string_of(profile_id), request_id)?;
         self.update_state(|state| {
-            profile_from(state, profile_id)?;
+            profile_from(state, profile_id, self.lang())?;
             let profile = string_of(profile_id);
             let stored = state.get("requests").get(&key);
             if stored.truthy() {
-                return Ok(Begun::Settled(settled(state, &profile, stored, signature)?));
+                return Ok(Begun::Settled(settled(state, &profile, stored, signature, self.lang())?));
             }
             let pending = object([
                 ("signature", s(signature)),
@@ -491,10 +501,10 @@ impl Store {
     /// 돌려주는 값은 `{response, startedAt}`.
     pub async fn complete_answer(&self, request: &Request, context: &JsValue, answer: &JsValue, entry: &JsValue) -> Result<JsValue> {
         self.update_state(|state| {
-            profile_from(state, &s(&request.profile_id))?;
+            profile_from(state, &s(&request.profile_id), self.lang())?;
             let stored = state.get("requests").get(&request.key).clone();
             if !stored.truthy() || !is_str(stored.get("signature"), &request.signature) || !is_str(stored.get("state"), "pending") {
-                return Err(Error::new(409, "요청 저장 상태가 바뀌었어요."));
+                return Err(Error::new(409, t(self.lang(), "server.store.request_changed")));
             }
             let ts = now_iso();
             let record_id = uuid::Uuid::new_v4().to_string();
@@ -538,7 +548,7 @@ impl Store {
     /// 프로필의 즐겨찾기 스레드. `session_id` 가 없으면 모든 세션.
     pub async fn favorites(&self, profile_id: &JsValue, session_id: Option<&str>) -> Result<Vec<JsValue>> {
         let state = self.read_state().await?;
-        profile_from(&state, profile_id)?;
+        profile_from(&state, profile_id, self.lang())?;
         Ok(list_of(&state, "favorites")?
             .iter()
             .filter(|entry| jv::strict_eq(entry.get("profileId"), profile_id) && session_id.is_none_or(|id| is_str(entry.get("sessionId"), id)))
@@ -557,14 +567,14 @@ impl Store {
     /// 즐겨찾기 켜기/끄기. 같은 스레드는 한 번만 저장한다. `focus` 는 `(label, text)`.
     pub async fn set_favorite(&self, profile_id: &JsValue, session_id: &str, focus: Option<Focus>, on: bool) -> Result<JsValue> {
         self.update_state(|state| {
-            profile_from(state, profile_id)?;
+            profile_from(state, profile_id, self.lang())?;
             let list = list_mut(state, "favorites")?;
             let focus_text = focus.as_ref().map_or_else(String::new, |f| thread_text(&JsValue::String(f.text.clone())));
             let index = list.iter().position(|entry| {
                 jv::strict_eq(entry.get("profileId"), profile_id) && is_str(entry.get("sessionId"), session_id) && thread_text(entry.get("text")) == focus_text
             });
             if on && index.is_none() {
-                let (label, text) = focus.clone().map_or_else(|| (JsStr::from("세션 전체 대화"), JsStr::default()), |f| (f.label, f.text));
+                let (label, text) = focus.clone().map_or_else(|| (JsStr::from(t(self.lang(), "conv.all")), JsStr::default()), |f| (f.label, f.text));
                 list.push(object([
                     ("profileId", profile_id.clone()),
                     ("sessionId", s(session_id)),
@@ -584,7 +594,7 @@ impl Store {
     /// 프로필의 세션 표시 설정(직접 정한 이름, 고정). 이름과 고정이 모두 없는 세션은 저장하지 않는다.
     pub async fn session_prefs(&self, profile_id: &JsValue) -> Result<Vec<JsValue>> {
         let state = self.read_state().await?;
-        profile_from(&state, profile_id)?;
+        profile_from(&state, profile_id, self.lang())?;
         Ok(list_of(&state, "sessionPrefs")?.iter().filter(|entry| jv::strict_eq(entry.get("profileId"), profile_id)).map(pref_output).collect())
     }
 
@@ -593,30 +603,30 @@ impl Store {
     /// 둘 다 없어진 항목은 지우고 `{sessionId}` 만 돌려준다.
     pub async fn set_session_pref(&self, profile_id: &JsValue, session_id: &JsValue, patch: &JsValue) -> Result<JsValue> {
         if !session_id.as_str().is_some_and(|id| !id.is_empty() && id.len() <= 2048) {
-            return Err(Error::new(400, "세션 id가 필요해요."));
+            return Err(Error::new(400, t(self.lang(), "server.store.session_required")));
         }
         let has = |key: &str| patch.as_object().is_some_and(|o| o.get(key).is_some());
         let (has_name, has_pinned) = (has("name"), has("pinned"));
         if !has_name && !has_pinned {
-            return Err(Error::new(400, "이름이나 고정 여부가 필요해요."));
+            return Err(Error::new(400, t(self.lang(), "server.store.pref_required")));
         }
         if has_pinned && !matches!(patch.get("pinned"), JsValue::Bool(_)) {
-            return Err(Error::new(400, "고정 여부는 true 나 false 여야 해요."));
+            return Err(Error::new(400, t(self.lang(), "server.store.pinned_bool")));
         }
         let mut name = JsStr::default();
         if has_name {
             match patch.get("name") {
                 JsValue::Null => {}
                 JsValue::String(text) => name = text.trim(),
-                _ => return Err(Error::new(400, "이름은 문자열이어야 해요.")),
+                _ => return Err(Error::new(400, t(self.lang(), "server.store.name_string"))),
             }
             if name.len() > PREF_NAME_MAX {
-                return Err(Error::new(400, format!("이름은 {PREF_NAME_MAX}자 이하여야 해요.")));
+                return Err(Error::new(400, t_with(self.lang(), "server.store.name_long", &[("max", &PREF_NAME_MAX.to_string())])));
             }
         }
         let pinned = patch.get("pinned").truthy();
         self.update_state(|state| {
-            profile_from(state, profile_id)?;
+            profile_from(state, profile_id, self.lang())?;
             let list = list_mut(state, "sessionPrefs")?;
             let index = list.iter().position(|entry| jv::strict_eq(entry.get("profileId"), profile_id) && jv::strict_eq(entry.get("sessionId"), session_id));
             let mut next = match index {

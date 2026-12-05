@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use docent_core::i18n::Lang;
 use docent_core::js::parse;
 use docent_server::app_update::{self, BUNDLE_NAME, Os, Plan, Prepared, Row, Service, Tools, Watch, app_pids, bundle_of, launch, owns_definition, prepare, replace, spawn_detached, target_ok, trash_check};
 use docent_server::update::{app_asset_name, parse_release};
@@ -97,7 +98,7 @@ impl Rig {
     }
 
     fn prepared(&self) -> Prepared {
-        prepare(DMG, &sha(DMG), NEW, &self.t(), &self.work_root).unwrap()
+        prepare(DMG, &sha(DMG), NEW, &self.t(), &self.work_root, Lang::Ko).unwrap()
     }
 
     fn plan(&self, row: Row, service: bool) -> Plan {
@@ -204,7 +205,7 @@ fn the_dmg_address_is_checked_again_after_normalizing() {
 #[test]
 fn a_dmg_that_does_not_match_its_sha256_is_refused_and_leaves_no_file() {
     let r = rig();
-    let err = prepare(b"tampered", &sha(DMG), NEW, &r.t(), &r.work_root).unwrap_err();
+    let err = prepare(b"tampered", &sha(DMG), NEW, &r.t(), &r.work_root, Lang::Ko).unwrap_err();
     assert_eq!(err.status, 502);
     assert!(err.message.contains("sha256"));
     assert!(r.leftovers().is_empty(), "{:?}", r.leftovers());
@@ -220,7 +221,7 @@ fn the_new_app_must_be_signed_be_this_bundle_id_and_be_the_release_version() {
             "id" => fs::write(r.tools.join("plist-CFBundleIdentifier"), "com.example.other\n").unwrap(),
             _ => fs::write(r.tools.join("plist-CFBundleShortVersionString"), "9.9.8\n").unwrap(),
         }
-        let err = prepare(DMG, &sha(DMG), NEW, &r.t(), &r.work_root).unwrap_err();
+        let err = prepare(DMG, &sha(DMG), NEW, &r.t(), &r.work_root, Lang::Ko).unwrap_err();
         assert!(err.message.contains("설치하지 않았어요"), "{case}: {}", err.message);
         assert!(r.steps().iter().any(|s| s == "hdiutil detach"), "{case}: the DMG is always detached: {:?}", r.steps());
         assert!(r.leftovers().is_empty(), "{case}: {:?}", r.leftovers());
@@ -337,7 +338,7 @@ fn a_failed_copy_check_restores_and_still_detaches() {
 fn a_failed_attach_leaves_nothing_behind() {
     let r = rig();
     r.fail("hdiutil");
-    let err = prepare(DMG, &sha(DMG), NEW, &r.t(), &r.work_root).unwrap_err();
+    let err = prepare(DMG, &sha(DMG), NEW, &r.t(), &r.work_root, Lang::Ko).unwrap_err();
     assert!(err.message.contains("준비하지 못했어요"), "{}", err.message);
     assert_eq!(r.steps(), ["hdiutil attach"]);
     assert!(r.leftovers().is_empty(), "{:?}", r.leftovers());
@@ -348,7 +349,7 @@ fn a_launch_that_cannot_copy_or_whose_executor_dies_at_once_detaches_and_cleans_
     // 복사 실패(실행 파일이 없음).
     let r = rig();
     let plan = r.plan(Row::Server, true);
-    let err = launch(&plan, &r.t(), Path::new("/nonexistent/docent")).unwrap_err();
+    let err = launch(&plan, &r.t(), Path::new("/nonexistent/docent"), Lang::Ko).unwrap_err();
     assert_eq!(err.status, 500);
     assert_eq!(r.steps(), ["hdiutil detach"]);
     assert!(r.leftovers().is_empty(), "{:?}", r.leftovers());
@@ -357,7 +358,7 @@ fn a_launch_that_cannot_copy_or_whose_executor_dies_at_once_detaches_and_cleans_
     let plan = r.plan(Row::AppOnly, false);
     let dies = r.work_root.with_file_name("dies");
     script(&dies, "exit 2\n");
-    let err = launch(&plan, &r.t(), &dies).unwrap_err();
+    let err = launch(&plan, &r.t(), &dies, Lang::Ko).unwrap_err();
     assert!(err.message.contains("곧바로"), "{}", err.message);
     assert_eq!(r.steps(), ["xattr -d", "hdiutil detach"]);
     assert!(r.calls()[0].contains("com.apple.quarantine"), "{:?}", r.calls());
@@ -367,7 +368,7 @@ fn a_launch_that_cannot_copy_or_whose_executor_dies_at_once_detaches_and_cleans_
     let plan = r.plan(Row::AppOnly, false);
     let lives = r.work_root.with_file_name("lives");
     script(&lives, "sleep 2\n");
-    launch(&plan, &r.t(), &lives).unwrap();
+    launch(&plan, &r.t(), &lives, Lang::Ko).unwrap();
     assert_eq!(r.steps(), ["xattr -d"]);
     let _ = fs::remove_dir_all(&plan.work);
 }

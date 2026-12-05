@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsObject, JsValue, parse, stringify, trim};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{mpsc, oneshot, watch};
@@ -18,24 +19,24 @@ use crate::models::omp_command;
 
 const ISOLATION: &str = "memory:\n  backend: off\nautolearn:\n  enabled: false\n";
 const ISOLATION_FLAGS: [&str; 6] = ["--no-session", "--no-title", "--no-extensions", "--no-skills", "--no-rules", "--no-lsp"];
-const FAILED: &str = "요청 내용과 비밀값 보호를 위해 원시 실행 로그는 저장하지 않아요.";
 const KILL_AFTER: Duration = Duration::from_secs(2);
 const ABORT_GRACE: Duration = Duration::from_secs(3);
 
-fn failed(detail: &str) -> Error {
-    Error::new(502, format!("설명 생성기를 실행하지 못했어요 ({detail}). {FAILED}"))
+// 설명 생성기 실패 글은 답 자리에 그대로 나오므로 그 질문의 언어로 만든다(원시 실행 로그는 저장하지 않는다는 안내가 붙는다).
+fn failed(detail: &str, lang: Lang) -> Error {
+    Error::new(502, t_with(lang, "server.runner.failed", &[("detail", detail)]))
 }
 
-fn empty_answer() -> Error {
-    Error::new(502, "설명 생성기가 빈 응답을 반환했어요.")
+fn empty_answer(lang: Lang) -> Error {
+    Error::new(502, t(lang, "server.runner.empty"))
 }
 
 /// `child.on("error")` 의 `error.code`.
-fn spawn_code(e: &std::io::Error) -> &'static str {
+fn spawn_code(e: &std::io::Error, lang: Lang) -> &'static str {
     match e.kind() {
         std::io::ErrorKind::NotFound => "ENOENT",
         std::io::ErrorKind::PermissionDenied => "EACCES",
-        _ => "실행 오류",
+        _ => t(lang, "server.runner.spawn_error"),
     }
 }
 
@@ -97,11 +98,13 @@ pub struct Once<'a> {
     pub model: &'a JsValue,
     pub thinking: &'a str,
     pub signal: Option<&'a Signal>,
+    /// 실패 글의 언어. `new` 는 ko(`docent doctor` 의 확인 호출, L5 가 옮긴다).
+    pub lang: Lang,
 }
 
 impl<'a> Once<'a> {
     pub fn new(system: &'a str, task: &'a str, model: &'a JsValue) -> Self {
-        Self { system, task, input: "", model, thinking: "off", signal: None }
+        Self { system, task, input: "", model, thinking: "off", signal: None, lang: Lang::Ko }
     }
 }
 
@@ -115,8 +118,8 @@ pub struct TurnHooks {
 pub trait Explainer: Send + Sync + 'static {
     type Dialog: Dialog;
     fn once(&self, call: Once<'_>) -> impl Future<Output = Result<String>> + Send;
-    /// 살아 있는 대화 하나. 같은 대화의 질문은 이어지는 턴이 된다. 생성기가 닫혔으면 `CancelledError`.
-    fn conversation(&self, system: &str, model: &JsValue) -> Result<Self::Dialog>;
+    /// 살아 있는 대화 하나. 같은 대화의 질문은 이어지는 턴이 된다. 생성기가 닫혔으면 `CancelledError`. 실패 글은 `lang`.
+    fn conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Self::Dialog>;
 }
 
 /// 살아 있는 대화. 한 번에 한 질문만 처리한다. 호출자가 순서를 보장한다.
@@ -179,7 +182,7 @@ impl Runner {
         Ok(Self(Arc::new(Inner { base, timeout, children: Mutex::default(), next: AtomicU64::new(0), closed: AtomicBool::new(false) })))
     }
 
-    fn launch(&self, args: &[String]) -> Result<Proc> {
+    fn launch(&self, args: &[String], lang: Lang) -> Result<Proc> {
         // 닫기 확인, 띄우기, 등록을 자식 목록 잠금 안에서 한다. 닫는 쪽이 목록을 본 뒤에 새 자식이 끼어들지 않는다.
         let mut children = self.0.children.lock().expect("children");
         if self.0.closed.load(Ordering::SeqCst) {
@@ -188,7 +191,7 @@ impl Runner {
         let mut cmd = omp_command(args);
         // 설명 대화에는 read 도구가 있다. 봇 토큰은 omp 자식에게 넘기지 않는다.
         cmd.env("TERM", "dumb").env_remove("DOCENT_TELEGRAM_TOKEN").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
-        let mut child = cmd.spawn().map_err(|e| failed(spawn_code(&e)))?;
+        let mut child = cmd.spawn().map_err(|e| failed(spawn_code(&e, lang), lang))?;
         let (stdin, stdout) = (child.stdin.take().expect("piped stdin"), child.stdout.take().expect("piped stdout"));
         let (kill, mut kill_rx) = mpsc::unbounded_channel();
         let (exit_tx, exit) = watch::channel(None);
@@ -271,7 +274,7 @@ impl Explainer for Runner {
         args.extend(["--no-tools", "--thinking", call.thinking, "--system-prompt", call.system].map(String::from));
         args.extend(model_flags(call.model));
         args.push(call.task.to_string());
-        let Proc { mut stdin, mut stdout, kill, exit } = self.launch(&args)?;
+        let Proc { mut stdin, mut stdout, kill, exit } = self.launch(&args, call.lang)?;
         let input = call.input.as_bytes().to_vec();
         tokio::spawn(async move {
             let _ = stdin.write_all(&input).await;
@@ -285,14 +288,14 @@ impl Explainer for Runner {
             (out, code) = read => match code {
                 Some(0) => {
                     let output = print_output(&out);
-                    if output.is_empty() { Err(empty_answer()) } else { Ok(output) }
+                    if output.is_empty() { Err(empty_answer(call.lang)) } else { Ok(output) }
                 }
-                Some(code) => Err(failed(&code.to_string())),
-                None => Err(failed("실행 중단")),
+                Some(code) => Err(failed(&code.to_string(), call.lang)),
+                None => Err(failed(t(call.lang, "server.runner.aborted"), call.lang)),
             },
             () = tokio::time::sleep(self.0.timeout) => {
                 let _ = kill.send(Sig::Term);
-                Err(failed("시간 제한"))
+                Err(failed(t(call.lang, "server.runner.timeout"), call.lang))
             }
             () = signal.wait() => {
                 let _ = kill.send(Sig::Term);
@@ -301,15 +304,15 @@ impl Explainer for Runner {
         }
     }
 
-    fn conversation(&self, system: &str, model: &JsValue) -> Result<Conversation> {
+    fn conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Conversation> {
         let mut args: Vec<String> = vec!["--mode".into(), "rpc".into()];
         args.extend(self.0.base.iter().cloned());
         args.extend(["--tools", "read", "--system-prompt", system].map(String::from));
         args.extend(model_flags(model));
-        match self.launch(&args) {
-            Ok(proc) => Ok(Conversation::start(proc, self.0.timeout)),
+        match self.launch(&args, lang) {
+            Ok(proc) => Ok(Conversation::start(proc, self.0.timeout, lang)),
             Err(e) if e.cancelled => Err(e),
-            Err(e) => Ok(Conversation::dead(e, self.0.timeout)),
+            Err(e) => Ok(Conversation::dead(e, self.0.timeout, lang)),
         }
     }
 }
@@ -342,18 +345,20 @@ struct Conv {
     ready: watch::Sender<Option<Result<()>>>,
     kill: Option<mpsc::UnboundedSender<Sig>>,
     timeout: Duration,
+    /// 이 대화의 언어(풀 키에 언어가 들어 있어 대화마다 하나다). 실패 글을 이 언어로 만든다.
+    lang: Lang,
 }
 
 /// 살아 있는 `omp --mode rpc` 대화 하나.
 #[derive(Clone)]
 pub struct Conversation(Arc<Conv>);
 
-fn exited_error() -> Error {
-    Error::new(502, format!("설명 생성기가 종료됐어요. {FAILED}"))
+fn exited_error(lang: Lang) -> Error {
+    Error::new(502, t(lang, "server.runner.exited"))
 }
 
-fn rejected() -> Error {
-    Error::new(502, format!("설명 생성기가 요청을 거절했어요. {FAILED}"))
+fn rejected(lang: Lang) -> Error {
+    Error::new(502, t(lang, "server.runner.rejected"))
 }
 
 /// 마지막 assistant 메시지의 text 조각을 이어 붙여 다듬은 것.
@@ -382,10 +387,10 @@ impl ConvState {
         }
     }
 
-    fn send(&mut self, command: &[(&str, JsValue)]) -> oneshot::Receiver<Result<JsValue>> {
+    fn send(&mut self, command: &[(&str, JsValue)], lang: Lang) -> oneshot::Receiver<Result<JsValue>> {
         let (tx, rx) = oneshot::channel();
         if self.exited {
-            let _ = tx.send(Err(exited_error()));
+            let _ = tx.send(Err(exited_error(lang)));
             return rx;
         }
         self.next_id += 1;
@@ -403,17 +408,17 @@ impl ConvState {
     }
 }
 
-async fn response(rx: oneshot::Receiver<Result<JsValue>>) -> Result<JsValue> {
-    rx.await.unwrap_or_else(|_| Err(exited_error()))
+async fn response(rx: oneshot::Receiver<Result<JsValue>>, lang: Lang) -> Result<JsValue> {
+    rx.await.unwrap_or_else(|_| Err(exited_error(lang)))
 }
 
 impl Conv {
     /// 보내고 답은 기다리지 않는다. 거절되면 `end_on_error` 일 때 턴을 실패로 끝낸다.
     fn send_detached(self: &Arc<Self>, st: &mut ConvState, command: &[(&str, JsValue)], end_on_error: bool) {
-        let rx = st.send(command);
+        let rx = st.send(command, self.lang);
         let conv = self.clone();
         tokio::spawn(async move {
-            if let Err(e) = response(rx).await
+            if let Err(e) = response(rx, conv.lang).await
                 && end_on_error
             {
                 conv.st.lock().expect("conversation").end_turn(Err(e));
@@ -441,9 +446,9 @@ impl Conv {
             let failed = matches!(frame.get("success"), JsValue::Bool(false));
             let pending = frame.get("id").as_str().and_then(|id| st.responses.remove(&id.to_utf8_lossy()));
             if let Some(pending) = pending {
-                let _ = pending.send(if failed { Err(rejected()) } else { Ok(frame.get("data").clone()) });
+                let _ = pending.send(if failed { Err(rejected(self.lang)) } else { Ok(frame.get("data").clone()) });
             } else if failed && st.turn.is_some() && (is_str(frame.get("command"), "prompt") || is_str(frame.get("command"), "abort_and_prompt")) {
-                st.end_turn(Err(rejected()));
+                st.end_turn(Err(rejected(self.lang)));
             }
             return;
         }
@@ -484,7 +489,7 @@ impl Conv {
             if text.is_empty() {
                 text = trim(&turn.text).to_string();
             }
-            st.end_turn(if text.is_empty() { Err(empty_answer()) } else { Ok(text) });
+            st.end_turn(if text.is_empty() { Err(empty_answer(self.lang)) } else { Ok(text) });
         }
     }
 
@@ -503,21 +508,21 @@ impl Conv {
 }
 
 impl Conversation {
-    fn new(st: ConvState, ready: Option<Result<()>>, kill: Option<mpsc::UnboundedSender<Sig>>, timeout: Duration) -> Arc<Conv> {
-        Arc::new(Conv { st: Mutex::new(st), ready: watch::channel(ready).0, kill, timeout })
+    fn new(st: ConvState, ready: Option<Result<()>>, kill: Option<mpsc::UnboundedSender<Sig>>, timeout: Duration, lang: Lang) -> Arc<Conv> {
+        Arc::new(Conv { st: Mutex::new(st), ready: watch::channel(ready).0, kill, timeout, lang })
     }
 
     /// 띄우지 못한 대화. 묻는 즉시 실행 오류다.
-    fn dead(error: Error, timeout: Duration) -> Self {
+    fn dead(error: Error, timeout: Duration, lang: Lang) -> Self {
         let st = ConvState { exited: true, stdin: None, responses: HashMap::new(), next_id: 0, turn: None, turns: 0 };
-        Self(Self::new(st, Some(Err(error)), None, timeout))
+        Self(Self::new(st, Some(Err(error)), None, timeout, lang))
     }
 
-    fn start(proc: Proc, timeout: Duration) -> Self {
+    fn start(proc: Proc, timeout: Duration, lang: Lang) -> Self {
         let Proc { mut stdin, stdout, kill, exit } = proc;
         let (writer, mut lines) = mpsc::unbounded_channel::<String>();
         let st = ConvState { exited: false, stdin: Some(writer), responses: HashMap::new(), next_id: 0, turn: None, turns: 0 };
-        let conv = Self::new(st, None, Some(kill), timeout);
+        let conv = Self::new(st, None, Some(kill), timeout, lang);
         // 닫으면(보내는 쪽이 모두 사라지면) stdin 을 닫는다.
         tokio::spawn(async move {
             while let Some(line) = lines.recv().await {
@@ -551,8 +556,8 @@ impl Conversation {
             let code = exit_code(exit).await;
             let mut st = reader.st.lock().expect("conversation");
             st.exited = true;
-            let detail = code.map_or_else(|| "중단".to_string(), |c| c.to_string());
-            reader.fail(&mut st, Error::new(502, format!("설명 생성기가 종료됐어요 ({detail}). {FAILED}")));
+            let detail = code.map_or_else(|| t(reader.lang, "server.runner.stopped").to_string(), |c| c.to_string());
+            reader.fail(&mut st, Error::new(502, t_with(reader.lang, "server.runner.exited_code", &[("detail", &detail)])));
         });
         Self(conv)
     }
@@ -572,10 +577,10 @@ impl Dialog for Conversation {
             return Err(Error::cancelled());
         }
         let mut ready = conv.ready.subscribe();
-        let ready = ready.wait_for(Option::is_some).await.map_or(Err(exited_error()), |r| r.clone().expect("checked"));
+        let ready = ready.wait_for(Option::is_some).await.map_or(Err(exited_error(conv.lang)), |r| r.clone().expect("checked"));
         ready?;
-        let thinking_rx = conv.st.lock().expect("conversation").send(&[("type", s("set_thinking_level")), ("level", s(thinking))]);
-        response(thinking_rx).await?;
+        let thinking_rx = conv.st.lock().expect("conversation").send(&[("type", s("set_thinking_level")), ("level", s(thinking))], conv.lang);
+        response(thinking_rx, conv.lang).await?;
         if signal.aborted() {
             return Err(Error::cancelled());
         }
@@ -590,7 +595,7 @@ impl Dialog for Conversation {
                 let mut st = timer.st.lock().expect("conversation");
                 if st.turn.as_ref().is_some_and(|t| t.seq == seq) {
                     timer.send_detached(&mut st, &[("type", s("abort"))], false);
-                    st.end_turn(Err(failed("시간 제한")));
+                    st.end_turn(Err(failed(t(timer.lang, "server.runner.timeout"), timer.lang)));
                 }
             })
             .abort_handle();
@@ -599,9 +604,9 @@ impl Dialog for Conversation {
         };
         let _ = seq;
         let work = async {
-            let prompt = conv.st.lock().expect("conversation").send(&[("type", s("prompt")), ("message", s(&message))]);
-            response(prompt).await?;
-            result.await.unwrap_or_else(|_| Err(exited_error()))
+            let prompt = conv.st.lock().expect("conversation").send(&[("type", s("prompt")), ("message", s(&message))], conv.lang);
+            response(prompt, conv.lang).await?;
+            result.await.unwrap_or_else(|_| Err(exited_error(conv.lang)))
         };
         tokio::pin!(work);
         let mut abort_sent = false;

@@ -27,6 +27,8 @@ const OMITTED: &str = "\n\n[중간 기록 생략]\n\n";
 // Jev 키가 없을 때: AI 글이 이만큼 이어지지 않으면 그 차례가 끝난 것으로 보고 마지막 답을 결과 카드로 보낸다 (ADR 0087).
 const TURN_QUIET: Duration = Duration::from_millis(15_000);
 const CATEGORIES: [&str; 4] = ["question", "result", "plan", "routine"];
+/// 감시 출처를 잃었을 때의 표식. 화면에는 `live.notice.source_lost` 로 나간다.
+const SOURCE_LOST: &str = "source-lost";
 
 fn kind_is(ev: &JsValue, kind: &str) -> bool {
     ev.get("kind").as_str().is_some_and(|k| k.eq_str(kind))
@@ -203,22 +205,19 @@ impl Watcher {
         }
     }
 
+    /// 알림은 글 대신 카탈로그 키(`notice`)로 보낸다. 화면에 보낼 때 `routes.rs` 가 지금 언어로 바꾼다(`docent_core::watch::render_notice`).
     fn warn_reduced(&mut self) {
         if self.reduced_reported || self.stopped.load(Ordering::SeqCst) {
             return;
         }
         self.reduced_reported = true;
-        let text = if self.classify {
-            "의미 분류를 사용할 수 없어 분류하지 못한 메시지는 건너뛰어요. 명시적인 질문 도구로 보낸 질문은 계속 보이지만, 일반 문장의 질문, 작업 결과, 계획은 빠질 수 있어요."
-        } else {
-            "의미 분류 키(Jev)가 없어 AI 글은 한 차례 말이 끝날 때 마지막 답만 결과 카드로 보여요. 질문 도구로 보낸 질문은 그대로 보이고, 계획은 따로 고르지 않아요."
-        };
-        self.emit(JsValue::object([("kind", JsValue::str("warn")), ("code", JsValue::str("classifier-unavailable")), ("text", JsValue::str(text)), at()]));
+        let notice = if self.classify { "live.notice.skip" } else { "live.notice.turn" };
+        self.emit(JsValue::object([("kind", JsValue::str("warn")), ("code", JsValue::str("classifier-unavailable")), ("notice", JsValue::str(notice)), at()]));
     }
 
     /// 파일과 DB 읽기는 막는 일이라 따로 돌린다.
     async fn blocking<T: Send + 'static>(&mut self, f: fn(&mut Source) -> Result<T, String>) -> Result<T, String> {
-        let mut source = self.source.take().ok_or("감시 출처를 잃었어요")?;
+        let mut source = self.source.take().ok_or(SOURCE_LOST)?;
         let (source, result) = tokio::task::spawn_blocking(move || {
             let result = f(&mut source);
             (source, result)
@@ -241,7 +240,7 @@ impl Watcher {
                 ("kind", JsValue::str("warn")),
                 ("code", JsValue::str("classifier-unavailable")),
                 ("resolved", JsValue::Bool(true)),
-                ("text", JsValue::str("의미 분류(Jev)가 켜졌어요. 이제부터 AI 글은 분류해서 카드로 보여요.")),
+                ("notice", JsValue::str("live.notice.jev_on")),
                 at(),
             ]));
         }
@@ -249,7 +248,9 @@ impl Watcher {
             self.warn_reduced();
         }
         if let Err(message) = self.step().await {
-            self.emit(JsValue::object([("kind", JsValue::str("warn")), ("text", JsValue::str(&message)), at()]));
+            // 출처를 잃은 경우만 우리 글이고, 나머지는 파일과 DB 오류 원문이다.
+            let reason = if message == SOURCE_LOST { ("notice", JsValue::str("live.notice.source_lost")) } else { ("text", JsValue::str(&message)) };
+            self.emit(JsValue::object([("kind", JsValue::str("warn")), reason, at()]));
         }
     }
 
@@ -258,7 +259,7 @@ impl Watcher {
             let Some(events) = self.blocking(Source::start).await? else { return Ok(()) };
             self.started = true;
             self.send_replay(&events).await;
-            self.emit(JsValue::object([("kind", JsValue::str("hello")), ("text", JsValue::str("이 세션을 지켜보고 있어요")), at()]));
+            self.emit(JsValue::object([("kind", JsValue::str("hello")), ("notice", JsValue::str("live.notice.watching")), at()]));
             return Ok(());
         }
         for ev in self.blocking(Source::next).await? {

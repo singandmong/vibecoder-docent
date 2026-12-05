@@ -26,13 +26,16 @@ fn placeholders(text: &str) -> BTreeSet<String> {
     re.captures_iter(text).map(|c| c.unwrap()[1].to_string()).collect()
 }
 
-/// `crates/docent-core/src` 의 모든 Rust 소스(ADR 0095 5절 "한글 리터럴 잔존"). 저장소 기준 경로, 이름순.
-fn core_sources() -> Vec<String> {
+/// 화면 글을 검사하는 Rust 소스(ADR 0095 5절 "한글 리터럴 잔존"): `crates/docent-core/src` 전체(L1)와 `crates/docent-server/src` 에서
+/// 텔레그램(`telegram/`, L4)을 뺀 전체(L2b). 저장소 기준 경로, 이름순.
+fn screen_sources() -> Vec<String> {
     fn walk(dir: &Path, out: &mut Vec<String>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
             if path.is_dir() {
-                walk(&path, out);
+                if !path.ends_with("crates/docent-server/src/telegram") {
+                    walk(&path, out);
+                }
             } else if path.extension().is_some_and(|e| e == "rs") {
                 out.push(path.strip_prefix(root()).unwrap().to_string_lossy().replace('\\', "/"));
             }
@@ -40,6 +43,7 @@ fn core_sources() -> Vec<String> {
     }
     let mut out = Vec::new();
     walk(&root().join("crates/docent-core/src"), &mut out);
+    walk(&root().join("crates/docent-server/src"), &mut out);
     out.sort();
     out
 }
@@ -129,12 +133,15 @@ fn keys_named_in_code_exist_and_plural_keys_have_both_forms() {
     let ko = catalog(Lang::Ko);
     let sections: HashSet<&str> = ko.keys().filter_map(|k| k.split('.').next()).collect();
     let key_like = Regex::new(r"^[a-z]+(?:\.[a-z0-9_]+)+$").unwrap();
-    let plural_call = Regex::new(r#"\btn\(\s*[^,()]+,\s*"([^"]+)""#).unwrap();
-    let sources: Vec<(String, String)> = core_sources().into_iter().map(|p| (read(&p), p)).collect();
+    // 첫 인자는 이름이나 한 겹 괄호를 쓴 식(`lang`, `store.lang()`, `(self.lang)()`).
+    let plural_call = Regex::new(r#"\btn\(\s*(?:[^,()]|\([^()]*\))+,\s*"([^"]+)""#).unwrap();
+    let sources: Vec<(String, String)> = screen_sources().into_iter().map(|p| (read(&p), p)).collect();
     let mut named = BTreeSet::new();
     let mut plural = BTreeSet::new();
     for (src, path) in &sources {
-        named.extend(rust_literals(src));
+        // 서버 소스는 파일 이름(`app.dmg`) 같은 글이 섞이므로 서버 글 구역(`server.`, `live.`)의 글만 키로 본다.
+        let server = path.starts_with("crates/docent-server/");
+        named.extend(rust_literals(src).into_iter().filter(|l| !server || l.starts_with("server.") || l.starts_with("live.")));
         for call in plural_call.captures_iter(src.as_str()) {
             let key = call.unwrap()[1].to_string();
             for lang in Lang::ALL {
@@ -157,7 +164,7 @@ fn keys_named_in_code_exist_and_plural_keys_have_both_forms() {
     }
     assert!(checked > 30, "{checked}");
     // `t`, `t_with`, JS `ui.t` 로 부르는 키는 카탈로그에 그 이름 그대로 있어야 한다(복수형 밑키나 `.one` 을 `t` 로 부르면 화면에 키 글자가 나온다).
-    let rust_t = Regex::new(r#"\bt(?:_with)?\(\s*[^,()]+,\s*"([^"]+)""#).unwrap();
+    let rust_t = Regex::new(r#"\bt(?:_with)?\(\s*(?:[^,()]|\([^()]*\))+,\s*"([^"]+)""#).unwrap();
     let js_t = Regex::new(r#"\.t\(\s*"([^"]+)""#).unwrap();
     let calls = sources
         .iter()
@@ -192,7 +199,7 @@ fn shared_js_ko_tables_match_the_catalog() {
 /// 소스의 한글 리터럴은 허용 목록(`app/i18n/keep-ko.txt`, `경로<TAB>리터럴`)에 그 파일 것으로 있어야 하고, 목록의 줄은 모두 소스에 있어야 한다.
 /// `경로<TAB>*` 는 그 파일 통째 예외다.
 #[test]
-fn hangul_literals_in_core_sources_are_allowlisted_per_file() {
+fn hangul_literals_in_screen_sources_are_allowlisted_per_file() {
     let list = read("app/i18n/keep-ko.txt");
     let allow: BTreeSet<(&str, &str)> = list
         .lines()
@@ -201,7 +208,7 @@ fn hangul_literals_in_core_sources_are_allowlisted_per_file() {
         .collect();
     let mut found = BTreeSet::new();
     let mut stray = Vec::new();
-    for path in core_sources() {
+    for path in screen_sources() {
         if allow.contains(&(path.as_str(), "*")) {
             found.insert((path.clone(), "*".to_string()));
             continue;

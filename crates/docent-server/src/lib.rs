@@ -94,10 +94,10 @@ impl App {
         update::capture_exe();
         update::remove_stale_old();
         let home = settings.sessions_home.clone().unwrap_or_default();
-        let catalog = Arc::new(Catalog::new(&home, &settings.config));
-        let peers = Peers::new(settings.env_peers.clone(), settings.config.get("peers"), Arc::new(SshAliases::new(home)));
-        catalog.replace_peers(peers.providers(&[]));
         let store = Arc::new(store);
+        let catalog = Arc::new(Catalog::new(&home, &settings.config, store.lang_of()));
+        let peers = Peers::new(settings.env_peers.clone(), settings.config.get("peers"), Arc::new(SshAliases::new(home)), store.lang_of());
+        catalog.replace_peers(peers.providers(&[]));
         // 언어별 프롬프트를 모두 쓴다. 준비 줄에는 ko 도슨트 프롬프트(`docent.md`) 경로를 보인다.
         let prompts = Prompts::write(tmp_root)?;
         let docent = tmp_root.join("docent.md");
@@ -105,7 +105,8 @@ impl App {
         let jev = Arc::new(Jev::new(settings.jev_config.clone()));
         let mut providers = live::local_providers(&catalog, &jev);
         providers.extend(catalog.peers().into_iter().map(|p| p as Arc<dyn WatchProvider>));
-        let watch = Arc::new(WatchRegistry::new(providers, jv::now_iso));
+        let lang_of = store.lang_of();
+        let watch = Arc::new(WatchRegistry::new(providers, jv::now_iso).with_lang(move || lang_of()));
         // 뒤늦은 학습 분류를 라이브 허브(`hub.notify`)로 보고 있는 화면에 알린다. 허브는 설명 엔진 뒤에 만들어진다.
         let hub_slot: Arc<OnceLock<Weak<Hub>>> = Arc::default();
         let slot = hub_slot.clone();

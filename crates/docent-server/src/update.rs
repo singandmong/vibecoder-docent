@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsValue, parse};
 use reqwest::Url;
 use sha2::{Digest, Sha256};
@@ -30,10 +31,9 @@ const MAX_API: u64 = 4 * 1024 * 1024;
 /// 압축 파일 안에서 찾는 실행 파일 이름.
 const EXE_NAME: &str = if cfg!(windows) { "docent.exe" } else { "docent" };
 
-/// 이 실행 파일을 여기서 바꿀 수 없을 때의 안내(계획 §7 `canInstall` 규칙). 정본은 이 상수 하나다.
-/// 바깥 시험은 `DOCENT_NOT_INSTALLABLE_REASON` 에 이 글을 넣어 돌린다.
+/// 이 실행 파일을 여기서 바꿀 수 없을 때의 안내(계획 §7 `canInstall` 규칙). 화면에는 `server.update.not_installable`(ko 값이 이 글과 같다)로 보낸다.
+/// `docent update` 와 그 시험이 이 ko 상수를 직접 쓴다(CLI 를 옮기는 L5 전까지). 바깥 시험은 `DOCENT_NOT_INSTALLABLE_REASON` 에 이 글을 넣어 돌린다.
 pub const NOT_INSTALLABLE_REASON: &str = "설치 명령으로 설치한 docent 만 여기서 업데이트할 수 있어요. 소스에서 빌드해 실행 중이면 다시 빌드하고, macOS 앱은 앱 메뉴의 '업데이트 확인'으로 올려 주세요.";
-const LOOPBACK_ONLY: &str = "업데이트는 서버를 켠 컴퓨터에서 이 컴퓨터의 주소로 연 화면에서만 할 수 있어요.";
 
 /// `v1.2.3` 또는 `1.2.3` 을 `[1, 2, 3]` 으로. 시험판(`1.2.3-rc.1`)이나 다른 모양은 None.
 pub fn parse_version(text: &str) -> Option<[u64; 3]> {
@@ -71,11 +71,15 @@ pub struct Latest {
     pub available: bool,
     /// 받을 곳이 이 저장소의 릴리스이고 sha256 이 있을 때만 참이다.
     pub installable: bool,
+    /// 설치할 수 없는 이유(ko 글). `docent update` 가 그대로 찍는다(L5 전까지). 화면은 `reason_key` 를 지금 언어로 바꿔 보낸다.
     pub reason: Option<&'static str>,
+    /// `reason` 의 카탈로그 키. 확인 결과를 5분 기억하므로 글 대신 키를 두고 보낼 때 언어를 정한다.
+    pub reason_key: Option<&'static str>,
     pub file: Option<Asset>,
     /// macOS 앱 DMG(P5 가 쓴다). 서버가 최신이어도 담는다. 앱은 서버보다 오래됐을 수 있다.
     pub app: Option<Asset>,
     pub app_reason: Option<&'static str>,
+    pub app_reason_key: Option<&'static str>,
     pub published_at: JsValue,
 }
 
@@ -149,34 +153,36 @@ fn trusted_asset_url(raw: &str, trust_any: bool) -> Option<String> {
     (trust_any || github).then(|| url.to_string())
 }
 
-/// GitHub 릴리스 JSON 을 읽는다. 시험판과 초안, 읽을 수 없는 태그는 502.
-pub fn parse_release(release: &JsValue, current: &str, trust_any_url: bool, target: Option<&str>) -> Result<Latest> {
+/// GitHub 릴리스 JSON 을 읽는다. 시험판과 초안, 읽을 수 없는 태그는 None(호출한 쪽이 502 로 알린다).
+pub fn parse_release(release: &JsValue, current: &str, trust_any_url: bool, target: Option<&str>) -> Option<Latest> {
     let latest = release.get("tag_name").as_str().and_then(|t| parse_version(&t.to_utf8_lossy())).map(|[a, b, c]| format!("{a}.{b}.{c}"));
-    let Some(latest) = latest.filter(|_| !release.get("draft").truthy() && !release.get("prerelease").truthy()) else {
-        return Err(Error::new(502, "GitHub 에서 읽을 수 있는 정식 릴리스를 찾지 못했어요."));
-    };
+    let latest = latest.filter(|_| !release.get("draft").truthy() && !release.get("prerelease").truthy())?;
     let available = is_newer(&latest, current);
     let check = |name: &str| -> std::result::Result<Asset, &'static str> {
         let assets = release.get("assets").as_array().map(Vec::as_slice).unwrap_or_default();
-        let asset = assets.iter().find(|a| a.get("name").as_str().is_some_and(|n| n.to_utf8_lossy() == name)).ok_or("릴리스에 설치 파일이 없어요.")?;
-        let sha256 = asset.get("digest").as_str().and_then(|d| digest_hex(&d.to_utf8_lossy())).ok_or("릴리스 파일의 sha256 을 확인할 수 없어 설치하지 않아요.")?;
+        let asset = assets.iter().find(|a| a.get("name").as_str().is_some_and(|n| n.to_utf8_lossy() == name)).ok_or("server.update.no_asset")?;
+        let sha256 = asset.get("digest").as_str().and_then(|d| digest_hex(&d.to_utf8_lossy())).ok_or("server.update.no_digest")?;
         let raw = asset.get("browser_download_url").as_str().map(|u| u.to_utf8_lossy()).unwrap_or_default();
-        let url = trusted_asset_url(&raw, trust_any_url).ok_or("릴리스 파일 주소가 이 프로젝트의 것이 아니에요.")?;
+        let url = trusted_asset_url(&raw, trust_any_url).ok_or("server.update.foreign_url")?;
         Ok(Asset { url, sha256 })
     };
     let binary = match target {
         Some(target) => check(&binary_asset_name(&latest, target)),
-        None => Err("이 컴퓨터용 설치 파일이 없어요."),
+        None => Err("server.update.no_target"),
     };
     let app = check(&app_asset_name(&latest));
-    let reason = binary.as_ref().err().copied().filter(|_| available);
-    Ok(Latest {
+    let reason_key = binary.as_ref().err().copied().filter(|_| available);
+    let app_reason_key = app.as_ref().err().copied().filter(|_| available);
+    let ko = |key: Option<&'static str>| key.map(|key| t(Lang::Ko, key));
+    Some(Latest {
         current: current.to_string(),
         available,
-        installable: available && reason.is_none(),
-        reason,
-        file: binary.ok().filter(|_| available && reason.is_none()),
-        app_reason: app.as_ref().err().copied().filter(|_| available),
+        installable: available && reason_key.is_none(),
+        reason: ko(reason_key),
+        reason_key,
+        file: binary.ok().filter(|_| available && reason_key.is_none()),
+        app_reason: ko(app_reason_key),
+        app_reason_key,
         app: app.ok(),
         published_at: release.get("published_at").clone(),
         latest,
@@ -184,34 +190,40 @@ pub fn parse_release(release: &JsValue, current: &str, trust_any_url: bool, targ
 }
 
 /// GitHub 클라이언트(계획 §3.7): https 리다이렉트만 5번까지. `loopback_http` 는 시험용 가짜 서버 때문에 `http://127.0.0.1` 도 허용하고 환경 프록시를 쓰지 않는다.
-fn client(loopback_http: bool, timeout: Duration) -> Result<reqwest::Client> {
+fn client(loopback_http: bool, timeout: Duration, lang: Lang) -> Result<reqwest::Client> {
     let policy = reqwest::redirect::Policy::custom(move |attempt| {
         // previous 에는 처음 요청이 들어 있어서 지금 따라가려는 리다이렉트는 previous.len() 번째다.
         if attempt.previous().len() > MAX_REDIRECTS {
-            return attempt.error("리다이렉트가 너무 많아요");
+            return attempt.error(t(lang, "server.update.too_many_redirects"));
         }
-        if allowed_url(attempt.url(), loopback_http) { attempt.follow() } else { attempt.error("https 가 아닌 주소로는 따라가지 않아요") }
+        if allowed_url(attempt.url(), loopback_http) { attempt.follow() } else { attempt.error(t(lang, "server.update.redirect_not_https")) }
     });
     let mut builder = reqwest::Client::builder().redirect(policy).timeout(timeout).user_agent("vibecoder-docent");
     if loopback_http {
         builder = builder.no_proxy();
     }
-    builder.build().map_err(|_| Error::new(502, "새 버전을 확인하지 못했어요 (클라이언트를 만들지 못했어요)."))
+    builder.build().map_err(|_| Error::new(502, t(lang, "server.update.no_client")))
 }
 
 /// 본문을 `cap` 바이트까지만 읽는다. 넘으면 오류다(전부 받은 뒤에 자르지 않는다).
-async fn read_capped(mut response: reqwest::Response, cap: u64) -> std::result::Result<Vec<u8>, String> {
+async fn read_capped(mut response: reqwest::Response, cap: u64, lang: Lang) -> std::result::Result<Vec<u8>, String> {
+    let too_big = || t(lang, "server.update.too_big").to_string();
     if response.content_length().is_some_and(|n| n > cap) {
-        return Err("파일이 너무 커요".to_string());
+        return Err(too_big());
     }
     let mut out = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|e| if e.is_timeout() { "시간 초과".to_string() } else { "연결 실패".to_string() })? {
+    while let Some(chunk) = response.chunk().await.map_err(|e| failure(&e, lang))? {
         if out.len() as u64 + chunk.len() as u64 > cap {
-            return Err("파일이 너무 커요".to_string());
+            return Err(too_big());
         }
         out.extend_from_slice(&chunk);
     }
     Ok(out)
+}
+
+/// 요청 실패의 짧은 이유(시간 초과, 연결 실패).
+fn failure(e: &reqwest::Error, lang: Lang) -> String {
+    t(lang, if e.is_timeout() { "server.update.timeout" } else { "server.update.connect_failed" }).to_string()
 }
 
 /// `DOCENT_UPDATE_API` 가 있으면 시험이다(가짜 GitHub). 서버와 `docent update` 가 같은 값을 쓴다.
@@ -221,8 +233,13 @@ pub fn test_mode() -> bool {
 
 static CACHE: Mutex<Option<(Instant, String, Latest)>> = Mutex::new(None);
 
-/// 가장 새 정식 릴리스를 확인한다. 같은 주소와 버전의 결과는 5분 동안 다시 쓴다(`fresh` 면 건너뛴다).
+/// 가장 새 정식 릴리스를 확인한다. 같은 주소와 버전의 결과는 5분 동안 다시 쓴다(`fresh` 면 건너뛴다). 오류 글은 ko(`docent update`, L5 전까지).
 pub async fn check_latest(current: &str, fresh: bool) -> Result<Latest> {
+    check_latest_in(current, fresh, Lang::Ko).await
+}
+
+/// `check_latest` 의 오류 글을 `lang` 으로.
+pub async fn check_latest_in(current: &str, fresh: bool, lang: Lang) -> Result<Latest> {
     let api = std::env::var("DOCENT_UPDATE_API").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| RELEASE_API.to_string());
     let target = target_triple();
     let trust_any_url = api != RELEASE_API;
@@ -233,20 +250,20 @@ pub async fn check_latest(current: &str, fresh: bool) -> Result<Latest> {
             return Ok(value.clone());
         }
     }
-    let unreachable = |why: &str| Error::new(502, format!("새 버전을 확인하지 못했어요. 인터넷 연결을 확인하세요 ({why})."));
-    let url = Url::parse(&api).ok().filter(|url| allowed_url(url, trust_any_url)).ok_or_else(|| unreachable("릴리스 주소가 올바르지 않아요"))?;
-    let response = client(trust_any_url, Duration::from_secs(10))?
+    let unreachable = |why: &str| Error::new(502, t_with(lang, "server.update.unreachable", &[("why", why)]));
+    let url = Url::parse(&api).ok().filter(|url| allowed_url(url, trust_any_url)).ok_or_else(|| unreachable(t(lang, "server.update.bad_api")))?;
+    let response = client(trust_any_url, Duration::from_secs(10), lang)?
         .get(url)
         .header("accept", "application/vnd.github+json")
         .send()
         .await
-        .map_err(|e| unreachable(if e.is_timeout() { "시간 초과" } else { "연결 실패" }))?;
+        .map_err(|e| unreachable(&failure(&e, lang)))?;
     if !response.status().is_success() {
-        return Err(Error::new(502, format!("새 버전을 확인하지 못했어요 (GitHub HTTP {}).", response.status().as_u16())));
+        return Err(Error::new(502, t_with(lang, "server.update.http", &[("status", &response.status().as_u16().to_string())])));
     }
-    let body = read_capped(response, MAX_API).await.map_err(|why| unreachable(&why))?;
+    let body = read_capped(response, MAX_API, lang).await.map_err(|why| unreachable(&why))?;
     let release = parse(&String::from_utf8_lossy(&body)).unwrap_or(JsValue::Null);
-    let value = parse_release(&release, current, trust_any_url, target)?;
+    let value = parse_release(&release, current, trust_any_url, target).ok_or_else(|| Error::new(502, t(lang, "server.update.no_release")))?;
     *CACHE.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), key, value.clone()));
     Ok(value)
 }
@@ -309,66 +326,71 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 pub(crate) const BINARY_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// `timeout` 은 연결부터 본문 끝까지의 전체 시간 제한이다(실행 파일은 `BINARY_TIMEOUT`, 앱 DMG 는 더 길다).
-pub(crate) async fn download(url: &str, loopback_http: bool, timeout: Duration) -> std::result::Result<Vec<u8>, String> {
-    let url = Url::parse(url).ok().filter(|url| allowed_url(url, loopback_http)).ok_or("https 주소만 받아요")?;
-    let response = client(loopback_http, timeout).map_err(|e| e.message)?.get(url).send().await.map_err(|e| if e.is_timeout() { "시간 초과".to_string() } else { "연결 실패".to_string() })?;
+pub(crate) async fn download(url: &str, loopback_http: bool, timeout: Duration, lang: Lang) -> std::result::Result<Vec<u8>, String> {
+    let url = Url::parse(url).ok().filter(|url| allowed_url(url, loopback_http)).ok_or_else(|| t(lang, "server.update.https_only").to_string())?;
+    let response = client(loopback_http, timeout, lang).map_err(|e| e.message)?.get(url).send().await.map_err(|e| failure(&e, lang))?;
     if !response.status().is_success() {
         return Err(format!("HTTP {}", response.status().as_u16()));
     }
-    read_capped(response, MAX_BINARY).await
+    read_capped(response, MAX_BINARY, lang).await
 }
 
 /// 항목 하나의 실행 파일 후보를 모은다. 두 번째 후보는 거절한다.
-fn keep_binary(found: &mut Option<Vec<u8>>, reader: &mut impl Read) -> std::result::Result<(), String> {
+fn keep_binary(found: &mut Option<Vec<u8>>, reader: &mut impl Read, lang: Lang) -> std::result::Result<(), String> {
     if found.is_some() {
-        return Err(format!("압축 파일에 {EXE_NAME} 가 둘 이상 있어요."));
+        return Err(t_with(lang, "server.update.archive_dup", &[("name", EXE_NAME)]));
     }
     let mut bytes = Vec::new();
     reader.take(MAX_BINARY + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     if bytes.len() as u64 > MAX_BINARY {
-        return Err("압축 파일 안의 실행 파일이 너무 커요.".to_string());
+        return Err(t(lang, "server.update.archive_big").to_string());
     }
     *found = Some(bytes);
     Ok(())
 }
 
-const ESCAPE: &str = "압축 파일에 경로를 벗어나는 항목이 있어요.";
-const SPECIAL: &str = "압축 파일에 링크나 특수 파일 항목이 있어요.";
+fn escape(lang: Lang) -> String {
+    t(lang, "server.update.archive_escape").to_string()
+}
 
-fn extract_tar(archive: &[u8]) -> std::result::Result<Option<Vec<u8>>, String> {
+fn special(lang: Lang) -> String {
+    t(lang, "server.update.archive_special").to_string()
+}
+
+fn extract_tar(archive: &[u8], lang: Lang) -> std::result::Result<Option<Vec<u8>>, String> {
     let mut found = None;
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(archive));
     for entry in tar.entries().map_err(|e| e.to_string())? {
         let mut entry = entry.map_err(|e| e.to_string())?;
         let kind = entry.header().entry_type();
         if kind.is_symlink() || kind.is_hard_link() || kind.is_character_special() || kind.is_block_special() || kind.is_fifo() {
-            return Err(SPECIAL.to_string());
+            return Err(special(lang));
         }
         let path = entry.path().map_err(|e| e.to_string())?.into_owned();
         if path.components().any(|c| matches!(c, Component::ParentDir | Component::RootDir | Component::Prefix(_))) {
-            return Err(ESCAPE.to_string());
+            return Err(escape(lang));
         }
         if kind.is_file() && path.file_name().is_some_and(|n| n == EXE_NAME) {
-            keep_binary(&mut found, &mut entry)?;
+            keep_binary(&mut found, &mut entry, lang)?;
         }
     }
     Ok(found)
 }
 
-fn extract_zip(archive: &[u8]) -> std::result::Result<Option<Vec<u8>>, String> {
+fn extract_zip(archive: &[u8], lang: Lang) -> std::result::Result<Option<Vec<u8>>, String> {
     let mut found = None;
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).map_err(|e| e.to_string())?;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(|e| e.to_string())?;
         if entry.enclosed_name().is_none() {
-            return Err(ESCAPE.to_string());
+            return Err(escape(lang));
         }
         // 파일 종류 비트: 0 은 모름, 0o100000 은 일반 파일, 0o040000 은 폴더. 심볼릭 링크(0o120000)와 장치는 거절한다.
         if entry.is_symlink() || entry.unix_mode().is_some_and(|mode| !matches!(mode & 0o170_000, 0 | 0o100_000 | 0o040_000)) {
-            return Err(SPECIAL.to_string());
+            return Err(special(lang));
         }
         if entry.is_file() && Path::new(entry.name()).file_name().is_some_and(|n| n == EXE_NAME) {
-            keep_binary(&mut found, &mut entry)?;
+            keep_binary(&mut found, &mut entry, lang)?;
         }
     }
     Ok(found)
@@ -401,13 +423,13 @@ fn retry_locked<T>(mut op: impl FnMut() -> std::io::Result<T>) -> std::io::Resul
 }
 
 /// 압축 파일 안의 실행 파일을 꺼내 `exe` 자리를 바꾼다. 경로를 벗어나거나 링크인 항목이 하나라도 있거나 실행 파일이 없거나 둘 이상이면 아무것도 바꾸지 않는다.
-fn replace_exe(archive: &[u8], format: Format, exe: &Path) -> std::result::Result<(), String> {
+fn replace_exe(archive: &[u8], format: Format, exe: &Path, lang: Lang) -> std::result::Result<(), String> {
     let found = match format {
-        Format::TarGz => extract_tar(archive)?,
-        Format::Zip => extract_zip(archive)?,
+        Format::TarGz => extract_tar(archive, lang)?,
+        Format::Zip => extract_zip(archive, lang)?,
     };
-    let bytes = found.ok_or_else(|| format!("압축 파일에 {EXE_NAME} 가 없어요."))?;
-    let dir = exe.parent().ok_or("실행 파일 폴더를 알 수 없어요.")?;
+    let bytes = found.ok_or_else(|| t_with(lang, "server.update.archive_missing", &[("name", EXE_NAME)]))?;
+    let dir = exe.parent().ok_or_else(|| t(lang, "server.update.exe_dir").to_string())?;
     let mut tmp = tempfile::Builder::new().prefix(".docent-update-").tempfile_in(dir).map_err(|e| e.to_string())?;
     std::io::Write::write_all(&mut tmp, &bytes).map_err(|e| e.to_string())?;
     tmp.as_file().sync_all().map_err(|e| e.to_string())?;
@@ -438,21 +460,26 @@ fn replace_exe(archive: &[u8], format: Format, exe: &Path) -> std::result::Resul
         // 새 파일을 못 놓았으면 옛 파일을 제자리로 돌린다. 이것도 못 하면 옛 파일이 어디 있는지 알린다.
         return Err(match retry_locked(|| std::fs::rename(&aside, exe)) {
             Ok(()) => why.clone(),
-            Err(back) => format!("{why} (옛 파일을 되돌리지 못했어요: {back}. {} 를 docent.exe 로 바꿔 두세요)", aside.display()),
+            Err(back) => t_with(lang, "server.update.restore_failed", &[("why", why.as_str()), ("back", &back.to_string()), ("aside", &aside.display().to_string())]),
         });
     }
     persisted
 }
 
-/// 릴리스 파일을 받아 sha256 을 확인하고 `exe` 자리를 바꾼다. 확인이 어긋나면 설치하지 않는다.
+/// 릴리스 파일을 받아 sha256 을 확인하고 `exe` 자리를 바꾼다. 확인이 어긋나면 설치하지 않는다. 오류 글은 ko(`docent update`, L5 전까지).
 pub async fn install_release(url: &str, sha256: &str, exe: &Path, loopback_http: bool, format: Format) -> Result<()> {
-    let bytes = download(url, loopback_http, BINARY_TIMEOUT).await.map_err(|why| Error::new(502, format!("새 버전을 내려받지 못했어요 ({why}).")))?;
+    install_release_in(url, sha256, exe, loopback_http, format, Lang::Ko).await
+}
+
+/// `install_release` 의 오류 글을 `lang` 으로.
+pub async fn install_release_in(url: &str, sha256: &str, exe: &Path, loopback_http: bool, format: Format, lang: Lang) -> Result<()> {
+    let bytes = download(url, loopback_http, BINARY_TIMEOUT, lang).await.map_err(|why| Error::new(502, t_with(lang, "server.update.download_failed", &[("why", &why)])))?;
     if hex(&Sha256::digest(&bytes)) != sha256 {
-        return Err(Error::new(502, "내려받은 파일이 GitHub 가 알려 준 sha256 과 달라요. 설치하지 않았어요."));
+        return Err(Error::new(502, t(lang, "server.update.sha_mismatch")));
     }
     let exe = exe.to_path_buf();
-    let done = tokio::task::spawn_blocking(move || replace_exe(&bytes, format, &exe)).await.map_err(|_| Error::new(500, "설치하지 못했어요: 설치 작업이 끝나지 않았어요."))?;
-    done.map_err(|why| Error::new(500, format!("설치하지 못했어요: {why}")))
+    let done = tokio::task::spawn_blocking(move || replace_exe(&bytes, format, &exe, lang)).await.map_err(|_| Error::new(500, t(lang, "server.update.install_unfinished")))?;
+    done.map_err(|why| Error::new(500, t_with(lang, "server.update.install_failed", &[("why", &why)])))
 }
 
 /// 서비스 관리자(launchd, systemd)가 이 프로세스를 다시 띄워 주는가(ADR 0089: `DOCENT_SUPERVISED` 또는 `INVOCATION_ID`).
@@ -525,23 +552,24 @@ impl Drop for Busy {
 /// 설치 본체. HTTP 와 텔레그램 봇이 같이 쓴다. 누가 불렀는지는 호출한 쪽이 확인한다.
 /// `expect` 가 있으면 지금 최신이 그 버전일 때만 설치한다.
 pub async fn perform(app: &App, expect: Option<&str>) -> Result<JsValue> {
-    let mut busy = Busy::take().ok_or_else(|| Error::new(409, "이미 업데이트하고 있어요."))?;
-    install_latest(app, expect, &mut busy).await
+    let lang = app.store.lang();
+    let mut busy = Busy::take().ok_or_else(|| Error::new(409, t(lang, "server.update.busy")))?;
+    install_latest(app, expect, &mut busy, lang).await
 }
 
-async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy) -> Result<JsValue> {
+async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy, lang: Lang) -> Result<JsValue> {
     if let Some(bundle) = app_update::running_bundle() {
-        return install_app(app, expect, busy, bundle).await;
+        return install_app(app, expect, busy, bundle, lang).await;
     }
-    let Some(exe) = installable_exe_blocking().await else { return Err(Error::new(403, NOT_INSTALLABLE_REASON)) };
-    let latest = check_latest(env!("CARGO_PKG_VERSION"), true).await?;
+    let Some(exe) = installable_exe_blocking().await else { return Err(Error::new(403, t(lang, "server.update.not_installable"))) };
+    let latest = check_latest_in(env!("CARGO_PKG_VERSION"), true, lang).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
         return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
     }
     let Some(file) = latest.file.as_ref().filter(|_| latest.installable) else {
-        return Err(Error::new(409, latest.reason.unwrap_or("릴리스에 설치 파일이 없어요.")));
+        return Err(Error::new(409, t(lang, latest.reason_key.unwrap_or("server.update.no_asset"))));
     };
-    install_release(&file.url, &file.sha256, &exe, test_mode(), host_format()).await?;
+    install_release_in(&file.url, &file.sha256, &exe, test_mode(), host_format(), lang).await?;
     busy.release = false;
     let port = app.settings.port;
     let restart = tokio::task::spawn_blocking(move || schedule_restart(port, &exe)).await.unwrap_or("respawn");
@@ -550,16 +578,16 @@ async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy) -> Res
 }
 
 /// 행 1: 서버 실행 파일이 `.app` 안이면 DMG 로 앱 전체를 바꾼다. 실행자를 띄운 뒤 `restart: "supervisor"` 로 답하고, 실행자가 2초(`GRACE`) 뒤 서비스를 내린다.
-async fn install_app(app: &App, expect: Option<&str>, busy: &mut Busy, bundle: PathBuf) -> Result<JsValue> {
+async fn install_app(app: &App, expect: Option<&str>, busy: &mut Busy, bundle: PathBuf, lang: Lang) -> Result<JsValue> {
     if let Some(reason) = app_update::block_reason(&bundle).await {
-        return Err(Error::new(403, reason));
+        return Err(Error::new(403, t(lang, reason)));
     }
-    let latest = check_latest(env!("CARGO_PKG_VERSION"), true).await?;
+    let latest = check_latest_in(env!("CARGO_PKG_VERSION"), true, lang).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
         return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
     }
-    let asset = latest.app.as_ref().ok_or_else(|| Error::new(409, latest.app_reason.unwrap_or(app_update::NO_APP_ASSET)))?;
-    app_update::start_server_row(bundle, asset, &latest.latest, app.settings.port).await?;
+    let asset = latest.app.as_ref().ok_or_else(|| Error::new(409, t(lang, latest.app_reason_key.unwrap_or("server.app_update.no_asset"))))?;
+    app_update::start_server_row(bundle, asset, &latest.latest, app.settings.port, lang).await?;
     busy.release = false;
     Ok(object([("updated", JsValue::Bool(true)), ("from", s(app.version)), ("to", s(&latest.latest)), ("restart", s("supervisor"))]))
 }
@@ -567,25 +595,26 @@ async fn install_app(app: &App, expect: Option<&str>, busy: &mut Busy, bundle: P
 /// `POST /api/update {apply:true}`. 이 컴퓨터의 주소로 연 화면만 설치할 수 있다. 권한 검사가 먼저다.
 pub async fn apply(app: &App, local: bool) -> Result<JsValue> {
     if !local {
-        return Err(Error::new(403, LOOPBACK_ONLY));
+        return Err(Error::new(403, t(app.store.lang(), "server.update.local_only")));
     }
     perform(app, None).await
 }
 
-/// `GET /api/update`. 응답에는 받을 주소와 sha256 을 담지 않는다(서버 안에만 있다).
-pub async fn status(_app: &App, local: bool, fresh: bool) -> Result<JsValue> {
-    let latest = check_latest(env!("CARGO_PKG_VERSION"), fresh).await?;
+/// `GET /api/update`. 응답에는 받을 주소와 sha256 을 담지 않는다(서버 안에만 있다). 이유 글은 지금 언어.
+pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
+    let lang = app.store.lang();
+    let latest = check_latest_in(env!("CARGO_PKG_VERSION"), fresh, lang).await?;
     // `.app` 안(행 1)은 DMG 자산과 `.app` 위치 규칙으로 판정한다(계획 §7). 응답 모양은 같다.
     let bundle = app_update::running_bundle();
-    let (installable, reason) = if bundle.is_some() { (latest.available && latest.app.is_some(), latest.app_reason) } else { (latest.installable, latest.reason) };
+    let (installable, reason) = if bundle.is_some() { (latest.available && latest.app.is_some(), latest.app_reason_key) } else { (latest.installable, latest.reason_key) };
     let block = if !latest.available {
         None
     } else if !local {
-        Some(LOOPBACK_ONLY)
+        Some("server.update.local_only")
     } else if let Some(bundle) = &bundle {
         app_update::block_reason(bundle).await
     } else if installable_exe_blocking().await.is_none() {
-        Some(NOT_INSTALLABLE_REASON)
+        Some("server.update.not_installable")
     } else {
         None
     };
@@ -596,13 +625,13 @@ pub async fn status(_app: &App, local: bool, fresh: bool) -> Result<JsValue> {
         ("installable", JsValue::Bool(installable)),
     ]);
     if let Some(reason) = block.or(reason) {
-        set(&mut out, "reason", s(reason));
+        set(&mut out, "reason", s(t(lang, reason)));
     }
     if let Some(app_asset) = &latest.app {
         set(&mut out, "app", object([("url", s(&app_asset.url)), ("sha256", s(&app_asset.sha256))]));
     }
-    if let Some(reason) = latest.app_reason {
-        set(&mut out, "appReason", s(reason));
+    if let Some(reason) = latest.app_reason_key {
+        set(&mut out, "appReason", s(t(lang, reason)));
     }
     if latest.published_at != JsValue::Undefined {
         set(&mut out, "publishedAt", latest.published_at.clone());
@@ -682,10 +711,10 @@ mod tests {
         let same = parse_release(&release("v0.30.0", &ok_url("v0.30.0"), Some(&sum), ""), "0.30.0", false, Some(TARGET)).unwrap();
         assert_eq!((same.available, same.installable, same.file), (false, false, None));
         let pre = parse_release(&release("v0.30.0", &ok_url("v0.30.0"), Some(&sum), r#","prerelease":true"#), "0.29.2", false, Some(TARGET));
-        assert_eq!(pre.unwrap_err().status, 502);
+        assert!(pre.is_none());
         let other_platform = parse_release(&release("v0.30.0", &ok_url("v0.30.0"), Some(&sum), ""), "0.29.2", false, Some("x86_64-pc-windows-msvc")).unwrap();
         assert_eq!((other_platform.installable, other_platform.reason), (false, Some("릴리스에 설치 파일이 없어요.")));
-        assert_eq!(parse_release(&JsValue::Null, "0.29.2", false, Some(TARGET)).unwrap_err().status, 502);
+        assert!(parse_release(&JsValue::Null, "0.29.2", false, Some(TARGET)).is_none());
     }
 
     #[test]
@@ -884,9 +913,17 @@ mod tests {
     #[tokio::test]
     async fn bodies_are_read_only_up_to_their_cap() {
         let base = fake_server(HashMap::from([("/big".to_string(), (200, None, vec![7u8; 1000]))])).await;
-        let get = || async { client(true, Duration::from_secs(5)).unwrap().get(format!("{base}/big")).send().await.unwrap() };
-        assert_eq!(read_capped(get().await, 1000).await.unwrap().len(), 1000);
-        assert!(read_capped(get().await, 999).await.is_err());
+        let get = || async { client(true, Duration::from_secs(5), Lang::Ko).unwrap().get(format!("{base}/big")).send().await.unwrap() };
+        assert_eq!(read_capped(get().await, 1000, Lang::Ko).await.unwrap().len(), 1000);
+        assert!(read_capped(get().await, 999, Lang::Ko).await.is_err());
+    }
+
+    /// 화면 키의 ko 값은 `docent update` 가 쓰는 ko 상수와 같다(L5 가 상수를 옮기기 전까지 두 글이 갈라지지 않게).
+    #[test]
+    fn screen_reasons_match_the_ko_constants() {
+        assert_eq!(t(Lang::Ko, "server.update.not_installable"), NOT_INSTALLABLE_REASON);
+        assert_eq!(t(Lang::Ko, "server.app_update.not_installable"), app_update::NOT_INSTALLABLE_APP_REASON);
+        assert_ne!(t(Lang::En, "server.update.not_installable"), NOT_INSTALLABLE_REASON);
     }
 
     #[test]

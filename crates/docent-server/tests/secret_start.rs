@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use docent_core::i18n::{Lang, t};
 use docent_core::js::JsValue;
 use docent_server::secret::{self, SecretStore};
 use docent_server::settings::Settings;
@@ -134,6 +135,9 @@ async fn start(env: &[(&str, &str)], store: Arc<Fake>, deadline: Duration, jev_u
     vars.extend(env.iter().map(|(k, v)| (k.to_string(), v.to_string())));
     let get = move |name: &str| vars.get(name).cloned();
     let state = home.join("state");
+    // 언어를 정해 둔다(없으면 OS 언어로 처음 정해져 이 컴퓨터에 따라 알림 글이 달라진다).
+    std::fs::create_dir_all(&state).unwrap();
+    std::fs::write(state.join("config.json"), r#"{"language":"ko"}"#).unwrap();
     let settings = Settings::resolve(&get, state.clone(), JsValue::Undefined).unwrap();
     let mut app = App::new(settings, Store::new(state), "0.0.0", &home).unwrap();
     let log: Arc<Mutex<Vec<String>>> = Arc::default();
@@ -223,6 +227,23 @@ async fn ready_line_does_not_wait_for_a_store_that_never_answers() {
     assert!(!server.app.jev.enabled());
     let mut live = server.live().await;
     assert!(live.wait_for(": jev=false", Duration::from_secs(3)).await);
+}
+
+/// 라이브 알림은 장부에 글 대신 키로 남고, 보낼 때마다 지금 언어로 만든다(ADR 0095 4절).
+/// 언어를 바꾼 뒤 새로 붙은 화면은 hello 와 재생되는 경고를 새 언어로 받는다. 옛 언어 글이나 키는 화면에 가지 않는다.
+#[tokio::test]
+async fn live_notices_follow_the_language_when_a_page_reattaches() {
+    let store = Fake::new(0, Ok(None));
+    let (server, _) = start(&[], store, secret::DEADLINE, "http://127.0.0.1:1/").await;
+    let mut ko = server.live().await;
+    assert!(ko.wait_for(t(Lang::Ko, "live.notice.watching"), LONG).await, "{}", ko.seen);
+    server.app.store.set_language(Lang::En).await.unwrap();
+    let mut en = server.live().await;
+    assert!(en.wait_for(t(Lang::En, "live.notice.watching"), LONG).await, "{}", en.seen);
+    assert!(en.wait_for(t(Lang::En, "live.notice.turn"), LONG).await, "{}", en.seen);
+    for old in [t(Lang::Ko, "live.notice.watching"), t(Lang::Ko, "live.notice.turn"), "\"notice\""] {
+        assert!(!en.seen.contains(old), "{}", en.seen);
+    }
 }
 
 #[tokio::test]

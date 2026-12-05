@@ -11,6 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use docent_core::i18n::{Lang, t, t_with};
 use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
@@ -21,8 +22,8 @@ pub const BUNDLE_ID: &str = "com.vibecoder.docent";
 pub const BUNDLE_NAME: &str = "Vibecoder Docent.app";
 const DEFAULT_LABEL: &str = "com.vibecoder.docent";
 /// `.app` 안의 서버나 앱을 여기서 바꿀 수 없을 때의 안내(계획 §7 `canInstall`). 단독 실행 파일용 `update::NOT_INSTALLABLE_REASON` 과 따로다.
+/// 화면에는 `server.app_update.not_installable`(ko 값이 이 글과 같다)로 보낸다. `docent update` 시험이 이 ko 상수를 직접 쓴다(L5 전까지).
 pub const NOT_INSTALLABLE_APP_REASON: &str = "앱이 응용 프로그램 폴더 밖(디스크 이미지 안이나 임시 위치)에서 실행 중이거나 앱이 있는 폴더에 쓸 수 없어 여기서 바꿀 수 없어요. 앱을 응용 프로그램 폴더로 옮긴 뒤 다시 시도하세요.";
-pub const NO_APP_ASSET: &str = "릴리스에 macOS 앱 파일이 없어요.";
 /// 앱과 서버가 끝나기를 기다리는 시간: 0.2초 × 150 = 30초(0.x `updater.cjs:19`, `:148-156`).
 const QUIT_POLL: Duration = Duration::from_millis(200);
 const QUIT_TRIES: u32 = 150;
@@ -59,9 +60,9 @@ pub fn running_bundle() -> Option<PathBuf> {
     update::capture_exe().and_then(bundle_of)
 }
 
-/// `/api/update` 의 `.app` 판정: (`canInstall` 을 막는 이유).
+/// `/api/update` 의 `.app` 판정: `canInstall` 을 막는 이유의 카탈로그 키.
 pub(crate) async fn block_reason(bundle: &Path) -> Option<&'static str> {
-    (!target_ok_blocking(bundle.to_path_buf()).await).then_some(NOT_INSTALLABLE_APP_REASON)
+    (!target_ok_blocking(bundle.to_path_buf()).await).then_some("server.app_update.not_installable")
 }
 
 // ───────── 외부 도구 ─────────
@@ -129,12 +130,12 @@ pub struct Prepared {
     pub new_app: PathBuf,
 }
 
-/// 2~4 단계. sha256 이 어긋나면 아무 파일도 쓰지 않는다. 마운트 뒤 실패는 detach 하고 작업 폴더를 지운다.
-pub fn prepare(dmg: &[u8], sha256: &str, version: &str, tools: &Tools, work_root: &Path) -> Result<Prepared> {
+/// 2~4 단계. sha256 이 어긋나면 아무 파일도 쓰지 않는다. 마운트 뒤 실패는 detach 하고 작업 폴더를 지운다. 오류 글은 `lang`.
+pub fn prepare(dmg: &[u8], sha256: &str, version: &str, tools: &Tools, work_root: &Path, lang: Lang) -> Result<Prepared> {
     if update::hex(&Sha256::digest(dmg)) != sha256 {
-        return Err(Error::new(502, "내려받은 앱 파일이 GitHub 가 알려 준 sha256 과 달라요. 설치하지 않았어요."));
+        return Err(Error::new(502, t(lang, "server.app_update.sha_mismatch")));
     }
-    let failed = |why: String| Error::new(500, format!("새 앱을 준비하지 못했어요: {why}"));
+    let failed = |why: String| Error::new(500, t_with(lang, "server.app_update.prepare_failed_why", &[("why", &why)]));
     let work = tempfile::Builder::new().prefix("docent-app-update-").tempdir_in(work_root).map_err(|e| failed(e.to_string()))?.keep();
     let (image, mount) = (work.join("app.dmg"), work.join("mnt"));
     let attached = fs::write(&image, dmg).and_then(|()| fs::create_dir(&mount)).map_err(|e| e.to_string()).and_then(|()| {
@@ -145,7 +146,7 @@ pub fn prepare(dmg: &[u8], sha256: &str, version: &str, tools: &Tools, work_root
         return Err(failed(why));
     }
     let new_app = mount.join(BUNDLE_NAME);
-    if let Err(e) = verify(&new_app, version, tools) {
+    if let Err(e) = verify(&new_app, version, tools, lang) {
         detach(tools, &mount);
         let _ = fs::remove_dir_all(&work);
         return Err(e);
@@ -154,21 +155,21 @@ pub fn prepare(dmg: &[u8], sha256: &str, version: &str, tools: &Tools, work_root
 }
 
 /// 4 단계: 서명, 번들 id, 버전.
-fn verify(app: &Path, version: &str, tools: &Tools) -> Result<()> {
-    let refuse = |why: String| Error::new(500, format!("{why} 설치하지 않았어요."));
+fn verify(app: &Path, version: &str, tools: &Tools, lang: Lang) -> Result<()> {
+    let refuse = |why: String| Error::new(500, t_with(lang, "server.app_update.refused", &[("why", &why)]));
     if !app.join("Contents/MacOS/docent").is_file() {
-        return Err(refuse(format!("디스크 이미지 안에 {BUNDLE_NAME} 이 없어요.")));
+        return Err(refuse(t_with(lang, "server.app_update.no_bundle", &[("bundle", BUNDLE_NAME)])));
     }
-    tools.run("codesign", &[&"--verify", &"--deep", &"--strict", &app]).map_err(|_| refuse("새 앱의 서명을 확인하지 못했어요.".into()))?;
+    tools.run("codesign", &[&"--verify", &"--deep", &"--strict", &app]).map_err(|_| refuse(t(lang, "server.app_update.no_signature").into()))?;
     let plist = app.join("Contents/Info.plist");
-    let read = |key: &str| tools.run("plutil", &[&"-extract", &key, &"raw", &"-o", &"-", &plist]).map(|v| v.trim().to_string()).map_err(|_| refuse(format!("새 앱의 {key} 를 읽지 못했어요.")));
+    let read = |key: &str| tools.run("plutil", &[&"-extract", &key, &"raw", &"-o", &"-", &plist]).map(|v| v.trim().to_string()).map_err(|_| refuse(t_with(lang, "server.app_update.no_key", &[("key", key)])));
     let id = read("CFBundleIdentifier")?;
     if id != BUNDLE_ID {
-        return Err(refuse(format!("디스크 이미지 안의 앱이 바이브코더 도슨트가 아니에요(번들 id {id}).")));
+        return Err(refuse(t_with(lang, "server.app_update.foreign_bundle", &[("id", &id)])));
     }
     let found = read("CFBundleShortVersionString")?;
     if found != version {
-        return Err(refuse(format!("디스크 이미지 안의 앱 버전({found})이 릴리스({version})와 달라요.")));
+        return Err(refuse(t_with(lang, "server.app_update.version_mismatch", &[("found", &found), ("version", version)])));
     }
     Ok(())
 }
@@ -528,7 +529,7 @@ const EARLY_EXIT: Duration = Duration::from_millis(500);
 
 /// `exe`(지금 `docent`)를 작업 폴더로 복사해 `docent __app-replace` 로 띄운다. 복사·띄우기가 실패하거나 실행자가 곧바로 실패로 끝나면
 /// detach 하고 작업 폴더를 지운 뒤 오류를 돌려준다(행 1 은 이때 독점권이 풀린다).
-pub fn launch(plan: &Plan, tools: &Tools, exe: &Path) -> Result<()> {
+pub fn launch(plan: &Plan, tools: &Tools, exe: &Path, lang: Lang) -> Result<()> {
     let spawned = (|| -> std::result::Result<(), String> {
         let copy = plan.work.join("docent");
         fs::copy(exe, &copy).map_err(|e| e.to_string())?;
@@ -541,7 +542,7 @@ pub fn launch(plan: &Plan, tools: &Tools, exe: &Path) -> Result<()> {
         while Instant::now() < deadline {
             match child.try_wait() {
                 Ok(Some(status)) if status.success() => return Ok(()),
-                Ok(Some(status)) => return Err(format!("교체 프로그램이 곧바로 끝났어요: {status}")),
+                Ok(Some(status)) => return Err(t_with(lang, "server.app_update.replacer_exited", &[("status", &status.to_string())])),
                 Ok(None) => std::thread::sleep(Duration::from_millis(50)),
                 Err(e) => return Err(e.to_string()),
             }
@@ -551,7 +552,7 @@ pub fn launch(plan: &Plan, tools: &Tools, exe: &Path) -> Result<()> {
     spawned.map_err(|why| {
         detach(tools, &plan.mount);
         let _ = fs::remove_dir_all(&plan.work);
-        Error::new(500, format!("교체 프로그램을 띄우지 못했어요 ({why})."))
+        Error::new(500, t_with(lang, "server.app_update.replacer_failed_why", &[("why", &why)]))
     })
 }
 
@@ -593,14 +594,14 @@ fn update_log() -> PathBuf {
 pub const DMG_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 /// 1 단계와 2~4 단계.
-async fn fetch(asset: &Asset, version: &str, tools: &Tools) -> Result<Prepared> {
-    let bytes = update::download(&asset.url, update::test_mode(), DMG_TIMEOUT).await.map_err(|why| Error::new(502, format!("새 앱을 내려받지 못했어요 ({why}).")))?;
+async fn fetch(asset: &Asset, version: &str, tools: &Tools, lang: Lang) -> Result<Prepared> {
+    let bytes = update::download(&asset.url, update::test_mode(), DMG_TIMEOUT, lang).await.map_err(|why| Error::new(502, t_with(lang, "server.app_update.download_failed", &[("why", &why)])))?;
     let (sha256, version, tools) = (asset.sha256.clone(), version.to_string(), tools.clone());
-    tokio::task::spawn_blocking(move || prepare(&bytes, &sha256, &version, &tools, &std::env::temp_dir())).await.map_err(|_| Error::new(500, "새 앱을 준비하지 못했어요."))?
+    tokio::task::spawn_blocking(move || prepare(&bytes, &sha256, &version, &tools, &std::env::temp_dir(), lang)).await.map_err(|_| Error::new(500, t(lang, "server.app_update.prepare_failed")))?
 }
 
 /// 행 1(서버가 부른다): 1~4 단계 뒤 실행자를 띄운다. 돌아오면 `POST /api/update` 가 200 으로 답하고, 실행자가 2초(`GRACE`) 뒤 서비스를 내린다.
-pub(crate) async fn start_server_row(bundle: PathBuf, asset: &Asset, version: &str, port: u16) -> Result<()> {
+pub(crate) async fn start_server_row(bundle: PathBuf, asset: &Asset, version: &str, port: u16, lang: Lang) -> Result<()> {
     let tools = Tools::system();
     let me = std::process::id();
     let service = update::supervised()
@@ -609,28 +610,29 @@ pub(crate) async fn start_server_row(bundle: PathBuf, asset: &Asset, version: &s
         .zip(std::env::var_os("HOME"))
         .map(|(label, home)| Service { plist: PathBuf::from(home).join("Library/LaunchAgents").join(format!("{label}.plist")), label })
         .filter(|s| s.plist.is_file());
-    let prepared = fetch(asset, version, &tools).await?;
+    let prepared = fetch(asset, version, &tools, lang).await?;
     // 내려받는 동안 앱이 열리거나 닫힐 수 있으므로 열린 앱은 내려받은 뒤에 찾는다.
     let ps = tools.run("ps", &[&"-axo", &"pid=,comm="]).unwrap_or_default();
     let app = app_pids(&ps, &bundle, me);
     let plan = Plan { row: Row::Server, bundle, new_app: prepared.new_app, mount: prepared.mount, work: prepared.work, version: version.to_string(), app_pids: app, server_pid: Some(me), service, port, log: update_log() };
-    tokio::task::spawn_blocking(move || launch(&plan, &tools, own_exe())).await.map_err(|_| Error::new(500, "교체 프로그램을 띄우지 못했어요."))?
+    tokio::task::spawn_blocking(move || launch(&plan, &tools, own_exe(), lang)).await.map_err(|_| Error::new(500, t(lang, "server.app_update.replacer_failed")))?
 }
 
 /// 행 3(`docent __app-update`): 자기 번들을 대상으로 릴리스를 다시 확인하고 1~4 단계 뒤 실행자를 띄운다.
-/// 반환: 바꾸기 시작한 새 버전, 이미 최신이면 None.
+/// 반환: 바꾸기 시작한 새 버전, 이미 최신이면 None. 글은 ko(`docent __app-update` 의 출력, L5 가 옮긴다).
 pub async fn start_app_only(current: &str, app_pid: Option<u32>) -> Result<Option<String>> {
-    let bundle = running_bundle().ok_or_else(|| Error::new(400, "앱 번들 안의 docent 로만 앱을 바꿀 수 있어요."))?;
+    let lang = Lang::Ko;
+    let bundle = running_bundle().ok_or_else(|| Error::new(400, t(lang, "server.app_update.not_in_bundle")))?;
     if !target_ok_blocking(bundle.clone()).await {
-        return Err(Error::new(403, NOT_INSTALLABLE_APP_REASON));
+        return Err(Error::new(403, t(lang, "server.app_update.not_installable")));
     }
-    let latest = update::check_latest(current, true).await?;
+    let latest = update::check_latest_in(current, true, lang).await?;
     if !latest.available {
         return Ok(None);
     }
-    let asset = latest.app.as_ref().ok_or_else(|| Error::new(409, latest.app_reason.unwrap_or(NO_APP_ASSET)))?;
+    let asset = latest.app.as_ref().ok_or_else(|| Error::new(409, t(lang, latest.app_reason_key.unwrap_or("server.app_update.no_asset"))))?;
     let tools = Tools::system();
-    let prepared = fetch(asset, &latest.latest, &tools).await?;
+    let prepared = fetch(asset, &latest.latest, &tools, lang).await?;
     let plan = Plan {
         row: Row::AppOnly,
         bundle,
@@ -644,7 +646,7 @@ pub async fn start_app_only(current: &str, app_pid: Option<u32>) -> Result<Optio
         port: 0,
         log: update_log(),
     };
-    launch(&plan, &tools, own_exe())?;
+    launch(&plan, &tools, own_exe(), lang)?;
     Ok(Some(latest.latest))
 }
 

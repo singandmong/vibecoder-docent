@@ -306,7 +306,7 @@ impl<E: Explainer> Ask<E> {
             Ok(Source { prepared: Arc::new(prepared), map: Arc::new(map), original: md })
         })
         .await
-        .map_err(|_| Error::internal("세션 기록을 준비하지 못했어요."))??;
+        .map_err(|_| Error::internal(t(self.store.lang(), "server.ask.source_failed")))??;
         let entry = Arc::new(built);
         let mut cache = self.sources.lock().expect("sources");
         cache.retain(|(key, _)| key != id);
@@ -319,7 +319,7 @@ impl<E: Explainer> Ask<E> {
 
     /// 설명 깊이 (`depth.mjs` 의 depthDecider). 분야별 깊이를 설정한 프로필이고 질문이 깊이를 고르지 않았을 때만 모델로 분야를 짧게 판정한다.
     /// 판정이 실패하면: 고른 모델이 있으면 실패, 기본 모델이면 분야 없이 프로필 기본값. 중단은 그대로 중단.
-    async fn decide_depth(&self, job: &Job, profile: &JsValue, request: &AskRequest, model: &JsValue) -> Result<(JsValue, &'static str)> {
+    async fn decide_depth(&self, job: &Job, profile: &JsValue, request: &AskRequest, model: &JsValue, lang: Lang) -> Result<(JsValue, &'static str)> {
         if let Some(difficulty) = &request.difficulty {
             return Ok((s(difficulty), "question"));
         }
@@ -329,7 +329,7 @@ impl<E: Explainer> Ask<E> {
         job.stage("planning");
         let focus = request.focus.as_ref().map_or(JsValue::Null, |f| JsValue::String(f.label.clone()));
         let task = stringify(&object([("question", JsValue::String(request.question.clone())), ("focus", focus)])).unwrap_or_default();
-        let call = Once { signal: Some(&job.signal), ..Once::new(&self.prompts.domains, &task, model) };
+        let call = Once { signal: Some(&job.signal), lang, ..Once::new(&self.prompts.domains, &task, model) };
         let domains = match self.explainer.once(call).await {
             Ok(raw) => parse_domains(&raw),
             Err(e) if model.truthy() || e.cancelled => return Err(e),
@@ -366,7 +366,7 @@ impl<E: Explainer> Ask<E> {
         let session_id = ask.id.to_utf8_lossy();
         // 이 답의 언어. 진행 중에 언어가 바뀌어도 이 답과 그 학습 분류는 시작한 언어로 끝난다.
         let lang = store.lang();
-        let chosen = models::selected_model(input.current.get("model")).await?;
+        let chosen = models::selected_model(input.current.get("model"), lang).await?;
         let provider = self.catalog.provider_id(&session_id)?;
         let (source, records) = tokio::join!(self.session_source(&session_id), store.history(Some(&session_id), &input.profile_id));
         let (source, records) = (source?, records?);
@@ -383,7 +383,7 @@ impl<E: Explainer> Ask<E> {
         let cards = arr(input.cards.iter().map(Card::to_js).collect());
         jv::set(&mut context, "dialogue", arr(recent_dialogue(&own)));
         jv::set(&mut context, "cards", cards);
-        let (difficulty, difficulty_source) = self.decide_depth(job, context.get("profile"), ask, &model).await?;
+        let (difficulty, difficulty_source) = self.decide_depth(job, context.get("profile"), ask, &model, lang).await?;
         let thinking = thinking(&string_of(&difficulty)).unwrap_or("low");
         job.stage("explaining");
         // 분야 판정 중에 들어온 바로잡기는 질문에 합쳐서 설명을 시작한다.
@@ -456,12 +456,12 @@ impl<E: Explainer> Ask<E> {
         let this = self.clone();
         tokio::spawn(async move {
             let task = learning::planning_input(&context, &response);
-            let plan = match this.explainer.once(Once::new(&this.prompts.planner[lang as usize], &task, &model)).await {
+            let plan = match this.explainer.once(Once { lang, ..Once::new(&this.prompts.planner[lang as usize], &task, &model) }).await {
                 Ok(raw) => learning::parse_plan(&raw, &context, lang),
                 Err(_) => {
                     // 선택한 모델이 실패해도 다른 모델로 바꾸지 않는다. 분류를 추측하지 않고 알 수 없음으로 남긴다.
                     let mut plan = learning::parse_plan("", &context, lang);
-                    jv::set(&mut plan, "warning", s("학습 분류를 실행하지 못했어요. 개념, 분야를 추측하지 않았어요."));
+                    jv::set(&mut plan, "warning", s(t(lang, "server.ask.classify_failed")));
                     plan
                 }
             };
@@ -514,7 +514,7 @@ impl<E: Explainer> Ask<E> {
         let signature = request.signature();
         let join = || -> Result<Option<Arc<Job>>> {
             match self.jobs.get(&key) {
-                Some(running) if running.signature != signature => Err(Error::new(409, "같은 requestId 를 다른 질문에 사용할 수 없어요.")),
+                Some(running) if running.signature != signature => Err(Error::new(409, t(self.store.lang(), "server.ask.request_reused"))),
                 other => Ok(other),
             }
         };
@@ -567,12 +567,12 @@ impl<E: Explainer> Ask<E> {
         let profile_id = profile_of(input);
         learning::profile(&self.store, &profile_id).await?;
         let Some(message) = input.get("message").as_str().map(|m| m.trim()).filter(|m| !m.is_empty() && input.get("message").as_str().is_some_and(|raw| raw.len() <= 2000)) else {
-            return Err(Error::new(400, "바로잡기 문장은 2000자 이내로 입력하세요."));
+            return Err(Error::new(400, t(self.store.lang(), "server.ask.steer_length")));
         };
         if self.job_of(&profile_id, input.get("requestId"))?.is_some_and(|job| job.steer(message.to_utf8_lossy())) {
             return Ok(());
         }
-        Err(Error::new(409, "지금 진행 중인 설명이 없어 바로잡을 수 없어요."))
+        Err(Error::new(409, t(self.store.lang(), "server.ask.steer_idle")))
     }
 
     /// 세션의 진행 중 작업 (새로고침 뒤 다시 붙기용). 앱이 만든 요청문에는 지금 언어의 행동 이름(`display`)을 붙인다.
@@ -640,7 +640,7 @@ impl<E: Explainer> Ask<E> {
                 }
             }
         };
-        let out = rx.wait_for(Option::is_some).await.map_err(|_| Error::internal("용어 추출이 끝나지 않았어요."))?;
+        let out = rx.wait_for(Option::is_some).await.map_err(|_| Error::internal(t(self.store.lang(), "server.ask.extract_unfinished")))?;
         out.clone().expect("checked")
     }
 
@@ -650,12 +650,12 @@ impl<E: Explainer> Ask<E> {
         if ids.is_empty() {
             return Ok(object([("updated", JsValue::Number(0.0))]));
         }
-        let model = models::selected_model(current.get("model")).await?;
         let lang = self.store.lang();
+        let model = models::selected_model(current.get("model"), lang).await?;
         let task = "위 문답 목록에서 용어를 뽑아 형식대로 출력한다.";
-        let call = Once { input: &input, ..Once::new(&self.prompts.keywords[lang as usize], task, &model) };
+        let call = Once { input: &input, lang, ..Once::new(&self.prompts.keywords[lang as usize], task, &model) };
         let by_id = match self.explainer.once(call).await {
-            Ok(raw) => wiki::parse_extract(&raw, &ids).map_err(|_| Error::new(502, "용어 추출 결과를 읽지 못했어요. 다시 시도해 주세요."))?,
+            Ok(raw) => wiki::parse_extract(&raw, &ids).map_err(|_| Error::new(502, t(lang, "server.ask.extract_unreadable")))?,
             Err(e) => return Err(e),
         };
         let updated = self.store.save_keywords(profile_id, &by_id).await?;

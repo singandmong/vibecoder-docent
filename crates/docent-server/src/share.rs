@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use axum::Router;
+use docent_core::i18n::t;
 use docent_core::js::{JsValue, parse, trim};
 use tokio::net::TcpListener;
 use tokio::sync::watch;
@@ -123,7 +124,7 @@ impl Share {
         if lock(&self.state).0 {
             return Ok(());
         }
-        let ip = tailscale_ip().await.ok_or_else(|| Error::new(503, "테일스케일 주소를 찾지 못했어요. Tailscale 이 켜져 있는지 확인하세요."))?;
+        let ip = tailscale_ip().await.ok_or_else(|| Error::new(503, t(app.store.lang(), "server.share.no_tailscale")))?;
         let opened = lock(&self.listeners).contains_key(&ip);
         if !opened {
             self.listen_on(app, &ip).await.map_err(|e| Error::internal(e.to_string()))?;

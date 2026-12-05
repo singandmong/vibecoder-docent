@@ -11,10 +11,10 @@ use axum::http::{HeaderMap, Method, header};
 use docent_core::ask_request::parse_focus;
 use docent_core::dialogue::action_of;
 use docent_core::i18n::{Lang, catalog, t};
-use docent_core::evidence::{is_ref_id, resolve_evidence};
+use docent_core::evidence::{is_ref_id, resolve_evidence_in};
 use docent_core::js::{JsValue, stringify, to_js_string};
 use docent_core::review::glossary;
-use docent_core::watch::{SessionWatch, Sender};
+use docent_core::watch::{SessionWatch, Sender, render_notice};
 use http_body_util::BodyExt;
 
 use crate::App;
@@ -37,7 +37,7 @@ async fn live(app: &App, ctx: &Ctx) -> Result<Reply> {
     let id = ctx.param("id").unwrap_or_default();
     let profile_id = ctx.param("profileId").filter(|p| !p.is_empty());
     if app.live_connections.load(Ordering::SeqCst) >= MAX_LIVE_CONNECTIONS {
-        return Err(Error::new(503, "지금은 실시간 연결이 너무 많아요. 잠시 뒤 다시 시도해 주세요."));
+        return Err(Error::new(503, t(app.store.lang(), "server.routes.live_full")));
     }
     app.watch.check_watch(&id)?;
     if let Some(profile_id) = &profile_id {
@@ -46,8 +46,11 @@ async fn live(app: &App, ctx: &Ctx) -> Result<Reply> {
     // 감시기는 제한 없는 채널에 넣기만 한다(막히지 않는다). 연결 하나의 작업이 순서대로 소켓에 쓴다.
     let (tx, mut frames) = tokio::sync::mpsc::unbounded_channel::<axum::body::Bytes>();
     let _ = tx.send(format!(": jev={}\n\n", app.jev.enabled()).into());
+    // 알림(hello, warn)은 장부에 키로 남아 있다. 보낼 때마다(늦게 붙은 화면의 재생 포함) 지금 언어로 글을 만든다.
+    let store = app.store.clone();
     let send: Sender = Arc::new(move |ev| {
-        let _ = tx.send(format!("data: {}\n\n", stringify(ev).unwrap_or_default()).into());
+        let rendered = render_notice(ev, store.lang());
+        let _ = tx.send(format!("data: {}\n\n", stringify(rendered.as_ref().unwrap_or(ev)).unwrap_or_default()).into());
     });
     // 프로필 없이 여는 구독(다른 컴퓨터의 docent)은 미리 설명을 예약하지 않는다. 버리면 구독이 끝난다.
     let subscription: Box<dyn Send> = match &profile_id {
@@ -79,16 +82,16 @@ async fn live(app: &App, ctx: &Ctx) -> Result<Reply> {
 }
 
 /// NDJSON 스트림의 실패 줄.
-fn failure_line(e: &Error) -> JsValue {
+fn failure_line(e: &Error, lang: Lang) -> JsValue {
     if e.cancelled {
         return object([("type", s("cancelled"))]);
     }
-    object([("type", s("error")), ("status", JsValue::Number(f64::from(e.status))), ("error", s(&e.message))])
+    object([("type", s("error")), ("status", JsValue::Number(f64::from(e.status))), ("error", s(e.message_in(lang)))])
 }
 
 /// 스트림이 아닌 실패 답 `{error, cancelled?}`.
-fn failure_reply(e: &Error) -> Reply {
-    let mut body = object([("error", s(&e.message))]);
+fn failure_reply(e: &Error, lang: Lang) -> Reply {
+    let mut body = object([("error", s(e.message_in(lang)))]);
     if e.cancelled {
         jv::set(&mut body, "cancelled", JsValue::Bool(true));
     }
@@ -103,20 +106,21 @@ fn ndjson_line(value: &JsValue) -> String {
 /// 연결이 끊겨도 작업은 계속한다. 같은 요청으로 다시 붙을 수 있다.
 async fn respond_ask(app: &App, ctx: &Ctx, input: &JsValue) -> Result<Reply> {
     let opened = app.ask.open(input).await?;
+    let lang = app.store.lang();
     let stream = ctx.headers.get(header::ACCEPT).is_some_and(|v| String::from_utf8_lossy(v.as_bytes()).contains(NDJSON));
     let content_type = format!("{NDJSON}; charset=utf-8");
     let once = |line: JsValue| reply(200, &[(header::CONTENT_TYPE, &content_type), (header::CACHE_CONTROL, "no-store")], ndjson_line(&line));
     let job = match opened {
         Opened::Answer(answer) if stream => return Ok(once(object([("type", s("answer")), ("answer", answer)]))),
         Opened::Answer(answer) => return Ok(json(200, &answer)),
-        Opened::Error(e) if stream => return Ok(once(failure_line(&e))),
-        Opened::Error(e) => return Ok(failure_reply(&e)),
+        Opened::Error(e) if stream => return Ok(once(failure_line(&e, lang))),
+        Opened::Error(e) => return Ok(failure_reply(&e, lang)),
         Opened::Job(job) => job,
     };
     if !stream {
         return Ok(match job.done().await {
             Ok(answer) => json(200, &answer),
-            Err(e) => failure_reply(&e),
+            Err(e) => failure_reply(&e, app.store.lang()),
         });
     }
     let mut lines = job.subscribe();
@@ -131,20 +135,19 @@ async fn respond_ask(app: &App, ctx: &Ctx, input: &JsValue) -> Result<Reply> {
     Ok(reply(200, &[(header::CONTENT_TYPE, &content_type), (header::CACHE_CONTROL, "no-store"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], Body::new(body)))
 }
 
-const NO_EVIDENCE_SOURCE: &str = "원본 전사가 없거나 변경되어 원문을 열 수 없어요. 아래는 이 프로필의 답변에 저장된 당시 발췌예요.";
-
 /// 이 프로필이 저장한 근거만 연다. 원본이 그대로면 앞뒤 문맥과 함께, 원격 오프라인이나 원본 삭제면 저장된 당시 발췌를 준다.
 async fn evidence_for(app: &App, ctx: &Ctx) -> Result<JsValue> {
     let session_id = ctx.param("id").filter(|id| !id.is_empty());
     let reference = ctx.param("ref").filter(|r| is_ref_id(r));
     let (Some(session_id), Some(reference)) = (session_id, reference) else {
-        return Err(Error::new(400, "유효한 세션과 근거 ID가 필요해요."));
+        return Err(Error::new(400, t(app.store.lang(), "server.evidence.bad_request")));
     };
     evidence(app, &session_id, &reference, &ctx.profile_id()).await
 }
 
 /// 세션 하나의 근거 하나. 텔레그램 봇의 원문 버튼도 같은 규칙으로 연다.
 pub(crate) async fn evidence(app: &App, session_id: &str, reference: &str, profile_id: &JsValue) -> Result<JsValue> {
+    let lang = app.store.lang();
     let rows = app.store.history(Some(session_id), profile_id).await?;
     let mut saved = None;
     // rows.flatMap((row) => row.answer?.citations ?? []).find(...)
@@ -167,11 +170,11 @@ pub(crate) async fn evidence(app: &App, session_id: &str, reference: &str, profi
         }
     }
     let Some(saved) = saved else {
-        return Err(Error::new(404, "이 프로필이 저장한 근거를 찾을 수 없어요."));
+        return Err(Error::new(404, t(lang, "server.evidence.not_saved")));
     };
     // 원격 오프라인·원본 삭제도 저장된 근거와 구분해서 보여 준다.
     if let Ok(md) = app.catalog.transcript(&session_id).await
-        && let Ok(result) = resolve_evidence(&md, &session_id, &reference)
+        && let Ok(result) = resolve_evidence_in(&md, &session_id, &reference, lang)
         && result.get("available").truthy()
     {
         return Ok(result);
@@ -183,11 +186,8 @@ pub(crate) async fn evidence(app: &App, session_id: &str, reference: &str, profi
         ("timestamp", saved.get("timestamp").clone()),
         ("agent", saved.get("agent").clone()),
     ]);
-    Ok(object([("available", JsValue::Bool(false)), ("message", s(NO_EVIDENCE_SOURCE)), ("selected", selected), ("before", arr(vec![])), ("after", arr(vec![]))]))
+    Ok(object([("available", JsValue::Bool(false)), ("message", s(t(lang, "server.evidence.saved_only"))), ("selected", selected), ("before", arr(vec![])), ("after", arr(vec![]))]))
 }
-
-const NOT_KNOWN_HOST: &str = "이 주소로는 열 수 없어요. 127.0.0.1 이나 이 컴퓨터의 테일스케일 주소로 열어 주세요.";
-const CROSS_SITE: &str = "다른 사이트에서 보낸 요청은 받지 않아요.";
 
 /// 한 요청의 읽기 전용 모습.
 struct Ctx {
@@ -238,9 +238,10 @@ pub async fn handle(State(app): State<Arc<App>>, ConnectInfo(remote): ConnectInf
     // 본문도 띄우기 전에 받는다. 연결 쪽이 닫힌 뒤에는 hyper 가 본문 줄기를 더 밀어 주지 않는다.
     let body = buffer_body(body).await;
     let api = ctx.path.starts_with("/api/");
+    let lang = app.store.lang();
     let mut res = tokio::spawn(async move { guarded(&app, &ctx, body).await })
         .await
-        .unwrap_or_else(|_| error_reply(&Error::internal("요청을 처리하지 못했어요.")));
+        .unwrap_or_else(|_| error_reply(&Error::internal(t(lang, "server.routes.failed"))));
     // Personal records must never enter browser/proxy caches, including PWA use.
     if api {
         res.headers_mut().insert(header::CACHE_CONTROL, "no-store".parse().expect("static header"));
@@ -264,20 +265,21 @@ async fn buffer_body(mut body: Body) -> Body {
 }
 
 async fn guarded(app: &App, ctx: &Ctx, body: Body) -> Reply {
+    let lang = app.store.lang();
     // 다른 사이트가 DNS 를 자기 도메인으로 돌린 뒤 이 컴퓨터로 요청을 보내는 것을 막는다(ADR 0075).
     let host = ctx.headers.get(header::HOST).map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned());
     if !known_host(host.as_deref(), &app.settings.host, app.share.config_host(app)) {
-        return error_reply(&Error::new(403, NOT_KNOWN_HOST));
+        return error_reply(&Error::new(403, t(lang, "server.routes.unknown_host")));
     }
     // 다른 사이트의 페이지가 보낸 요청은 받지 않는다(CSRF). 브라우저가 붙이는 표시라 Host·Content-Type 과 별개로 한 겹 더 막는다.
     let site = ctx.headers.get("sec-fetch-site").map(|v| String::from_utf8_lossy(v.as_bytes()).trim().to_lowercase());
     if site.as_deref() == Some("cross-site") {
-        return error_reply(&Error::new(403, CROSS_SITE));
+        return error_reply(&Error::new(403, t(lang, "server.routes.cross_site")));
     }
     match route(app, ctx, body).await {
         Ok(Some(res)) => res,
         Ok(None) => json(404, &object([("error", s("not found"))])),
-        Err(e) => error_reply(&e),
+        Err(e) => error_reply(&Error { message: e.message_in(lang).to_string(), ..e }),
     }
 }
 
@@ -369,6 +371,8 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         return Ok(Some(res));
     }
     let store = &app.store;
+    // 이 요청이 만드는 오류 글의 언어.
+    let lang = store.lang();
     let (get, post, patch) = (ctx.method == Method::GET, ctx.method == Method::POST, ctx.method == Method::PATCH);
     let path = ctx.path.as_str();
     let ok = |value: JsValue| Ok(Some(json(200, &value)));
@@ -376,7 +380,7 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         "/api/health" if get => return ok(health(app)),
         // 정본은 config.json 의 language. 세 값만 받고 저장한 뒤 메모리도 바꾼다. 다음 설명부터 새 언어다(ADR 0095 1절).
         "/api/language" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             let lang = input.get("language").as_str().and_then(|tag| Lang::parse(&tag.to_utf8_lossy()));
             let Some(lang) = lang else { return Err(Error::new(400, t(app.store.lang(), "server.language.invalid"))) };
             store.set_language(lang).await?;
@@ -386,30 +390,30 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         "/api/host" if get => return ok(app.share.status(app.settings.port)),
         // 0.x 결함 그대로(장부): 테일스케일 공유 켜고 끄기에는 localRequest 가드가 없다. 고칠 일은 0.x main 이 먼저다.
         "/api/host" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
-            let JsValue::Bool(on) = input.get("tailscale") else { return Err(Error::new(400, "tailscale 는 참/거짓이어야 해요.")) };
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            let JsValue::Bool(on) = input.get("tailscale") else { return Err(Error::new(400, t(lang, "server.routes.tailscale_bool"))) };
             return ok(app.share.set(app, *on).await?);
         }
         "/api/peers" if get => return ok(app.peers.status(app, ctx.local()).await),
         // 붙이기·떼기·찾기는 서버를 켠 컴퓨터의 화면에서만 한다. 테일스케일로 연 화면이 이 서버에게 아무 주소나 부르게 하면 안 된다.
         "/api/peers" if post => {
-            peers::require_local(ctx.local())?;
-            let input = read_json_object(&ctx.headers, body).await?;
+            peers::require_local(ctx.local(), lang)?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             return ok(app.peers.set(app, &input).await?);
         }
         "/api/peers/discover" if get => {
-            peers::require_local(ctx.local())?;
+            peers::require_local(ctx.local(), lang)?;
             return ok(app.peers.discover().await?);
         }
         "/api/update" if get => return ok(update::status(app, ctx.local(), ctx.param("fresh").as_deref() == Some("1")).await?),
         "/api/update" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             if input.get("apply") != &JsValue::Bool(true) {
-                return Err(Error::new(400, "apply 는 참이어야 해요."));
+                return Err(Error::new(400, t(lang, "server.routes.apply_true")));
             }
             return ok(update::apply(app, ctx.local()).await?);
         }
-        "/api/models" if get => return ok(models::model_catalog().await?),
+        "/api/models" if get => return ok(models::model_catalog(lang).await?),
         "/api/evidence" if get => return ok(evidence_for(app, ctx).await?),
         // local=1 은 다른 컴퓨터의 도슨트가 부르는 목록이다. 이 컴퓨터 세션만 준다. 서로 붙인 두 컴퓨터가 끝없이 서로 묻지 않게 한다 (ADR 0080).
         "/api/sessions" if get => return ok(arr(app.catalog.list(ctx.param("local").as_deref() == Some("1")).await?)),
@@ -428,7 +432,7 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         }
         "/api/profiles" if get => return ok(learning::profiles(store).await?),
         "/api/profiles" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             return Ok(Some(json(201, &learning::create_profile(store, input.get("name")).await?)));
         }
         "/api/learning" if get => {
@@ -454,10 +458,10 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         }
         "/api/favorites" if get => return ok(arr(store.favorites(&ctx.profile_id(), ctx.session_id().as_deref()).await?)),
         "/api/favorites" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             let id = input.get("id");
             if !id.as_str().is_some_and(|id| !id.is_empty() && id.len() <= 2048) || !matches!(input.get("favorite"), JsValue::Bool(_)) {
-                return Err(Error::new(400, "세션 id와 즐겨찾기 여부가 필요해요."));
+                return Err(Error::new(400, t(lang, "server.routes.favorite_input")));
             }
             let focus = parse_focus(input.get("focus"))?;
             let on = matches!(input.get("favorite"), JsValue::Bool(true));
@@ -466,7 +470,7 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         }
         "/api/session-prefs" if get => return ok(arr(store.session_prefs(&ctx.profile_id()).await?)),
         "/api/session-prefs" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             let mut patch = docent_core::js::JsObject::new();
             for key in ["name", "pinned"] {
                 if let Some(value) = input.as_object().and_then(|o| o.get(key)) {
@@ -477,19 +481,19 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         }
         "/api/wiki" if get => return ok(wiki::wiki(&store.history(None, &ctx.profile_id()).await?)?),
         "/api/wiki/extract" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             return ok(app.ask.extract_keywords(&input_profile(&input)).await?);
         }
         "/api/ask" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             return Ok(Some(respond_ask(app, ctx, &input).await?));
         }
         "/api/ask/cancel" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             return ok(object([("cancelled", JsValue::Bool(app.ask.cancel(&input).await?))]));
         }
         "/api/ask/steer" if post => {
-            let input = read_json_object(&ctx.headers, body).await?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
             app.ask.steer(&input).await?;
             return ok(object([("steered", JsValue::Bool(true))]));
         }
@@ -511,12 +515,12 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
     }
     if let Some(id) = tail(path, "/api/profiles/").filter(|_| patch) {
         let id = decode_uri_component(id)?;
-        let input = read_json_object(&ctx.headers, body).await?;
+        let input = read_json_object(&ctx.headers, body, lang).await?;
         return ok(learning::update_profile(store, &s(&id), &input).await?);
     }
     if let Some(id) = tail(path, "/api/learning/").filter(|_| patch) {
         let id = decode_uri_component(id)?;
-        let input = read_json_object(&ctx.headers, body).await?;
+        let input = read_json_object(&ctx.headers, body, lang).await?;
         return ok(learning::feedback(store, &s(&id), &input_profile(&input), input.get("status"), input.get("unresolved")).await?);
     }
     Ok(None)
@@ -602,5 +606,30 @@ mod tests {
         let (_, rows) = call(&app, Method::GET, "/api/history?id=s1", "").await;
         assert_eq!(displays(&rows), [s(t(Lang::En, "action.explain")), JsValue::Undefined]);
         assert_ne!(t(Lang::En, "action.explain"), "쉽게 설명해줘");
+    }
+
+    /// 화면에 가는 오류 글과 새로 만드는 기본 프로필 이름은 만들 때의 언어를 따른다. ko 는 예전 글과 같고, 저장된 이름은 언어를 바꿔도 그대로다.
+    #[tokio::test]
+    async fn errors_and_the_default_profile_name_follow_the_language() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("state");
+        let env = |name: &str| (name == "HOME").then(|| dir.path().to_string_lossy().into_owned());
+        let settings = Settings::resolve(&env, home.clone(), JsValue::Undefined).unwrap();
+        let app = App::new(settings, Store::new(home), "0.0.0", dir.path()).unwrap();
+        let default_name = |profiles: JsValue| profiles.as_array().unwrap()[0].get("name").clone();
+        let language = |tag: &str| format!(r#"{{"language":"{tag}"}}"#);
+
+        assert_eq!(default_name(call(&app, Method::GET, "/api/profiles", "").await.1), s("기본"));
+        let (status, body) = call(&app, Method::POST, "/api/profiles", r#"{"name":""}"#).await;
+        assert_eq!((status, body.get("error")), (400, &s("프로필 이름은 1~80자로 입력하세요.")));
+
+        call(&app, Method::POST, "/api/language", &language("en")).await;
+        let (status, body) = call(&app, Method::POST, "/api/profiles", r#"{"name":""}"#).await;
+        assert_eq!((status, body.get("error")), (400, &s("Enter a profile name of 1 to 80 characters.")));
+        // 아직 저장한 적이 없으면 기본 프로필은 지금 언어 이름으로 만들어진다.
+        assert_eq!(default_name(call(&app, Method::GET, "/api/profiles", "").await.1), s("Default"));
+        assert_eq!(call(&app, Method::POST, "/api/profiles", r#"{"name":"work"}"#).await.0, 201);
+        call(&app, Method::POST, "/api/language", &language("zh-CN")).await;
+        assert_eq!(default_name(call(&app, Method::GET, "/api/profiles", "").await.1), s("Default"), "저장된 이름은 기록이다");
     }
 }

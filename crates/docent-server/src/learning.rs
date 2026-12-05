@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use docent_core::ask_request::fingerprint;
 use docent_core::depth::{DIFFICULTIES, DOMAINS};
-use docent_core::i18n::{Lang, fill_slots};
+use docent_core::i18n::{Lang, fill_slots, t};
 use docent_core::js::{JsObject, JsStr, JsValue, cmp_utf16, locale_compare_root, parse, stringify, trim, trim_end, trim_start, utf16_len};
 
 use crate::error::{Error, Result};
@@ -17,22 +17,22 @@ use crate::wiki::parse_keywords;
 const STATUSES: [&str; 4] = ["unknown", "unresolved", "understood", "review"];
 
 pub async fn profile(store: &Store, id: &JsValue) -> Result<JsValue> {
-    Ok(profile_from(&store.read_state().await?, id)?.clone())
+    Ok(profile_from(&store.read_state().await?, id, store.lang())?.clone())
 }
 
 pub async fn profiles(store: &Store) -> Result<JsValue> {
     Ok(store.read_state().await?.get("profiles").clone())
 }
 
-fn name_of(name: &JsValue) -> Result<JsStr> {
+fn name_of(name: &JsValue, lang: Lang) -> Result<JsStr> {
     match name.as_str().map(JsStr::trim) {
         Some(trimmed) if !trimmed.is_empty() && trimmed.len() <= 80 => Ok(trimmed),
-        _ => Err(Error::new(400, "프로필 이름은 1~80자로 입력하세요.")),
+        _ => Err(Error::new(400, t(lang, "server.learning.profile_name"))),
     }
 }
 
 pub async fn create_profile(store: &Store, name: &JsValue) -> Result<JsValue> {
-    let valid = name_of(name)?;
+    let valid = name_of(name, store.lang())?;
     store
         .update_state(|state| {
             let item = object([
@@ -54,33 +54,34 @@ const PATCHABLE: [&str; 6] = ["name", "defaultDifficulty", "domainDifficulties",
 
 /// 프로필 설정을 고친다. 모르는 필드는 400 으로 거절한다(API 입력은 엄격하다). 검증이 프로필 조회보다 먼저다.
 pub async fn update_profile(store: &Store, id: &JsValue, patch: &JsValue) -> Result<JsValue> {
+    let lang = store.lang();
     let Some(fields) = patch.as_object().filter(|o| o.iter().all(|(k, _)| PATCHABLE.iter().any(|name| k.eq_str(name)))) else {
-        return Err(Error::new(400, "지원하지 않는 프로필 설정이에요."));
+        return Err(Error::new(400, t(lang, "server.learning.unknown_setting")));
     };
     let has = |key: &str| fields.get(key).is_some();
     let present = |key: &str| !matches!(patch.get(key), JsValue::Undefined);
     if present("autoExplain") && !matches!(patch.get("autoExplain"), JsValue::Bool(_)) {
-        return Err(Error::new(400, "미리 설명 켜기는 참/거짓이어야 해요."));
+        return Err(Error::new(400, t(lang, "server.learning.auto_bool")));
     }
-    let name = if present("name") { Some(name_of(patch.get("name"))?) } else { None };
+    let name = if present("name") { Some(name_of(patch.get("name"), lang)?) } else { None };
     if present("defaultDifficulty") && !DIFFICULTIES.iter().any(|d| is_str(patch.get("defaultDifficulty"), d)) {
-        return Err(Error::new(400, "설명 깊이는 EASY, NORMAL, HARD 중 하나예요."));
+        return Err(Error::new(400, t(lang, "server.learning.depth")));
     }
     if present("domainDifficulties") {
         let valid = patch.get("domainDifficulties").as_object().is_some_and(|o| {
             o.iter().all(|(domain, depth)| DOMAINS.iter().any(|d| domain.eq_str(d)) && DIFFICULTIES.iter().any(|d| is_str(depth, d)))
         });
         if !valid {
-            return Err(Error::new(400, "분야별 설명 깊이 설정이 올바르지 않아요."));
+            return Err(Error::new(400, t(lang, "server.learning.domain_depth")));
         }
     }
     if has("model") {
-        selected_model(patch.get("model")).await?;
+        selected_model(patch.get("model"), lang).await?;
     }
-    let scope = if has("modelScope") { Some(valid_model_scope(patch.get("modelScope")).await?) } else { None };
+    let scope = if has("modelScope") { Some(valid_model_scope(patch.get("modelScope"), lang).await?) } else { None };
     store
         .update_state(|state| {
-            let item = profile_mut(state, id)?;
+            let item = profile_mut(state, id, lang)?;
             if let Some(name) = name {
                 jv::set(item, "name", JsValue::String(name));
             }
@@ -117,11 +118,11 @@ fn record_index<'a>(state: &'a JsValue, profile_id: &JsValue) -> Records<'a> {
         .collect()
 }
 
-fn explanation_view(explanation: &JsValue, records: &Records) -> Result<JsValue> {
+fn explanation_view(explanation: &JsValue, records: &Records, lang: Lang) -> Result<JsValue> {
     let record = records.get(&map_key(explanation.get("recordId"))).filter(|r| r.get("answer").truthy());
     let Some(record) = record else {
         if explanation.get("explanation").as_str().is_none() {
-            return Err(Error::internal("학습 설명의 원본 문답 기록을 찾을 수 없어요. 기존 기록은 보존했어요."));
+            return Err(Error::internal(t(lang, "server.learning.source_missing")));
         }
         let mut out = jv::spread(explanation);
         out.set("evidence", explanation.get("evidence").or(&arr(vec![])).clone());
@@ -142,11 +143,11 @@ fn explanation_view(explanation: &JsValue, records: &Records) -> Result<JsValue>
 }
 
 /// 외부 응답에서만 설명/근거를 펼친다. 문자열과 근거 배열은 원본 문답을 공유한다.
-fn learning_view(item: &JsValue, records: &Records) -> Result<JsValue> {
+fn learning_view(item: &JsValue, records: &Records, lang: Lang) -> Result<JsValue> {
     let Some(list) = item.get("explanations").as_array() else {
         return Err(Error::internal("item.explanations.map is not a function"));
     };
-    let views = list.iter().map(|e| explanation_view(e, records)).collect::<Result<Vec<_>>>()?;
+    let views = list.iter().map(|e| explanation_view(e, records, lang)).collect::<Result<Vec<_>>>()?;
     let last_evidence = views.last().map_or(&JsValue::Undefined, |v| v.get("evidence")).clone();
     let evidence = item.get("evidence").or(&last_evidence).or(&arr(vec![])).clone();
     let mut out = jv::spread(item);
@@ -157,7 +158,7 @@ fn learning_view(item: &JsValue, records: &Records) -> Result<JsValue> {
 
 pub async fn learning_items(store: &Store, profile_id: &JsValue) -> Result<Vec<JsValue>> {
     let state = store.read_state().await?;
-    profile_from(&state, profile_id)?;
+    profile_from(&state, profile_id, store.lang())?;
     let records = record_index(&state, profile_id);
     let mut items: Vec<&JsValue> = state.get("items").as_array().into_iter().flatten().filter(|i| jv::strict_eq(i.get("profileId"), profile_id)).collect();
     // `b.lastSeen.localeCompare(a.lastSeen)` 는 둘 이상일 때 모든 항목에 불린다.
@@ -166,28 +167,28 @@ pub async fn learning_items(store: &Store, profile_id: &JsValue) -> Result<Vec<J
     }
     let last_seen = |i: &JsValue| string_of(i.get("lastSeen"));
     items.sort_by(|a, b| locale_compare_root(&last_seen(b), &last_seen(a)));
-    items.into_iter().map(|item| learning_view(item, &records)).collect()
+    items.into_iter().map(|item| learning_view(item, &records, store.lang())).collect()
 }
 
 /// 사용자가 직접 남긴 이해 상태와 남은 의문. `unresolved` 가 undefined 면 그대로 둔다.
 pub async fn feedback(store: &Store, id: &JsValue, profile_id: &JsValue, status: &JsValue, unresolved: &JsValue) -> Result<JsValue> {
     if !STATUSES.iter().any(|v| is_str(status, v)) {
-        return Err(Error::new(400, "학습 상태가 올바르지 않아요."));
+        return Err(Error::new(400, t(store.lang(), "server.learning.status")));
     }
     let given = !matches!(unresolved, JsValue::Undefined);
     if given && unresolved.as_str().is_none_or(|text| text.len() > 2000) {
-        return Err(Error::new(400, "남은 의문은 2000자 이내로 입력하세요."));
+        return Err(Error::new(400, t(store.lang(), "server.learning.doubt_length")));
     }
     store
         .update_state(|state| {
-            profile_from(state, profile_id)?;
+            profile_from(state, profile_id, store.lang())?;
             let at = state
                 .get("items")
                 .as_array()
                 .into_iter()
                 .flatten()
                 .position(|entry| jv::strict_eq(entry.get("id"), id) && jv::strict_eq(entry.get("profileId"), profile_id))
-                .ok_or_else(|| Error::new(404, "이 프로필의 학습 기록을 찾을 수 없어요."))?;
+                .ok_or_else(|| Error::new(404, t(store.lang(), "server.learning.item_missing")))?;
             let ts = now_iso();
             let item = &mut state.get_mut("items").and_then(JsValue::as_array_mut).expect("validated items")[at];
             let revision = object([
@@ -208,7 +209,7 @@ pub async fn feedback(store: &Store, id: &JsValue, profile_id: &JsValue, status:
             }
             jv::set(item, "feedbackAt", s(&ts));
             let item = item.clone();
-            learning_view(&item, &record_index(state, profile_id))
+            learning_view(&item, &record_index(state, profile_id), store.lang())
         })
         .await
 }
@@ -270,7 +271,7 @@ fn json_len(v: &JsValue) -> usize {
 /// 범위와 용량만으로 후보를 좁힌다. 실제 관련성·동일 개념 판정은 답 뒤의 모델 분류 단계가 한다.
 pub async fn planning_context(store: &Store, profile_id: &JsValue, source: &JsValue, question: &JsValue, auto: bool, focus: &JsValue) -> Result<JsValue> {
     let state = store.read_state().await?;
-    let current = profile_from(&state, profile_id)?.clone();
+    let current = profile_from(&state, profile_id, store.lang())?.clone();
     let records = record_index(&state, profile_id);
     let session_scope = format!("session:{}", string_of(source.get("sessionId")));
     let mut candidates: Vec<&JsValue> = state
@@ -295,7 +296,7 @@ pub async fn planning_context(store: &Store, profile_id: &JsValue, source: &JsVa
             !auto
         };
         let previous_ref = explanations.iter().rev().find(user_asked).or(explanations.last());
-        let previous = previous_ref.map(|e| explanation_view(e, &records)).transpose()?.unwrap_or(JsValue::Undefined);
+        let previous = previous_ref.map(|e| explanation_view(e, &records, store.lang())).transpose()?.unwrap_or(JsValue::Undefined);
         let evidence = match previous.get("evidence") {
             JsValue::Array(list) => JsValue::Array(
                 list.iter().take(2).map(|c| object([("sessionId", c.get("sessionId").clone()), ("excerpt", slice_of(c.get("excerpt"), 500))])).collect(),
@@ -318,7 +319,7 @@ pub async fn planning_context(store: &Store, profile_id: &JsValue, source: &JsVa
             continue;
         }
         chars += size;
-        selected.push(object([("item", learning_view(item, &records)?), ("summary", summary)]));
+        selected.push(object([("item", learning_view(item, &records, store.lang())?), ("summary", summary)]));
     }
     let omitted = JsValue::Number((candidates.len() - selected.len()) as f64);
     Ok(object([
@@ -423,13 +424,13 @@ fn strings(list: &[String]) -> JsValue {
     arr(list.iter().map(|v| s(v)).collect())
 }
 
-fn unknown_plan() -> JsObject {
+fn unknown_plan(lang: Lang) -> JsObject {
     jv::spread(&object([
         ("kind", s("other")),
         ("domains", arr(vec![])),
         ("concepts", arr(vec![])),
         ("classification", s("unknown")),
-        ("warning", s("질문의 개념, 분야를 확실히 분류하지 못해 학습 기록을 추측해서 만들지 않았어요.")),
+        ("warning", s(t(lang, "server.learning.unclassified"))),
     ]))
 }
 
@@ -440,7 +441,7 @@ fn is_one_of(v: &JsValue, allowed: &[&str]) -> bool {
 /// 모델 출력은 신뢰된 저장 명령이 아니다. 잘못된 식별자/범위는 어떤 기록도 갱신하지 않는다(알 수 없음).
 /// `lang` 은 답한 때의 언어로, 카드 제목 상한(UTF-16)을 정한다: ko, zh-CN 40, en 60.
 pub fn parse_plan(raw: &str, context: &JsValue, lang: Lang) -> JsValue {
-    parse_plan_checked(raw, context, lang).unwrap_or_else(|| JsValue::Object(unknown_plan()))
+    parse_plan_checked(raw, context, lang).unwrap_or_else(|| JsValue::Object(unknown_plan(lang)))
 }
 
 fn parse_plan_checked(raw: &str, context: &JsValue, lang: Lang) -> Option<JsValue> {
@@ -520,7 +521,7 @@ fn parse_plan_checked(raw: &str, context: &JsValue, lang: Lang) -> Option<JsValu
     let card = value.get("card");
     let card = if card.as_str().is_some() && cards.iter().any(|c| jv::strict_eq(c.get("thread"), card)) { card.clone() } else { JsValue::Null };
     if concepts.is_empty() {
-        let mut plan = unknown_plan();
+        let mut plan = unknown_plan(lang);
         plan.set("kind", value.get("kind").clone());
         plan.set("keywords", keywords);
         plan.set("title", title);
@@ -567,14 +568,14 @@ pub async fn apply_classification(store: &Store, context: &JsValue, record_id: &
     let auto = context.get("auto").truthy();
     store
         .update_state(|state| {
-            profile_from(state, &profile_id)?;
+            profile_from(state, &profile_id, store.lang())?;
             let at = state
                 .get("records")
                 .as_array()
                 .into_iter()
                 .flatten()
                 .position(|r| jv::strict_eq(r.get("profileId"), &profile_id) && is_str(r.get("recordId"), record_id))
-                .ok_or_else(|| Error::new(404, "분류할 문답을 찾을 수 없어요."))?;
+                .ok_or_else(|| Error::new(404, t(store.lang(), "server.learning.record_missing")))?;
             let difficulty = state.get("records").as_array().expect("validated records")[at].get("answer").get("difficulty").clone();
             let ts = now_iso();
             let mut learned = Vec::new();

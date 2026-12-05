@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use docent_core::herdr::{OpenMap, compare_sessions, herdr_entry_for, herdr_entry_for_id, map_sessions};
+use docent_core::i18n::{Lang, t};
 use docent_core::js::{JsObject, JsValue, cmp_utf16, js_round, parse, to_iso_string, trim, trim_start};
 use docent_core::session_place::{auto_kind_of, clean_session_rules};
 use docent_core::session_recent::recent_line;
@@ -19,6 +20,7 @@ use docent_transcripts::{Host, antigravity, paths};
 use crate::error::{Error, Result};
 use crate::jv::{is_str, s, spread, string_of};
 use crate::peers::PeerProvider;
+use crate::store::LangOf;
 
 // 컴퓨터마다 사람 세션과 자동 실행 세션의 목록 한도 (ADR 0085).
 const LIST_MAX: usize = 200;
@@ -40,7 +42,6 @@ const PLATFORM: &str = if cfg!(target_os = "macos") {
     "linux"
 };
 const ANTIGRAVITY: &str = "antigravity";
-const NOT_LISTED: &str = "이 파일은 도슨트가 읽는 세션 폴더에 없거나 아직 비어 있어요.";
 
 /// 파일 하나가 세션 하나인 호스트. 파일은 `<home>/<dir>` 아래 `depth` 단계 폴더 안에 있고 이름이 `<prefix>*.jsonl` 이다.
 struct FileKind {
@@ -134,6 +135,8 @@ pub struct Catalog {
     herdr: tokio::sync::Mutex<Option<(Instant, Arc<OpenMap>)>>,
     herdr_bin: Mutex<Option<PathBuf>>,
     lsof: tokio::sync::Mutex<Option<(Instant, Option<Arc<HashSet<PathBuf>>>)>>,
+    /// 지금 언어. 화면에 가는 오류 글을 만들 때 읽는다.
+    lang: LangOf,
 }
 
 /// 라이브 감시가 읽을 곳.
@@ -335,13 +338,13 @@ async fn lsof_open_files() -> Option<Vec<String>> {
     None
 }
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T> {
-    tokio::task::spawn_blocking(f).await.map_err(|_| Error::internal("세션 목록을 읽지 못했어요."))
+async fn blocking<T: Send + 'static>(lang: Lang, f: impl FnOnce() -> T + Send + 'static) -> Result<T> {
+    tokio::task::spawn_blocking(f).await.map_err(|_| Error::internal(t(lang, "server.catalog.list_failed")))
 }
 
 impl Catalog {
     /// `home` 은 세션 폴더의 홈(`HOME`), `config` 는 config.json(자동 실행 규칙 `sessionRules`).
-    pub fn new(home: &Path, config: &JsValue) -> Self {
+    pub fn new(home: &Path, config: &JsValue, lang: LangOf) -> Self {
         let rules = clean_session_rules(config.get("sessionRules"), |line| eprintln!("{line}"));
         let mut providers: Vec<Provider> = FILE_KINDS.iter().map(|kind| Provider::File { kind, root: resolve(&home.join(kind.dir)) }).collect();
         providers.push(Provider::Antigravity);
@@ -351,6 +354,7 @@ impl Catalog {
             herdr: tokio::sync::Mutex::new(None),
             herdr_bin: Mutex::new(None),
             lsof: tokio::sync::Mutex::new(None),
+            lang,
         }
     }
 
@@ -410,7 +414,7 @@ impl Catalog {
             .collect();
         let open = self.herdr_sessions().await;
         let inner = self.inner.clone();
-        let mut all = blocking(move || inner.list_all(&open)).await??;
+        let mut all = blocking((self.lang)(), move || inner.list_all(&open)).await??;
         let local = self.inner.providers.len();
         for (j, list) in lists.into_iter().enumerate() {
             all.extend(list.await.unwrap_or_default().into_iter().map(|s| (local + j, s)));
@@ -442,7 +446,7 @@ impl Catalog {
         let needs_open = own.iter().any(|(p, _)| matches!(self.inner.providers[*p], Provider::File { kind, .. } if kind.holds_open));
         let open_files = if needs_open { self.open_files().await } else { None };
         let inner = self.inner.clone();
-        let mut described = blocking(move || inner.describe_all(own, open_files.as_deref())).await?.into_iter();
+        let mut described = blocking((self.lang)(), move || inner.describe_all(own, open_files.as_deref())).await?.into_iter();
         Ok(out.into_iter().map(|session| session.or_else(|| described.next()).unwrap_or_default()).collect())
     }
 
@@ -458,13 +462,14 @@ impl Catalog {
         }
         self.inner.provider_of(sid)?;
         let (inner, sid) = (self.inner.clone(), sid.to_string());
-        blocking(move || inner.transcript(&sid)).await?
+        blocking((self.lang)(), move || inner.transcript(&sid)).await?
     }
 
     /// 에이전트가 알려 준 자기 세션 파일 경로 → 세션 id (docent herdr, ADR 0044).
     pub async fn resolve(&self, path: &str) -> Result<String> {
         let (inner, path) = (self.inner.clone(), path.to_string());
-        blocking(move || inner.id_of(&resolve(Path::new(&path)))).await?.ok_or_else(|| Error::new(404, NOT_LISTED))
+        let lang = (self.lang)();
+        blocking(lang, move || inner.id_of(&resolve(Path::new(&path)))).await?.ok_or_else(|| Error::new(404, t(lang, "server.catalog.not_listed")))
     }
 
     /// Herdr 창에 열린 세션 자리. herdr 가 없거나 실패하거나 오래 걸리면 빈 표. 결과(실패 포함)는 3초 기억한다.
@@ -519,7 +524,7 @@ impl Catalog {
         }
         let files = lsof_open_files().await;
         let value = match files {
-            Some(files) => blocking(move || files.into_iter().map(|f| fs::canonicalize(&f).unwrap_or_else(|_| PathBuf::from(f))).collect::<HashSet<_>>()).await.ok().map(Arc::new),
+            Some(files) => blocking((self.lang)(), move || files.into_iter().map(|f| fs::canonicalize(&f).unwrap_or_else(|_| PathBuf::from(f))).collect::<HashSet<_>>()).await.ok().map(Arc::new),
             None => None,
         };
         *cache = Some((Instant::now(), value.clone()));

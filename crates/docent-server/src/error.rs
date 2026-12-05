@@ -3,6 +3,7 @@ use std::fmt;
 use std::io;
 
 use docent_core::errors::HttpError;
+use docent_core::i18n::{Lang, t};
 use docent_core::js::JsonError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,9 +21,15 @@ impl Error {
     pub fn new(status: u16, message: impl Into<String>) -> Self {
         Self { status, message: message.into(), cancelled: false, enoent: false }
     }
-    /// `CancelledError`(`app/runner.mjs`).
+    /// `CancelledError`(`app/runner.mjs`). 중단은 만드는 자리(실행기, 차례 기다리기)가 언어를 모르므로 글은 ko 이고,
+    /// 화면에 보내는 가장자리(`routes.rs` 의 실패 답)가 지금 언어로 바꾼다.
     pub fn cancelled() -> Self {
-        Self { cancelled: true, ..Self::new(409, "요청을 중단했어요.") }
+        Self { cancelled: true, ..Self::new(409, t(Lang::Ko, "server.cancelled")) }
+    }
+    /// 화면에 보낼 글. 만드는 자리에서 언어를 몰랐던 일반 중단(`cancelled()`)만 `lang` 으로 바꾸고 나머지는 만들 때의 글 그대로다.
+    pub fn message_in(&self, lang: Lang) -> &str {
+        let ko = t(Lang::Ko, "server.cancelled");
+        if self.cancelled && self.message == ko { t(lang, "server.cancelled") } else { &self.message }
     }
     /// 상태 번호가 없는 JS 오류(`throw new Error`). 서버는 500 으로 답한다.
     pub fn internal(message: impl Into<String>) -> Self {

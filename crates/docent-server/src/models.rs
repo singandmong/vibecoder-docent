@@ -3,21 +3,20 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use docent_core::i18n::{Lang, t};
 use docent_core::js::{JsValue, parse, trim};
 
 use crate::catalog::run;
 use crate::error::{Error, Result};
 use crate::jv::{arr, is_str, object, s};
 
-const BILLING_NOTICE: &str = "OMP 모델 카탈로그의 입력, 출력 단가는 USD / 100만 토큰 기준 참고값이에요. 연결, 인증 또는 실제 청구액을 보장하지 않으며, 0도 무료를 뜻하지 않아요. 구독 포함량, 캐시, 가격 구간에 따라 실제 비용이 달라질 수 있어요.";
-const CATALOG_ERROR: &str = "OMP 모델 카탈로그를 읽지 못했어요. 설치와 모델 설정을 확인해 주세요. 요청 내용과 비밀값 보호를 위해 원시 실행 로그는 표시하거나 저장하지 않아요.";
 const CATALOG_TTL: Duration = Duration::from_secs(60);
 /// 같은 id 가 여러 공급자에 있을 때 세션 호스트별로 먼저 볼 공급자.
 const HOME_PROVIDERS: [(&str, &[&str]); 3] =
     [("claude", &["anthropic"]), ("codex", &["openai-codex", "openai"]), ("gemini", &["google", "google-gemini-cli", "google-antigravity"])];
 
-fn catalog_error() -> Error {
-    Error::new(502, CATALOG_ERROR)
+fn catalog_error(lang: Lang) -> Error {
+    Error::new(502, t(lang, "server.models.catalog_error"))
 }
 
 /// `OMP_BIN` 을 실제로 실행할 명령(ADR 0062). `.js`, `.mjs`, `.cjs` 는 shebang 에 기대지 않고 `DOCENT_NODE`(없으면 PATH 의 node)로 실행한다(계획 §6-8).
@@ -55,15 +54,16 @@ fn nonempty(v: &JsValue) -> Option<String> {
 }
 
 /// `{models, source: "omp", billingNotice}`. 채팅 모델만, 같은 선택값은 처음 것만. 모양이 틀리거나 실행이 실패하면 502(원시 출력은 내보내지 않는다).
-pub async fn model_catalog() -> Result<JsValue> {
+/// 안내와 오류 글은 `lang`.
+pub async fn model_catalog(lang: Lang) -> Result<JsValue> {
     let mut cmd = omp_command(&["models", "--json"]);
     cmd.env("TERM", "dumb");
-    let (status, stdout) = run(cmd, Duration::from_secs(30), 8 * 1024 * 1024).await.map_err(|_| catalog_error())?;
+    let (status, stdout) = run(cmd, Duration::from_secs(30), 8 * 1024 * 1024).await.map_err(|_| catalog_error(lang))?;
     if !status.success() {
-        return Err(catalog_error());
+        return Err(catalog_error(lang));
     }
-    let catalog = parse(&String::from_utf8_lossy(&stdout)).map_err(|_| catalog_error())?;
-    let list = catalog.get("models").as_array().ok_or_else(catalog_error)?;
+    let catalog = parse(&String::from_utf8_lossy(&stdout)).map_err(|_| catalog_error(lang))?;
+    let list = catalog.get("models").as_array().ok_or_else(|| catalog_error(lang))?;
     let mut models = Vec::new();
     let mut seen: Vec<String> = Vec::new();
     for model in list {
@@ -71,11 +71,11 @@ pub async fn model_catalog() -> Result<JsValue> {
             continue;
         }
         let (Some(provider), Some(id), Some(_)) = (nonempty(model.get("provider")), nonempty(model.get("id")), nonempty(model.get("name"))) else {
-            return Err(catalog_error());
+            return Err(catalog_error(lang));
         };
         let selector = format!("{provider}/{id}");
         if !is_str(model.get("selector"), &selector) {
-            return Err(catalog_error());
+            return Err(catalog_error(lang));
         }
         if seen.contains(&selector) {
             continue;
@@ -88,7 +88,7 @@ pub async fn model_catalog() -> Result<JsValue> {
             ("cost", catalog_cost(model.get("cost"))),
         ]));
     }
-    Ok(object([("models", arr(models)), ("source", s("omp")), ("billingNotice", s(BILLING_NOTICE))]))
+    Ok(object([("models", arr(models)), ("source", s("omp")), ("billingNotice", s(t(lang, "server.models.billing_notice")))]))
 }
 
 fn models_of(catalog: &JsValue) -> Vec<JsValue> {
@@ -96,33 +96,33 @@ fn models_of(catalog: &JsValue) -> Vec<JsValue> {
 }
 
 /// 카탈로그의 정확한 선택값 목록.
-async fn selectors() -> Result<Vec<String>> {
-    Ok(models_of(&model_catalog().await?).iter().filter_map(|m| m.get("selector").as_str().map(|v| v.to_utf8_lossy())).collect())
+async fn selectors(lang: Lang) -> Result<Vec<String>> {
+    Ok(models_of(&model_catalog(lang).await?).iter().filter_map(|m| m.get("selector").as_str().map(|v| v.to_utf8_lossy())).collect())
 }
 
 /// 카탈로그의 정확한 선택값 또는 null 만 받는다. 별칭이나 비슷한 이름은 받지 않는다. 찾은 모델(`{selector, provider, name, cost}`)이나 null.
-pub async fn selected_model(selector: &JsValue) -> Result<JsValue> {
+pub async fn selected_model(selector: &JsValue, lang: Lang) -> Result<JsValue> {
     if matches!(selector, JsValue::Null) {
         return Ok(JsValue::Null);
     }
     let text = selector.as_str().filter(|s| !s.is_empty() && s.len() <= 2048);
     let Some(text) = text else {
-        return Err(Error::new(400, "모델은 카탈로그의 정확한 선택값 또는 null이어야 해요."));
+        return Err(Error::new(400, t(lang, "server.models.selector")));
     };
-    models_of(&model_catalog().await?)
+    models_of(&model_catalog(lang).await?)
         .into_iter()
         .find(|model| model.get("selector").as_str() == Some(text))
-        .ok_or_else(|| Error::new(400, "선택한 모델이 OMP 채팅 모델 카탈로그에 없어요. 설정에서 모델을 다시 선택해 주세요."))
+        .ok_or_else(|| Error::new(400, t(lang, "server.models.unknown")))
 }
 
 /// 모델 범위: 카탈로그의 정확한 선택값 목록(중복 제거, 500개 이하) 또는 전체를 뜻하는 null. 빈 목록은 전체와 같아 null 로 저장한다.
-pub async fn valid_model_scope(scope: &JsValue) -> Result<JsValue> {
+pub async fn valid_model_scope(scope: &JsValue, lang: Lang) -> Result<JsValue> {
     if matches!(scope, JsValue::Null) {
         return Ok(JsValue::Null);
     }
     let list = scope.as_array().filter(|l| l.len() <= 500 && l.iter().all(|e| e.as_str().is_some()));
     let Some(list) = list else {
-        return Err(Error::new(400, "모델 범위는 모델 선택값 목록 또는 null이어야 해요."));
+        return Err(Error::new(400, t(lang, "server.models.scope")));
     };
     let mut unique: Vec<&JsValue> = Vec::new();
     for entry in list {
@@ -133,9 +133,9 @@ pub async fn valid_model_scope(scope: &JsValue) -> Result<JsValue> {
     if unique.is_empty() {
         return Ok(JsValue::Null);
     }
-    let known = selectors().await?;
+    let known = selectors(lang).await?;
     if unique.iter().any(|entry| !entry.as_str().is_some_and(|s| known.iter().any(|k| s.eq_str(k)))) {
-        return Err(Error::new(400, "모델 범위에 OMP 채팅 모델 카탈로그에 없는 모델이 있어요. 목록을 다시 불러와 고르세요."));
+        return Err(Error::new(400, t(lang, "server.models.scope_unknown")));
     }
     Ok(JsValue::Array(unique.into_iter().cloned().collect()))
 }
@@ -203,7 +203,8 @@ async fn catalog_models() -> Arc<Vec<JsValue>> {
     {
         return models.clone();
     }
-    match model_catalog().await {
+    // 목록만 쓰고 안내와 오류 글은 버리므로 언어는 상관없다.
+    match model_catalog(Lang::Ko).await {
         Ok(catalog) => {
             let models = Arc::new(models_of(&catalog));
             if let Ok(mut c) = CACHE.lock() {

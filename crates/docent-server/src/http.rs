@@ -4,6 +4,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use axum::body::Body;
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Response, StatusCode, header};
+use docent_core::i18n::{Lang, t};
 use docent_core::js::{JsValue, parse, stringify, trim};
 use http_body_util::BodyExt;
 
@@ -207,27 +208,27 @@ pub fn local_request(remote: SocketAddr, headers: &HeaderMap) -> bool {
 // ---- 본문 ----
 
 /// 요청 본문 한 번 읽기. 브라우저가 프리플라이트 없이 보낼 수 있는 형식(text/plain, form)은 받지 않는다(CSRF).
-/// 우리 화면·터미널·CLI 는 모두 JSON 으로 보낸다. 형식 415, 64KiB 초과 413, 깨진 JSON 과 객체가 아닌 값 400.
-pub async fn read_json_object(headers: &HeaderMap, body: Body) -> Result<JsValue> {
+/// 우리 화면, 터미널, CLI 는 모두 JSON 으로 보낸다. 형식 415, 64KiB 초과 413, 깨진 JSON 과 객체가 아닌 값 400. 오류 글은 `lang`.
+pub async fn read_json_object(headers: &HeaderMap, body: Body, lang: Lang) -> Result<JsValue> {
     let content_type = headers.get(header::CONTENT_TYPE).map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned()).unwrap_or_default();
     if trim(content_type.split(';').next().unwrap_or("")).to_lowercase() != "application/json" {
-        return Err(Error::new(415, "application/json 요청만 받아요."));
+        return Err(Error::new(415, t(lang, "server.http.json_only")));
     }
-    let broken = || Error::new(400, "JSON 요청 본문이 올바르지 않아요.");
+    let broken = || Error::new(400, t(lang, "server.http.bad_json"));
     let mut body = body;
     let mut bytes: Vec<u8> = Vec::new();
     while let Some(frame) = body.frame().await {
         let frame = frame.map_err(|_| broken())?;
         if let Some(data) = frame.data_ref() {
             if bytes.len() + data.len() > MAX_BODY {
-                return Err(Error::new(413, "요청 본문이 너무 커요."));
+                return Err(Error::new(413, t(lang, "server.http.too_large")));
             }
             bytes.extend_from_slice(data);
         }
     }
     let value = parse(&String::from_utf8_lossy(&bytes)).map_err(|_| broken())?;
     if value.as_object().is_none() {
-        return Err(Error::new(400, "JSON 객체가 필요해요."));
+        return Err(Error::new(400, t(lang, "server.http.object_required")));
     }
     Ok(value)
 }
