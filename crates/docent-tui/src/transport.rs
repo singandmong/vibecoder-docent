@@ -9,6 +9,8 @@ use std::time::Duration;
 use docent_core::js::{JsValue, parse, stringify, trim};
 use reqwest::{Client, Method, RequestBuilder, Response, Url};
 
+use crate::{tr, trf};
+
 /// 연결을 여는 데 주는 시간.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// 응답 본문이 이만큼 조용하면 끊긴 것으로 본다(SSE 는 15초마다 ping 이 온다).
@@ -16,8 +18,8 @@ const READ_TIMEOUT: Duration = Duration::from_secs(300);
 /// `POST /api/update` 의 읽기 제한. `.app` 안의 서버(행 1)는 DMG 를 받고(최대 15분, `docent_server::app_update::DMG_TIMEOUT`) 확인을 마친 뒤 답하므로
 /// 그보다 1분 더 기다린다(이 crate 는 docent-server 에 기대지 않으므로 값을 옮겨 적는다).
 const UPDATE_READ_TIMEOUT: Duration = Duration::from_secs(16 * 60);
-/// 본문을 읽다가 끊겼을 때의 문구.
-const STREAM_CUT: &str = "연결이 끊겼어요.";
+/// 본문을 읽다가 끊겼을 때의 문구 키.
+const STREAM_CUT: &str = "tui.net.cut";
 
 /// 전송 실패. `status` 0 은 연결 실패, 그 밖은 서버가 준 HTTP 상태다.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -147,7 +149,7 @@ async fn read_lines(mut response: Response, mut on_line: impl FnMut(&str)) -> Re
         match response.chunk().await {
             Ok(Some(chunk)) => lines.push(&chunk, false, &mut on_line),
             Ok(None) => break,
-            Err(_) => return Err(TransportError::new(STREAM_CUT, 0)),
+            Err(_) => return Err(TransportError::new(tr(STREAM_CUT), 0)),
         }
     }
     lines.push(&[], true, &mut on_line);
@@ -219,7 +221,7 @@ impl HttpTransport {
     /// `base_url`: 서버 주소(경로가 있으면 그 아래). 리다이렉트와 환경 프록시는 쓰지 않는다(로컬 클라이언트 규칙, 계획 §3-7).
     /// 연결은 재사용하지 않는다. 로컬 연결은 싸고, 서버가 닫은 연결을 다시 쓰다 생기는 실패가 없다.
     pub fn new(base_url: &str) -> Result<Self, TransportError> {
-        let base = Url::parse(&format!("{}/", base_url.trim_end_matches('/'))).map_err(|e| TransportError::new(format!("서버 주소가 올바르지 않아요 ({e})."), 0))?;
+        let base = Url::parse(&format!("{}/", base_url.trim_end_matches('/'))).map_err(|e| TransportError::new(trf("tui.net.bad_url", &[("error", &e.to_string())]), 0))?;
         Ok(Self { base, client: local_client(READ_TIMEOUT)?, update_client: local_client(UPDATE_READ_TIMEOUT)? })
     }
 
@@ -237,12 +239,12 @@ impl HttpTransport {
     }
 
     /// 요청을 보내고 응답을 연다. 연결 실패와 시간 초과는 status 0 과 `fallback`, 서버 실패는 서버 문구와 status.
-    async fn open(request: RequestBuilder, fallback: &str, failure: &str) -> Result<Response, TransportError> {
-        let response = request.send().await.map_err(|_| TransportError::new(fallback, 0))?;
+    async fn open(request: RequestBuilder, fallback: &'static str, failure: &'static str) -> Result<Response, TransportError> {
+        let response = request.send().await.map_err(|_| TransportError::new(tr(fallback), 0))?;
         if !response.status().is_success() {
             let status = response.status().as_u16();
             let raw = response.text().await.unwrap_or_default();
-            return Err(TransportError::new(error_message(&raw, failure), status));
+            return Err(TransportError::new(error_message(&raw, tr(failure)), status));
         }
         Ok(response)
     }
@@ -256,9 +258,9 @@ impl HttpTransport {
         if let Some(body) = body {
             request = request.header("content-type", "application/json").body(text_of(body));
         }
-        let response = Self::open(request, "연결할 수 없어요.", "도슨트 서버가 요청을 처리하지 못했어요.").await?;
+        let response = Self::open(request, "tui.net.unreachable", "tui.net.failed").await?;
         let status = response.status().as_u16();
-        let unreadable = || TransportError::new(format!("서버 응답을 읽을 수 없어요 ({status})."), status);
+        let unreadable = || TransportError::new(trf("tui.net.unreadable", &[("status", &status.to_string())]), status);
         let bytes = response.bytes().await.map_err(|_| unreadable())?;
         parse(&String::from_utf8_lossy(&bytes)).map_err(|_| unreadable())
     }
@@ -291,6 +293,11 @@ impl HttpTransport {
     /// 서버가 알려 주는 제품, 버전, 프로세스 번호. 연결 확인과 새 버전 적용 확인에 쓴다.
     pub async fn health(&self) -> Result<JsValue, TransportError> {
         self.get("/api/health", &[]).await
+    }
+
+    /// 언어 바꾸기(ADR 0095). 서버가 config 에 쓰고 모든 화면이 따라온다. 응답 `{language}`.
+    pub async fn set_language(&self, language: &str) -> Result<JsValue, TransportError> {
+        self.send(Method::POST, "/api/language", &object([("language", string(language))])).await
     }
 
     /// 새 버전 확인(ADR 0072). `canInstall` 이 거짓이면 `reason` 에 이유가 있다.
@@ -346,7 +353,7 @@ impl HttpTransport {
     /// `on_open` 은 응답이 열린 직후 한 번 불린다.
     pub async fn events(&self, session_id: &str, profile_id: &str, mut on_event: impl FnMut(JsValue), on_open: impl FnOnce()) -> Result<(), TransportError> {
         let request = self.client.get(self.url("/api/live", &[("id", session_id), ("profileId", profile_id)])).header("accept", "text/event-stream");
-        let response = Self::open(request, "실시간 연결을 열 수 없어요.", "실시간 기록을 열 수 없어요.").await?;
+        let response = Self::open(request, "tui.net.live_unreachable", "tui.net.live_failed").await?;
         on_open();
         let mut sse = Sse::default();
         read_lines(response, |line| sse.line(line, &mut on_event)).await?;
@@ -362,7 +369,7 @@ impl HttpTransport {
             .header("content-type", "application/json")
             .header("accept", "application/x-ndjson")
             .body(text_of(body));
-        let response = Self::open(request, "설명 요청을 전송하지 못했어요.", "설명 요청을 처리하지 못했어요.").await?;
+        let response = Self::open(request, "tui.net.ask_unsent", "tui.net.ask_failed").await?;
         let mut outcome = None;
         read_lines(response, |raw| {
             let line = trim(raw);
@@ -376,7 +383,7 @@ impl HttpTransport {
             on_event(event);
         })
         .await?;
-        outcome.ok_or_else(|| TransportError::new("설명이 끝나기 전에 연결이 닫혔어요.", 0))
+        outcome.ok_or_else(|| TransportError::new(tr("tui.net.ask_cut"), 0))
     }
 
     pub async fn cancel(&self, profile_id: &str, request_id: &str) -> Result<JsValue, TransportError> {

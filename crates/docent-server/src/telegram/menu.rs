@@ -1,7 +1,8 @@
 //! 세션 고르기 메뉴와 받은 카드 다시 보기(`app/telegram-bot.mjs` 의 세션 고르기, ADR 0085). 메뉴는 한 메시지를 제자리에서 고친다.
 //! 메뉴 상태(범위, 쪽, 그린 선택지)는 메모리에만 두고 최근 10개만 유지한다. 오래된 메뉴의 버튼은 안내만 한다.
+use docent_core::i18n::{Lang, t, t_with, tn};
 use docent_core::js::JsValue;
-use docent_core::session_view::{AUTO_LABEL, LEVEL_LABEL, Level, drill, is_auto, is_working};
+use docent_core::session_view::{Level, auto_label, drill_in, is_auto, is_working, level_label};
 use std::sync::Arc;
 
 use super::bot::{Bot, button, clip, keyboard, lock, now, valid_ms};
@@ -30,10 +31,6 @@ pub(super) struct Menu {
     pub items: Vec<String>,
 }
 
-fn label_of(table: &[(&str, &'static str)], key: &str) -> Option<&'static str> {
-    table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
-}
-
 /// `scope` 를 `{host, agent, project}` 로 되돌린다.
 fn scope_js(picked: &[Option<String>; 3]) -> JsValue {
     let pick = |i: usize| picked[i].as_deref().map_or(JsValue::Null, s);
@@ -47,13 +44,13 @@ impl Bot {
     }
 
     /// 메뉴 상태로 지금 화면(글, 버튼)을 만든다. 그린 선택지 열쇠와 세션 id 는 `menu` 에 남긴다.
-    fn render_menu(menu: &mut Menu, list: &[JsValue], note: Option<&str>) -> (String, JsValue) {
+    fn render_menu(menu: &mut Menu, list: &[JsValue], note: Option<&str>, lang: Lang) -> (String, JsValue) {
         let now = now();
         let none = JsValue::Undefined;
         // 범위(고른 단계) 안의 자동 실행 수. 화면에 그릴 목록은 자동 실행 보기에 따라 거른다.
-        let autos = drill(list, &menu.scope, &none, now).sessions.iter().filter(|session| is_auto(session)).count();
+        let autos = drill_in(list, &menu.scope, &none, now, lang).sessions.iter().filter(|session| is_auto(session)).count();
         let visible: Vec<JsValue> = if menu.show_auto { list.to_vec() } else { list.iter().filter(|session| !is_auto(session)).cloned().collect() };
-        let view = drill(&visible, &menu.scope, &none, now);
+        let view = drill_in(&visible, &menu.scope, &none, now, lang);
         menu.scope = scope_js(&view.scope);
         menu.level = view.level;
         menu.back = view.steps.iter().rev().find(|step| !step.skipped).map(|step| step.level);
@@ -71,12 +68,12 @@ impl Bot {
                 let choice = &view.choices[index];
                 let working = if choice.working > 0 { format!(" ●{}", choice.working) } else { String::new() };
                 items.push(choice.key.clone());
-                rows.push(vec![button(&format!("{} ({}개{working})", clip(&choice.label, 30), choice.count), &data("c", i))]);
+                rows.push(vec![button(&tn(lang, "tg.menu.choice", choice.count as u64, &[("label", &clip(&choice.label, 30)), ("working", &working)]), &data("c", i))]);
             } else {
                 let session = sessions[index];
                 let kind = string_or_empty(session.get("auto"));
-                let auto = if is_auto(session) { label_of(&AUTO_LABEL, &kind).unwrap_or("자동 실행").to_string() } else { String::new() };
-                let info = [auto, format!("{}분 전", Self::minutes_ago(session))].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
+                let auto = if is_auto(session) { auto_label(&kind, lang).unwrap_or(t(lang, "tg.menu.auto")).to_string() } else { String::new() };
+                let info = [auto, tn(lang, "tg.menu.minutes_ago", Self::minutes_ago(session) as u64, &[])].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
                 let title = string_or_empty(session.get("title"));
                 let title = if title.is_empty() { string_or_empty(session.get("id")) } else { title };
                 items.push(string_or_empty(session.get("id")));
@@ -86,34 +83,34 @@ impl Bot {
         menu.items = items;
         let mut turn = Vec::new();
         if menu.page > 0 {
-            turn.push(button("이전", &data("p", menu.page - 1)));
+            turn.push(button(t(lang, "tg.menu.prev"), &data("p", menu.page - 1)));
         }
         if menu.page + 1 < pages {
-            turn.push(button("다음", &data("p", menu.page + 1)));
+            turn.push(button(t(lang, "tg.menu.next"), &data("p", menu.page + 1)));
         }
         if !turn.is_empty() {
             rows.push(turn);
         }
         if menu.back.is_some() {
-            rows.push(vec![button("뒤로", &data("b", 0))]);
+            rows.push(vec![button(t(lang, "tg.menu.back"), &data("b", 0))]);
         }
         if menu.show_auto || view.steps.is_empty() || autos > 0 {
-            rows.push(vec![button(&if menu.show_auto { "자동 실행 숨기기".to_string() } else { format!("자동 실행 보기 ({autos}개)") }, &data("a", 0))]);
+            rows.push(vec![button(&if menu.show_auto { t(lang, "tg.menu.hide_auto").to_string() } else { tn(lang, "tg.menu.show_auto", autos as u64, &[]) }, &data("a", 0))]);
         }
-        rows.push(vec![button("자동으로 따라가기", &data("f", 0))]);
+        rows.push(vec![button(t(lang, "tg.menu.follow_auto"), &data("f", 0))]);
         let path = view.steps.iter().map(|step| step.label.as_str()).collect::<Vec<_>>().join(" / ");
         let mut lines: Vec<String> = note.map(str::to_string).into_iter().collect();
-        lines.push("어떤 세션을 따라갈까요?".to_string());
+        lines.push(t(lang, "tg.menu.title").to_string());
         if !path.is_empty() {
             lines.push(path);
         }
         if total == 0 {
-            lines.push(if menu.show_auto { "열려 있는 세션이 없어요." } else { "사람이 연 세션이 없어요." }.to_string());
+            lines.push(t(lang, if menu.show_auto { "tg.menu.none_open" } else { "tg.menu.none_human" }).to_string());
         } else if let Some(level) = view.level {
-            lines.push(format!("{}부터 골라 주세요.", label_of(&LEVEL_LABEL, level.name()).unwrap_or("")));
+            lines.push(t_with(lang, "tg.menu.pick_level", &[("level", level_label(level, lang))]));
         }
         if pages > 1 {
-            lines.push(format!("{}/{pages}쪽", menu.page + 1));
+            lines.push(t_with(lang, "tg.menu.page", &[("page", &(menu.page + 1).to_string()), ("pages", &pages.to_string())]));
         }
         (lines.join("\n"), keyboard(rows))
     }
@@ -127,13 +124,13 @@ impl Bot {
     pub(super) async fn show_sessions(&self) {
         let list = self.read_sessions().await.unwrap_or_default();
         if list.is_empty() {
-            self.send_text("열려 있는 세션이 없어요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.menu.none_open"), JsValue::Undefined).await;
             return;
         }
         // 번호표는 보내기 전에 정해야 버튼에 넣을 수 있다. 저장되는 번호라 재시작 전 메뉴와 겹치지 않는다.
         let token = self.state.lock().await.take_next();
         let mut menu = Menu { token, message_id: None, scope: object([]), page: 0, show_auto: false, level: None, back: None, items: vec![] };
-        let (text, markup) = Self::render_menu(&mut menu, &list, None);
+        let (text, markup) = Self::render_menu(&mut menu, &list, None, self.lang());
         {
             let mut cards = lock(&self.cards);
             cards.menus.push(menu.clone());
@@ -193,11 +190,11 @@ impl Bot {
         let message_id = safe_int(query.get("message").get("message_id"));
         let menu = parsed.and_then(|(token, _, _)| lock(&self.cards).menus.iter().find(|m| m.token == token).cloned());
         let (Some((_, action, n)), Some(mut menu)) = (parsed, menu) else {
-            self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone()), ("text", s("오래된 메뉴예요. /세션 으로 다시 열어 주세요."))])).await;
+            self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone()), ("text", s(t(self.lang(), "tg.menu.stale")))])).await;
             return;
         };
         if menu.message_id.is_some() && menu.message_id != message_id {
-            self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone()), ("text", s("오래된 메뉴예요. /세션 으로 다시 열어 주세요."))])).await;
+            self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone()), ("text", s(t(self.lang(), "tg.menu.stale")))])).await;
             return;
         }
         self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone())])).await;
@@ -208,7 +205,7 @@ impl Bot {
             return self.edit_menu(&mut menu, message_id, &text, JsValue::Undefined).await;
         }
         let Some(list) = self.read_sessions().await else {
-            self.send_text("세션 목록을 읽지 못했어요. 잠시 뒤 다시 열어 주세요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.menu.read_failed"), JsValue::Undefined).await;
             return;
         };
         let mut note = None;
@@ -223,10 +220,10 @@ impl Bot {
                         let mut slot = self.follow.lock().await;
                         self.switch_to(&mut slot, session, true, now()).await
                     };
-                    let text = if ok { format!("{} 세션을 따라가요.", self.current_title().unwrap_or_default()) } else { UNFOLLOWABLE.to_string() };
+                    let text = if ok { t_with(self.lang(), "tg.follow.following", &[("title", &self.current_title().unwrap_or_default())]) } else { t(self.lang(), UNFOLLOWABLE).to_string() };
                     return self.edit_menu(&mut menu, message_id, &text, JsValue::Undefined).await;
                 }
-                note = Some("이 세션을 찾지 못했어요. 다시 골라 주세요.");
+                note = Some(t(self.lang(), "tg.menu.missing"));
             }
             "c" => {
                 let (Some(level), Some(item)) = (menu.level, menu.items.get(n)) else { return };
@@ -247,7 +244,7 @@ impl Bot {
                 menu.page = 0;
             }
         }
-        let (text, markup) = Self::render_menu(&mut menu, &list, note);
+        let (text, markup) = Self::render_menu(&mut menu, &list, note, self.lang());
         self.update_menu(&menu);
         self.edit_menu(&mut menu, message_id, &text, markup).await;
     }
@@ -255,7 +252,7 @@ impl Bot {
     /// `/cards`: 이 실행에서 받은 카드 중 따라가는 세션의 최근 8개를 버튼으로 보여 준다.
     pub(super) async fn show_cards(&self) {
         let Some(current) = lock(&self.current).clone() else {
-            self.send_text("따라가는 세션이 없어요. /session 으로 골라 주세요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.no_follow"), JsValue::Undefined).await;
             return;
         };
         let mine: Vec<JsValue> = {
@@ -264,7 +261,7 @@ impl Bot {
             all[all.len().saturating_sub(CARD_BUTTONS)..].iter().rev().map(|card| (*card).clone()).collect()
         };
         if mine.is_empty() {
-            self.send_text("아직 받은 카드가 없어요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.cards.none"), JsValue::Undefined).await;
             return;
         }
         let mut rows = Vec::new();
@@ -281,7 +278,7 @@ impl Bot {
             let n = self.state.lock().await.add_button(record);
             rows.push(vec![button(&clip(&string_or_empty(card.get("focus").get("label")), 40), &format!("c:{n}"))]);
         }
-        self.send_text("받은 카드예요. 누르면 다시 보여 드려요.", keyboard(rows)).await;
+        self.send_text(t(self.lang(), "tg.cards.title"), keyboard(rows)).await;
         self.save().await;
     }
 }

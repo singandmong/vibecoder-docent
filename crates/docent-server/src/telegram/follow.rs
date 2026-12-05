@@ -3,9 +3,10 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use docent_core::i18n::{t, t_with, tn};
 use docent_core::js::{JsValue, to_iso_string};
-use docent_core::session_view::{has_other_hosts, is_auto, session_place};
-use docent_core::telegram_format::card_text;
+use docent_core::session_view::{has_other_hosts, is_auto, session_place_in};
+use docent_core::telegram_format::card_text_in;
 use docent_core::watch::Sender;
 use tokio::sync::mpsc;
 
@@ -18,7 +19,8 @@ use crate::prefetch::HubSubscription;
 /// 3개를 넘게 몰린 지난 카드는 마지막 셋만 알린다.
 const PAST_MAX: usize = 3;
 const RECEIVED_MAX: usize = 100;
-pub(super) const UNFOLLOWABLE: &str = "이 세션을 지금 따라갈 수 없어요. 잠시 뒤 다시 골라 주세요.";
+/// 따라갈 수 없을 때의 안내 키.
+pub(super) const UNFOLLOWABLE: &str = "tg.unfollowable";
 
 /// 지금 따라가는 세션의 읽는 쪽 모습. 카드와 상태 화면이 여기서 읽는다.
 pub(super) struct SubShared {
@@ -87,8 +89,9 @@ impl Bot {
     pub(super) fn place_line(&self) -> Vec<String> {
         let current = lock(&self.current).clone();
         let show_host = lock(&self.cards).multi_host;
-        let parts = current.map(|c| session_place(&lock(&c.info), show_host)).unwrap_or_default();
-        if parts.is_empty() { vec![] } else { vec![format!("세션 정보: {}", parts.join(" / "))] }
+        let lang = self.lang();
+        let parts = current.map(|c| session_place_in(&lock(&c.info), show_host, lang)).unwrap_or_default();
+        if parts.is_empty() { vec![] } else { vec![t_with(lang, "tg.place", &[("place", &parts.join(" / "))])] }
     }
 
     /// 따라가는 세션의 제목. 없으면 None.
@@ -184,10 +187,10 @@ impl Bot {
             lock(&self.cards).failed_auto.remove(&id);
             if announce && !initial && self.owner().is_some() {
                 let title = self.current_title().unwrap_or_default();
-                self.send_text(&format!("{title} 세션으로 옮겨 따라가요"), JsValue::Undefined).await;
+                self.send_text(&t_with(self.lang(), "tg.follow.moved", &[("title", &title)]), JsValue::Undefined).await;
             }
         } else if lock(&self.cards).failed_auto.insert(id) && self.owner().is_some() {
-            self.send_text(UNFOLLOWABLE, JsValue::Undefined).await;
+            self.send_text(t(self.lang(), UNFOLLOWABLE), JsValue::Undefined).await;
         }
     }
 
@@ -206,7 +209,7 @@ impl Bot {
                 return;
             }
             self.state.lock().await.set_following(None);
-            self.send_to(&JsValue::Number(owner as f64), "이 세션을 찾지 못했어요. /session 으로 다시 골라 주세요.", JsValue::Undefined).await;
+            self.send_to(&JsValue::Number(owner as f64), t(self.lang(), "tg.follow.missing"), JsValue::Undefined).await;
             self.auto_follow(&mut slot, true, false, Some(list)).await;
             return;
         }
@@ -242,8 +245,8 @@ impl Bot {
         }
         self.save().await;
         match self.current_title() {
-            Some(title) => format!("자동으로 따라가요. 지금은 {title} 세션이에요."),
-            None => "자동으로 따라가요. 세션이 생기면 알려 드릴게요.".to_string(),
+            Some(title) => t_with(self.lang(), "tg.follow.auto_now", &[("title", &title)]),
+            None => t(self.lang(), "tg.follow.auto_none").to_string(),
         }
     }
 
@@ -257,14 +260,14 @@ impl Bot {
         let list = self.read_sessions().await.unwrap_or_default();
         let wanted = string_or_empty(button.get("sessionId"));
         let Some(session) = list.iter().find(|entry| string_or_empty(entry.get("id")) == wanted) else {
-            self.send_text("이 세션을 찾지 못했어요. /session 으로 다시 골라 주세요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.follow.missing"), JsValue::Undefined).await;
             return;
         };
         let ok = {
             let mut slot = self.follow.lock().await;
             self.switch_to(&mut slot, session, true, now()).await
         };
-        let text = if ok { format!("{} 세션을 따라가요.", self.current_title().unwrap_or_default()) } else { UNFOLLOWABLE.to_string() };
+        let text = if ok { t_with(self.lang(), "tg.follow.following", &[("title", &self.current_title().unwrap_or_default())]) } else { t(self.lang(), UNFOLLOWABLE).to_string() };
         self.send_text(&text, JsValue::Undefined).await;
     }
 
@@ -351,7 +354,7 @@ impl Bot {
             self.notify_card(&session, event, true).await;
         }
         if skip > 0 {
-            self.send_text(&format!("그사이 카드가 {skip}개 더 있어요. /cards 로 볼 수 있어요."), JsValue::Undefined).await;
+            self.send_text(&tn(self.lang(), "tg.follow.skipped", skip as u64, &[]), JsValue::Undefined).await;
         }
         self.save().await;
     }
@@ -367,11 +370,12 @@ impl Bot {
             let n = self.state.lock().await.add_button(record);
             data.push(format!("{kind}:{n}"));
         }
-        let markup = keyboard(vec![vec![button("쉽게 정리하기", &data[0]), button("맥락과 함께 보기", &data[1])], vec![button("세션 변경하기", &data[2])]]);
+        let lang = self.lang();
+        let markup = keyboard(vec![vec![button(t(lang, "tg.card.easy"), &data[0]), button(t(lang, "tg.card.context"), &data[1])], vec![button(t(lang, "tg.card.change_session"), &data[2])]]);
         let show_host = lock(&self.cards).multi_host;
         let mut extra = spread(&object([("parse_mode", s("HTML"))]));
         extra.spread(&markup);
-        let sent = self.send_text(&card_text(card, None, session, show_host), JsValue::Object(extra)).await;
+        let sent = self.send_text(&card_text_in(card, None, session, show_host, lang), JsValue::Object(extra)).await;
         let message_id = sent.as_ref().and_then(|sent| safe_int(sent.get("message_id")));
         if let Some(message_id) = message_id {
             self.state.lock().await.remember(message_id, &session_id, &thread);
@@ -424,7 +428,7 @@ impl Bot {
     pub(super) async fn show_again(self: &Arc<Self>, record: &JsValue) {
         let thread = string_or_empty(record.get("thread"));
         let Some(focus) = self.state.lock().await.focus(&thread) else {
-            self.send_text("오래된 카드라 다시 보여 드리지 못해요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.card.stale"), JsValue::Undefined).await;
             return;
         };
         // 재시작 전에 만든 버튼에 세션 정보가 없으면 있는 줄만 그린다.

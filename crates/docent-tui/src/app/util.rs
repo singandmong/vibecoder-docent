@@ -1,10 +1,17 @@
 //! 화면 본체가 쓰는 작은 도우미 (0.x `app/terminal-ui.mjs` 의 `agoLabel`, `dateLabel`, `clipLine`, `moveVertical`, `stageText`, `reason`).
 //! 서버 값은 느슨한 JSON(`JsValue`)이라 JS 의 `String(v ?? "")`, `v || x` 를 그대로 옮긴 함수로 읽는다.
+use docent_core::i18n::{Lang, tn};
 use docent_core::js::{JsValue, date_parse, local_fields, to_js_string};
 
 use crate::text::{is_ws, terminal_safe_text, wrap_terminal_text};
 use crate::transport::TransportError;
 use crate::width::{ansi_code_length, graphemes};
+use crate::{language, tr};
+
+/// `/api/health` 의 `language`(세 값 중 하나). 없거나 모르는 값이면 None.
+pub fn language_of(health: &JsValue) -> Option<Lang> {
+    health.get("language").as_str().and_then(|tag| Lang::parse(&tag.to_utf8_lossy()))
+}
 
 /// `String(v ?? "")`.
 pub fn text_of(value: &JsValue) -> String {
@@ -45,35 +52,43 @@ pub fn squeeze(text: &str) -> String {
 
 /// 목록에서 고르기 쉬운 상대 시각. 일주일이 넘으면 날짜.
 pub fn ago_label(value: &str, now: f64) -> String {
-    let Some(time) = date_parse(value).filter(|t| t.is_finite()) else { return "시각 정보 없음".to_string() };
+    let Some(time) = date_parse(value).filter(|t| t.is_finite()) else { return tr("tui.time.unknown").to_string() };
     let minutes = ((now - time) / 60_000.0).floor();
     if minutes < 1.0 {
-        return "방금".to_string();
+        return tr("tui.time.now").to_string();
     }
     if minutes < 60.0 {
-        return format!("{minutes}분 전");
+        return tn(language(), "tui.time.minutes_ago", minutes as u64, &[]);
     }
     if minutes < 24.0 * 60.0 {
-        return format!("{}시간 전", (minutes / 60.0).floor());
+        return tn(language(), "tui.time.hours_ago", (minutes / 60.0).floor() as u64, &[]);
     }
     if minutes < 7.0 * 24.0 * 60.0 {
-        return format!("{}일 전", (minutes / (24.0 * 60.0)).floor());
+        return tn(language(), "tui.time.days_ago", (minutes / (24.0 * 60.0)).floor() as u64, &[]);
     }
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     match local_fields(time) {
-        Some((_, month, day, _, _)) => format!("{month}월 {day}일"),
-        None => "시각 정보 없음".to_string(),
+        Some((_, month, day, _, _)) => match language() {
+            Lang::Ko => format!("{month}월 {day}일"),
+            Lang::En => format!("{} {day}", MONTHS[(month - 1) as usize]),
+            Lang::ZhCn => format!("{month}月{day}日"),
+        },
+        None => tr("tui.time.unknown").to_string(),
     }
 }
 
-/// `new Date(t).toLocaleString("ko-KR", { hour12: false })`: "2026. 1. 1. 9시 5분 9초"(Node 의 ICU 가 내는 모양).
+/// ko 는 `new Date(t).toLocaleString("ko-KR", { hour12: false })`: "2026. 1. 1. 9시 5분 9초"(Node 의 ICU 가 내는 모양). en, zh-CN 은 "2026-01-01 09:05:09".
 pub fn date_label(value: &str) -> String {
-    let Some(time) = date_parse(value).filter(|t| t.is_finite()) else { return "시각 정보 없음".to_string() };
+    let Some(time) = date_parse(value).filter(|t| t.is_finite()) else { return tr("tui.time.unknown").to_string() };
     match local_fields(time) {
         Some((year, month, day, hour, minute)) => {
             let second = (time / 1000.0).floor().rem_euclid(60.0) as i64;
-            format!("{year}. {month}. {day}. {hour}시 {minute}분 {second}초")
+            match language() {
+                Lang::Ko => format!("{year}. {month}. {day}. {hour}시 {minute}분 {second}초"),
+                Lang::En | Lang::ZhCn => format!("{year}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"),
+            }
         }
-        None => "시각 정보 없음".to_string(),
+        None => tr("tui.time.unknown").to_string(),
     }
 }
 
@@ -113,13 +128,13 @@ pub fn move_vertical(draft: &str, cursor: usize, delta: i64, preferred: Option<u
 
 /// 설명 작업의 단계를 진행 줄 문구로.
 pub fn stage_text(stage: Option<&str>) -> &'static str {
-    match stage {
-        Some("queued") => "다른 설명이 끝나기를 기다리는 중이에요",
-        Some("planning") => "질문을 살펴보는 중이에요",
-        Some("explaining") => "설명을 쓰는 중이에요",
-        Some(s) if !s.is_empty() => "설명을 준비하는 중이에요",
-        _ => "요청을 보내는 중이에요",
-    }
+    tr(match stage {
+        Some("queued") => "tui.stage.queued",
+        Some("planning") => "tui.stage.planning",
+        Some("explaining") => "tui.stage.explaining",
+        Some(s) if !s.is_empty() => "tui.stage.preparing",
+        _ => "tui.stage.sending",
+    })
 }
 
 /// 서버 오류는 HTTP 상태를 붙여 보여 준다. 연결 실패에는 상태가 없다.

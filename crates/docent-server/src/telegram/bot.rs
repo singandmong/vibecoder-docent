@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
 use docent_core::conversations::{FOLLOWUP_ACTIONS, explain_style};
+use docent_core::i18n::{Lang, t, t_with};
 use docent_core::dialogue::EVENT_REQUEST;
 use docent_core::js::{JsObject, JsValue, date_parse, trim};
 use docent_core::session_view::is_auto;
@@ -46,33 +47,20 @@ const ALIASES: [(&str, &str); 12] = [
     ("설정", "settings"),
     ("컴퓨터", "settings"),
 ];
+/// 명령과 설명 키(`setMyCommands`). 설명은 지금 언어로 등록하고, 언어를 바꾸면 다시 등록한다(`refresh_commands`).
 const COMMANDS: [(&str, &str); 10] = [
-    ("start", "시작하기"),
-    ("session", "따라갈 세션 고르기"),
-    ("cards", "받은 카드 다시 보기"),
-    ("style", "설명 방식 고르기"),
-    ("stop", "지금 설명 멈추기"),
-    ("steer", "지금 설명 바로잡기"),
-    ("status", "지금 상태 보기"),
-    ("settings", "설정, 다른 기기에서 열기, 컴퓨터 연결"),
-    ("help", "쓰는 방법 보기"),
-    ("update", "새 버전 확인하고 올리기"),
+    ("start", "tg.cmd.start"),
+    ("session", "tg.cmd.session"),
+    ("cards", "tg.cmd.cards"),
+    ("style", "tg.cmd.style"),
+    ("stop", "tg.cmd.stop"),
+    ("steer", "tg.cmd.steer"),
+    ("status", "tg.cmd.status"),
+    ("settings", "tg.cmd.settings"),
+    ("help", "tg.cmd.help"),
+    ("update", "tg.cmd.update"),
 ];
-const HELP: &str = "도슨트 봇이에요. 글로 물어보면 따라가는 세션을 설명해 드려요.
-설명 방식(쉽게, 10초, 맥락)은 /style 로 미리 골라 두면 물어보는 설명에 모두 써요.
-답이 어려우면 답 아래 버튼(더 쉽게, 요약하기, 앞뒤 맥락도)으로 이어서 물어요.
-카드 알림의 답장이나 버튼으로 그 카드에 대해 이어서 물을 수 있어요.
-
-/session 따라갈 세션 고르기
-/cards 받은 카드 다시 보기
-/style 설명 방식 고르기
-/stop 지금 설명 멈추기
-/steer 문장: 지금 설명 바로잡기
-/status 지금 상태 보기
-/settings 설정: 다른 기기에서 열기, 다른 컴퓨터 연결, 세션, 설명 방식
-/help 이 안내
-/update 새 버전 확인하고 올리기";
-const BUTTON_KINDS: [char; 16] = ['s', 'e', 'x', 'v', 'f', 'o', 'r', 'u', 'c', 'y', 't', 'p', 'g', 'a', 'd', 'w'];
+const BUTTON_KINDS: [char; 18] = ['s', 'e', 'x', 'v', 'f', 'o', 'r', 'u', 'c', 'y', 't', 'p', 'g', 'a', 'd', 'w', 'i', 'l'];
 
 /// 시험이 줄일 수 있는 시간 값. 기본값이 운영 값이다.
 #[derive(Clone)]
@@ -284,6 +272,26 @@ impl Bot {
         self.app.upgrade()
     }
 
+    /// 지금 언어(서버 config 의 `language`). 서버가 내려가는 중이면 ko.
+    pub(super) fn lang(&self) -> Lang {
+        self.app().map_or(Lang::Ko, |app| app.store.lang())
+    }
+
+    /// 명령 목록을 지금 언어의 설명으로 등록한다. 실패는 로그만 남긴다.
+    async fn register_commands(&self) {
+        let lang = self.lang();
+        let commands = COMMANDS.map(|(command, key)| object([("command", s(command)), ("description", s(t(lang, key)))])).to_vec();
+        if let Err(error) = self.api.call("setMyCommands", &object([("commands", arr(commands))]), Some(&self.stop), CALL_TIMEOUT).await {
+            self.log_error("명령 등록 실패", &error.message);
+        }
+    }
+
+    /// 언어를 바꾼 뒤(`POST /api/language`, 텔레그램 언어 버튼) 명령 설명을 새 언어로 다시 등록한다. 기다리지 않는다.
+    pub fn refresh_commands(self: &Arc<Self>) {
+        let me = self.clone();
+        self.detach(async move { me.register_commands().await });
+    }
+
     pub(super) fn stopped(&self) -> bool {
         self.stop.is_set()
     }
@@ -386,7 +394,7 @@ impl Bot {
                         return;
                     }
                     if error.status == 401 {
-                        self.set_last_error(Some("토큰이 올바르지 않아요".to_string()));
+                        self.set_last_error(Some(t(self.lang(), "tg.error.bad_token").to_string()));
                         self.log_line("docent: 텔레그램 토큰이 올바르지 않아요");
                         return;
                     }
@@ -400,10 +408,7 @@ impl Bot {
         if self.stopped() {
             return;
         }
-        let commands = COMMANDS.map(|(command, description)| object([("command", s(command)), ("description", s(description))])).to_vec();
-        if let Err(error) = self.api.call("setMyCommands", &object([("commands", arr(commands))]), Some(&self.stop), CALL_TIMEOUT).await {
-            self.log_error("명령 등록 실패", &error.message);
-        }
+        self.register_commands().await;
         self.report_version().await;
         self.detach(self.clone().poll_loop());
         self.detach(self.clone().follow_loop());
@@ -454,7 +459,7 @@ impl Bot {
                     }
                     self.set_last_error(Some(redact_token(&error.message, &self.token)));
                     if error.status == 401 {
-                        self.set_last_error(Some("토큰이 올바르지 않아요".to_string()));
+                        self.set_last_error(Some(t(self.lang(), "tg.error.bad_token").to_string()));
                         self.log_line("docent: 텔레그램 토큰이 올바르지 않아요");
                         return;
                     }
@@ -534,7 +539,7 @@ impl Bot {
         }
         let text = message.get("text").as_str().map(|t| t.to_utf8_lossy()).filter(|t| !trim(t).is_empty());
         let Some(text) = text else {
-            self.send_text("글로 물어봐 주세요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.ask_in_text"), JsValue::Undefined).await;
             return;
         };
         let question = trim(&text).to_string();
@@ -550,7 +555,7 @@ impl Bot {
         }
         let current = lock(&self.current).clone();
         let Some(current) = current else {
-            self.send_text("따라가는 세션이 없어요. /session 으로 골라 주세요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.no_follow"), JsValue::Undefined).await;
             return;
         };
         self.ask(Item { session_id: current.session_id.clone(), question, focus: None, difficulty, style, reply_to }).await;
@@ -563,7 +568,7 @@ impl Bot {
             "style" => self.show_styles().await,
             "stop" => {
                 if !self.stop_current().await {
-                    self.send_text("지금 진행 중인 설명이 없어요.", JsValue::Undefined).await;
+                    self.send_text(t(self.lang(), "tg.no_active"), JsValue::Undefined).await;
                 }
             }
             "steer" => self.steer_current(&command.arg).await,
@@ -571,7 +576,7 @@ impl Bot {
             "status" => self.show_status().await,
             "settings" => self.show_settings(None).await,
             _ => {
-                self.send_text(HELP, JsValue::Undefined).await;
+                self.send_text(t(self.lang(), "tg.help"), JsValue::Undefined).await;
             }
         }
     }
@@ -591,7 +596,7 @@ impl Bot {
             None => None,
         };
         let Some((kind, button)) = found else {
-            self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone()), ("text", s("오래된 버튼이에요. 다시 물어봐 주세요."))])).await;
+            self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone()), ("text", s(t(self.lang(), "tg.stale_button")))])).await;
             return;
         };
         self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone())])).await;
@@ -619,9 +624,11 @@ impl Bot {
                 self.state.lock().await.set_style(style.as_deref());
                 self.save().await;
                 let name = self.style_name().await;
-                self.send_text(&format!("앞으로 설명은 {name} 방식으로 해요. 답이 어려우면 답 아래 버튼으로 더 쉽게 물어보세요."), JsValue::Undefined).await;
+                self.send_text(&t_with(self.lang(), "tg.style.chosen", &[("name", &name)]), JsValue::Undefined).await;
             }
             'w' => self.show_styles().await,
+            'i' => self.show_languages().await,
+            'l' => self.choose_language(&button).await,
             'p' => self.show_peers(None).await,
             'g' => self.show_found().await,
             't' => self.toggle_tailscale().await,
@@ -698,13 +705,14 @@ impl Bot {
         self.state.lock().await.set_following(None);
         let list = self.read_sessions().await;
         let top = list.as_ref().and_then(|list| list.iter().find(|session| !is_auto(session)));
+        let lang = self.lang();
         let text = match top {
             Some(top) => {
                 let title = string_or_empty(top.get("title"));
                 let name = if title.is_empty() { string_or_empty(top.get("id")) } else { title };
-                format!("연결했어요. 지금 {name} 세션을 따라가요. /session 으로 바꿀 수 있어요.")
+                t_with(lang, "tg.paired", &[("name", &name)])
             }
-            None => "연결했어요. 아직 따라갈 세션이 없어요. 세션이 생기면 자동으로 따라가요. /session 으로 바꿀 수 있어요.".to_string(),
+            None => t(lang, "tg.paired_none").to_string(),
         };
         self.send_to(message.get("chat").get("id"), &text, JsValue::Undefined).await;
         {

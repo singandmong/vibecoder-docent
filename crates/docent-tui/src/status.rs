@@ -7,6 +7,7 @@ use crate::env::Env;
 use crate::text::is_ws;
 use crate::theme::Theme;
 use crate::width::{truncate_to_width, visible_width};
+use crate::{tr, trf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Symbols {
@@ -113,19 +114,20 @@ pub fn status_symbols(env: &Env) -> Symbols {
     }
 }
 
-/// 60초 미만 "N초", 1시간 미만 "N분", 그 이상 "N시간 M분". 음수와 숫자가 아닌 값은 0초.
+/// 60초 미만 "N초", 1시간 미만 "N분", 그 이상 "N시간 M분"(언어별 단위). 음수와 숫자가 아닌 값은 0초.
 pub fn format_duration(ms: f64) -> String {
     let floored = (ms / 1000.0).floor();
     let seconds = if floored.is_finite() && floored > 0.0 { floored as u64 } else { 0 };
+    let unit = |key: &'static str, n: u64| trf(key, &[("n", &n.to_string())]);
     if seconds < 60 {
-        return format!("{seconds}초");
+        return unit("tui.duration.seconds", seconds);
     }
     let minutes = seconds / 60;
     if minutes < 60 {
-        return format!("{minutes}분");
+        return unit("tui.duration.minutes", minutes);
     }
     let rest = minutes % 60;
-    format!("{}시간{}", minutes / 60, if rest > 0 { format!(" {rest}분") } else { String::new() })
+    format!("{}{}", unit("tui.duration.hours", minutes / 60), if rest > 0 { format!(" {}", unit("tui.duration.minutes", rest)) } else { String::new() })
 }
 
 /// 한 세션의 문답 기록 한 줄에서 상태줄이 보는 값.
@@ -247,27 +249,27 @@ pub fn status_segments(view: &StatusView, symbols: Symbols, now_ms: f64) -> Vec<
         match id {
             "activity" => view.ask.as_ref().map(|ask| {
                 if ask.disconnected {
-                    (Some("warning"), format!("{} 연결 끊김", icons.disconnected))
+                    (Some("warning"), format!("{} {}", icons.disconnected, tr("tui.status.disconnected")))
                 } else if ask.cancelling {
-                    (Some("warning"), format!("{} 멈추는 중", icons.cancelling))
+                    (Some("warning"), format!("{} {}", icons.cancelling, tr("tui.status.stopping")))
                 } else {
                     let icon = icons.working.unwrap_or(SPINNER[view.spinner_frame % SPINNER.len()]);
                     (None, format!("{icon} {}", format_duration(now_ms - ask.started_at.unwrap_or(now_ms))))
                 }
             }),
             "folder" => plain(match session {
-                Some(s) => format!("{} {}", icons.folder, first_text(&s.project, &s.provider, "작업 폴더 없음")),
-                None => format!("{} 세션을 고르세요 (@ 입력)", icons.folder),
+                Some(s) => format!("{} {}", icons.folder, first_text(&s.project, &s.provider, tr("tui.session.no_folder"))),
+                None => format!("{} {}", icons.folder, tr("tui.status.pick_session")),
             }),
             "session" => session.and_then(|s| plain(format!("{} {}", icons.session, first_text(&s.title, &s.id, "")))),
             "conversation" => session.and_then(|_| plain(format!("{} {}", icons.conversation, view.conversation))),
             "scroll" => (!view.scroll.is_empty()).then(|| (None, format!("{} {}", icons.scroll, view.scroll))),
             "model" => plain(format!("{} {} {}", icons.model, view.model_name, thinking_text).trim_end_matches(is_ws).to_string()),
             "depth" => plain(format!("{} {depth}", icons.depth)),
-            "answers" => plain(format!("{} 문답 {}/{}", icons.answers, metrics.current, metrics.total)),
-            "learning" => plain(format!("{} 학습 {}", icons.learning, format_duration(metrics.learning_ms))),
-            "saved" => plain(format!("{} 대화 {}", icons.saved, metrics.saved)),
-            "favorites" => metrics.favorites.and_then(|n| plain(format!("{} 즐겨찾기 {n}", icons.favorites))),
+            "answers" => plain(format!("{} {}", icons.answers, trf("tui.status.answers", &[("current", &metrics.current.to_string()), ("total", &metrics.total.to_string())]))),
+            "learning" => plain(format!("{} {}", icons.learning, trf("tui.status.learning", &[("time", &format_duration(metrics.learning_ms))]))),
+            "saved" => plain(format!("{} {}", icons.saved, trf("tui.status.saved", &[("n", &metrics.saved.to_string())]))),
+            "favorites" => metrics.favorites.and_then(|n| plain(format!("{} {}", icons.favorites, trf("tui.status.favorites", &[("n", &n.to_string())])))),
             "profile" => plain(format!("{} {}", icons.profile, view.profile_name)),
             other => unreachable!("모르는 상태 항목 {other}"),
         }

@@ -763,7 +763,7 @@ async fn the_settings_screens_show_the_share_state_and_the_connected_computers()
     let text = text_of(settings.get("text"));
     assert!(text.starts_with("설정\n다른 기기에서 열기: 꺼짐\n붙인 컴퓨터: 1대 book\n따라가는 세션: 검색 상태를 설명해줘"), "{text}");
     let labels: Vec<String> = buttons_of(settings.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
-    assert_eq!(labels, ["다른 기기에서 열기 켜기", "다른 컴퓨터 연결", "세션 고르기", "설명 방식"]);
+    assert_eq!(labels, ["다른 기기에서 열기 켜기", "다른 컴퓨터 연결", "세션 고르기", "설명 방식", "언어"]);
     let id = rig.tap("다른 컴퓨터 연결");
     rig.send(id).await;
     let (_, peers) = rig.fake.shown().unwrap();
@@ -776,6 +776,35 @@ async fn the_settings_screens_show_the_share_state_and_the_connected_computers()
     let id = rig.tap("설명 방식");
     rig.send(id).await;
     assert!(rig.fake.texts().last().unwrap().starts_with("설명이 나오기 전에 쓸 방식을 골라 주세요."));
+}
+
+/// ADR 0095 L4: 설정의 언어 버튼은 서버 언어를 바꾸고, 그 뒤 봇 글과 명령 설명이 새 언어다. 한글 별칭은 어느 언어에서도 받는다.
+#[tokio::test]
+async fn the_language_button_switches_bot_text_and_registers_commands_again() {
+    let rig = rig(Opts::default()).await;
+    rig.following().await;
+    until("명령 등록", || rig.fake.count("setMyCommands") == 1).await;
+    let id = rig.fake.say(OWNER, "/settings");
+    rig.send(id).await;
+    let id = rig.tap("언어");
+    rig.send(id).await;
+    let (_, choices) = rig.fake.shown().unwrap();
+    let labels: Vec<String> = buttons_of(choices.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
+    assert_eq!(labels, ["✓ 한국어", "English", "简体中文"]);
+    let id = rig.tap("English");
+    rig.send(id).await;
+    assert_eq!(rig.config().get("language"), &JsValue::str("en"));
+    let (_, settings) = rig.fake.shown().unwrap();
+    let text = text_of(settings.get("text"));
+    assert!(text.starts_with("Language changed: English.") && text.contains("\nSettings\nOpen on other devices: off\n"), "{text}");
+    assert!(text.contains("\nLanguage: English"), "{text}");
+    until("명령 다시 등록", || rig.fake.count("setMyCommands") == 2).await;
+    let commands = rig.fake.calls("setMyCommands")[1].get("commands").as_array().cloned().unwrap();
+    assert_eq!((text_of(commands[1].get("command")), text_of(commands[1].get("description"))), ("session".to_string(), "Choose a session to follow".to_string()));
+    let id = rig.fake.say(OWNER, "/도움말");
+    rig.send(id).await;
+    let help = rig.fake.texts().last().cloned().unwrap();
+    assert!(help.starts_with("I'm the Docent bot.") && !help.chars().any(|c| ('가'..='힣').contains(&c)), "{help}");
 }
 
 #[tokio::test]

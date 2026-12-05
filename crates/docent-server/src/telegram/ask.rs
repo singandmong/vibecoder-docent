@@ -5,8 +5,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use docent_core::conversations::{EXPLAIN_ACTIONS, FOLLOWUP_ACTIONS, explain_style};
 use docent_core::dialogue::EVENT_REQUEST;
+use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsObject, JsValue};
-use docent_core::telegram_format::{MAX_DEFAULT, answer_messages, answer_summary, card_text, source_text};
+use docent_core::telegram_format::{MAX_DEFAULT, answer_messages_in, answer_summary, card_text_in, source_text};
 use tokio::sync::mpsc;
 
 use super::bot::{Bot, button, keyboard, lock};
@@ -87,7 +88,8 @@ impl Bot {
 
     /// 설명 방식의 이름. 고르지 않았으면 기본이다.
     pub(super) async fn style_name(&self) -> String {
-        self.state.lock().await.style().as_deref().and_then(explain_style).map_or("기본", |a| a.name[0]).to_string()
+        let style = self.state.lock().await.style().as_deref().and_then(explain_style).map(|a| a.name[1]);
+        style_label(style, self.lang()).to_string()
     }
 
     // 질문 ------------------------------------------------------------------
@@ -119,10 +121,10 @@ impl Bot {
         match next {
             Next::Start(active, item) => self.launch(item, active),
             Next::Full => {
-                self.send_text("대기 질문이 많아요. 지금 설명이 끝난 뒤 다시 보내 주세요.", JsValue::Undefined).await;
+                self.send_text(t(self.lang(), "tg.queue.full"), JsValue::Undefined).await;
             }
             Next::Queued(n) => {
-                self.send_text(&format!("대기 질문으로 받았어요 ({n}번째)"), JsValue::Undefined).await;
+                self.send_text(&t_with(self.lang(), "tg.queue.queued", &[("n", &n.to_string())]), JsValue::Undefined).await;
             }
         }
     }
@@ -150,14 +152,15 @@ impl Bot {
             input.set("style", s(style));
         }
         let ctx = Ctx { session_id: item.session_id.clone(), focus: item.focus.clone(), reply_to: item.reply_to, draft: true, draft_id: run.draft_id, epoch: run.epoch, auto: None };
+        let lang = self.lang();
         let opened = match self.app() {
-            Some(app) => app.ask.open(&JsValue::Object(input)).await.map_err(|e| e.message),
-            None => Err("서버가 내려가는 중이에요".to_string()),
+            Some(app) => app.ask.open(&JsValue::Object(input)).await.map_err(|e| e.message_in(lang).to_string()),
+            None => Err(t(lang, "tg.server_stopping").to_string()),
         };
         match opened {
             Err(message) => {
                 if run.epoch == self.epoch() {
-                    self.send_text(&format!("설명하지 못했어요: {message}"), JsValue::Undefined).await;
+                    self.send_text(&t_with(lang, "tg.explain_failed", &[("error", &message)]), JsValue::Undefined).await;
                 }
             }
             Ok(opened) => {
@@ -212,7 +215,7 @@ impl Bot {
                 Err(e) => self.log_error("기록에서 질문 대상을 찾지 못했어요", &e.message),
             }
         }
-        self.send_text("오래된 카드라 이어 묻지 못해요. /cards 로 다시 골라 주세요.", JsValue::Undefined).await;
+        self.send_text(t(self.lang(), "tg.card_too_old"), JsValue::Undefined).await;
         None
     }
 
@@ -251,11 +254,12 @@ impl Bot {
             Opened::Job(job) => self.follow_job(&job, ctx).await,
             Opened::Answer(answer) => self.send_answer(&answer, &ctx).await,
             Opened::Error(e) if e.cancelled => {
-                self.send_text("멈췄어요.", JsValue::Undefined).await;
+                self.send_text(t(self.lang(), "tg.stopped"), JsValue::Undefined).await;
             }
             Opened::Error(e) if ctx.auto.is_some() => self.log_error("미리 설명이 실패했어요", &e.message),
             Opened::Error(e) => {
-                self.send_text(&format!("설명하지 못했어요: {}", e.message), JsValue::Undefined).await;
+                let lang = self.lang();
+                self.send_text(&t_with(lang, "tg.explain_failed", &[("error", e.message_in(lang))]), JsValue::Undefined).await;
             }
         }
     }
@@ -317,10 +321,10 @@ impl Bot {
             "answer" => self.send_answer(line.get("answer"), ctx).await,
             "error" if ctx.auto.is_some() => self.log_error("미리 설명이 실패했어요", &string_or_empty(line.get("error"))),
             "error" => {
-                self.send_text(&format!("설명하지 못했어요: {}", string_or_empty(line.get("error"))), JsValue::Undefined).await;
+                self.send_text(&t_with(self.lang(), "tg.explain_failed", &[("error", &string_or_empty(line.get("error")))]), JsValue::Undefined).await;
             }
             _ => {
-                self.send_text("멈췄어요.", JsValue::Undefined).await;
+                self.send_text(t(self.lang(), "tg.stopped"), JsValue::Undefined).await;
             }
         }
     }
@@ -333,7 +337,7 @@ impl Bot {
             return;
         }
         let Some(owner) = self.owner() else { return };
-        let text = card_text(&auto.card, Some(&lines), &auto.session, auto.show_host);
+        let text = card_text_in(&auto.card, Some(&lines), &auto.session, auto.show_host, self.lang());
         let params = object([
             ("chat_id", JsValue::Number(owner as f64)),
             ("message_id", JsValue::Number(message_id as f64)),
@@ -351,6 +355,7 @@ impl Bot {
         if let Some(auto) = &ctx.auto {
             return self.edit_card(answer, auto).await;
         }
+        let lang = self.lang();
         let thread = answer.get("thread").as_str().map(|t| t.to_utf8_lossy()).unwrap_or_default();
         if !thread.is_empty()
             && let Some(focus) = &ctx.focus
@@ -362,21 +367,21 @@ impl Bot {
         for (index, action) in FOLLOWUP_ACTIONS.iter().enumerate() {
             let record = object([("kind", s("f")), ("sessionId", s(&ctx.session_id)), ("thread", s(&thread)), ("action", JsValue::Number(index as f64))]);
             let n = self.state.lock().await.add_button(record);
-            followups.push(button(action.name, &format!("f:{n}")));
+            followups.push(button(t(lang, &format!("action.{}", action.id)), &format!("f:{n}")));
         }
         let mut rows = vec![followups];
         let reference = answer.get("citations").as_array().and_then(|list| list.iter().find_map(|c| c.get("id").as_str().map(|id| id.to_utf8_lossy())));
         if let Some(reference) = reference {
             let record = object([("kind", s("r")), ("sessionId", s(&ctx.session_id)), ("thread", s(&thread)), ("ref", s(&reference))]);
             let n = self.state.lock().await.add_button(record);
-            rows.push(vec![button("원문", &format!("r:{n}"))]);
+            rows.push(vec![button(t(lang, "tg.source_button"), &format!("r:{n}"))]);
         }
         let raw = match answer.get("raw").as_str() {
             Some(raw) => raw.to_utf8_lossy(),
             None => [answer.get("headline"), answer.get("explain")].into_iter().filter(|v| v.truthy()).map(string_or_empty).collect::<Vec<_>>().join("\n\n"),
         };
         let parts = Parts { reply_to: ctx.reply_to, buttons: Some(rows), session_id: Some(&ctx.session_id), thread: &thread, epoch: Some(ctx.epoch) };
-        self.send_parts(answer_messages(&raw, MAX_DEFAULT), parts).await;
+        self.send_parts(answer_messages_in(&raw, MAX_DEFAULT, lang), parts).await;
         self.save().await;
     }
 
@@ -434,18 +439,19 @@ impl Bot {
     pub(super) async fn steer_current(&self, message: &str) {
         let active = lock(&self.run).active.clone();
         let Some(active) = active else {
-            self.send_text("지금 진행 중인 설명이 없어요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.no_active"), JsValue::Undefined).await;
             return;
         };
         if message.is_empty() {
-            self.send_text("/steer 뒤에 바로잡을 문장을 함께 보내 주세요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.steer_empty"), JsValue::Undefined).await;
             return;
         }
         let Some(app) = self.app() else { return };
         let input = object([("profileId", s(&self.profile_id())), ("requestId", s(&active.request_id)), ("message", s(message))]);
+        let lang = self.lang();
         match app.ask.steer(&input).await {
-            Ok(()) => self.send_text("바로잡기를 보냈어요.", JsValue::Undefined).await,
-            Err(e) => self.send_text(&format!("바로잡지 못했어요: {}", e.message), JsValue::Undefined).await,
+            Ok(()) => self.send_text(t(lang, "tg.steer_sent"), JsValue::Undefined).await,
+            Err(e) => self.send_text(&t_with(lang, "tg.steer_failed", &[("error", e.message_in(lang))]), JsValue::Undefined).await,
         };
     }
 
@@ -457,13 +463,14 @@ impl Bot {
         let result = match result {
             Ok(result) => result,
             Err(e) => {
-                self.send_text(&format!("원문을 열지 못했어요: {}", e.message), JsValue::Undefined).await;
+                let lang = self.lang();
+                self.send_text(&t_with(lang, "tg.source_failed", &[("error", e.message_in(lang))]), JsValue::Undefined).await;
                 return;
             }
         };
         let text = string_or_empty(result.get("selected").get("text"));
         if text.trim().is_empty() {
-            self.send_text("원문을 찾지 못했어요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.source_missing"), JsValue::Undefined).await;
             return;
         }
         self.send_parts(source_text(&text, MAX_DEFAULT), Parts { reply_to, buttons: None, session_id: None, thread: "", epoch: None }).await;
@@ -471,21 +478,36 @@ impl Bot {
 
     /// 설명 방식 고르기. 고른 방식은 이후 모든 질문에 쓰고, 지금 고른 것에 표시를 붙인다.
     pub(super) async fn show_styles(&self) {
+        let lang = self.lang();
         let current = self.state.lock().await.style();
-        let mut choices: Vec<(Option<&'static str>, &'static str)> = vec![(None, "기본")];
-        choices.extend(EXPLAIN_ACTIONS.iter().map(|a| (Some(a.name[1]), a.name[0])));
+        let mut choices: Vec<Option<&'static str>> = vec![None];
+        choices.extend(EXPLAIN_ACTIONS.iter().map(|a| Some(a.name[1])));
         let mut row = Vec::new();
-        for (id, label) in choices {
+        for id in choices {
             let record = object([("kind", s("y")), ("style", id.map_or(JsValue::Null, s))]);
             let n = self.state.lock().await.add_button(record);
+            let label = style_label(id, lang);
             let text = if current.as_deref() == id { format!("✓ {label}") } else { label.to_string() };
             row.push(button(&text, &format!("y:{n}")));
         }
-        let mut lines = vec!["설명이 나오기 전에 쓸 방식을 골라 주세요.".to_string()];
-        lines.extend(EXPLAIN_ACTIONS.iter().map(|a| format!("{}: {}", a.name[0], a.label)));
-        lines.push("기본: 프로필의 설명 깊이 그대로".to_string());
-        lines.push(format!("지금: {}", self.style_name().await));
+        let mut lines = vec![t(lang, "tg.style.pick").to_string()];
+        lines.extend(EXPLAIN_ACTIONS.iter().map(|a| format!("{}: {}", style_label(Some(a.name[1]), lang), t(lang, &format!("action.{}", a.name[1])))));
+        lines.push(t(lang, "tg.style.default_note").to_string());
+        lines.push(t_with(lang, "tg.style.now", &[("name", &self.style_name().await)]));
         self.send_text(&lines.join("\n"), keyboard(vec![row])).await;
         self.save().await;
     }
+}
+
+/// 설명 방식의 짧은 이름(`EXPLAIN_ACTIONS` 의 영문 이름, 없으면 기본).
+fn style_label(id: Option<&str>, lang: Lang) -> &'static str {
+    t(
+        lang,
+        match id {
+            Some("simple") => "tg.style.simple",
+            Some("quick") => "tg.style.quick",
+            Some("context") => "tg.style.context",
+            _ => "tg.style.default",
+        },
+    )
 }

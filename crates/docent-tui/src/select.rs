@@ -229,7 +229,7 @@ pub fn render_selector(view: &SelectorView) -> Selector {
     let available = lines.saturating_sub(fixed).max(1);
     let parts = graphemes(&view.query.text);
 
-    let search_label = " 검색 ";
+    let search_label = crate::tr("tui.picker.search");
     let search_text = if view.query.text.is_empty() {
         format!("{}{}", with_caret::<&str>(theme, &[], 0), theme.span("dim", &terminal_safe_text(view.placeholder)))
     } else {
@@ -311,7 +311,7 @@ pub fn render_selector(view: &SelectorView) -> Selector {
         rows.push(rich(String::new())); // 도움말과 아래 가로선은 늘 맨 아래에 둔다
     }
 
-    let count = if items.is_empty() { format!("0/{total}") } else { format!("{}/{}{}", index + 1, items.len(), if items.len() != total { format!(" (전체 {total})") } else { String::new() }) };
+    let count = if items.is_empty() { format!("0/{total}") } else { format!("{}/{}{}", index + 1, items.len(), if items.len() != total { crate::trf("tui.picker.total", &[("total", &total.to_string())]) } else { String::new() }) };
     let left = format!(" {hint}");
     let gap_width = width as i64 - visible_width(&left) as i64 - visible_width(&count) as i64 - 1;
     rows.push(rich(if gap_width >= 2 {

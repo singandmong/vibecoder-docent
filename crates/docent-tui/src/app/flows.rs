@@ -5,14 +5,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use docent_core::conversations::{FOCUS_MAX, excerpt16};
+use docent_core::i18n::{Lang, tn};
 use docent_core::js::{JsStr, JsValue, to_js_string};
 
-use super::util::{clip_line, number_of, reason, text_of, truthy_text};
+use super::util::{clip_line, language_of, number_of, reason, text_of, truthy_text};
 use super::view::{answer_key, category, profile_name};
 use super::{AskView, Draft, Evidence, Models, Msg, Panel, PickerKind, Purpose, Ui, Wiki};
 use crate::session_client::{AutoInput, Change, Focus, JobRef, JobState, LiveStatus};
 use crate::text::terminal_safe_text;
 use crate::width::graphemes;
+use crate::{language, tr, trf};
 
 fn js_str(value: &JsValue) -> JsStr {
     match value {
@@ -46,7 +48,29 @@ impl Ui {
     }
 
     pub(super) fn refresh_server_version(&self) {
-        self.spawn(|api| async move { Msg::Health(api.health().await.map_err(|e| reason(&e))) });
+        self.spawn(|api| async move { Msg::Health(api.health().await.map_err(|e| reason(&e)), true) });
+    }
+
+    /// 서버 언어만 다시 본다(질문을 보낼 때). 다르면 `apply_language` 가 화면 글과 기록 목록을 맞춘다.
+    pub(super) fn check_language(&self) {
+        self.spawn(|api| async move { Msg::Health(api.health().await.map_err(|e| reason(&e)), false) });
+    }
+
+    /// `$` 설정의 언어 항목. 서버에 저장하면(웹, 텔레그램, 설명이 함께 바뀐다) 이 화면도 바로 바꾼다.
+    pub(super) fn set_language(&mut self, lang: Lang) {
+        if lang == language() {
+            return;
+        }
+        self.spawn(move |api| async move { Msg::Language(api.set_language(lang.tag()).await.map(|_| lang).map_err(|e| reason(&e))) });
+    }
+
+    /// 화면 언어를 서버 언어로 맞춘다. 바뀌었으면 들고 있는 기록을 다시 받아 옛 언어의 화면 이름(`display`)을 남기지 않는다.
+    fn apply_language(&mut self, lang: Lang) {
+        if crate::set_language(lang) {
+            self.reload_history(None);
+            self.refresh_card_titles();
+            self.schedule_render();
+        }
     }
 
     /// 열린 세션의 문답과 즐겨찾기를 다시 불러온다. `settle` 은 끝난 설명의 요청 번호(받은 설명을 보여 주다가 저장본으로 바꾼다).
@@ -103,7 +127,7 @@ impl Ui {
         self.settling = None;
         self.purpose = Purpose::Ask;
         self.live_notice.clear();
-        self.notice = "이전 대화를 불러오는 중이에요.".to_string();
+        self.notice = tr("tui.notice.loading_history").to_string();
         self.notice_kind = super::NoticeKind::Info;
         self.history_generation += 1;
         self.session_generation += 1;
@@ -148,7 +172,7 @@ impl Ui {
         self.panel = None;
         self.evidence = None;
         self.wiki = None;
-        self.inform(&format!("프로필을 {} 으로 바꿨어요.", profile_name(&profile)));
+        self.inform(&trf("tui.notice.profile_changed", &[("name", &profile_name(&profile))]));
         match self.session.clone() {
             Some(session) => self.switch_session(session, false),
             None => {
@@ -162,12 +186,12 @@ impl Ui {
     /// 즐겨찾기 켜고 끄기(웹과 같은 `/api/favorites`). 먼저 화면에 반영하고 저장이 실패하면 되돌린다.
     pub(super) fn toggle_favorite(&mut self, thread: String, focus: Option<Focus>) {
         if self.session.is_none() {
-            self.inform("먼저 세션을 고르세요.");
+            self.inform(tr("tui.notice.pick_session"));
             return;
         }
         let (session_id, profile) = (self.session_id(), self.selected_profile_id());
         let Some(before) = self.favorites.clone() else {
-            self.fail_notice("즐겨찾기 목록을 아직 불러오지 못했어요.");
+            self.fail_notice(tr("tui.notice.favorites_not_loaded"));
             return;
         };
         let on = !before.iter().any(|entry| text_of(entry.get("thread")) == thread);
@@ -223,7 +247,7 @@ impl Ui {
             return;
         }
         if self.pick_items(PickerKind::Evidence).select.is_empty() {
-            self.inform("현재 답변에 저장된 원문 인용이 없어요.");
+            self.inform(tr("tui.picker.evidence.empty"));
             return;
         }
         self.panel = None;
@@ -245,11 +269,11 @@ impl Ui {
 
     pub(super) fn toggle_details(&mut self) {
         let Some(row) = self.current_answer_row().cloned() else {
-            self.inform("자세히 볼 세부 내용이 없어요.");
+            self.inform(tr("tui.notice.no_details"));
             return;
         };
         if row.get("answer").get("details").as_array().is_none_or(Vec::is_empty) {
-            self.inform("자세히 볼 세부 내용이 없어요.");
+            self.inform(tr("tui.notice.no_details"));
             return;
         }
         let key = answer_key(&row);
@@ -264,7 +288,7 @@ impl Ui {
     // --- 업데이트 ---
     /// `/업데이트`: 서버가 새 버전을 받아 설치하고 다시 켜지면, 이 터미널도 새 버전으로 다시 연다.
     pub(super) fn run_update(&mut self) {
-        self.inform("새 버전을 확인하는 중이에요.");
+        self.inform(tr("tui.update.checking"));
         let server_version = self.server_version.clone();
         let say = |tx: &tokio::sync::mpsc::UnboundedSender<Msg>, text: String, kind: super::NoticeKind| tx.send(Msg::Notice(text, kind)).is_ok();
         let tx = self.tx.clone();
@@ -274,43 +298,43 @@ impl Ui {
             let info = match api.update_info(true).await {
                 Ok(info) => info,
                 Err(error) => {
-                    say(&tx, format!("새 버전을 확인하지 못했어요: {}", reason(&error)), Error);
+                    say(&tx, trf("tui.update.check_failed", &[("error", &reason(&error))]), Error);
                     return;
                 }
             };
             if !info.get("available").truthy() {
                 match server_version.filter(|version| version != super::CLIENT_VERSION) {
                     Some(version) => {
-                        say(&tx, format!("서버는 이미 v{version}이에요. 이 터미널을 새 버전으로 다시 열어요."), Info);
+                        say(&tx, trf("tui.update.server_newer", &[("version", &version)]), Info);
                         let _ = tx.send(Msg::Restart);
                     }
                     None => {
-                        say(&tx, format!("최신 버전이에요 (v{}).", text_of(info.get("current"))), Success);
+                        say(&tx, trf("tui.update.latest", &[("version", &text_of(info.get("current")))]), Success);
                     }
                 }
                 return;
             }
             if !info.get("canInstall").truthy() {
-                let why = truthy_text(info.get("reason")).unwrap_or_else(|| "이유를 알 수 없어요".to_string());
-                say(&tx, format!("v{}가 나왔지만 여기서 설치할 수 없어요: {why}", text_of(info.get("latest"))), Error);
+                let why = truthy_text(info.get("reason")).unwrap_or_else(|| tr("tui.update.unknown_reason").to_string());
+                say(&tx, trf("tui.update.cannot_install", &[("version", &text_of(info.get("latest"))), ("reason", &why)]), Error);
                 return;
             }
-            if !say(&tx, format!("v{}를 내려받아 설치하는 중이에요. 1분쯤 걸려요.", text_of(info.get("latest"))), Info) {
+            if !say(&tx, trf("tui.update.installing", &[("version", &text_of(info.get("latest")))]), Info) {
                 return;
             }
             let result = match api.update_apply().await {
                 Ok(result) => result,
                 Err(error) => {
-                    say(&tx, format!("업데이트하지 못했어요: {}", reason(&error)), Error);
+                    say(&tx, trf("tui.update.failed", &[("error", &reason(&error))]), Error);
                     return;
                 }
             };
             if !result.get("updated").truthy() {
-                say(&tx, format!("최신 버전이에요 (v{}).", text_of(result.get("current"))), Success);
+                say(&tx, trf("tui.update.latest", &[("version", &text_of(result.get("current")))]), Success);
                 return;
             }
             let target = text_of(result.get("to"));
-            if !say(&tx, format!("v{target}를 설치했어요. 서버가 다시 켜지기를 기다리는 중이에요."), Info) {
+            if !say(&tx, trf("tui.update.installed", &[("version", &target)]), Info) {
                 return;
             }
             for _ in 0..300 {
@@ -323,7 +347,7 @@ impl Ui {
                     return;
                 }
             }
-            let text = if text_of(result.get("restart")) == "supervisor" { "설치는 끝났고 서비스가 새 서버를 켜는 중이에요. 켜지면 /재시작 하세요." } else { "설치는 끝났지만 서버가 5분 안에 다시 켜지지 않았어요. docent start 로 켠 뒤 /재시작 하세요." };
+            let text = tr(if text_of(result.get("restart")) == "supervisor" { "tui.update.supervisor" } else { "tui.update.not_back" });
             say(&tx, text.to_string(), Error);
         });
     }
@@ -367,7 +391,7 @@ impl Ui {
         }
         match text_of(event.get("kind")).as_str() {
             "warn" => {
-                self.live_notice = terminal_safe_text(&truthy_text(event.get("text")).unwrap_or_else(|| "실시간 기록을 확인하지 못했어요.".to_string()));
+                self.live_notice = terminal_safe_text(&truthy_text(event.get("text")).unwrap_or_else(|| tr("tui.live.unchecked").to_string()));
                 self.schedule_render();
                 return;
             }
@@ -411,7 +435,7 @@ impl Ui {
             }
             Change::LiveStatus { status, error } => {
                 self.live_connection = true;
-                self.live_notice = if status == LiveStatus::Closed { "실시간 연결이 닫혔어요. 다시 연결하는 중이에요.".to_string() } else { format!("실시간 연결에 실패했어요: {}. 다시 연결하는 중이에요.", terminal_safe_text(&error.unwrap_or_default())) };
+                self.live_notice = if status == LiveStatus::Closed { tr("tui.live.closed").to_string() } else { trf("tui.live.failed", &[("error", &terminal_safe_text(&error.unwrap_or_default()))]) };
                 self.schedule_render();
             }
             Change::End { job, outcome } => {
@@ -436,12 +460,12 @@ impl Ui {
                 }
                 // 세션과 프로필을 바꾸면 대기 질문은 보내지 않고 원래 대화의 빈 입력창으로만 돌아간다. 돌려놓지 못한 질문은 알린다.
                 let lost: Vec<&JobRef> = dropped.iter().filter(|job| !restored.iter().any(|r| Arc::ptr_eq(r, job))).collect();
-                let back = if restored.is_empty() { String::new() } else { format!("대기 질문 {}개는 원래 대화의 입력창에 돌려놨어요. ", restored.len()) };
+                let back = if restored.is_empty() { String::new() } else { format!("{} ", tn(language(), "tui.queue.restored", restored.len() as u64, &[])) };
                 if lost.is_empty() {
                     self.inform(back.trim());
                 } else {
                     let list = lost.iter().map(|job| clip_line(&job.question, 40)).collect::<Vec<_>>().join(", ");
-                    self.fail_notice(&format!("{back}보내지 못한 대기 질문 {}개는 입력창에 이미 글이 있어 돌려놓지 못했어요: {list}", lost.len()));
+                    self.fail_notice(&format!("{back}{}", tn(language(), "tui.queue.lost", lost.len() as u64, &[("list", &list)])));
                 }
             }
             Change::Job { job, event, error } => {
@@ -460,7 +484,7 @@ impl Ui {
                     return;
                 }
                 if let Some(message) = error {
-                    self.fail_notice(&format!("설명 요청에 실패했어요: {message} 서버의 요청은 계속될 수 있어요. Ctrl+R 키로 같은 요청에 다시 연결하세요."));
+                    self.fail_notice(&trf("tui.notice.ask_failed", &[("message", &message)]));
                 }
                 if event.is_none() {
                     self.follow_selection = false;
@@ -485,14 +509,14 @@ impl Ui {
                 // 저장된 대화를 다시 불러올 때까지 받은 설명을 그대로 보여 준다. 그 사이 다음 대기 질문이 시작될 수 있다.
                 let request_id = job.request_id.clone();
                 self.settling = Some(AskView { job, st: state });
-                self.inform("설명이 끝났어요. 저장된 대화를 불러오는 중이에요.");
+                self.inform(tr("tui.notice.answer_done_loading"));
                 self.reload_history(Some(request_id));
                 return;
             } else if kind == "cancelled" {
                 self.restore_cancelled_question(&job, outcome.get("restored").truthy());
             } else {
-                let why = truthy_text(outcome.get("error")).unwrap_or_else(|| "서버 오류".to_string());
-                self.fail_notice(&format!("설명을 만들지 못했어요: {why}"));
+                let why = truthy_text(outcome.get("error")).unwrap_or_else(|| tr("tui.notice.server_error").to_string());
+                self.fail_notice(&trf("tui.notice.answer_failed", &[("reason", &why)]));
             }
         }
         self.after_ask();
@@ -533,14 +557,14 @@ impl Ui {
                             self.history = Rc::new(array_or_empty(&rows));
                             self.after_history_loaded();
                         }
-                        Err(error) => self.fail_notice(&format!("이전 대화를 불러오지 못했어요: {error}")),
+                        Err(error) => self.fail_notice(&trf("tui.notice.history_failed", &[("error", &error)])),
                     }
                 }
                 if let Some(request_id) = settle {
                     if self.settling.as_ref().is_some_and(|ask| ask.job.request_id == request_id) {
                         self.settling = None;
                     }
-                    self.succeed("설명이 끝났어요.");
+                    self.succeed(tr("tui.notice.answer_done"));
                     self.after_ask();
                 }
             }
@@ -554,13 +578,13 @@ impl Ui {
                 match rows {
                     Ok(rows) => {
                         self.history = Rc::new(array_or_empty(&rows));
-                        if self.notice == "이전 대화를 불러오는 중이에요." {
+                        if self.notice == tr("tui.notice.loading_history") {
                             self.notice.clear();
                         }
                         self.refresh_card_titles();
                         self.schedule_render();
                     }
-                    Err(error) => self.fail_notice(&format!("이전 대화를 불러오지 못했어요: {error}")),
+                    Err(error) => self.fail_notice(&trf("tui.notice.history_failed", &[("error", &error)])),
                 }
                 self.client.follow();
                 let before = self.client.active();
@@ -575,7 +599,7 @@ impl Ui {
                 match result {
                     Err(error) => {
                         if generation == self.session_generation {
-                            self.fail_notice(&format!("진행 중인 요청을 확인하지 못했어요: {error}"));
+                            self.fail_notice(&trf("tui.notice.rejoin_failed", &[("error", &error)]));
                         }
                     }
                     Ok(()) => {
@@ -592,7 +616,7 @@ impl Ui {
                         self.thread = job.thread.clone();
                         self.focus = job.focus.clone();
                         self.selected_answer = None;
-                        self.inform("진행 중인 설명에 다시 연결했어요.");
+                        self.inform(tr("tui.notice.rejoined"));
                     }
                 }
             }
@@ -601,10 +625,10 @@ impl Ui {
                     if let Some(list) = list.as_array() {
                         self.sessions = list.clone();
                         let count = self.listed_sessions().len();
-                        self.inform(&format!("세션 목록을 새로 불러왔어요. {count}개"));
+                        self.inform(&tn(language(), "tui.notice.sessions_reloaded", count as u64, &[]));
                     }
                 }
-                Err(error) => self.fail_notice(&format!("세션 목록을 불러오지 못했어요: {error}")),
+                Err(error) => self.fail_notice(&trf("tui.notice.sessions_failed", &[("error", &error)])),
             },
             Msg::Favorite { session_id, before, on, result } => {
                 let same = self.session.is_some() && self.session_id() == session_id;
@@ -613,13 +637,13 @@ impl Ui {
                         if same {
                             self.favorites = list.as_ref().and_then(JsValue::as_array).cloned();
                         }
-                        self.succeed(if on { "즐겨찾기에 넣었어요." } else { "즐겨찾기에서 뺐어요." });
+                        self.succeed(tr(if on { "tui.notice.favorite_added" } else { "tui.notice.favorite_removed" }));
                     }
                     Err(error) => {
                         if same {
                             self.favorites = Some(before);
                         }
-                        self.fail_notice(&format!("즐겨찾기를 저장하지 못했어요: {error}"));
+                        self.fail_notice(&trf("tui.notice.favorite_failed", &[("error", &error)]));
                     }
                 }
             }
@@ -635,8 +659,10 @@ impl Ui {
                         self.profile = updated;
                     }
                     self.succeed(&message);
+                    // 자기 설정을 바꾼 뒤에도 서버 언어를 본다(ADR 0095 1절).
+                    self.check_language();
                 }
-                Err(error) => self.fail_notice(&format!("설정을 바꾸지 못했어요: {error}")),
+                Err(error) => self.fail_notice(&trf("tui.notice.settings_failed", &[("error", &error)])),
             },
             Msg::Wiki(result) => match result {
                 Ok(data) => {
@@ -645,18 +671,18 @@ impl Ui {
                 }
                 Err(error) => {
                     self.wiki = Some(Wiki { error: Some(error.clone()), ..Wiki::default() });
-                    self.fail_notice(&format!("배운 내용을 불러오지 못했어요: {error}"));
+                    self.fail_notice(&trf("tui.notice.wiki_failed", &[("error", &error)]));
                 }
             },
             Msg::WikiExtracted(result) => {
                 match result {
                     Ok(data) => {
                         self.wiki = Some(wiki_of(&data));
-                        self.succeed("용어 사전을 갱신했어요.");
+                        self.succeed(tr("tui.notice.wiki_updated"));
                     }
                     Err(error) => {
                         self.wiki = Some(Wiki { loading: false, error: Some(error.clone()), ..self.wiki.clone().unwrap_or_default() });
-                        self.fail_notice(&format!("용어를 정리하지 못했어요: {error}"));
+                        self.fail_notice(&trf("tui.notice.wiki_extract_failed", &[("error", &error)]));
                     }
                 }
                 self.schedule_render();
@@ -669,28 +695,37 @@ impl Ui {
                 self.schedule_render();
             }
             Msg::Steer { key, message, result } => match result {
-                Ok(_) => self.inform("바로잡기를 보냈어요."),
+                Ok(_) => self.inform(tr("tui.notice.steer_sent")),
                 Err(error) => {
                     let cursor = graphemes(&message).len();
                     self.set_draft(&key, Draft { text: message, cursor, preferred: None });
-                    self.fail_notice(&format!("바로잡기를 보내지 못했어요: {error}"));
+                    self.fail_notice(&trf("tui.notice.steer_failed", &[("error", &error)]));
                 }
             },
             Msg::Stop(result) => match result {
-                Ok(Some(false)) => self.fail_notice("서버에서 진행 중인 요청을 찾지 못했어요. Ctrl+R 키로 결과를 확인하세요."),
+                Ok(Some(false)) => self.fail_notice(tr("tui.notice.stop_not_found")),
                 Ok(_) => {}
-                Err(error) => self.fail_notice(&format!("중단 요청을 보내지 못했어요: {error}")),
+                Err(error) => self.fail_notice(&trf("tui.notice.stop_failed", &[("error", &error)])),
             },
-            Msg::Health(result) => {
-                if let Ok(health) = result
-                    && let Some(version) = health.get("version").as_str().map(JsStr::to_utf8_lossy)
-                {
+            Msg::Health(result, announce) => {
+                let Ok(health) = result else { return self.sync_active(false) };
+                if let Some(lang) = language_of(&health) {
+                    self.apply_language(lang);
+                }
+                if let Some(version) = health.get("version").as_str().map(JsStr::to_utf8_lossy) {
                     self.server_version = Some(version.clone());
-                    if version != super::CLIENT_VERSION {
-                        self.inform(&format!("서버는 v{version}, 이 터미널은 v{}이에요. /재시작 으로 새 버전을 열어요.", super::CLIENT_VERSION));
+                    if announce && version != super::CLIENT_VERSION {
+                        self.inform(&trf("tui.notice.version_differs", &[("server", &version), ("client", super::CLIENT_VERSION)]));
                     }
                 }
             }
+            Msg::Language(result) => match result {
+                Ok(lang) => {
+                    self.apply_language(lang);
+                    self.succeed(tr("tui.notice.language_changed"));
+                }
+                Err(error) => self.fail_notice(&trf("tui.notice.settings_failed", &[("error", &error)])),
+            },
             Msg::Notice(text, kind) => self.set_notice(&text, kind),
             Msg::Restart => self.request_restart(),
         }

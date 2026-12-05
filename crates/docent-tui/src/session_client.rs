@@ -16,6 +16,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::task::AbortHandle;
 
 use crate::transport::{HttpTransport, TransportError};
+use crate::tr;
 
 const LIVE_RETRY_FIRST: Duration = Duration::from_millis(500);
 const LIVE_RETRY_MAX: Duration = Duration::from_millis(8000);
@@ -546,7 +547,7 @@ async fn run_attach(shared: Arc<Shared>, job: JobRef, body: JsValue, seq: u64) {
             if error.status != 0 {
                 error_outcome(&error.message, Some(error.status))
             } else if job.auto {
-                error_outcome(if error.message.is_empty() { "연결이 끊겼어요." } else { &error.message }, None)
+                error_outcome(if error.message.is_empty() { tr("tui.net.cut") } else { &error.message }, None)
             } else {
                 // 연결이 끊긴 것만으로는 중단하지 않는다. 설명은 서버에서 계속될 수 있다(ADR 0029 §2).
                 {
@@ -554,7 +555,7 @@ async fn run_attach(shared: Arc<Shared>, job: JobRef, body: JsValue, seq: u64) {
                     state.attach = None;
                     state.disconnected = true;
                 }
-                let message = if error.message.is_empty() { "연결이 끊겼어요.".to_string() } else { error.message };
+                let message = if error.message.is_empty() { tr("tui.net.cut").to_string() } else { error.message };
                 shared.emit(Change::Job { job: job.clone(), event: None, error: Some(message) });
                 return;
             }
@@ -605,7 +606,7 @@ async fn follow_loop(shared: Arc<Shared>, ctx: Ctx, seq: u64) {
                     delay = retry_first;
                 }
                 Err(error) => {
-                    let message = if error.message.is_empty() { "실시간 연결에 실패했어요.".to_string() } else { error.message };
+                    let message = if error.message.is_empty() { tr("tui.net.live_failed_short").to_string() } else { error.message };
                     shared.emit(Change::LiveStatus { status: LiveStatus::Failed, error: Some(message) });
                 }
             }

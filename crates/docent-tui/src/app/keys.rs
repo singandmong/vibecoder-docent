@@ -10,6 +10,7 @@ use crate::select::Query;
 use crate::session_client::AskInput;
 use crate::text::{Line, edit_line};
 use crate::width::graphemes;
+use crate::{tr, trf};
 
 const WHEEL_LINES: i64 = 3;
 const DOUBLE_CLICK_MS: u64 = 400;
@@ -30,7 +31,7 @@ impl Ui {
     pub(super) fn open_picker(&mut self, kind: PickerKind, auto: bool) {
         let mut kind = kind;
         if matches!(kind, PickerKind::Conversations | PickerKind::Answers) && self.session.is_none() {
-            self.inform("먼저 세션을 고르세요.");
+            self.inform(tr("tui.notice.pick_session"));
             kind = PickerKind::Sessions;
         }
         if matches!(kind, PickerKind::Settings | PickerKind::ModelScope) {
@@ -75,7 +76,7 @@ impl Ui {
         let list = self.pick_items(picker.kind);
         let shown = list.visible(&picker.query.text);
         let Some(&at) = shown.get(picker.index.min(shown.len().saturating_sub(1))) else {
-            self.fail_notice("선택할 항목이 없어요.");
+            self.fail_notice(tr("tui.notice.nothing_to_choose"));
             return;
         };
         let ItemMeta { keep_open, action, .. } = list.meta.into_iter().nth(at).expect("거른 순번은 목록 안");
@@ -116,9 +117,10 @@ impl Ui {
             }
             Action::SaveScope => {
                 let draft = self.scope_draft.clone();
-                let message = if draft.is_empty() { "모델 범위를 해제했어요.".to_string() } else { format!("모델 범위를 {}개로 정했어요.", draft.len()) };
+                let message = if draft.is_empty() { tr("tui.settings.scope_cleared").to_string() } else { docent_core::i18n::tn(crate::language(), "tui.scope.saved", draft.len() as u64, &[]) };
                 self.patch_profile(JsValue::object([("modelScope", JsValue::Array(draft.iter().map(|s| JsValue::str(s)).collect()))]), message);
             }
+            Action::SetLanguage(lang) => self.set_language(lang),
         }
     }
 
@@ -187,8 +189,8 @@ impl Ui {
         }
         let limit = self.draft_limit();
         if utf16_len(&self.draft().text) + utf16_len(text) > limit {
-            let what = if self.purpose == Purpose::Steer { "바로잡기 문장은 2000자" } else { "질문은 8000자" };
-            self.fail_notice(&format!("{what} 이내로 입력하세요. 입력은 더하지 않았어요."));
+            let key = if self.purpose == Purpose::Steer { "tui.notice.steer_too_long" } else { "tui.notice.question_too_long" };
+            self.fail_notice(tr(key));
             return;
         }
         self.with_draft(|draft| {
@@ -200,7 +202,7 @@ impl Ui {
             draft.text = format!("{before}{text}{after}");
             draft.preferred = None;
         });
-        self.inform(if is_paste { "붙여넣은 내용은 텍스트로만 입력했어요." } else { "" });
+        self.inform(if is_paste { tr("tui.notice.pasted_as_text") } else { "" });
     }
 
     fn edit_draft(&mut self, edit: impl FnOnce(&mut Draft)) {
@@ -249,7 +251,7 @@ impl Ui {
             return;
         }
         if self.active.is_none() {
-            self.inform("바로잡을 진행 중인 설명이 없어요. 설명이 진행되면 Ctrl+S 로 전환하세요.");
+            self.inform(tr("tui.notice.no_steer_target_hint"));
             return;
         }
         self.purpose = Purpose::Steer;
@@ -259,12 +261,12 @@ impl Ui {
     fn submit_composer(&mut self) {
         let text = docent_core::js::trim(&self.draft().text).to_string();
         if text.is_empty() {
-            self.fail_notice("보낼 내용을 입력하세요.");
+            self.fail_notice(tr("tui.notice.empty_send"));
             return;
         }
         if self.purpose == Purpose::Steer {
             if self.active.is_none() {
-                self.fail_notice("바로잡을 진행 중인 설명이 없어요.");
+                self.fail_notice(tr("tui.notice.no_steer_target"));
                 return;
             }
             let key = self.draft_key(Purpose::Steer);
@@ -275,7 +277,7 @@ impl Ui {
             self.spawn(move |_| async move {
                 let result = match client.steer(&text).await {
                     Ok(true) => Ok(true),
-                    Ok(false) => Err("바로잡을 진행 중인 설명이 없어요.".to_string()),
+                    Ok(false) => Err(tr("tui.notice.no_steer_target").to_string()),
                     Err(error) => Err(super::util::reason(&error)),
                 };
                 super::Msg::Steer { key, message: text, result }
@@ -283,7 +285,7 @@ impl Ui {
             return;
         }
         if self.session.is_none() {
-            self.inform("먼저 세션을 고르세요. @ 를 입력하면 세션 목록이 나와요.");
+            self.inform(tr("tui.notice.pick_session_hint"));
             return;
         }
         // 설명이 진행 중이면(연결이 끊겼어도) 대기 질문이 되어 지금 설명이 끝난 뒤 차례대로 나간다(ADR 0029 §4).
@@ -296,8 +298,10 @@ impl Ui {
         self.follow_selection = false;
         self.follow_bottom = true;
         self.sync_active(true);
+        // 질문을 보낼 때 서버 언어도 같이 본다(ADR 0095 1절). 새 폴링은 두지 않는다.
+        self.check_language();
         match job {
-            Some(job) if self.client.queue().iter().any(|queued| std::sync::Arc::ptr_eq(queued, &job)) => self.inform("대기 질문으로 보냈어요. 지금 설명이 끝나면 이어서 보내요."),
+            Some(job) if self.client.queue().iter().any(|queued| std::sync::Arc::ptr_eq(queued, &job)) => self.inform(tr("tui.notice.queued")),
             _ => self.inform(""),
         }
     }
@@ -315,17 +319,17 @@ impl Ui {
         self.follow_selection = false;
         self.follow_bottom = true;
         if restored {
-            self.inform("설명을 중단했어요. 보낸 질문을 입력창에 돌려놨어요.");
+            self.inform(tr("tui.notice.cancelled_restored"));
         } else {
             let room = self.width().saturating_sub(40).max(16);
-            self.inform(&format!("설명을 중단했어요. 새로 쓴 질문은 그대로 두었어요. 보낸 질문: {}", super::util::clip_line(&job.question, room)));
+            self.inform(&trf("tui.notice.cancelled_kept", &[("question", &super::util::clip_line(&job.question, room))]));
         }
     }
 
     /// /대기: 마지막 대기 질문을 그 스레드의 입력창으로 돌려놓는다. 고쳐서 다시 보내거나 지운다.
     fn unqueue_last(&mut self) {
         let Some(job) = self.client.queue().last().cloned().filter(|job| self.client.unqueue(job)) else {
-            self.inform("대기 질문이 없어요.");
+            self.inform(tr("tui.notice.no_queue"));
             return;
         };
         self.focus = job.focus.clone();
@@ -334,18 +338,18 @@ impl Ui {
         let current = self.draft().text;
         let text = if docent_core::js::trim(&current).is_empty() { job.question.clone() } else { format!("{current}\n{}", job.question) };
         self.set_draft_text(&text);
-        self.inform("대기 질문을 입력창에 돌려놨어요. 고쳐서 Enter 로 다시 보내거나 지우세요.");
+        self.inform(tr("tui.notice.unqueued"));
     }
 
     pub(super) fn cancel_active_ask(&mut self) {
         let Some(ask) = &self.active else {
-            self.inform("진행 중인 설명이 없어요.");
+            self.inform(tr("tui.notice.no_active"));
             return;
         };
         if ask.st.cancelling {
             return;
         }
-        self.inform("설명을 멈추는 중이에요.");
+        self.inform(tr("tui.notice.stopping"));
         let client = self.client.clone();
         self.spawn(move |_| async move { super::Msg::Stop(client.stop().await.map_err(|error| super::util::reason(&error))) });
     }
@@ -353,7 +357,7 @@ impl Ui {
     pub(super) fn rejoin_or_refresh(&mut self) {
         if let Some(ask) = &self.active {
             if !ask.st.disconnected {
-                self.inform("설명에 연결되어 있어요. 새 요청을 만들지 않았어요.");
+                self.inform(tr("tui.notice.already_connected"));
                 return;
             }
             let job = ask.job.clone();
@@ -367,7 +371,7 @@ impl Ui {
             return;
         }
         self.reload_history(None);
-        self.inform("대화 기록을 새로 불러오는 중이에요.");
+        self.inform(tr("tui.notice.reloading_history"));
     }
 
     pub(super) fn request_restart(&mut self) {
@@ -380,14 +384,14 @@ impl Ui {
         self.mouse.selection = None;
         self.mouse.down = None;
         self.write(if enabled { super::MOUSE_ON } else { super::MOUSE_OFF });
-        self.inform(if enabled { "마우스를 켰어요. 끌어서 글자를 고르면 복사돼요." } else { "마우스를 껐어요. 터미널의 글자 선택과 스크롤을 써요." });
+        self.inform(tr(if enabled { "tui.notice.mouse_on" } else { "tui.notice.mouse_off" }));
     }
 
     pub(super) fn need_session(&mut self) -> bool {
         if self.session.is_some() {
             return true;
         }
-        self.inform("먼저 세션을 고르세요.");
+        self.inform(tr("tui.notice.pick_session"));
         self.open_picker(PickerKind::Sessions, false);
         false
     }
@@ -478,7 +482,7 @@ impl Ui {
             Event::Paste { text, too_large } => {
                 if *too_large {
                     let limit = self.draft_limit();
-                    self.fail_notice(&format!("붙여넣은 내용이 너무 커요. {limit}자 이내로 나눠서 붙여넣으세요."));
+                    self.fail_notice(&trf("tui.notice.paste_too_large", &[("limit", &limit.to_string())]));
                     return;
                 }
                 self.insert_text(text, true);
@@ -514,7 +518,7 @@ impl Ui {
                 } else if self.session.is_some() {
                     self.toggle_favorite(self.thread.clone(), self.focus.clone());
                 } else {
-                    self.inform("먼저 세션을 고르세요.");
+                    self.inform(tr("tui.notice.pick_session"));
                 }
                 return;
             }
@@ -613,7 +617,7 @@ impl Ui {
         }
         self.copy_out(&text);
         // 알림 줄을 늘리면 화면이 밀려 고른 자리가 어긋나므로 제목 줄 오른쪽에 잠깐 보인다.
-        self.mouse.copied = format!("{}자 복사함", graphemes(&text).len());
+        self.mouse.copied = docent_core::i18n::tn(crate::language(), "tui.notice.copied", graphemes(&text).len() as u64, &[]);
         self.mouse.copied_at = Some(tokio::time::Instant::now() + COPIED_NOTE);
         self.schedule_render();
     }

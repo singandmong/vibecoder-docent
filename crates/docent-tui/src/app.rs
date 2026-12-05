@@ -20,6 +20,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use docent_core::i18n::Lang;
 use docent_core::js::JsValue;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::time::{Instant, sleep_until};
@@ -37,7 +38,8 @@ use crate::transport::HttpTransport;
 pub use util::ago_label;
 use util::{reason, text_of};
 
-pub const TITLE: &str = "바이브코더 도슨트";
+use crate::{tr, trf};
+
 /// 이 터미널 클라이언트의 버전. 서버가 이보다 새 버전이면 `/재시작` 을 권한다(ADR 0072).
 pub const CLIENT_VERSION: &str = docent_core::VERSION;
 const FRAME: Duration = Duration::from_millis(16);
@@ -290,7 +292,10 @@ pub(crate) enum Msg {
     Evidence { citation: JsValue, result: Result<JsValue, String> },
     Steer { key: String, message: String, result: Result<bool, String> },
     Stop(Result<Option<bool>, String>),
-    Health(Result<JsValue, String>),
+    /// `/api/health` 결과. 참이면 버전이 다를 때 알린다(시작과 다시 연결), 거짓이면 언어만 맞춘다(질문 보낼 때).
+    Health(Result<JsValue, String>, bool),
+    /// `$` 설정의 언어 바꾸기 결과.
+    Language(Result<Lang, String>),
     /// 업데이트 작업이 알리는 문구.
     Notice(String, NoticeKind),
     /// 새 버전으로 이 터미널을 다시 연다(`/업데이트` 가 서버가 다시 켜진 것을 확인했을 때).
@@ -504,8 +509,8 @@ impl Ui {
     fn sync_herdr(&self) {
         match &self.active {
             None => self.herdr.update("idle", ""),
-            Some(ask) if ask.st.disconnected => self.herdr.update("blocked", "설명 연결이 끊겼어요. Ctrl+R로 다시 연결하세요."),
-            Some(ask) => self.herdr.update("working", if ask.st.cancelling { "설명을 멈추는 중이에요" } else { util::stage_text(ask.st.stage.as_deref()) }),
+            Some(ask) if ask.st.disconnected => self.herdr.update("blocked", tr("tui.herdr.disconnected")),
+            Some(ask) => self.herdr.update("working", if ask.st.cancelling { tr("tui.herdr.stopping") } else { util::stage_text(ask.st.stage.as_deref()) }),
         }
     }
 
@@ -534,7 +539,7 @@ impl Ui {
     }
 
     fn start_terminal(&mut self) {
-        let title = if self.title_supported { format!("\x1b[22;0t\x1b]2;{TITLE}\x07") } else { String::new() };
+        let title = if self.title_supported { format!("\x1b[22;0t\x1b]2;{}\x07", tr("app.name")) } else { String::new() };
         let mouse = if self.mouse.enabled { MOUSE_ON } else { "" };
         self.write(&format!("{title}\x1b[?1049h\x1b[?25l\x1b[?2004h{mouse}"));
     }
@@ -633,8 +638,9 @@ pub async fn run_terminal(options: Options) -> Result<Outcome, String> {
     let api = Arc::new(HttpTransport::new(&base_url).map_err(|e| e.message)?);
     // 첫 조회를 기다리는 동안에도 Ctrl+C, Ctrl+D, 종료 신호, 입력 끝으로 나갈 수 있다. 그 사이 눌린 다른 글은 모아 둔다.
     let (mut input, mut signals, mut pending, mut signals_open) = (input, signals, Vec::new(), true);
-    let (profiles, sessions) = {
-        let fetch = async { tokio::join!(api.profiles(), api.sessions()) };
+    // 서버 언어도 같이 물어 첫 화면부터 그 언어로 그린다(ADR 0095 1절). 실패하면 지금 언어 그대로다.
+    let (profiles, sessions, health) = {
+        let fetch = async { tokio::join!(api.profiles(), api.sessions(), api.health()) };
         tokio::pin!(fetch);
         loop {
             tokio::select! {
@@ -651,15 +657,18 @@ pub async fn run_terminal(options: Options) -> Result<Outcome, String> {
             }
         }
     };
+    if let Some(lang) = health.ok().and_then(|health| util::language_of(&health)) {
+        crate::set_language(lang);
+    }
     let (profiles, sessions) = match (profiles, sessions) {
         (Ok(profiles), Ok(sessions)) => (profiles, sessions),
         (Err(error), _) | (_, Err(error)) => {
             let detail = crate::text::terminal_safe_text(&reason(&error));
-            return Err(format!("도슨트 서버에 연결하지 못했어요.\n주소: {base_url}\n{detail}\n별도 터미널에서 docent --no-open 으로 서버를 시작하거나 --url 로 서버 주소를 지정하세요."));
+            return Err(trf("tui.start.unreachable", &[("url", &base_url), ("detail", &detail)]));
         }
     };
-    let profiles = profiles.as_array().filter(|list| !list.is_empty()).cloned().ok_or("서버에서 프로필 목록을 받지 못했어요.")?;
-    let sessions = sessions.as_array().cloned().ok_or("서버에서 세션 목록을 받지 못했어요.")?;
+    let profiles = profiles.as_array().filter(|list| !list.is_empty()).cloned().ok_or_else(|| tr("tui.start.no_profiles").to_string())?;
+    let sessions = sessions.as_array().cloned().ok_or_else(|| tr("tui.start.no_sessions").to_string())?;
     let profile = profiles.iter().find(|entry| text_of(entry.get("id")) == "default").unwrap_or(&profiles[0]).clone();
 
     let drafts: DraftMap = Arc::default();
@@ -762,7 +771,7 @@ impl Ui {
             // docent herdr / OMP /docent: 지정한 세션을 바로 연다. 최근 200개 밖이어도 id 로 열 수 있다.
             Some(id) => {
                 let listed = self.sessions.iter().find(|entry| text_of(entry.get("id")) == id).cloned();
-                let session = listed.unwrap_or_else(|| JsValue::object([("id", JsValue::str(&id)), ("provider", JsValue::str(id.split(':').next().unwrap_or(""))), ("title", JsValue::str("지정한 세션"))]));
+                let session = listed.unwrap_or_else(|| JsValue::object([("id", JsValue::str(&id)), ("provider", JsValue::str(id.split(':').next().unwrap_or(""))), ("title", JsValue::str(tr("tui.start.named_session")))]));
                 self.switch_session(session, true);
             }
             None => self.open_picker(PickerKind::Sessions, false),

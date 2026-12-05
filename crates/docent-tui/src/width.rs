@@ -447,4 +447,15 @@ mod tests {
         assert_eq!(truncate_to_width("가나다", 5, "…", false), "가나\u{1b}[0m…\u{1b}[0m");
         assert_eq!(truncate_to_width("가", 5, "…", true), "가   ");
     }
+
+    /// zh-CN 화면 글의 전각 문장부호(ADR 0095 4절)는 한자처럼 두 칸이다. 줄을 자르는 자리도 글자 가운데가 아니다.
+    #[test]
+    fn chinese_fullwidth_punctuation_takes_two_columns() {
+        for mark in ["，", "。", "：", "；", "？", "！", "（", "）", "、", "“", "”", "《", "》"] {
+            let expected = if matches!(mark, "“" | "”") { 1 } else { 2 };
+            assert_eq!(visible_width(mark), expected, "{mark}");
+        }
+        assert_eq!(visible_width("已复制 3 字（共 12）。"), 22);
+        assert_eq!(truncate_to_width("无法加载：网络错误", 9, "…", false), "无法加载\u{1b}[0m…\u{1b}[0m");
+    }
 }

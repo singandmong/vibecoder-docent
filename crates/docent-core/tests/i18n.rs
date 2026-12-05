@@ -26,16 +26,14 @@ fn placeholders(text: &str) -> BTreeSet<String> {
     re.captures_iter(text).map(|c| c.unwrap()[1].to_string()).collect()
 }
 
-/// 화면 글을 검사하는 Rust 소스(ADR 0095 5절 "한글 리터럴 잔존"): `crates/docent-core/src` 전체(L1)와 `crates/docent-server/src` 에서
-/// 텔레그램(`telegram/`, L4)을 뺀 전체(L2b). 저장소 기준 경로, 이름순.
+/// 화면 글을 검사하는 Rust 소스(ADR 0095 5절 "한글 리터럴 잔존"): `crates/docent-core/src` 전체(L1), `crates/docent-server/src` 전체(L2b, 텔레그램은 L4),
+/// `crates/docent-tui/src` 전체(L4). 저장소 기준 경로, 이름순.
 fn screen_sources() -> Vec<String> {
     fn walk(dir: &Path, out: &mut Vec<String>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
             if path.is_dir() {
-                if !path.ends_with("crates/docent-server/src/telegram") {
-                    walk(&path, out);
-                }
+                walk(&path, out);
             } else if path.extension().is_some_and(|e| e == "rs") {
                 out.push(path.strip_prefix(root()).unwrap().to_string_lossy().replace('\\', "/"));
             }
@@ -44,6 +42,7 @@ fn screen_sources() -> Vec<String> {
     let mut out = Vec::new();
     walk(&root().join("crates/docent-core/src"), &mut out);
     walk(&root().join("crates/docent-server/src"), &mut out);
+    walk(&root().join("crates/docent-tui/src"), &mut out);
     out.sort();
     out
 }
@@ -152,9 +151,9 @@ fn keys_named_in_code_exist_and_plural_keys_have_both_forms() {
     let mut named = BTreeSet::new();
     let mut plural = BTreeSet::new();
     for (src, path) in &sources {
-        // 서버 소스는 파일 이름(`app.dmg`) 같은 글이 섞이므로 서버 글 구역(`server.`, `live.`)의 글만 키로 본다.
+        // 서버 소스는 파일 이름(`app.dmg`) 같은 글이 섞이므로 서버 글 구역(`server.`, `live.`, 텔레그램 `tg.`)의 글만 키로 본다.
         let server = path.starts_with("crates/docent-server/");
-        named.extend(rust_literals(src).into_iter().filter(|l| !server || l.starts_with("server.") || l.starts_with("live.")));
+        named.extend(rust_literals(src).into_iter().filter(|l| !server || l.starts_with("server.") || l.starts_with("live.") || l.starts_with("tg.")));
         for call in plural_call.captures_iter(src.as_str()) {
             let key = call.unwrap()[1].to_string();
             for lang in Lang::ALL {

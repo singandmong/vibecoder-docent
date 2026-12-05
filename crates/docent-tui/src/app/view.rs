@@ -3,16 +3,18 @@ use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
-use docent_core::conversations::{answer_meta, card_display, conversation_list, source_label};
+use docent_core::conversations::{answer_meta_in, card_display, conversation_list_in, source_label_in};
+use docent_core::i18n::t;
 use docent_core::js::JsValue;
 
 use super::util::{clip_line, date_label, stage_text, strip_sequences, text_of, truthy_text};
-use super::{AskView, MouseLayout, NoticeKind, Panel, Purpose, TITLE, Ui};
+use super::{AskView, MouseLayout, NoticeKind, Panel, Purpose, Ui};
 use crate::mouse::{highlight_row, row_range};
 use crate::select::{Hit, SelectorView, render_selector, with_caret};
 use crate::status::{Ask, Metrics, SessionInfo, StatusView, Symbols, render_status_row, status_metrics, status_segments};
 use crate::text::{layout_draft, terminal_safe_text, wrap_terminal_text};
 use crate::width::{truncate_to_width, visible_width};
+use crate::{language, tr, trf};
 
 const MARKDOWN_CACHE_MAX: usize = 400;
 const SPINNER: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -94,14 +96,14 @@ pub(super) fn place_of(session: &JsValue) -> String {
 }
 
 pub(super) fn profile_name(profile: &JsValue) -> String {
-    truthy_text(profile.get("name")).or_else(|| truthy_text(profile.get("id"))).unwrap_or_else(|| "기본 프로필".to_string())
+    truthy_text(profile.get("name")).or_else(|| truthy_text(profile.get("id"))).unwrap_or_else(|| tr("tui.profile.default_name").to_string())
 }
 
 pub(super) fn category(sub: &str) -> Option<&'static str> {
     match sub {
-        "question" => Some("질문"),
-        "result" => Some("작업 결과"),
-        "plan" => Some("계획"),
+        "question" => Some(tr("tui.category.question")),
+        "result" => Some(tr("tui.category.result")),
+        "plan" => Some(tr("tui.category.plan")),
         _ => None,
     }
 }
@@ -150,7 +152,7 @@ impl Ui {
         items.push(Item { text: String::new(), role: "user", selected: selected && meta.is_empty(), rich: false });
         self.add_markdown(items, text, "user");
         for message in steers {
-            self.add_markdown(items, &format!("*바로잡기:* {message}"), "user");
+            self.add_markdown(items, &trf("tui.view.steer_line", &[("message", message)]), "user");
         }
         items.push(Item::plain("", "user"));
     }
@@ -158,15 +160,15 @@ impl Ui {
     fn add_record(&self, items: &mut Vec<Item>, row: &JsValue, selected: bool) {
         let auto = row.get("auto").truthy();
         let ts = text_of(row.get("ts"));
-        let meta = if selected || auto { format!("{}{}{}", date_label(&ts), if auto { " • 미리 설명" } else { "" }, if selected { " • 선택한 답변" } else { "" }) } else { String::new() };
+        let meta = if selected || auto { format!("{}{}{}", date_label(&ts), if auto { tr("tui.answer.prefetch_mark") } else { "" }, if selected { tr("tui.view.selected_mark") } else { "" }) } else { String::new() };
         Self::divider(items);
-        let display = truthy_text(row.get("display")).or_else(|| truthy_text(row.get("question"))).unwrap_or_else(|| "질문 내용을 찾을 수 없어요.".to_string());
+        let display = truthy_text(row.get("display")).or_else(|| truthy_text(row.get("question"))).unwrap_or_else(|| tr("tui.answer.no_question").to_string());
         let steers: Vec<String> = row.get("steers").as_array().map(|list| list.iter().map(text_of).collect()).unwrap_or_default();
         self.add_user_message(items, &display, &steers, selected, &meta);
         Self::divider(items);
         let answer = row.get("answer");
         if !matches!(answer, JsValue::Object(_)) {
-            self.add(items, " 아직 저장된 답변이 없어요.", "muted");
+            self.add(items, tr("tui.view.no_answer"), "muted");
             return;
         }
         if let Some(headline) = truthy_text(answer.get("headline")) {
@@ -178,20 +180,20 @@ impl Ui {
         let details: Vec<String> = answer.get("details").as_array().map(|list| list.iter().filter(|d| d.truthy()).map(text_of).collect()).unwrap_or_default();
         if !details.is_empty() {
             let open = self.expanded_answers.contains(&answer_key(row));
-            items.push(Item::rich(self.theme.span("label", &format!(" {}{}", if open { "자세히" } else { "자세히 보기" }, if open { "" } else { " (/자세히)" }))));
+            items.push(Item::rich(self.theme.span("label", tr(if open { "tui.view.details_open" } else { "tui.view.details_closed" }))));
             if open {
                 for detail in &details {
                     self.add_markdown(items, detail, "text");
                 }
             }
         }
-        let meta_text = answer_meta(answer);
+        let meta_text = answer_meta_in(answer, language());
         if !meta_text.is_empty() {
             self.add(items, &meta_text, "muted");
         }
         for citation in answer.get("citations").as_array().into_iter().flatten() {
             if citation.get("id").truthy() && citation.get("sessionId").truthy() {
-                self.add(items, &format!("원문 인용: {} (/근거)", source_label(citation)), "muted");
+                self.add(items, &trf("tui.view.citation", &[("source", &source_label_in(citation, language()))]), "muted");
             }
         }
     }
@@ -215,10 +217,10 @@ impl Ui {
         }
         Self::divider(items);
         for (index, job) in queue.iter().enumerate() {
-            let line = self.theme.span("muted", &format!(" 대기 질문 {}  {}", index + 1, clip_line(&job.question, self.width().saturating_sub(14))));
+            let line = self.theme.span("muted", &trf("tui.view.queued", &[("n", &(index + 1).to_string()), ("question", &clip_line(&job.question, self.width().saturating_sub(14)))]));
             items.push(Item::rich(line));
         }
-        items.push(Item::rich(self.theme.span("dim", " 지금 설명이 끝나면 차례대로 보내요. /대기 로 마지막 질문을 입력창에 돌려놔요.")));
+        items.push(Item::rich(self.theme.span("dim", tr("tui.view.queue_note"))));
     }
 
     fn add_evidence_entry(&self, items: &mut Vec<Item>, title: &str, entry: &JsValue, selected: bool) {
@@ -226,8 +228,8 @@ impl Ui {
             return;
         }
         items.push(Item { text: self.theme.span(if selected { "title" } else { "label" }, &format!(" {title}")), role: "text", selected, rich: true });
-        self.add(items, &source_label(entry), "muted");
-        let body = truthy_text(entry.get("text")).or_else(|| truthy_text(entry.get("excerpt"))).unwrap_or_else(|| "원문이 비어 있어요.".to_string());
+        self.add(items, &source_label_in(entry, language()), "muted");
+        let body = truthy_text(entry.get("text")).or_else(|| truthy_text(entry.get("excerpt"))).unwrap_or_else(|| tr("tui.evidence.empty").to_string());
         if text_of(entry.get("role")) == "tool" {
             self.add(items, &body, "text");
         } else {
@@ -239,63 +241,63 @@ impl Ui {
     fn panel_body(&self) -> Vec<Item> {
         let mut items = Vec::new();
         if let Some(Panel::Term(entry)) = &self.panel {
-            items.push(Item::rich(self.theme.span("title", &format!(" [용어] {}", text_of(entry.get("term"))))));
+            items.push(Item::rich(self.theme.span("title", &trf("tui.view.term", &[("term", &text_of(entry.get("term")))]))));
             self.add(&mut items, &text_of(entry.get("gloss")), "muted");
             Self::divider(&mut items);
             for context in entry.get("contexts").as_array().into_iter().flatten() {
-                let question = truthy_text(context.get("question")).unwrap_or_else(|| "질문 내용을 찾을 수 없어요.".to_string());
+                let question = truthy_text(context.get("question")).unwrap_or_else(|| tr("tui.answer.no_question").to_string());
                 self.add(&mut items, &format!("{}  {question}", date_label(&text_of(context.get("ts")))), "label");
                 if let Some(headline) = truthy_text(context.get("headline")) {
                     self.add(&mut items, &headline, "text");
                 }
                 if context.get("code").truthy() {
                     let lang = truthy_text(context.get("code").get("lang")).map(|l| format!("({l})")).unwrap_or_default();
-                    self.add(&mut items, &format!("코드 {lang}"), "dim");
+                    self.add(&mut items, &trf("tui.view.code", &[("lang", &lang)]), "dim");
                 }
                 Self::divider(&mut items);
             }
-            self.add(&mut items, "Esc 로 용어 목록으로 돌아가요.", "dim");
+            self.add(&mut items, tr("tui.view.back_to_terms"), "dim");
             return items;
         }
         let Some(evidence) = &self.evidence else { return items };
-        items.push(Item::rich(self.theme.span("title", " [근거] 답변이 인용한 원문")));
+        items.push(Item::rich(self.theme.span("title", tr("tui.evidence.title"))));
         if evidence.loading {
-            self.add(&mut items, "현재 원문을 확인하는 중이에요.", "muted");
-            self.add_evidence_entry(&mut items, "답변 당시 저장한 발췌", &evidence.citation, false);
+            self.add(&mut items, tr("tui.evidence.checking"), "muted");
+            self.add_evidence_entry(&mut items, tr("tui.evidence.answer_excerpt"), &evidence.citation, false);
             return items;
         }
         if let Some(error) = &evidence.error {
-            self.add(&mut items, &format!("원문을 확인하지 못했어요: {error}"), "error");
-            self.add_evidence_entry(&mut items, "답변 당시 저장한 발췌", &evidence.citation, false);
+            self.add(&mut items, &trf("tui.evidence.failed", &[("error", error)]), "error");
+            self.add_evidence_entry(&mut items, tr("tui.evidence.answer_excerpt"), &evidence.citation, false);
             return items;
         }
         let null = JsValue::Null;
         let result = evidence.result.as_ref().unwrap_or(&null);
         let available = result.get("available").truthy();
-        self.add(&mut items, if available { "현재 원문에서 확인한 근거예요." } else { "현재 원문을 확인할 수 없어요. 저장된 발췌를 보여 줘요." }, "muted");
+        self.add(&mut items, tr(if available { "tui.evidence.available" } else { "tui.evidence.unavailable" }), "muted");
         if let Some(message) = truthy_text(result.get("message")) {
             self.add(&mut items, &message, "dim");
         }
         if available {
             for entry in result.get("before").as_array().into_iter().flatten() {
-                self.add_evidence_entry(&mut items, "바로 앞 기록", entry, false);
+                self.add_evidence_entry(&mut items, tr("tui.evidence.before"), entry, false);
             }
-            self.add_evidence_entry(&mut items, "설명에 쓴 부분", result.get("selected"), true);
+            self.add_evidence_entry(&mut items, tr("tui.evidence.selected"), result.get("selected"), true);
             for entry in result.get("after").as_array().into_iter().flatten() {
-                self.add_evidence_entry(&mut items, "바로 뒤 기록", entry, false);
+                self.add_evidence_entry(&mut items, tr("tui.evidence.after"), entry, false);
             }
         } else {
             let selected = if result.get("selected").truthy() { result.get("selected") } else { &evidence.citation };
-            self.add_evidence_entry(&mut items, "저장해 둔 발췌", selected, true);
+            self.add_evidence_entry(&mut items, tr("tui.evidence.kept_excerpt"), selected, true);
         }
-        self.add_evidence_entry(&mut items, "답변 당시 저장한 발췌", &evidence.citation, false);
-        self.add(&mut items, "Esc 로 대화로 돌아가요.", "dim");
+        self.add_evidence_entry(&mut items, tr("tui.evidence.answer_excerpt"), &evidence.citation, false);
+        self.add(&mut items, tr("tui.view.back_to_conversation"), "dim");
         items
     }
 
     /// 대화 고르기: 세션 전체 대화, 사건 카드(웹처럼 새것이 위), 카드가 목록에 없는 저장 대화.
     pub(super) fn conversation_options(&self) -> Vec<JsValue> {
-        let list = conversation_list(&self.history, &self.cards);
+        let list = conversation_list_in(&self.history, &self.cards, language());
         let kind = |option: &JsValue| text_of(option.get("kind"));
         let mut out: Vec<JsValue> = list.iter().filter(|o| kind(o) == "all").cloned().collect();
         out.extend(list.iter().filter(|o| kind(o) == "card").rev().cloned());
@@ -309,16 +311,16 @@ impl Ui {
         let option = options.iter().find(|entry| text_of(entry.get("thread")) == self.thread);
         let card = option.map(|o| o.get("card")).filter(|c| c.truthy());
         let sub = card.map(|c| text_of(c.get("sub"))).unwrap_or_default();
-        let badge = if self.thread.is_empty() { "전체" } else if card.is_some() { category(&sub).unwrap_or("작업 내용") } else { "저장" };
+        let badge = if self.thread.is_empty() { tr("tui.badge.all") } else if card.is_some() { category(&sub).unwrap_or(tr("tui.badge.work")) } else { tr("tui.badge.saved") };
         let title = if self.thread.is_empty() {
-            "세션 전체 대화".to_string()
+            t(language(), "conv.all").to_string()
         } else if let (Some(option), Some(_)) = (option, card) {
             card_display(option.get("answer"), &text_of(option.get("label"))).title
         } else {
-            self.focus.as_ref().map(|f| f.label.to_utf8_lossy()).filter(|l| !l.is_empty()).or_else(|| option.and_then(|o| truthy_text(o.get("label")))).unwrap_or_else(|| "선택한 대화".to_string())
+            self.focus.as_ref().map(|f| f.label.to_utf8_lossy()).filter(|l| !l.is_empty()).or_else(|| option.and_then(|o| truthy_text(o.get("label")))).unwrap_or_else(|| tr("tui.view.chosen_conversation").to_string())
         };
         let star = if self.is_favorite(&self.thread) { format!(" {}", self.theme.span("label", self.marks().star)) } else { String::new() };
-        let hint = if self.width() >= 70 { "  Esc 대화 목록 • Ctrl+F 즐겨찾기" } else { "  Esc 목록" };
+        let hint = tr(if self.width() >= 70 { "tui.view.heading_keys" } else { "tui.view.heading_keys_short" });
         format!("{} {}{star}{}", self.theme.span("label", &format!(" [{badge}]")), self.theme.span("title", &clip_line(&title, self.width().saturating_sub(40).max(10))), self.theme.span("dim", hint))
     }
 
@@ -333,23 +335,23 @@ impl Ui {
         let mut items = Vec::new();
         if self.session.is_none() {
             Self::divider(&mut items);
-            self.add(&mut items, " 먼저 세션을 고르세요.", "title");
-            self.add(&mut items, " Enter 를 누르거나 @ 를 입력하면 세션 목록이 열려요.", "muted");
+            self.add(&mut items, tr("tui.view.pick_session"), "title");
+            self.add(&mut items, tr("tui.view.pick_session_hint"), "muted");
             return items;
         }
         let rows = self.displayed_history();
         items.push(Item::rich(self.thread_heading()));
         if let Some(focus) = self.focus.as_ref().filter(|f| !f.text.is_empty()) {
             items.push(Item::plain("", "custom"));
-            items.push(Item { text: self.theme.span("label", " AI 출력"), role: "custom", selected: false, rich: true });
+            items.push(Item { text: self.theme.span("label", tr("tui.view.ai_output")), role: "custom", selected: false, rich: true });
             self.add_markdown(&mut items, &focus.text.to_utf8_lossy(), "custom");
             items.push(Item::plain("", "custom"));
             Self::divider(&mut items);
         }
         let asks: Vec<&AskView> = [self.settling.as_ref(), self.active.as_ref()].into_iter().flatten().collect();
         if rows.is_empty() && asks.is_empty() {
-            self.add(&mut items, " 이 작업에서 무엇이 궁금한가요?", "title");
-            self.add(&mut items, " 아래에 질문을 쓰세요. Esc 로 다른 대화를 고르고, / 를 입력하면 모든 명령을 볼 수 있어요.", "muted");
+            self.add(&mut items, tr("tui.view.ask_prompt"), "title");
+            self.add(&mut items, tr("tui.view.ask_hint"), "muted");
         }
         for row in rows {
             let selected = self.is_answer_selected(row);
@@ -368,18 +370,18 @@ impl Ui {
         let draft = self.draft();
         let (width, height) = (self.width(), self.height());
         let placeholder = if is_steer {
-            "바로잡을 내용을 입력하세요"
+            tr("tui.composer.steer")
         } else if width >= 70 {
-            "궁금한 내용을 입력하세요.  / 명령   @ 세션   # 대화   $ 설정"
+            tr("tui.composer.ask_keys")
         } else {
-            "궁금한 내용을 입력하세요"
+            tr("tui.composer.ask")
         };
         let layout = layout_draft(&draft.text, draft.cursor, width.saturating_sub(2).max(1));
         let max_lines = height.saturating_sub(8).clamp(1, 8) as i64;
         let start = (layout.caret.line as i64 - max_lines + 1).min(layout.lines.len() as i64 - max_lines).max(0) as usize;
         let border_role = if is_steer { "warning" } else { "borderAccent" };
         let top = if start > 0 {
-            let hidden = format!(" ↑ {start}줄 더 ");
+            let hidden = trf("tui.composer.hidden", &[("n", &start.to_string())]);
             let hidden_width = visible_width(&hidden) as i64;
             let left = ((width as i64 - hidden_width) / 2).max(0);
             format!("{}{hidden}{}", "─".repeat(left as usize), "─".repeat((width as i64 - left - hidden_width).max(0) as usize))
@@ -407,12 +409,12 @@ impl Ui {
     fn activity_line(&self) -> String {
         if let Some(ask) = &self.active {
             if ask.st.disconnected {
-                return self.theme.span("warning", " 연결이 끊겼어요. Ctrl+R로 같은 요청에 다시 연결해요.");
+                return self.theme.span("warning", tr("tui.activity.disconnected"));
             }
             if ask.st.cancelling {
-                return self.theme.span("warning", " 설명을 멈추는 중이에요");
+                return self.theme.span("warning", tr("tui.activity.stopping"));
             }
-            return format!("{}{}{}", self.theme.span("title", &format!(" {} ", SPINNER[self.spinner_frame % SPINNER.len()])), self.theme.span("muted", stage_text(ask.st.stage.as_deref())), self.theme.span("dim", " (/중단 stop, /바로잡기 steer)"));
+            return format!("{}{}{}", self.theme.span("title", &format!(" {} ", SPINNER[self.spinner_frame % SPINNER.len()])), self.theme.span("muted", stage_text(ask.st.stage.as_deref())), self.theme.span("dim", tr("tui.activity.commands")));
         }
         if !self.notice.is_empty() {
             let role = match self.notice_kind {
@@ -431,9 +433,13 @@ impl Ui {
     /// 맨 위 고정 영역: 테두리 상자 안에 제목, 단축키, 열려 있는 세션 요약. 낮은 화면에서는 한 줄로 줄인다.
     fn header_lines(&self) -> Vec<String> {
         let columns = self.width();
-        let keys: &[(&str, &str)] = if columns >= 100 { &[("/", "명령"), ("@", "세션"), ("#", "대화"), ("$", "설정"), ("Esc", "대화 목록"), ("Enter", "보내기"), ("Ctrl+J", "줄바꿈"), ("Ctrl+C", "중단")] } else { &[("/", "명령"), ("@", "세션"), ("#", "대화"), ("$", "설정")] };
-        let note = if self.mouse.copied.is_empty() { self.theme.span("dim", "설명 전용, 코드는 바꾸지 않아요") } else { self.theme.span("success", &self.mouse.copied) };
-        let title = format!("{}  {note}", self.theme.span("title", TITLE));
+        let keys: &[(&str, &str)] = if columns >= 100 {
+            &[("/", "tui.keys.commands"), ("@", "tui.keys.sessions"), ("#", "tui.keys.conversations"), ("$", "tui.keys.settings"), ("Esc", "tui.keys.list"), ("Enter", "tui.keys.send"), ("Ctrl+J", "tui.keys.newline"), ("Ctrl+C", "tui.keys.stop")]
+        } else {
+            &[("/", "tui.keys.commands"), ("@", "tui.keys.sessions"), ("#", "tui.keys.conversations"), ("$", "tui.keys.settings")]
+        };
+        let note = if self.mouse.copied.is_empty() { self.theme.span("dim", tr("tui.header.note")) } else { self.theme.span("success", &self.mouse.copied) };
+        let title = format!("{}  {note}", self.theme.span("title", tr("app.name")));
         if self.height() < 14 {
             return vec![format!(" {title}")];
         }
@@ -446,13 +452,13 @@ impl Ui {
         };
         let head = truncate_to_width(&format!(" {title} "), columns.saturating_sub(2).max(1), "…", false);
         let top = format!("{}{head}{}{}", edge(tl), edge(&h.repeat(columns.saturating_sub(2 + visible_width(&head)))), edge(tr));
-        let key_row = keys.iter().map(|(key, label)| format!("{} {}", self.theme.span("title", key), self.theme.span("muted", label))).collect::<Vec<_>>().join(&self.theme.span("dim", "  "));
+        let key_row = keys.iter().map(|(key, label)| format!("{} {}", self.theme.span("title", key), self.theme.span("muted", crate::tr(label)))).collect::<Vec<_>>().join(&self.theme.span("dim", "  "));
         let mut lines = vec![top, row(&key_row)];
         if self.height() >= 20
             && let Some(session) = &self.session
         {
             let where_ = [place_of(session), text_of(session.get("branch"))].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ");
-            let label = if where_.is_empty() { truthy_text(session.get("provider")).unwrap_or_else(|| "세션".to_string()) } else { where_.clone() };
+            let label = if where_.is_empty() { truthy_text(session.get("provider")).unwrap_or_else(|| crate::tr("tui.header.session").to_string()) } else { where_.clone() };
             let title = truthy_text(session.get("title")).unwrap_or_else(|| text_of(session.get("id")));
             let room = inner.saturating_sub(visible_width(&where_) + 2).max(8);
             lines.push(row(&format!("{} {}", self.theme.span("label", &label), self.theme.span("text", &clip_line(&title, room)))));
@@ -473,8 +479,8 @@ impl Ui {
             (Some(selector), None) => selector.clone(),
             (None, _) => match session_model_name {
                 Some(name) => text_of(name),
-                None if self.session.is_some() && self.session_model.is_some() => "omp 기본 모델".to_string(),
-                None => "세션 모델".to_string(),
+                None if self.session.is_some() && self.session_model.is_some() => t(language(), "meta.model.default").to_string(),
+                None => tr("tui.status.session_model").to_string(),
             },
         };
         let session = self.session.as_ref().map(|session| SessionInfo {
@@ -490,7 +496,7 @@ impl Ui {
             .collect();
         let favorites: Option<Vec<String>> = self.favorites.as_ref().map(|list| list.iter().map(|entry| text_of(entry.get("thread"))).collect());
         let metrics: Metrics = status_metrics(&history, &self.thread, favorites.as_deref());
-        let conversation = clip_line(&if self.thread.is_empty() { "세션 전체 대화".to_string() } else { self.focus.as_ref().map(|f| f.label.to_utf8_lossy()).filter(|l| !l.is_empty()).unwrap_or_else(|| "선택한 대화".to_string()) }, third);
+        let conversation = clip_line(&if self.thread.is_empty() { t(language(), "conv.all").to_string() } else { self.focus.as_ref().map(|f| f.label.to_utf8_lossy()).filter(|l| !l.is_empty()).unwrap_or_else(|| tr("tui.view.chosen_conversation").to_string()) }, third);
         let view = StatusView {
             ask: self.active.as_ref().map(|ask| Ask { disconnected: ask.st.disconnected, cancelling: ask.st.cancelling, started_at: Some(ask.st.started_at as f64) }),
             spinner_frame: self.spinner_frame,
@@ -519,7 +525,7 @@ impl Ui {
             index = self.default_index(&picker, &list, &shown);
         }
         index = index.min(items.len().saturating_sub(1));
-        let hint = if width < 72 { "↑↓ 이동  Enter 선택  Esc 닫기".to_string() } else { format!("↑↓ 이동  PgUp/PgDn 쪽  {}  Esc 닫기", spec.keys) };
+        let hint = if width < 72 { tr("tui.picker.hint_short").to_string() } else { trf("tui.picker.hint", &[("keys", spec.keys)]) };
         let detail = self.picker_detail(picker.kind);
         let view = render_selector(&SelectorView { theme: &self.theme, width, lines, title: spec.title, detail: &detail, query: &picker.query, placeholder: spec.placeholder, items: &items, total: list.select.len(), index, start: picker.start, hint: &hint, empty: spec.empty });
         if let Some(open) = self.picker.as_mut() {

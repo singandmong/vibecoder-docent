@@ -1,4 +1,4 @@
-# 소스에 남겨 두는 한글 문자열 리터럴(ADR 0095 5절 "한글 리터럴 잔존"). 범위는 `crates/docent-core/src` 전체와 `crates/docent-server/src`(텔레그램 `telegram/` 제외).
+# 소스에 남겨 두는 한글 문자열 리터럴(ADR 0095 5절 "한글 리터럴 잔존"). 범위는 `crates/docent-core/src`, `crates/docent-server/src`, `crates/docent-tui/src` 전체.
 # 한 줄에 `경로<TAB>리터럴`, 리터럴은 소스에 적힌 그대로(이스케이프를 풀지 않음). `경로<TAB>*` 는 파일 통째 예외. `#` 로 시작하는 줄과 빈 줄은 주석.
 # 검사(`crates/docent-core/tests/i18n.rs`)는 파일별로 대조하고, 소스에 없는 줄도 실패로 본다.
 # 화면 글은 여기 넣지 않고 카탈로그(`ko.json`, `en.json`, `zh-CN.json`)로 옮긴다.
@@ -200,3 +200,101 @@ crates/docent-core/src/work_map.rs	*
 app/index.html	<option value="ko" lang="ko">한국어</option>
 app/index.html	const prompt = `"${name}"이라는 용어가 이 내용에서 어떤 뜻이고 왜 필요한지 쉬운 말로 설명해줘.`;
 app/offline.html	*
+
+# 터미널과 텔레그램(L4). 명령 이름의 한글 별칭(모든 언어에서 받는다)과 검색용 한글 별칭
+crates/docent-tui/src/app/items.rs	세션
+crates/docent-tui/src/app/items.rs	대화
+crates/docent-tui/src/app/items.rs	답변
+crates/docent-tui/src/app/items.rs	자세히
+crates/docent-tui/src/app/items.rs	근거
+crates/docent-tui/src/app/items.rs	source citation 원문
+crates/docent-tui/src/app/items.rs	복습
+crates/docent-tui/src/app/items.rs	glossary terms 배운 내용 용어
+crates/docent-tui/src/app/items.rs	즐겨찾기
+crates/docent-tui/src/app/items.rs	설정
+crates/docent-tui/src/app/items.rs	새로고침
+crates/docent-tui/src/app/items.rs	업데이트
+crates/docent-tui/src/app/items.rs	upgrade version 버전
+crates/docent-tui/src/app/items.rs	재시작
+crates/docent-tui/src/app/items.rs	relaunch 다시
+crates/docent-tui/src/app/items.rs	마우스
+crates/docent-tui/src/app/items.rs	바로잡기
+crates/docent-tui/src/app/items.rs	중단
+crates/docent-tui/src/app/items.rs	대기
+crates/docent-tui/src/app/items.rs	종료
+crates/docent-server/src/telegram/bot.rs	시작
+crates/docent-server/src/telegram/bot.rs	세션
+crates/docent-server/src/telegram/bot.rs	카드
+crates/docent-server/src/telegram/bot.rs	방식
+crates/docent-server/src/telegram/bot.rs	중단
+crates/docent-server/src/telegram/bot.rs	바로잡기
+crates/docent-server/src/telegram/bot.rs	상태
+crates/docent-server/src/telegram/bot.rs	지금
+crates/docent-server/src/telegram/bot.rs	도움말
+crates/docent-server/src/telegram/bot.rs	업데이트
+crates/docent-server/src/telegram/bot.rs	설정
+crates/docent-server/src/telegram/bot.rs	컴퓨터
+
+# 언어 고르기의 언어 이름(그 언어로 쓴다, 웹 설정창과 같은 글)
+crates/docent-tui/src/app/items.rs	한국어
+crates/docent-server/src/telegram/settings.rs	한국어
+
+# 터미널 날짜의 ko 모양(`util::ago_label`, `util::date_label`, 0.x Intl ko-KR). en, zh-CN 은 다른 모양
+crates/docent-tui/src/app/util.rs	{month}월 {day}일
+crates/docent-tui/src/app/util.rs	{year}. {month}. {day}. {hour}시 {minute}분 {second}초
+
+# 텔레그램 로그 줄(`docent: 텔레그램 …`, `log_error` 의 무엇 자리)과 진단 상태 글(`TelegramError::message`, 로그와 `/api/bot` 의 lastError), 상태 파일 문제(로그로만 나감)
+crates/docent-server/src/telegram/api.rs	알 수 없음
+crates/docent-server/src/telegram/api.rs	텔레그램 {method} 요청 실패 ({status})
+crates/docent-server/src/telegram/api.rs	텔레그램 {method} 요청 실패 ({code})
+crates/docent-server/src/telegram/ask.rs	기록에서 질문 대상을 찾지 못했어요
+crates/docent-server/src/telegram/ask.rs	기록에서 미리 설명을 찾지 못했어요
+crates/docent-server/src/telegram/ask.rs	미리 설명이 실패했어요
+crates/docent-server/src/telegram/ask.rs	중단하지 못했어요
+crates/docent-server/src/telegram/bot.rs	명령 등록 실패
+crates/docent-server/src/telegram/bot.rs	docent: 텔레그램 {what}: {message}
+crates/docent-server/src/telegram/bot.rs	상태 파일을 저장하지 못했어요
+crates/docent-server/src/telegram/bot.rs	docent: 텔레그램 {problem}
+crates/docent-server/src/telegram/bot.rs	docent: 텔레그램 토큰이 올바르지 않아요
+crates/docent-server/src/telegram/bot.rs	getMe 실패
+crates/docent-server/src/telegram/bot.rs	docent: 텔레그램 다른 곳에서도 업데이트를 받고 있어요 (409). 60초 뒤 다시 해요
+crates/docent-server/src/telegram/bot.rs	업데이트를 받지 못했어요
+crates/docent-server/src/telegram/bot.rs	서버가 이미 내려가는 중이에요
+crates/docent-server/src/telegram/bot.rs	주인을 저장하지 못했어요
+crates/docent-server/src/telegram/bot.rs	짝짓기 파일을 지우지 못했어요
+crates/docent-server/src/telegram/bot.rs	{method} 실패
+crates/docent-server/src/telegram/follow.rs	세션 목록을 읽지 못했어요
+crates/docent-server/src/telegram/follow.rs	서버가 내려가는 중이에요
+crates/docent-server/src/telegram/follow.rs	세션을 구독하지 못했어요
+crates/docent-server/src/telegram/follow.rs	미리 설명에 붙지 못했어요
+crates/docent-server/src/telegram/menu.rs	editMessageText 실패
+crates/docent-server/src/telegram/settings.rs	프로필을 읽지 못했어요
+crates/docent-server/src/telegram/state.rs	상태 파일을 읽지 못해 빈 상태로 시작해요: {e}
+crates/docent-server/src/telegram/state.rs	상태 파일이 망가져 빈 상태로 시작해요: 객체가 아니에요
+crates/docent-server/src/telegram/state.rs	상태 파일이 망가져 빈 상태로 시작해요: {e}
+crates/docent-server/src/telegram/update.rs	서버가 내려가는 중이에요
+crates/docent-server/src/telegram/update.rs	업데이트 확인
+crates/docent-server/src/telegram/update.rs	설치 표식을 저장하지 못했어요
+
+# 터미널의 내부 글: `expect`, `unreachable!` 의 멈춤 글(화면에 나가지 않는다)
+crates/docent-tui/src/app/flows.rs	바뀐 작업이 있다
+crates/docent-tui/src/app/items.rs	거른 항목은 목록에 있다
+crates/docent-tui/src/app/keys.rs	거른 순번은 목록 안
+crates/docent-tui/src/app/util.rs	길이 안
+crates/docent-tui/src/app/view.rs	선택창이 열려 있을 때만 부른다
+crates/docent-tui/src/app/view.rs	선택창이 없으면 입력창이 있다
+crates/docent-tui/src/herdr.rs	Herdr 상태 잠금
+crates/docent-tui/src/input.rs	valid_up_to 까지는 유효
+crates/docent-tui/src/input.rs	버퍼가 비어 있지 않다
+crates/docent-tui/src/markdown.rs	줄이 하나는 있다
+crates/docent-tui/src/markdown.rs	글자 경계
+crates/docent-tui/src/mouse.rs	행은 첫 줄과 끝 줄 사이
+crates/docent-tui/src/session_client.rs	열린 세션이 있어야 해요
+crates/docent-tui/src/status.rs	모르는 상태 항목 {other}
+crates/docent-tui/src/text.rs	줄이 하나는 있다
+crates/docent-tui/src/text.rs	커서는 0..=글자 수 안에서 한 번 놓인다
+crates/docent-tui/src/theme.rs	모르는 색 {other}
+crates/docent-tui/src/theme.rs	색은 #rrggbb
+crates/docent-tui/src/width.rs	width_tables.rs 의 16진 범위
+crates/docent-tui/src/width.rs	바이트 위치는 글자 경계
+crates/docent-tui/src/width.rs	글자 경계

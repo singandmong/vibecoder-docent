@@ -384,6 +384,10 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             let lang = input.get("language").as_str().and_then(|tag| Lang::parse(&tag.to_utf8_lossy()));
             let Some(lang) = lang else { return Err(Error::new(400, t(app.store.lang(), "server.language.invalid"))) };
             store.set_language(lang).await?;
+            // 텔레그램 명령 설명도 새 언어로 다시 등록한다(ADR 0095 1절).
+            if let crate::BotSlot::Running(bot) = &*app.bot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) {
+                bot.refresh_commands();
+            }
             return ok(object([("language", s(lang.tag()))]));
         }
         "/api/bot" if get => return ok(app.bot_status()),

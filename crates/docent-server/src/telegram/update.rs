@@ -4,6 +4,7 @@
 use std::pin::Pin;
 use std::sync::{Arc, Weak};
 
+use docent_core::i18n::{t, t_with};
 use docent_core::js::JsValue;
 
 use super::api::redact_token;
@@ -56,7 +57,7 @@ impl UpdatePort for AppUpdates {
     fn check(&self, fresh: bool) -> BoxFuture<'_, Result<UpdateInfo, String>> {
         Box::pin(async move {
             let app = self.app()?;
-            let status = crate::update::status(&app, true, fresh).await.map_err(|e| e.message)?;
+            let status = crate::update::status(&app, true, fresh).await.map_err(|e| e.message_in(app.store.lang()).to_string())?;
             Ok(UpdateInfo {
                 current: string_or_empty(status.get("current")),
                 latest: string_or_empty(status.get("latest")),
@@ -71,7 +72,7 @@ impl UpdatePort for AppUpdates {
         let expect = expect.to_string();
         Box::pin(async move {
             let app = self.app()?;
-            let result = crate::update::perform(&app, Some(&expect)).await.map_err(|e| e.message)?;
+            let result = crate::update::perform(&app, Some(&expect)).await.map_err(|e| e.message_in(app.store.lang()).to_string())?;
             let text = |key: &str| result.get(key).as_str().map(|v| v.to_utf8_lossy());
             Ok(Installed { updated: result.get("updated").truthy(), current: text("current"), latest: text("latest") })
         })
@@ -86,9 +87,10 @@ impl Bot {
             let state = self.state.lock().await;
             (state.version(), state.update())
         };
+        let lang = self.lang();
         let text = match (&previous, &pending) {
-            (Some(prev), _) if *prev != version => Some(format!("도슨트 버전이 바뀌었어요: v{prev} → v{version}")),
-            (_, Some((from, to, _))) if *from == version => Some(format!("v{to} 설치가 끝나지 않았어요. 지금 버전: v{version}. 맥에서 docent doctor 로 확인해 주세요.")),
+            (Some(prev), _) if *prev != version => Some(t_with(lang, "tg.update.changed", &[("from", prev), ("to", &version)])),
+            (_, Some((from, to, _))) if *from == version => Some(t_with(lang, "tg.update.unfinished", &[("to", to), ("version", &version)])),
             _ => None,
         };
         if let Some(text) = text
@@ -107,15 +109,16 @@ impl Bot {
 
     /// 새 버전 알림. 설치할 수 있으면 버튼을 달고, 못 하면 이유를 적는다. 보냈을 때만 같은 버전을 다시 알리지 않는다.
     async fn send_update_notice(&self, info: &UpdateInfo, prefix: Option<&str>) -> Option<JsValue> {
+        let lang = self.lang();
         let lead = prefix.map(|p| format!("{p} ")).unwrap_or_default();
-        let mut lines = vec![format!("{lead}새 버전 v{}이 나왔어요. 지금은 v{}이에요.", info.latest, info.current)];
+        let mut lines = vec![format!("{lead}{}", t_with(lang, "tg.update.available", &[("latest", &info.latest), ("current", &info.current)]))];
         let mut extra = JsValue::Undefined;
         if info.installable {
-            lines.push("누르면 이 컴퓨터의 도슨트를 올리고 다시 켜요. 진행 중인 설명은 멈춰요.".to_string());
+            lines.push(t(lang, "tg.update.button_note").to_string());
             let n = self.state.lock().await.add_button(object([("kind", s("u")), ("version", s(&info.latest))]));
-            extra = keyboard(vec![vec![button("설치하고 다시 시작", &format!("u:{n}"))]]);
+            extra = keyboard(vec![vec![button(t(lang, "tg.update.button"), &format!("u:{n}"))]]);
         } else {
-            lines.push(format!("여기서는 올릴 수 없어요: {}", info.reason.clone().unwrap_or_default()));
+            lines.push(t_with(lang, "tg.update.cannot", &[("reason", &info.reason.clone().unwrap_or_default())]));
         }
         lines.extend(self.peer_lines(Some(&info.latest)).await);
         let sent = self.send_text(&lines.join("\n"), extra).await;
@@ -156,12 +159,12 @@ impl Bot {
         let info = match self.updates.check(true).await {
             Ok(info) => info,
             Err(e) => {
-                self.send_text(&format!("새 버전을 확인하지 못했어요: {}", redact_token(&e, &self.token)), JsValue::Undefined).await;
+                self.send_text(&t_with(self.lang(), "tg.update.check_failed", &[("error", &redact_token(&e, &self.token))]), JsValue::Undefined).await;
                 return;
             }
         };
         if !info.available {
-            let mut lines = vec![format!("최신 버전이에요 (v{}).", info.current)];
+            let mut lines = vec![t_with(self.lang(), "tg.update.latest", &[("version", &info.current)])];
             lines.extend(self.peer_lines(Some(&info.current)).await);
             self.send_text(&lines.join("\n"), JsValue::Undefined).await;
             return;
@@ -173,7 +176,7 @@ impl Bot {
     pub(super) async fn install_from_button(self: &Arc<Self>, version: &str) {
         let busy = std::mem::replace(&mut lock(&self.run).installing, true);
         if busy {
-            self.send_text("이미 올리는 중이에요.", JsValue::Undefined).await;
+            self.send_text(t(self.lang(), "tg.update.busy"), JsValue::Undefined).await;
             return;
         }
         let handed_off = self.install(version).await;
@@ -184,23 +187,24 @@ impl Bot {
 
     /// 설치를 넘겼으면 참.
     async fn install(&self, version: &str) -> bool {
+        let lang = self.lang();
         let info = match self.updates.check(true).await {
             Ok(info) => info,
             Err(e) => {
-                self.send_text(&format!("새 버전을 확인하지 못했어요: {}", redact_token(&e, &self.token)), JsValue::Undefined).await;
+                self.send_text(&t_with(lang, "tg.update.check_failed", &[("error", &redact_token(&e, &self.token))]), JsValue::Undefined).await;
                 return false;
             }
         };
         if !info.available {
-            self.send_text(&format!("이미 최신 버전이에요 (v{}).", info.current), JsValue::Undefined).await;
+            self.send_text(&t_with(lang, "tg.update.already_latest", &[("version", &info.current)]), JsValue::Undefined).await;
             return false;
         }
         if info.latest != version {
-            self.send_update_notice(&info, Some("더 새 버전이 있어요.")).await;
+            self.send_update_notice(&info, Some(t(lang, "tg.update.newer"))).await;
             return false;
         }
         if !info.installable {
-            self.send_text(&format!("여기서는 올릴 수 없어요: {}", info.reason.clone().unwrap_or_default()), JsValue::Undefined).await;
+            self.send_text(&t_with(lang, "tg.update.cannot", &[("reason", &info.reason.clone().unwrap_or_default())]), JsValue::Undefined).await;
             return false;
         }
         // 표식은 실패를 삼키는 save() 가 아니라 직접 쓴다. 못 쓰면 설치하지 않는다.
@@ -210,15 +214,15 @@ impl Bot {
             // 이전 표식(예: 시작 보고를 못 보내 남은 것)을 지우지 않는다.
             self.state.lock().await.set_update(previous.as_ref().map(|(from, to, at)| (from.as_str(), to.as_str(), *at)));
             self.log_error("설치 표식을 저장하지 못했어요", &e.to_string());
-            self.send_text("상태를 저장하지 못해 설치하지 않았어요. 맥에서 docent doctor 로 확인해 주세요.", JsValue::Undefined).await;
+            self.send_text(t(lang, "tg.update.mark_failed"), JsValue::Undefined).await;
             return false;
         }
-        self.send_text(&format!("v{} 설치를 시작해요. 다시 켜지면 결과를 알려 드려요. 5분이 지나도 소식이 없으면 맥에서 docent doctor 로 확인해 주세요.", info.latest), JsValue::Undefined).await;
+        self.send_text(&t_with(lang, "tg.update.starting", &[("version", &info.latest)]), JsValue::Undefined).await;
         match self.updates.install(&info.latest).await {
             Err(e) => {
                 self.state.lock().await.set_update(None);
                 self.save().await;
-                self.send_text(&format!("올리지 못했어요: {}", redact_token(&e, &self.token)), JsValue::Undefined).await;
+                self.send_text(&t_with(lang, "tg.update.failed", &[("error", &redact_token(&e, &self.token))]), JsValue::Undefined).await;
                 false
             }
             Ok(result) if !result.updated => {
@@ -228,10 +232,10 @@ impl Bot {
                     && let Ok(again) = self.updates.check(false).await
                     && again.available
                 {
-                    self.send_update_notice(&again, Some("더 새 버전이 있어요.")).await;
+                    self.send_update_notice(&again, Some(t(lang, "tg.update.newer"))).await;
                     return false;
                 }
-                self.send_text(&format!("이미 최신 버전이에요 (v{}).", result.current.unwrap_or(info.current)), JsValue::Undefined).await;
+                self.send_text(&t_with(lang, "tg.update.already_latest", &[("version", &result.current.unwrap_or(info.current))]), JsValue::Undefined).await;
                 false
             }
             Ok(_) => true,
