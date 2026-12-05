@@ -1,5 +1,6 @@
-//! 답 속 용어(풀이) 규칙과 용어집(`app/review.mjs` 의 `extractTerms`, `glossary`). 용어는 `(` 바로 앞 토큰, 풀이는 괄호 안, 중첩 없음.
-//! 규칙은 답의 언어(ADR 0095 2절)로 고른다. ko 는 0.x 와 같고, en 은 괄호 앞 공백 하나를 허용하고, zh-CN 은 한자 용어와 전각 괄호를 받는다.
+//! 답 속 용어(풀이) 규칙과 용어집(`app/review.mjs` 의 `extractTerms`, `glossary`).
+//! 규칙은 답의 언어(ADR 0095 2절)로 고른다. ko 는 0.x 와 같고(용어는 `(` 바로 앞 토큰, 풀이는 괄호 안, 중첩 없음),
+//! en, zh-CN 은 언어 파일이 지시한 표시 꼴 `**용어** (풀이)` 만 받는다(코드 울타리와 인라인 코드 밖).
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
@@ -7,21 +8,19 @@ use fancy_regex::Regex;
 
 use crate::i18n::Lang;
 use crate::js::{JS_WS_CLASS, JsValue, trim, utf16_len};
+use crate::slots::mask_code;
 
 // ponytail: JS 정규식(u 없음)은 `{0,23}`, `{2,80}` 을 UTF-16 단위로 센다. 여기서는 글자로 센다. 풀이 안에 BMP 밖 글자(이모지)가 있을 때만 경계가 다르다.
 static TERM: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(r#"(?:^|[{JS_WS_CLASS}"“'(,·])([가-힣A-Za-z][가-힣A-Za-z0-9._/\-]{{0,23}})\(([^()\n]{{2,80}})\)"#)).expect("term regex")
 });
-static TERM_EN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(&format!(r#"(?:^|[{JS_WS_CLASS}"“'(,·])([가-힣A-Za-z][가-힣A-Za-z0-9._/\-]{{0,23}}) ?\(([^()\n]{{2,80}})\)"#)).expect("term regex")
-});
-// 중국어는 띄어쓰기가 없어 한자 용어의 앞 경계를 문장부호로만 본다. 라틴 용어는 앞이 라틴 글자만 아니면 된다.
-static TERM_ZH: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(&format!(
-        r#"(?:(?<![A-Za-z0-9._/\-])([A-Za-z][A-Za-z0-9._/\-]{{0,23}})|(?:^|(?<=[{JS_WS_CLASS}"“”'‘’(（,，、。：:；;「」《》!！?？]))([\u{{4E00}}-\u{{9FFF}}]{{1,12}})) ?[(（]([^()（）\n]{{2,80}})[)）]"#
-    ))
-    .expect("term regex")
-});
+// en, zh-CN: 굵게 쓴 용어 바로 뒤(빈칸 0~1개)의 반각이나 전각 괄호. 표본 1차에서 맨 괄호 규칙은 `it (recommended)` 같은 쓰레기만 뽑았다.
+static TERM_MARKED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\*\*([^*\n]{1,40})\*\* ?[(（]([^()（）\n]{2,80})[)）]").expect("term regex"));
+
+/// 표시한 용어의 상식적 상한: 앞뒤 빈칸 없이 두 낱말 이하, 한자 8자 이하, 코드 아님.
+fn marked_term_ok(term: &str) -> bool {
+    term == term.trim() && term.split_whitespace().count() <= 2 && term.chars().filter(|&c| han(c)).count() <= 8 && !term.contains('`')
+}
 
 /// `/(요|다|죠)[.!?]?$/`.
 fn sentence_end(text: &str) -> bool {
@@ -52,7 +51,8 @@ fn is_list(gloss: &str, lang: Lang) -> bool {
     gloss.starts_with(|c: char| c.is_ascii_digit()) || gloss.contains('→') || commas >= 2 || gloss.matches('·').count() >= 3
 }
 
-/// 답에서 뽑은 용어 하나. `surface` 는 답에 적힌 겉모양 그대로(용어부터 닫는 괄호까지, 괄호 앞 공백과 전각 괄호 포함).
+/// 답에서 뽑은 용어 하나. `surface` 는 답에 적힌 겉모양 그대로라 답에서 늘 찾을 수 있다.
+/// ko 는 용어부터 닫는 괄호까지, en, zh-CN 은 굵게 표시 `**` 부터 닫는 괄호까지(괄호 앞 공백과 전각 괄호 포함).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Term {
     pub term: String,
@@ -62,21 +62,28 @@ pub struct Term {
 
 /// raw 답에서 `lang` 규칙으로 용어 후보를 뽑는다. 같은 용어(소문자)는 처음 것만.
 pub fn extract_term_spans(raw: &str, lang: Lang) -> Vec<Term> {
-    let re = match lang {
-        Lang::Ko => &TERM,
-        Lang::En => &TERM_EN,
-        Lang::ZhCn => &TERM_ZH,
+    let masked;
+    let (re, text) = if lang == Lang::Ko {
+        (&*TERM, raw)
+    } else {
+        masked = mask_code(raw);
+        (&*TERM_MARKED, masked.as_str())
     };
     let mut out: Vec<Term> = Vec::new();
-    for m in re.captures_iter(raw).filter_map(Result::ok) {
-        // 용어는 첫 용어 묶음(zh-CN 은 라틴 또는 한자 쪽), 풀이는 마지막 묶음이다.
-        let (Some(whole), Some(term), Some(gloss)) = (m.get(0), m.get(1).or_else(|| m.get(2)), m.iter().flatten().last()) else { continue };
-        let surface = &raw[term.start()..whole.end()];
-        let (term, gloss) = (term.as_str(), trim(gloss.as_str()));
+    for m in re.captures_iter(text).filter_map(Result::ok) {
+        let (Some(whole), Some(term), Some(gloss)) = (m.get(0), m.get(1), m.get(2)) else { continue };
+        // 가린 글과 raw 는 바이트 위치가 같다. 글은 raw 에서 읽는다(가린 인라인 코드의 백틱을 보려고).
+        let start = if lang == Lang::Ko { term.start() } else { whole.start() };
+        let surface = &raw[start..whole.end()];
+        let (term, gloss) = (&raw[term.range()], trim(&raw[gloss.range()]));
         if !gloss_in(gloss, lang) || is_list(gloss, lang) {
             continue;
         }
-        if lang == Lang::Ko && (sentence_end(gloss) || (utf16_len(term) >= 3 && sentence_end(term))) {
+        let rejected = match lang {
+            Lang::Ko => sentence_end(gloss) || (utf16_len(term) >= 3 && sentence_end(term)),
+            _ => gloss.contains('`') || !marked_term_ok(term),
+        };
+        if rejected {
             continue;
         }
         let key = term.to_lowercase();

@@ -6,7 +6,7 @@ use fancy_regex::Regex;
 use crate::js::{JS_WS_CLASS, JsValue, trim};
 
 /// 답 표식(ADR 0095 2절). 설정 언어와 상관없이 세 언어 표식을 모두 받는다. 번역 대상이 아니다.
-/// ko 표식은 0.x 골든대로 반각 콜론만 받고(`더 자세히：` 는 글이다), en, zh-CN 표식은 반각과 전각 콜론을 받는다.
+/// ko 표식은 0.x 골든대로 반각 콜론만 받고(`더 자세히：` 는 글이다), en, zh-CN 표식은 반각과 전각 콜론을 받는다. 라틴 표식은 대소문자를 가리지 않는다.
 fn marker(ko: &str, others: &str) -> String {
     format!("(?:{ko}[{JS_WS_CLASS}]*:|(?:{others})[{JS_WS_CLASS}]*[:：])")
 }
@@ -34,11 +34,11 @@ static METADATA: LazyLock<Regex> = LazyLock::new(|| {
 static EVIDENCE: LazyLock<Regex> = LazyLock::new(|| {
     regex(&format!(
         r"^[{JS_WS_CLASS}]*{}[{JS_WS_CLASS}]*(?:\[ref:|(?:{EVIDENCE_NONE})[{JS_WS_CLASS}]*$)",
-        marker("근거", "Evidence|依据")
+        marker("근거", "(?i:Evidence)|依据")
     ))
 });
 static DETAIL: LazyLock<Regex> =
-    LazyLock::new(|| regex(&format!("^{}[{JS_WS_CLASS}]*$", marker("더 자세히", "More details|更多细节"))));
+    LazyLock::new(|| regex(&format!("^{}[{JS_WS_CLASS}]*$", marker("더 자세히", "(?i:More details)|更多细节"))));
 static CODE_SPAN: LazyLock<Regex> = LazyLock::new(|| regex(r"`+[^`]*`+"));
 static REF: LazyLock<Regex> = LazyLock::new(|| regex(r"\[ref:[^\]\r\n]+\]"));
 
@@ -79,6 +79,45 @@ fn strip_refs(line: &str) -> String {
         last = m.end();
     }
     out.push_str(&REF.replace_all(&line[last..], ""));
+    out
+}
+
+/// 코드 울타리 줄(여는 줄, 닫는 줄 포함)과 인라인 코드를 같은 바이트 수의 빈칸으로 가린 글. 바이트 위치가 raw 와 같다.
+pub(crate) fn mask_code(raw: &str) -> String {
+    let blank = |out: &mut String, n: usize| out.extend(std::iter::repeat_n(' ', n));
+    let mut out = String::with_capacity(raw.len());
+    let mut fence: Option<&str> = None;
+    for (i, line) in raw.split('\n').enumerate() {
+        if i > 0 {
+            out.push('\n');
+        }
+        let edge = fence_edge(line);
+        let hidden = match (fence, edge) {
+            (Some(open), Some(e)) => {
+                if closes(&e, open) {
+                    fence = None;
+                }
+                true
+            }
+            (Some(_), None) => true,
+            (None, Some(e)) => {
+                fence = Some(e.marker);
+                true
+            }
+            (None, None) => false,
+        };
+        if hidden {
+            blank(&mut out, line.len());
+            continue;
+        }
+        let mut last = 0;
+        for m in CODE_SPAN.find_iter(line).flatten() {
+            out.push_str(&line[last..m.start()]);
+            blank(&mut out, m.end() - m.start());
+            last = m.end();
+        }
+        out.push_str(&line[last..]);
+    }
     out
 }
 

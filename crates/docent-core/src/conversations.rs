@@ -383,7 +383,7 @@ pub fn source_label_in(entry: &JsValue, lang: Lang) -> String {
     };
     let stamp = entry.get("timestamp");
     match stamp.truthy().then(|| date_ms(stamp)).flatten().and_then(|ms| short_time(lang, ms)) {
-        Some(time) => format!("{who} ({time})"),
+        Some(time) => t_with(lang, "source.with_time", &[("who", &who), ("time", &time)]),
         None => who,
     }
 }
@@ -430,5 +430,5 @@ pub fn answer_meta_in(r: &JsValue, lang: Lang) -> String {
         .into_iter()
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
-        .join(", ")
+        .join(t(lang, "punct.list_sep"))
 }

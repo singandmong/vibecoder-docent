@@ -782,7 +782,7 @@ pub fn resolve_evidence_in(md: &str, session_id: &str, reference: &str, lang: La
     if utf16_len(&source.text) > SELECTED_MAX {
         let long = t_with(lang, "evidence.long", &[("max", &SELECTED_MAX.to_string())]);
         message = Some(match message {
-            Some(m) => format!("{m} {long}"),
+            Some(m) => t_with(lang, "evidence.notes", &[("first", &m), ("second", &long)]),
             None => long,
         });
     }

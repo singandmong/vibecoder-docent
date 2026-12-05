@@ -24,12 +24,14 @@ const KO = {
 	"meta.model.default_unknown": "omp 기본 모델 (세션 모델을 알 수 없음)",
 	"meta.model.session": "{model} (세션 모델)",
 	"meta.took": "{seconds}초 걸림",
+	"punct.list_sep": ", ",
 	"source.role.assistant": "에이전트가 쓴 메시지",
 	"source.role.record": "기록",
 	"source.role.system": "시스템 기록",
 	"source.role.tool": "도구 실행 결과",
 	"source.role.user": "사용자가 보낸 메시지",
 	"source.subagent": "서브에이전트 {agent}의 {role}",
+	"source.with_time": "{who} ({time})",
 };
 export const KO_UI = { lang: "ko", t: (key, vars = {}) => KO[key].replace(/\{(\w+)\}/g, (whole, name) => (Object.hasOwn(vars, name) ? String(vars[name]) : whole)) };
 
@@ -156,6 +158,23 @@ export const FOLLOWUP_ACTIONS = [
 	{ name: "앞뒤 맥락도", prompt: "방금 설명한 내용 앞에 무슨 일이 있었고 왜 이 이야기가 나왔는지, 다음 단계와 어떻게 이어지는지 덧붙여 설명해줘. 현재 전사로 확인한 사실과 추측을 구분해줘.", difficulty: "EASY" },
 ];
 
+// 미리 설명 요청문(`dialogue.mjs` 의 `EVENT_REQUEST` 값과 같은 글). dialogue.mjs 가 이 파일을 불러서 거꾸로 불러오지 못한다.
+const EVENT_REQUESTS = [
+	"AI가 나에게 무엇을 물어보는지 쉬운 말로 설명해줘. 선택지가 있다면 뜻과 선택에 따른 차이, 내가 결정할 점을 알려줘.",
+	"이 작업 결과가 무엇을 바꿨고 나에게 어떤 의미인지 쉽게 설명해줘. 실제로 끝난 것과 아직 안 된 것을 구분해줘.",
+	"AI가 앞으로 무엇을 왜 하려는지, 어떤 순서이고 내가 확인할 점은 무엇인지 쉽게 설명해줘.",
+];
+// `FOLLOWUP_ACTIONS` 차례의 행동 id. 0.x 골든이 상수를 통째로 떠서 상수에 칸을 더하지 않는다.
+const FOLLOWUP_IDS = ["simpler", "summarize", "background"];
+const ACTION_OF = new Map([
+	...EVENT_REQUESTS.map((prompt) => [prompt, "explain"]),
+	...EXPLAIN_ACTIONS.map((action) => [action.prompt, action.name[1]]),
+	...FOLLOWUP_ACTIONS.map((action, i) => [action.prompt, FOLLOWUP_IDS[i]]),
+]);
+
+/** 앱이 만든 요청문이면 행동 id(`action.<id>` 카탈로그 키, Rust `dialogue::action_of` 와 같다). 아니면 undefined. */
+export const actionOf = (question) => ACTION_OF.get(String(question ?? "").trim());
+
 const SOURCE_ROLE = { user: "source.role.user", assistant: "source.role.assistant", tool: "source.role.tool", system: "source.role.system" };
 const SOURCE_TIME = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -174,7 +193,7 @@ export function sourceLabel(entry, ui = KO_UI) {
 	const role = lookupT(SOURCE_ROLE, entry.role, ui) ?? ui.t("source.role.record");
 	const who = entry.agent ? ui.t("source.subagent", { agent: entry.agent, role }) : `${role}`;
 	const time = entry.timestamp ? new Date(entry.timestamp) : null;
-	return time && Number.isFinite(time.getTime()) ? `${who} (${shortTime(time, ui.lang)})` : who;
+	return time && Number.isFinite(time.getTime()) ? ui.t("source.with_time", { who, time: shortTime(time, ui.lang) }) : who;
 }
 
 const DEPTH_SOURCE = { question: "meta.depth.question", domain: "meta.depth.domain", profile: "meta.depth.profile" };
@@ -187,5 +206,5 @@ export function answerMeta(r, ui = KO_UI) {
 		r?.difficulty ? (depthSource ? ui.t("meta.mode_source", { difficulty: r.difficulty, source: depthSource }) : ui.t("meta.mode", { difficulty: r.difficulty })) : "",
 		model ? ui.t("meta.model", { model }) : "",
 		Number.isFinite(r?.ms) ? ui.t("meta.took", { seconds: Math.round(r.ms / 1000) }) : "",
-	].filter(Boolean).join(", ");
+	].filter(Boolean).join(ui.t("punct.list_sep"));
 }

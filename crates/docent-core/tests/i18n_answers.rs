@@ -24,7 +24,15 @@ fn answer(head: &str, explain: &str, detail: &str, evidence: &str, refs: &str) -
     format!("✅ {head}\n\n{explain}\n\n{detail}\n- 하나\n- 둘\n\n{evidence} {refs}")
 }
 
-const MARKERS: [(&str, &str, &str); 3] = [("더 자세히:", "근거:", "없음"), ("More details:", "Evidence:", "none"), ("更多细节：", "依据：", "无")];
+/// 언어마다 기본 꼴, 그리고 다른 언어의 콜론을 섞은 꼴과 라틴 표식의 대소문자 변형.
+const MARKERS: [(&str, &str, &str); 6] = [
+    ("더 자세히:", "근거:", "없음"),
+    ("More details:", "Evidence:", "none"),
+    ("更多细节：", "依据：", "无"),
+    ("More details：", "依据:", "无"),
+    ("更多细节:", "Evidence：", "none"),
+    ("MORE DETAILS:", "EVIDENCE:", "None"),
+];
 
 #[test]
 fn every_language_marker_set_parses_in_every_answer_language() {
@@ -91,21 +99,36 @@ fn terms_are_extracted_by_answer_language_with_their_surface() {
     assert_eq!(extract_term_spans(ko, Lang::Ko), vec![term("API", "프로그램끼리 대화하는 약속", "API(프로그램끼리 대화하는 약속)")]);
     assert_eq!(extract_terms(ko), vec![("API".to_string(), "프로그램끼리 대화하는 약속".to_string())]);
 
-    let en = "The cache (a quick copy kept nearby) is warm. Deploy(push to the server) worked. Steps (1, 2, 3) and API(데이터 약속) are skipped.";
+    // en, zh-CN 은 `**용어** (풀이)` 꼴만. 표본 1차에서 뽑힌 쓰레기와 같은 모양(맨 괄호, 코드 풀이, 코드 안)은 하나도 나오지 않아야 한다.
+    let en = "The **cache** (a quick copy kept nearby) is warm. **API**（a contract between programs） and **Rate limit**(a cap on requests) too.\n\
+        I committed it (recommended) as `abc1234` (the hash). Set the **key** (`FAL_KEY`) first.\n\
+        Inline `**x** (inside code)` and **Steps** (1, 2, 3) and **three word term** (too long here) and **Note** (참고) are skipped.\n\
+        ```js\nconst **y** (in a fence) = render(props);\n```\n**cache** (again, ignored)";
     assert_eq!(
         extract_term_spans(en, Lang::En),
-        vec![term("cache", "a quick copy kept nearby", "cache (a quick copy kept nearby)"), term("Deploy", "push to the server", "Deploy(push to the server)")]
+        vec![
+            term("cache", "a quick copy kept nearby", "**cache** (a quick copy kept nearby)"),
+            term("API", "a contract between programs", "**API**（a contract between programs）"),
+            term("Rate limit", "a cap on requests", "**Rate limit**(a cap on requests)"),
+        ]
     );
 
-    let zh = "我们用API（应用程序接口）取数据，缓存（cache）没有中文所以跳过。另外，缓存（临时存放数据的地方）很快。部署(把代码放到服务器)也行。列表（甲、乙、丙）不算。";
+    let zh = "我们先清空缓存（临时存放数据的地方），然后**缓存**（临时存放数据的地方）就空了。用**API** (应用程序接口)取数据。\n\
+        **部署**(把代码放到服务器)也行。第 3 章 (admin 门户数据) 和 **BLOCK**（`tee` 管道会把失败藏起来）不算。\n\
+        **这是一个超过八个汉字的片段**（解释）、**缓存英文**（cache）、**列表**（甲、乙、丙）都不算。";
     assert_eq!(
         extract_term_spans(zh, Lang::ZhCn),
         vec![
-            term("API", "应用程序接口", "API（应用程序接口）"),
-            term("缓存", "临时存放数据的地方", "缓存（临时存放数据的地方）"),
-            term("部署", "把代码放到服务器", "部署(把代码放到服务器)"),
+            term("缓存", "临时存放数据的地方", "**缓存**（临时存放数据的地方）"),
+            term("API", "应用程序接口", "**API** (应用程序接口)"),
+            term("部署", "把代码放到服务器", "**部署**(把代码放到服务器)"),
         ]
     );
+    for (raw, lang) in [(en, Lang::En), (zh, Lang::ZhCn)] {
+        for t in extract_term_spans(raw, lang) {
+            assert!(raw.contains(&t.surface), "{}", t.surface);
+        }
+    }
 }
 
 #[test]
@@ -117,7 +140,7 @@ fn the_glossary_reads_each_record_with_the_language_it_was_made_in() {
         }
         o
     };
-    let rows = [row("API(프로그램 약속)", None), row("The cache (a quick copy) helps.", Some("en")), row("用缓存，缓存（临时副本）很快。", Some("zh-CN"))];
+    let rows = [row("API(프로그램 약속)", None), row("The **cache** (a quick copy) helps. The cache (unmarked) is not a term.", Some("en")), row("用缓存，**缓存**（临时副本）很快。", Some("zh-CN"))];
     let terms: Vec<String> = glossary(&rows).iter().map(|g| g.get("term").as_str().unwrap().to_utf8_lossy()).collect();
     assert_eq!(terms.len(), 3, "{terms:?}");
     for want in ["API", "cache", "缓存"] {

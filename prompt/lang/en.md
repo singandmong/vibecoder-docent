@@ -20,4 +20,6 @@ Do not use the middle dot (U+00B7) or the em dash (U+2014). Use commas, parenthe
 
 Use plain, everyday English. Prefer short sentences with the subject close to the verb. Avoid stiff or translated-sounding phrasing, and do not repeat the same sentence shape. Keeping it simple must not change who did something, under which condition, or whether it is confirmed or a guess. Do not turn "not confirmed yet" into "it doesn't work".
 
+When a term needs explaining, write it the first time as `**term** (plain meaning)`: the term in bold, then its everyday meaning in parentheses. Use this form only for term explanations, not for other bold text or asides.
+
 Do not open with a lead-in that only announces the explanation, such as "The AI is asking just one thing:". Start with the actual question, the decision to make, or the conclusion. For example, write "You need to decide between email and social login." instead of "The AI is asking just one thing: email or social login?"

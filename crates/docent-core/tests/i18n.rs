@@ -3,7 +3,10 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use docent_core::conversations::{EXPLAIN_ACTIONS, FOLLOWUP_ACTIONS, answer_meta_in, source_label_in};
+use docent_core::dialogue::{EVENT_REQUEST, action_of};
 use docent_core::i18n::{Lang, catalog, fill, initial_language, locale_compare, parse_apple_languages, short_time, t, t_with, tn};
+use docent_core::js::{JsValue, parse, stringify};
 use fancy_regex::Regex;
 
 fn root() -> PathBuf {
@@ -23,18 +26,23 @@ fn placeholders(text: &str) -> BTreeSet<String> {
     re.captures_iter(text).map(|c| c.unwrap()[1].to_string()).collect()
 }
 
-/// L1 범위의 화면 소스(ADR 0095 5절 "한글 리터럴 잔존"). 다음 슬라이스가 범위를 넓힌다.
-const SCREEN_SOURCES: [&str; 9] = [
-    "crates/docent-core/src/i18n.rs",
-    "crates/docent-core/src/conversations.rs",
-    "crates/docent-core/src/session_view.rs",
-    "crates/docent-core/src/telegram_format.rs",
-    "crates/docent-core/src/herdr.rs",
-    "crates/docent-core/src/evidence.rs",
-    "crates/docent-core/src/slots.rs",
-    "crates/docent-core/src/review.rs",
-    "crates/docent-core/src/dialogue.rs",
-];
+/// `crates/docent-core/src` 의 모든 Rust 소스(ADR 0095 5절 "한글 리터럴 잔존"). 저장소 기준 경로, 이름순.
+fn core_sources() -> Vec<String> {
+    fn walk(dir: &Path, out: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path.strip_prefix(root()).unwrap().to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(&root().join("crates/docent-core/src"), &mut out);
+    out.sort();
+    out
+}
 const JS_SOURCES: [&str; 2] = ["app/conversations.mjs", "app/session-view.mjs"];
 
 /// Rust 소스의 문자열 리터럴 본문(소스 그대로, 이스케이프를 풀지 않음). 주석과 `#[cfg(test)]` 아래는 뺀다.
@@ -122,9 +130,20 @@ fn keys_named_in_code_exist_and_plural_keys_have_both_forms() {
     let sections: HashSet<&str> = ko.keys().filter_map(|k| k.split('.').next()).collect();
     let key_like = Regex::new(r"^[a-z]+(?:\.[a-z0-9_]+)+$").unwrap();
     let plural_call = Regex::new(r#"\btn\(\s*[^,()]+,\s*"([^"]+)""#).unwrap();
+    let sources: Vec<(String, String)> = core_sources().into_iter().map(|p| (read(&p), p)).collect();
     let mut named = BTreeSet::new();
-    for path in SCREEN_SOURCES {
-        named.extend(rust_literals(&read(path)));
+    let mut plural = BTreeSet::new();
+    for (src, path) in &sources {
+        named.extend(rust_literals(src));
+        for call in plural_call.captures_iter(src.as_str()) {
+            let key = call.unwrap()[1].to_string();
+            for lang in Lang::ALL {
+                for form in ["one", "other"] {
+                    assert!(catalog(lang).contains_key(&format!("{key}.{form}")), "{path}: {} {key}.{form}", lang.tag());
+                }
+            }
+            plural.insert(key);
+        }
     }
     for path in JS_SOURCES {
         let src = read(path);
@@ -133,25 +152,26 @@ fn keys_named_in_code_exist_and_plural_keys_have_both_forms() {
     let mut checked = 0;
     for key in named.iter().filter(|k| key_like.is_match(k).unwrap() && sections.contains(k.split('.').next().unwrap())) {
         checked += 1;
-        assert!(ko.contains_key(key) || ko.contains_key(&format!("{key}.one")), "missing catalog key {key}");
+        // 복수형 밑키(`.one`, `.other` 만 있는 키)는 `tn` 으로 부를 때만 있다고 본다.
+        assert!(ko.contains_key(key) || (plural.contains(key) && ko.contains_key(&format!("{key}.one"))), "missing catalog key {key}");
     }
     assert!(checked > 30, "{checked}");
-    for path in SCREEN_SOURCES {
-        let src = read(path);
-        for call in plural_call.captures_iter(src.as_str()) {
-            let call = call.unwrap();
-            let key = &call[1];
-            for lang in Lang::ALL {
-                for form in ["one", "other"] {
-                    assert!(catalog(lang).contains_key(&format!("{key}.{form}")), "{} {key}.{form}", lang.tag());
-                }
-            }
+    // `t`, `t_with`, JS `ui.t` 로 부르는 키는 카탈로그에 그 이름 그대로 있어야 한다(복수형 밑키나 `.one` 을 `t` 로 부르면 화면에 키 글자가 나온다).
+    let rust_t = Regex::new(r#"\bt(?:_with)?\(\s*[^,()]+,\s*"([^"]+)""#).unwrap();
+    let js_t = Regex::new(r#"\.t\(\s*"([^"]+)""#).unwrap();
+    let calls = sources
+        .iter()
+        .map(|(src, path)| (src.split("#[cfg(test)]").next().unwrap().to_string(), path.as_str(), &rust_t))
+        .chain(JS_SOURCES.iter().map(|&path| (read(path), path, &js_t)));
+    let mut direct = 0;
+    for (src, path, re) in calls {
+        for call in re.captures_iter(src.as_str()) {
+            let key = call.unwrap()[1].to_string();
+            direct += 1;
+            assert!(ko.contains_key(&key), "{path} calls {key} with t (plural keys need tn)");
         }
     }
-    let direct_form = Regex::new(r#"\bt(?:_with)?\(\s*[^,()]+,\s*"[^"]+\.(?:one|other)""#).unwrap();
-    for path in SCREEN_SOURCES {
-        assert!(!direct_form.is_match(&read(path)).unwrap(), "{path} calls a plural form with t");
-    }
+    assert!(direct > 20, "{direct}");
 }
 
 /// 공유 JS 모듈의 기본(ko) 글 묶음은 카탈로그 ko 와 같다.
@@ -169,19 +189,82 @@ fn shared_js_ko_tables_match_the_catalog() {
     }
 }
 
-/// 화면 소스에 남은 한글 리터럴은 허용 목록(`app/i18n/keep-ko.txt`)에 있어야 한다.
+/// 소스의 한글 리터럴은 허용 목록(`app/i18n/keep-ko.txt`, `경로<TAB>리터럴`)에 그 파일 것으로 있어야 하고, 목록의 줄은 모두 소스에 있어야 한다.
+/// `경로<TAB>*` 는 그 파일 통째 예외다.
 #[test]
-fn hangul_literals_in_screen_sources_are_allowlisted() {
-    let allow: HashSet<String> = read("app/i18n/keep-ko.txt").lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string).collect();
+fn hangul_literals_in_core_sources_are_allowlisted_per_file() {
+    let list = read("app/i18n/keep-ko.txt");
+    let allow: BTreeSet<(&str, &str)> = list
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|l| l.split_once('\t').unwrap_or_else(|| panic!("keep-ko.txt 줄은 경로<TAB>리터럴: {l}")))
+        .collect();
+    let mut found = BTreeSet::new();
     let mut stray = Vec::new();
-    for path in SCREEN_SOURCES {
-        for literal in rust_literals(&read(path)).into_iter().filter(|l| hangul(l)) {
-            if !allow.contains(&literal) {
-                stray.push(format!("{path}: {literal}"));
+    for path in core_sources() {
+        if allow.contains(&(path.as_str(), "*")) {
+            found.insert((path.clone(), "*".to_string()));
+            continue;
+        }
+        for literal in rust_literals(&read(&path)).into_iter().filter(|l| hangul(l)) {
+            if !allow.contains(&(path.as_str(), literal.as_str())) {
+                stray.push(format!("{path}\t{literal}"));
             }
+            found.insert((path.clone(), literal));
         }
     }
     assert!(stray.is_empty(), "카탈로그로 옮기거나 keep-ko.txt 에 넣을 한글 리터럴:\n{}", stray.join("\n"));
+    let dead: Vec<String> = allow.iter().filter(|(p, l)| !found.contains(&(p.to_string(), l.to_string()))).map(|(p, l)| format!("{p}\t{l}")).collect();
+    assert!(dead.is_empty(), "소스에 없는 keep-ko.txt 줄:\n{}", dead.join("\n"));
+}
+
+/// 공유 JS 모듈(`app/conversations.mjs`)이 세 언어에서 Rust 와 같은 글과 행동 id 를 낸다.
+#[test]
+fn shared_js_matches_rust_in_every_language() {
+    let prompts: Vec<&str> = EVENT_REQUEST.iter().copied().chain(EXPLAIN_ACTIONS.iter().map(|a| a.prompt)).chain(FOLLOWUP_ACTIONS.iter().map(|a| a.prompt)).collect();
+    let mut questions: Vec<String> = prompts.iter().map(|p| p.to_string()).collect();
+    questions.extend([format!("  {}\n", prompts[0]), "그냥 질문".into(), String::new()]);
+    let entries = r#"[{"role":"assistant","timestamp":"2026-09-26T11:30:00"},{"role":"tool","agent":"scout","timestamp":"2026-09-26T00:05:00"},{"role":"user","timestamp":"2026-09-26T12:00:00"},{"role":"odd"}]"#;
+    let records = r#"[{"difficulty":"EASY","difficultySource":"question","model":"m/x","modelSource":"session","ms":2400},{"model":null,"modelSource":"default","ms":900},{"difficulty":"HARD","model":"m/y"}]"#;
+    let questions_json = stringify(&JsValue::Array(questions.iter().map(|q| JsValue::str(q)).collect())).unwrap();
+    let script = r#"
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+const [dir, questions, entries, records] = [process.argv[1], ...process.argv.slice(2).map((a) => JSON.parse(a))];
+const root = pathToFileURL(`${dir}/`).href;
+const { actionOf, answerMeta, sourceLabel } = await import(`${root}app/conversations.mjs`);
+const { EVENT_REQUEST } = await import(`${root}app/dialogue.mjs`);
+const out = { actions: questions.map((q) => actionOf(q) ?? null), dialogue: Object.values(EVENT_REQUEST).map(actionOf), labels: [], meta: [] };
+for (const lang of ["ko", "en", "zh-CN"]) {
+  const table = JSON.parse(readFileSync(new URL(`app/i18n/${lang}.json`, root), "utf8"));
+  const ui = { lang, t: (key, vars = {}) => table[key].replace(/\{(\w+)\}/g, (whole, name) => (Object.hasOwn(vars, name) ? String(vars[name]) : whole)) };
+  out.labels.push(entries.map((e) => sourceLabel(e, ui)));
+  out.meta.push(records.map((r) => answerMeta(r, ui)));
+}
+console.log(JSON.stringify(out));
+"#;
+    let output = std::process::Command::new("node")
+        .args(["--input-type=module", "-e", script, &root().to_string_lossy()])
+        .args([questions_json.as_str(), entries, records])
+        .output()
+        .expect("node");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let js = parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap();
+    let strings = |v: &JsValue| v.as_array().unwrap().iter().map(|s| s.as_str().map(|s| s.to_utf8_lossy())).collect::<Vec<_>>();
+
+    let rust_actions: Vec<Option<String>> = questions.iter().map(|q| action_of(&JsValue::str(q)).map(str::to_string)).collect();
+    assert_eq!(strings(js.get("actions")), rust_actions);
+    assert_eq!(strings(js.get("dialogue")), vec![Some("explain".to_string()); 3], "dialogue.mjs EVENT_REQUEST");
+    for (i, lang) in Lang::ALL.into_iter().enumerate() {
+        let rust_labels: Vec<Option<String>> = parse(entries).unwrap().as_array().unwrap().iter().map(|e| Some(source_label_in(e, lang))).collect();
+        let rust_meta: Vec<Option<String>> = parse(records).unwrap().as_array().unwrap().iter().map(|r| Some(answer_meta_in(r, lang))).collect();
+        assert_eq!(strings(&js.get("labels").as_array().unwrap()[i]), rust_labels, "{}", lang.tag());
+        assert_eq!(strings(&js.get("meta").as_array().unwrap()[i]), rust_meta, "{}", lang.tag());
+    }
+    // zh-CN 은 코드가 붙이는 괄호와 쉼표도 전각이다.
+    let zh = source_label_in(&parse(entries).unwrap().as_array().unwrap()[0], Lang::ZhCn);
+    assert!(zh.ends_with("上午11:30）") && !zh.contains(" ("), "{zh}");
+    assert!(!answer_meta_in(&parse(records).unwrap().as_array().unwrap()[0], Lang::ZhCn).contains(", "));
 }
 
 #[test]
