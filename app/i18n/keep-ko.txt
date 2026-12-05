@@ -194,3 +194,9 @@ crates/docent-server/src/wiki.rs	용어 추출 결과 형식이 올바르지 않
 
 # 0094 작업 지도는 0094 가 끝날 때까지 통째 예외
 crates/docent-core/src/work_map.rs	*
+
+# 웹 내장 파일과 Markdown 번들 소스(L3). 웹 파일은 리터럴이 아니라 주석을 뺀 줄(앞뒤 빈칸 제거)로 대조한다. `const KO = {` 표는 카탈로그와 따로 대조한다.
+# 언어 고르기의 언어 이름(그 언어로 쓴다), 모델용 요청문(ADR 0095 2절 (b)), 세 언어 문장을 모두 담는 오프라인 화면
+app/index.html	<option value="ko" lang="ko">한국어</option>
+app/index.html	const prompt = `"${name}"이라는 용어가 이 내용에서 어떤 뜻이고 왜 필요한지 쉬운 말로 설명해줘.`;
+app/offline.html	*

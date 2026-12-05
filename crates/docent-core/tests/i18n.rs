@@ -48,6 +48,19 @@ fn screen_sources() -> Vec<String> {
     out
 }
 const JS_SOURCES: [&str; 2] = ["app/conversations.mjs", "app/session-view.mjs"];
+/// 웹 화면 내장 파일과 Markdown 번들 소스(L3). 잔존 검사는 리터럴 대신 주석을 뺀 줄로 한다(`web_hangul_lines`).
+const WEB_SOURCES: [&str; 8] = ["app/index.html", "app/markdown.jsx", "app/mobile.css", "app/mobile.mjs", "app/offline.html", "app/session-client.mjs", "app/sw.js", "app/transport.mjs"];
+/// 웹 모듈 중 ko 글 묶음(`const KO = {`)을 둔 파일. 표는 카탈로그 ko 와 대조한다.
+const WEB_KO_TABLES: [&str; 2] = ["app/session-client.mjs", "app/transport.mjs"];
+
+/// 웹 파일에서 주석(`/* */`, `<!-- -->`, 줄 끝 `//`)과 `const KO = {` 표를 뺀 뒤 한글 든 줄(앞뒤 빈칸 제거).
+fn web_hangul_lines(src: &str) -> Vec<String> {
+    let mut text = src.to_string();
+    for (pattern, with) in [(r"/\*[\s\S]*?\*/", ""), (r"<!--[\s\S]*?-->", ""), (r"(?m)(^|[\s;,{}()])//[^\n]*", "$1"), (r"\nconst KO = \{\n[\s\S]*?\n\};", "\n")] {
+        text = Regex::new(pattern).unwrap().replace_all(&text, with).into_owned();
+    }
+    text.lines().filter(|l| hangul(l)).map(|l| l.trim().to_string()).collect()
+}
 
 /// Rust 소스의 문자열 리터럴 본문(소스 그대로, 이스케이프를 풀지 않음). 주석과 `#[cfg(test)]` 아래는 뺀다.
 fn rust_literals(src: &str) -> Vec<String> {
@@ -185,7 +198,7 @@ fn keys_named_in_code_exist_and_plural_keys_have_both_forms() {
 #[test]
 fn shared_js_ko_tables_match_the_catalog() {
     let entry = Regex::new(r#"^\t"([^"]+)": "((?:[^"\\]|\\.)*)",$"#).unwrap();
-    for path in JS_SOURCES {
+    for path in JS_SOURCES.iter().chain(&WEB_KO_TABLES) {
         let src = read(path);
         let start = src.find("const KO = {\n").expect("KO table") + "const KO = {\n".len();
         let body = &src[start..start + src[start..].find("\n};").unwrap()];
@@ -197,7 +210,7 @@ fn shared_js_ko_tables_match_the_catalog() {
 }
 
 /// 소스의 한글 리터럴은 허용 목록(`app/i18n/keep-ko.txt`, `경로<TAB>리터럴`)에 그 파일 것으로 있어야 하고, 목록의 줄은 모두 소스에 있어야 한다.
-/// `경로<TAB>*` 는 그 파일 통째 예외다.
+/// 웹 파일은 리터럴 대신 주석을 뺀 줄이다. `경로<TAB>*` 는 그 파일 통째 예외다.
 #[test]
 fn hangul_literals_in_screen_sources_are_allowlisted_per_file() {
     let list = read("app/i18n/keep-ko.txt");
@@ -208,12 +221,19 @@ fn hangul_literals_in_screen_sources_are_allowlisted_per_file() {
         .collect();
     let mut found = BTreeSet::new();
     let mut stray = Vec::new();
-    for path in screen_sources() {
+    let units = screen_sources()
+        .into_iter()
+        .map(|path| {
+            let literals = rust_literals(&read(&path));
+            (path, literals)
+        })
+        .chain(WEB_SOURCES.iter().map(|&path| (path.to_string(), web_hangul_lines(&read(path)))));
+    for (path, literals) in units {
         if allow.contains(&(path.as_str(), "*")) {
             found.insert((path.clone(), "*".to_string()));
             continue;
         }
-        for literal in rust_literals(&read(&path)).into_iter().filter(|l| hangul(l)) {
+        for literal in literals.into_iter().filter(|l| hangul(l)) {
             if !allow.contains(&(path.as_str(), literal.as_str())) {
                 stray.push(format!("{path}\t{literal}"));
             }
@@ -223,6 +243,32 @@ fn hangul_literals_in_screen_sources_are_allowlisted_per_file() {
     assert!(stray.is_empty(), "카탈로그로 옮기거나 keep-ko.txt 에 넣을 한글 리터럴:\n{}", stray.join("\n"));
     let dead: Vec<String> = allow.iter().filter(|(p, l)| !found.contains(&(p.to_string(), l.to_string()))).map(|(p, l)| format!("{p}\t{l}")).collect();
     assert!(dead.is_empty(), "소스에 없는 keep-ko.txt 줄:\n{}", dead.join("\n"));
+}
+
+/// 웹 화면이 부르는 키(`{{t:키}}`, `t("키")`, `tn("키", …)`)는 카탈로그에 있다. `tn` 의 키는 `.one`, `.other` 가 세 언어에 다 있다.
+#[test]
+fn web_keys_exist_in_the_catalog() {
+    let direct = Regex::new(r#"\{\{t:([a-z0-9_.]+)\}\}|\bt\(\s*"([^"]+)""#).unwrap();
+    let plural = Regex::new(r#"\btn\(\s*"([^"]+)""#).unwrap();
+    let mut checked = 0;
+    for path in WEB_SOURCES {
+        let src = read(path);
+        for caps in direct.captures_iter(src.as_str()) {
+            let caps = caps.unwrap();
+            let key = caps.get(1).or_else(|| caps.get(2)).unwrap().as_str();
+            checked += 1;
+            assert!(catalog(Lang::Ko).contains_key(key), "{path} calls {key} with t (plural keys need tn)");
+        }
+        for caps in plural.captures_iter(src.as_str()) {
+            let key = &caps.unwrap()[1];
+            for lang in Lang::ALL {
+                for form in ["one", "other"] {
+                    assert!(catalog(lang).contains_key(&format!("{key}.{form}")), "{path}: {} {key}.{form}", lang.tag());
+                }
+            }
+        }
+    }
+    assert!(checked > 300, "{checked}");
 }
 
 /// 공유 JS 모듈(`app/conversations.mjs`)이 세 언어에서 Rust 와 같은 글과 행동 id 를 낸다.

@@ -2,14 +2,15 @@
 // 디자인 검사: 실제 Chrome에서 대화 화면을 띄워 글자 크기, 여백, 정렬을 재고 규칙마다 통과 여부를 판정한다.
 // 수치 기준은 항상 검사한다. TYPESAFE_API_KEY가 있으면 같은 규칙을 Jev로도 판정하고, 둘 다 통과해야 성공이다.
 // 기준 출처: KRDS 타이포그래피와 레이아웃, 토스 TDS, 당근 SEED, WCAG 1.4.8 (CHANGELOG 0.16.6 참고).
-// 실행: npm run check:design   Chrome 경로는 CHROME_BIN 으로 바꿀 수 있다.
+// 실행: cargo build -p docent 뒤 DOCENT_BIN=target/debug/docent npm run check:design (ADR 0095 5절). 언어는 DOCENT_LANGUAGE(ko, en, zh-CN, 기본 ko).
+// Chrome 경로는 CHROME_BIN, DESIGN_SHOTS=<경로 앞부분> 이면 크기마다 화면을 <앞부분><언어>-<폭>x<높이>.webp 로 남긴다.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { jevEnabled, judge } from "../app/jev.mjs";
@@ -24,10 +25,68 @@ const CHROME = [
 	"/usr/bin/chromium-browser",
 ].find((path) => path && existsSync(path));
 const VIEWPORT = { width: 1440, height: 900 };
+/** 기하 검사 크기(ADR 0095 5절 4): 데스크톱, 태블릿 세로, 휴대폰. */
+const LAYOUT_SIZES = [[1280, 800], [820, 1180], [390, 844]];
+
+// 언어팩 이후 Node 서버(app/server.mjs)는 {{t:}} 와 카탈로그를 몰라 화면이 깨진다. Rust 바이너리로만 잰다.
+if (!process.env.DOCENT_BIN) {
+	console.error("언어팩 이후 디자인 검사는 Rust 바이너리로만 해요. `cargo build -p docent` 뒤 `DOCENT_BIN=target/debug/docent` 를 붙여 주세요.");
+	process.exit(1);
+}
+const LANGUAGE = process.env.DOCENT_LANGUAGE || "ko";
+if (!["ko", "en", "zh-CN"].includes(LANGUAGE)) {
+	console.error(`DOCENT_LANGUAGE 는 ko, en, zh-CN 중 하나예요: ${LANGUAGE}`);
+	process.exit(1);
+}
+
+/**
+ * 언어별 표본 답과 한 줄 글자 수 상한(ADR 0095 5절 3). 문단 너비(42em)는 세 언어가 같다.
+ * ko, zh-CN 은 전각 글자 수(문단 너비 / 글자 크기), en 은 라틴 글자 수(문단 너비 / 표본 문단의 글자 평균 너비)로 잰다.
+ */
+const SAMPLES = {
+	ko: {
+		charsPerLine: 44, script: "한글",
+		badge: "끝남",
+		headline: "두 선택지 모두 준비 작업은 같고, 공개 버튼을 누가 누르는지만 달라요.",
+		explain: "이 질문에서 정할 일은 공개 전환을 누가, 언제 하느냐예요. 두 선택지 모두 준비 작업과 릴리스는 똑같이 진행해요.\n\n차이는 마지막 단계인 공개 버튼을 AI가 바로 누르는지, 사용자가 직접 확인하고 누르는지예요.\n\n### 1. 바로 공개 전환\n이 선택지를 고르면 정리 작업이 끝난 뒤 AI가 두 가지를 먼저 확인해요. 둘 다 통과하면 AI가 곧바로 저장소를 공개로 바꿔요.\n\n이 방식의 장점은 사용자가 따로 손대지 않아도 끝난다는 점이에요.\n\n**확인하는 것**\n\n- 원격 CI가 통과했는지\n- 릴리스 파일이 만들어졌는지\n- 설명과 토픽이 들어갔는지\n\n### 2. 비공개로 두고 확인 후 전환\n이 선택지를 고르면 AI는 릴리스까지만 하고 멈춰요.",
+		details: "자세히 보기",
+		detail: "**비교**\n\n| 항목 | 바로 공개 | 확인 후 공개 |\n|---|---|---|\n| 손 | 없음 | 한 번 |",
+		actions: ["용어 뜻 찾기", "원문 보기: 에이전트가 쓴 메시지 (9월 24일 오전 9:11)", "‘공개 전환을 누가 할지 정해야 해요’ 카드 대화로 옮기기"],
+		meta: "설명 모드 NORMAL (기본값), 요청 모델: omp 기본 모델, 19초 걸림",
+		cardTitle: "공개 전환을 누가 할지 정해야 해요",
+		multi: "첫 줄\n둘째 줄\n셋째 줄",
+	},
+	en: {
+		charsPerLine: 90, script: "Latin",
+		badge: "Done",
+		headline: "Both options need the same prep work; they differ only in who presses the publish button.",
+		explain: "What this question decides is who switches the repository to public, and when. Both options run the same prep work and release.\n\nThe difference is whether the AI presses the final publish button right away, or you check first and press it yourself.\n\n### 1. Publish right away\nWith this option, the AI checks two things once cleanup is done. If both pass, it switches the repository to public at once.\n\nThe upside is that it finishes without you touching anything.\n\n**What it checks**\n\n- Whether remote CI passed\n- Whether the release files were built\n- Whether the description and topics are set\n\n### 2. Keep it private and switch after checking\nWith this option, the AI stops after the release.",
+		details: "More details",
+		detail: "**Comparison**\n\n| Item | Publish now | Publish after check |\n|---|---|---|\n| Your steps | None | One |",
+		actions: ["Look up a term", "View original: Message from the agent (Sep 24, 9:11 AM)", "Move to the ‘Decide who publishes’ card chat"],
+		meta: "Explanation mode NORMAL (Default), Requested model: omp default model, took 19s",
+		cardTitle: "Decide who switches the repository to public",
+		multi: "First line\nSecond line\nThird line",
+	},
+	"zh-CN": {
+		charsPerLine: 44, script: "汉字",
+		badge: "完成",
+		headline: "两个选项的准备工作相同，区别只在于由谁按下公开按钮。",
+		explain: "这个问题要决定的是由谁、在什么时候把仓库切换为公开。两个选项的准备工作和发布流程完全相同。\n\n区别在于最后一步的公开按钮是由 AI 直接按下，还是由你确认后自己按下。\n\n### 1. 立即公开\n选择这个选项后，整理工作完成时 AI 会先确认两件事。两项都通过后，AI 会立即把仓库切换为公开。\n\n这种方式的好处是你不需要另外操作就能完成。\n\n**确认的内容**\n\n- 远程 CI 是否通过\n- 发布文件是否已生成\n- 说明和主题是否已填写\n\n### 2. 保持私有，确认后再切换\n选择这个选项后，AI 只做到发布就停下。",
+		details: "查看详情",
+		detail: "**比较**\n\n| 项目 | 立即公开 | 确认后公开 |\n|---|---|---|\n| 操作 | 无 | 一次 |",
+		actions: ["查找术语释义", "查看原文：智能体写的消息（9月24日 上午9:11）", "移到“决定由谁公开”卡片对话"],
+		meta: "讲解模式 NORMAL（默认值），请求模型：omp 默认模型，用时 19 秒",
+		cardTitle: "需要决定由谁把仓库切换为公开",
+		multi: "第一行\n第二行\n第三行",
+	},
+};
+const SAMPLE = SAMPLES[LANGUAGE];
 
 const spread = (values) => Math.max(...values) - Math.min(...values);
 const rgb = (text) => (String(text).match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 const zero = (value) => value === "normal" || parseFloat(value) === 0;
+const issues = (list) => (list.length ? list.join("; ") : "없음");
 
 /** 규칙 하나 = 사람과 Jev가 읽는 기준 문장(rule) + 같은 기준의 수치 판정(pass) + 보여 줄 값(show). */
 const RULES = [
@@ -39,7 +98,7 @@ const RULES = [
 	{ name: "목록 항목 사이", rule: "listItemGapPx 가 8 이상 12 이하", pass: (m) => m.listItemGapPx >= 8 && m.listItemGapPx <= 12, show: (m) => `${m.listItemGapPx}px` },
 	{ name: "자간", rule: "bodyLetterSpacing 과 headingLetterSpacing 이 모두 normal 또는 0px", pass: (m) => zero(m.bodyLetterSpacing) && zero(m.headingLetterSpacing), show: (m) => `본문 ${m.bodyLetterSpacing}, 소제목 ${m.headingLetterSpacing}` },
 	{ name: "소제목 크기", rule: "headingFontPx 를 bodyFontPx 로 나눈 값이 1.2 이상", pass: (m) => m.headingFontPx / m.bodyFontPx >= 1.2 - 1e-9, show: (m) => `${(m.headingFontPx / m.bodyFontPx).toFixed(2)}배` },
-	{ name: "한 줄 글자 수", rule: "approxKoreanCharsPerLine 이 44 이하", pass: (m) => m.approxKoreanCharsPerLine <= 44, show: (m) => `약 ${m.approxKoreanCharsPerLine}자` },
+	{ name: "한 줄 글자 수", rule: "approxCharsPerLine 이 charsPerLineLimit 이하 (ko 한글 44, zh-CN 한자 44, en 라틴 90)", pass: (m) => m.approxCharsPerLine <= m.charsPerLineLimit, show: (m) => `${m.charsPerLineScript} 약 ${m.approxCharsPerLine}자 (상한 ${m.charsPerLineLimit})` },
 	{ name: "답 아래 영역", rule: "headlineToExplainPx 가 paragraphGapPx 이하이고, explainToDetailsPx 와 detailsToActionsPx 가 paragraphGapPx 보다 크고, actionsToMetaPx 가 12 이상이고, actionButtonGapPx 가 8 이상", pass: (m) => m.headlineToExplainPx <= m.paragraphGapPx && m.explainToDetailsPx > m.paragraphGapPx && m.detailsToActionsPx > m.paragraphGapPx && m.actionsToMetaPx >= 12 && m.actionButtonGapPx >= 8, show: (m) => `${m.headlineToExplainPx}, ${m.explainToDetailsPx}, ${m.detailsToActionsPx}, ${m.actionsToMetaPx}px` },
 	{ name: "용어 뜻 찾기 강조", rule: "termButton.background 가 노란색 계열이고 termButton.color 가 검정에 가까움", pass: (m) => { const [r, g, b] = rgb(m.termButton.background), text = rgb(m.termButton.color); return r >= 200 && g >= 150 && b <= 120 && text.slice(0, 3).every((v) => v <= 60); }, show: (m) => `${m.termButton.background} 위 ${m.termButton.color}` },
 	{ name: "입력창 한 줄 정렬", rule: "composer.single 에서 textarea, quickQuestion, send 의 centerY 가 서로 1px 이내이고 composer 의 centerY 와도 1.5px 이내", pass: (m) => { const c = m.composer.single; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.send.centerY]) <= 1 && spread([c.composer.centerY, c.send.centerY]) <= 1.5; }, show: (m) => { const c = m.composer.single; return [c.textarea, c.quickQuestion, c.send].map((b) => b.centerY).join(", "); } },
@@ -50,24 +109,28 @@ const RULES = [
 	{ name: "모바일 화면 너비", rule: "mobile.samples 의 모든 항목에서 overflowPx 가 0 이하", pass: (m) => m.mobile.samples.every((s) => s.overflowPx <= 0), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view}: ${s.overflowPx}px`).join(", ") },
 	{ name: "모바일 터치와 입력 글자", rule: "mobile.minNavHeightPx 가 44 이상이고 mobile.inputFontPx 가 16 이상", pass: (m) => m.mobile.minNavHeightPx >= 44 && m.mobile.inputFontPx >= 16, show: (m) => `${m.mobile.minNavHeightPx}px, 입력 ${m.mobile.inputFontPx}px` },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
+	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
+	{ name: "220px 사이드바", rule: "layout 에서 sidebar 를 잰 크기마다 sidebar 가 빈 목록(머리줄과 검색 줄 요소가 사이드바 밖으로 넘치거나 서로 겹치거나 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
+	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
+	{ name: "버튼 줄", rule: "layout 의 모든 크기에서 buttons 가 빈 목록(머리줄, 입력창, 답 행동 버튼, 설정창 버튼의 글이 잘리지 않고 줄 밖으로 넘치지 않음)", pass: (m) => m.layout.every((s) => !s.buttons.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.buttons)}`).join(", ") },
 ];
 
 /** 페이지 안에서 실행된다. renderAnswer 와 같은 구조의 표본 답을 그려 재고, 입력창 버튼 정렬도 잰다. */
-async function pageMeasure() {
+async function pageMeasure(sample) {
 	const { mountMarkdown } = await import("/assets/docent-markdown.js");
 	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	const md = (cls, text) => { const d = document.createElement("div"); d.className = cls; mountMarkdown(d, text); return d; };
 	const a = document.createElement("div"); a.className = "a";
 	const head = document.createElement("div"); head.className = "head";
-	const badge = document.createElement("span"); badge.className = "badge done"; badge.textContent = "끝남";
-	head.append(badge, md("answer-headline", "두 선택지 모두 준비 작업은 같고, 공개 버튼을 누가 누르는지만 달라요."));
-	const ex = md("ex", "이 질문에서 정할 일은 공개 전환을 누가, 언제 하느냐예요. 두 선택지 모두 준비 작업과 릴리스는 똑같이 진행해요.\n\n차이는 마지막 단계인 공개 버튼을 AI가 바로 누르는지, 사용자가 직접 확인하고 누르는지예요.\n\n### 1. 바로 공개 전환\n이 선택지를 고르면 정리 작업이 끝난 뒤 AI가 두 가지를 먼저 확인해요. 둘 다 통과하면 AI가 곧바로 저장소를 공개로 바꿔요.\n\n이 방식의 장점은 사용자가 따로 손대지 않아도 끝난다는 점이에요.\n\n**확인하는 것**\n\n- 원격 CI가 통과했는지\n- 릴리스 파일이 만들어졌는지\n- 설명과 토픽이 들어갔는지\n\n### 2. 비공개로 두고 확인 후 전환\n이 선택지를 고르면 AI는 릴리스까지만 하고 멈춰요.");
+	const badge = document.createElement("span"); badge.className = "badge done"; badge.textContent = sample.badge;
+	head.append(badge, md("answer-headline", sample.headline));
+	const ex = md("ex", sample.explain);
 	const details = document.createElement("details"); details.className = "answer-details"; details.open = true;
-	const summary = document.createElement("summary"); summary.textContent = "자세히 보기";
-	details.append(summary, md("answer-detail", "**비교**\n\n| 항목 | 바로 공개 | 확인 후 공개 |\n|---|---|---|\n| 손 | 없음 | 한 번 |"));
+	const summary = document.createElement("summary"); summary.textContent = sample.details;
+	details.append(summary, md("answer-detail", sample.detail));
 	const actions = document.createElement("div"); actions.className = "card-actions answer-actions";
-	for (const [text, cls] of [["용어 뜻 찾기", "control term-find"], ["원문 보기: 에이전트가 쓴 메시지 (9월 24일 오전 9:11)", "control evidence-link"]]) { const b = document.createElement("button"); b.className = cls; b.textContent = text; actions.append(b); }
-	const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = "설명 모드 NORMAL (기본값), 요청 모델: omp 기본 모델, 19초 걸림";
+	for (const [i, text] of sample.actions.entries()) { const b = document.createElement("button"); b.className = ["control term-find", "control evidence-link", "control"][i]; b.textContent = text; actions.append(b); }
+	const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = sample.meta;
 	a.append(head, ex, details, actions, meta);
 	document.querySelector("#log").append(a);
 	await wait(400);
@@ -75,6 +138,10 @@ async function pageMeasure() {
 	const cs = (el) => getComputedStyle(el);
 	const ps = [...ex.querySelectorAll("p:not(.md-lead)")], h3 = ex.querySelector("h3"), lead = ex.querySelector(".md-lead"), lis = [...ex.querySelectorAll("li")];
 	const fs = parseFloat(cs(ps[0]).fontSize), lh = parseFloat(cs(ps[0]).lineHeight);
+	// 한 줄 길이는 글 줄(문단) 너비로 잰 한 줄에 들어가는 글자 수다. 표와 코드는 답 칸 전체 너비를 쓸 수 있다.
+	// 전각 글(ko, zh-CN)은 문단 너비를 글자 크기로, 라틴 글(en)은 소문자 알파벳 26자 길이의 평균(타이포그래피의 알파벳 길이 셈)으로 나눈다.
+	const pen = document.createElement("canvas").getContext("2d"); pen.font = `${cs(ps[0]).fontWeight} ${cs(ps[0]).fontSize} ${cs(ps[0]).fontFamily}`;
+	const charWidth = sample.charsPerLine === 90 ? pen.measureText("abcdefghijklmnopqrstuvwxyz").width / 26 : fs;
 	const metrics = {
 		bodyFontPx: fs, lineHeightRatio: +(lh / fs).toFixed(2), bodyLetterSpacing: cs(ps[0]).letterSpacing,
 		headingFontPx: parseFloat(cs(h3).fontSize), headingLetterSpacing: cs(h3).letterSpacing,
@@ -84,17 +151,17 @@ async function pageMeasure() {
 		listItemGapPx: gap(lis[0], lis[1]),
 		headlineToExplainPx: gap(head, ex), explainToDetailsPx: gap(ex, details), detailsToActionsPx: gap(details, actions), actionsToMetaPx: gap(actions, meta),
 		actionButtonGapPx: Math.round(actions.children[1].getBoundingClientRect().left - actions.children[0].getBoundingClientRect().right),
-		// 한 줄 길이는 글 줄(문단) 너비로 잰다. 표와 코드는 답 칸 전체 너비를 쓸 수 있다.
-		approxKoreanCharsPerLine: Math.round(ps[0].getBoundingClientRect().width / fs),
+		approxCharsPerLine: Math.round(ps[0].getBoundingClientRect().width / charWidth), charsPerLineLimit: sample.charsPerLine, charsPerLineScript: sample.script,
 		termButton: { background: cs(actions.children[0]).backgroundColor, color: cs(actions.children[0]).color },
 		weights: { headline: Number(cs(head.querySelector(".answer-headline")).fontWeight), heading: Number(cs(h3).fontWeight), boldLead: Number(cs(lead.querySelector("strong") ?? lead).fontWeight), body: Number(cs(ps[0]).fontWeight) },
 	};
 	const pipCard = document.createElement("button"); pipCard.className = "pip-card";
-	const pipTitle = document.createElement("span"); pipTitle.className = "pip-card-title"; pipTitle.textContent = "공개 전환을 누가 할지 정해야 해요";
+	const pipTitle = document.createElement("span"); pipTitle.className = "pip-card-title"; pipTitle.textContent = sample.cardTitle;
 	const workTitle = document.createElement("div"); workTitle.className = "event-title"; workTitle.textContent = pipTitle.textContent;
 	pipCard.append(pipTitle); document.body.append(pipCard, workTitle);
 	metrics.pipCardTitlePx = parseFloat(cs(pipTitle).fontSize); metrics.workCardTitlePx = parseFloat(cs(workTitle).fontSize); metrics.weights.cardTitle = Number(cs(workTitle).fontWeight);
-	a.remove(); pipCard.remove(); workTitle.remove();
+	// 표본 답은 기하 검사와 스크린샷을 위해 대화에 남긴다.
+	pipCard.remove(); workTitle.remove();
 	const box = (el) => { const r = el.getBoundingClientRect(); return { centerY: Math.round((r.top + r.height / 2) * 10) / 10, bottom: Math.round(r.bottom * 10) / 10 }; };
 	const q = document.querySelector("#q"), form = document.querySelector("#form"), quick = document.querySelector("#explainMenu summary"), send = document.querySelector("#send"), steer = document.querySelector("#steer");
 	const composer = () => ({ composer: box(form), textarea: box(q), quickQuestion: box(quick), send: box(send) });
@@ -102,13 +169,99 @@ async function pageMeasure() {
 	steer.hidden = false;
 	const withSteer = { ...composer(), steer: box(steer) };
 	steer.hidden = true;
-	q.value = "첫 줄\n둘째 줄\n셋째 줄";
+	q.value = sample.multi;
 	q.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertLineBreak" }));
 	await wait(100);
 	const multi = composer();
 	q.value = "";
 	q.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward" }));
 	return { ...metrics, composer: { single, multi, steer: withSteer } };
+}
+
+/**
+ * 페이지 안에서 실행된다(ADR 0095 5절 4). 한 크기에서 설정창 탭 6개, 220px 사이드바(side 가 참일 때), 목록 설정 팝오버, 버튼 줄의
+ * 넘침과 잘림을 모아 사람이 읽는 문제 목록으로 돌려준다. 빈 목록이면 통과다.
+ */
+async function layoutMeasure(side) {
+	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+	const $ = (s) => document.querySelector(s);
+	const name = (el) => (el.textContent.trim() || el.getAttribute("aria-label") || el.id || el.className).replace(/\s+/g, " ").slice(0, 32);
+	const rect = (el) => el.getBoundingClientRect();
+	const shown = (el) => { const r = rect(el); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+	const pen = document.createElement("canvas").getContext("2d");
+	/** 글이 상자 안에 들어오는가. 선택창은 고른 글의 너비를 따로 잰다. */
+	const clipped = (el) => {
+		if (el.tagName === "SELECT") {
+			const cs = getComputedStyle(el); pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+			const text = el.selectedOptions[0]?.textContent ?? "";
+			return pen.measureText(text).width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1;
+		}
+		// 아이콘만 있는 버튼은 글이 없어 잘릴 것이 없다(모바일의 44px 손가락 영역 같은 가상 요소가 scrollWidth 를 늘린다).
+		return el.textContent.trim() !== "" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+	};
+	const outside = (el, box) => { const r = rect(el), b = rect(box); return r.left < b.left - 0.5 || r.right > b.right + 0.5; };
+	const out = { settingsTabs: [], listPopover: [], buttons: [] };
+	const overflow = () => document.documentElement.scrollWidth - innerWidth;
+
+	// 머리줄, 입력창, 답 행동 버튼(본문 화면)
+	for (const el of document.querySelectorAll(".header-actions .icon-btn, #explainMenu summary, #send, .answer-actions .control, .chat-intro .pill")) {
+		if (!shown(el)) continue;
+		if (clipped(el)) out.buttons.push(`잘림 ${name(el)}`);
+		const row = el.closest(".header-actions, .composer, .answer-actions, .chat-intro");
+		if (row && outside(el, row)) out.buttons.push(`줄 밖 ${name(el)}`);
+	}
+	if (overflow() > 0) out.buttons.push(`문서 가로 넘침 ${overflow()}px`);
+
+	// 사이드바(220px)와 목록 설정 팝오버. 한 화면 배치(600px 이하)에서는 세션 화면으로 넘어가 팝오버만 잰다.
+	const mobile = matchMedia("(max-width:600px)").matches;
+	if (mobile) $('#mobileNav [data-view="sessions"]').click();
+	if (side) {
+		out.sidebar = [];
+		document.body.style.setProperty("--side-size", "220px");
+		await wait(150);
+		const aside = $("aside");
+		for (const el of aside.querySelectorAll("h1 .brand, h1 .icon-btn, .filter-row > *, .filter-row .icon-btn")) {
+			if (!shown(el)) continue;
+			if (outside(el, aside)) out.sidebar.push(`넘침 ${name(el)}`);
+		}
+		const brand = rect($(".brand")), tools = rect($(".aside-tools"));
+		if (brand.width && brand.right > tools.left + 0.5) out.sidebar.push("앱 이름과 오른쪽 아이콘 겹침");
+		for (const el of aside.querySelectorAll(".pane-label, .brand-name")) if (shown(el) && clipped(el)) out.sidebar.push(`잘림 ${name(el)}`);
+	}
+	$("#listMenu").open = true;
+	await wait(100);
+	const pop = $(".list-pop"), aside = $("aside");
+	if (outside(pop, aside)) out.listPopover.push(`팝오버가 사이드바 밖 (${Math.round(rect(pop).left)}..${Math.round(rect(pop).right)} / ${Math.round(rect(aside).left)}..${Math.round(rect(aside).right)})`);
+	for (const el of pop.querySelectorAll("label, select, legend, .seg label, .pop-row > span")) {
+		if (!shown(el)) continue;
+		if (clipped(el)) out.listPopover.push(`잘림 ${name(el)}`);
+		if (outside(el, pop)) out.listPopover.push(`팝오버 밖 ${name(el)}`);
+	}
+	$("#listMenu").open = false;
+	if (side) document.body.style.removeProperty("--side-size");
+	if (mobile) $('#mobileNav [data-view="chat"]').click();
+
+	// 설정창 탭 6개: 이름 잘림, 고른 탭이 탭 줄 안에 보임, 설정창과 문서 가로 넘침, 칸마다 버튼과 선택창 글 잘림
+	$("#settingsBtn").click();
+	await wait(200);
+	const dialog = $("#settings"), bar = dialog.querySelector(".settings-tabs");
+	for (const tab of bar.querySelectorAll("[role=tab]")) {
+		tab.click();
+		await wait(120);
+		if (clipped(tab)) out.settingsTabs.push(`잘림 ${name(tab)}`);
+		if (outside(tab, bar)) out.settingsTabs.push(`탭 줄 밖 ${name(tab)}`);
+		const pane = document.getElementById(tab.getAttribute("aria-controls"));
+		for (const el of pane.querySelectorAll("button, .control, select, summary")) {
+			if (!shown(el)) continue;
+			if (clipped(el)) out.buttons.push(`잘림 ${name(tab)}: ${name(el)}`);
+			if (outside(el, pane)) out.buttons.push(`칸 밖 ${name(tab)}: ${name(el)}`);
+		}
+	}
+	for (const el of dialog.querySelectorAll(".profile-row > *")) if (shown(el) && (clipped(el) || outside(el, dialog))) out.buttons.push(`프로필 줄 ${name(el)}`);
+	if (dialog.scrollWidth > dialog.clientWidth + 1) out.settingsTabs.push(`설정창 가로 넘침 ${dialog.scrollWidth - dialog.clientWidth}px`);
+	if (overflow() > 0) out.settingsTabs.push(`문서 가로 넘침 ${overflow()}px`);
+	bar.querySelector("[role=tab]").click();
+	return out;
 }
 
 async function until(check, label, ms = 15_000) {
@@ -160,10 +313,10 @@ async function main() {
 		await mkdir(dirname(session), { recursive: true });
 		await mkdir(join(home, "state"));
 		await writeFile(session, `${JSON.stringify({ type: "user", uuid: "u1", cwd: "/project", timestamp: "2026-01-01T00:00:00Z", message: { role: "user", content: "디자인 검사용 세션" } })}\n`);
+		// 검사하는 컴퓨터의 OS 언어가 결과를 바꾸지 않게 언어를 늘 적어 둔다(ADR 0095 5절 2).
+		await writeFile(join(home, "state/config.json"), `${JSON.stringify({ language: LANGUAGE })}\n`);
 		const port = await freePort();
-		// DOCENT_BIN 이 있으면 `$DOCENT_BIN serve`, 없으면 0.x 처럼 node app/server.mjs.
-		const [serverCommand, serverArgs] = process.env.DOCENT_BIN ? [process.env.DOCENT_BIN, ["serve"]] : [process.execPath, [join(root, "app/server.mjs")]];
-		const server = spawn(serverCommand, serverArgs, { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", OMP_BIN: "/usr/bin/false" }, stdio: ["ignore", "pipe", "ignore"] });
+		const server = spawn(process.env.DOCENT_BIN, ["serve"], { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", OMP_BIN: "/usr/bin/false" }, stdio: ["ignore", "pipe", "ignore"] });
 		children.push(server);
 		let log = "";
 		server.stdout.on("data", (chunk) => { log += chunk; });
@@ -183,14 +336,32 @@ async function main() {
 			// 세션이 하나면 드릴다운의 모든 단계가 선택지 하나라 저절로 지나가 세션 카드(.sess)가 바로 보인다(ADR 0085).
 			await tab.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
 			await delay(1_000);
+			const lang = await tab.evaluate("document.documentElement.lang");
+			if (lang !== LANGUAGE) throw new Error(`화면 언어가 ${LANGUAGE} 가 아니라 ${lang} 예요.`);
 			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); location.reload(); } catch {}`);
 			await until(() => tab.evaluate(`!!document.querySelector(".sess")`), "세션 목록");
 			await tab.evaluate(`document.querySelector(".sess").click()`);
 			await until(() => tab.evaluate(`!!document.querySelector("#sessionThreadBtn") && !document.querySelector("#sessionThreadBtn").closest("[hidden]")`), "세션 열기");
 			await tab.evaluate(`document.querySelector("#sessionThreadBtn").click()`);
 			await until(() => tab.evaluate(`!document.querySelector("#q").disabled && !document.querySelector("#chatBody").closest("[hidden]")`), "대화 입력창");
-			const metrics = await tab.evaluate(`(${pageMeasure.toString()})()`);
+			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+			metrics.layout = [];
+			for (const [width, height] of LAYOUT_SIZES) {
+				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+				await delay(200);
+				const sizeKey = `${width}x${height}`;
+				if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${sizeKey}.webp`);
+				metrics.layout.push({ size: sizeKey, ...(await tab.evaluate(`(${layoutMeasure.toString()})(${width > 600})`)) });
+				if (process.env.DESIGN_SHOTS) {
+					await tab.evaluate(`document.querySelector("#settingsBtn").click()`);
+					await delay(200);
+					await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${sizeKey}-settings.webp`);
+				}
+				await tab.evaluate(`document.querySelector("#settings").close()`);
+			}
+			// 모바일 규칙은 예전처럼 표본 답 없이 잰다.
+			await tab.evaluate(`document.querySelector("#log .a")?.remove()`);
 			metrics.mobile = { samples: [] };
 			for (const [width, height] of [[320, 568], [390, 844], [390, 420]]) {
 				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
@@ -202,7 +373,7 @@ async function main() {
 				}
 				if (height === 420) Object.assign(metrics.mobile, await tab.evaluate(`(() => {
 					const input = document.querySelector("#q");
-					input.value = "모바일 여러 줄 질문\\n둘째 줄\\n셋째 줄"; input.dispatchEvent(new Event("input", { bubbles: true }));
+					input.value = ${JSON.stringify(SAMPLE.multi)}; input.dispatchEvent(new Event("input", { bubbles: true }));
 					const box = document.querySelector("#form").getBoundingClientRect();
 					return { minNavHeightPx: Math.min(...[...document.querySelectorAll("#mobileNav button")].map(b => b.getBoundingClientRect().height)), inputFontPx: parseFloat(getComputedStyle(input).fontSize), keyboard: { viewportWidth: innerWidth, viewportHeight: innerHeight, composerTop: box.top, composerBottom: box.bottom, composerLeft: box.left, composerRight: box.right } };
 				})()`));
@@ -218,6 +389,14 @@ async function main() {
 	}
 }
 
+/** 지금 화면을 webp 로 남긴다. 경로는 저장소 기준으로 풀고, 폴더가 없으면 만든다. */
+async function shot(tab, path) {
+	const file = resolve(root, path);
+	await mkdir(dirname(file), { recursive: true });
+	const { data } = await tab.send("Page.captureScreenshot", { format: "webp", quality: 80 });
+	await writeFile(file, Buffer.from(data, "base64"));
+}
+
 const metrics = await main();
 let answers = null;
 if (jevEnabled) {
@@ -229,7 +408,7 @@ if (jevEnabled) {
 	}
 }
 let failed = 0;
-console.log(`디자인 검사 (${VIEWPORT.width}x${VIEWPORT.height}, ${jevEnabled ? "수치 기준 + Jev" : "수치 기준만, TYPESAFE_API_KEY 없음"})\n`);
+console.log(`디자인 검사 (${LANGUAGE}, ${VIEWPORT.width}x${VIEWPORT.height}, 기하 ${LAYOUT_SIZES.map(([w, h]) => `${w}x${h}`).join(" ")}, ${jevEnabled ? "수치 기준 + Jev" : "수치 기준만, TYPESAFE_API_KEY 없음"})\n`);
 for (const [i, rule] of RULES.entries()) {
 	const byNumber = rule.pass(metrics);
 	const p = answers?.[`r${i}`]?.noul;

@@ -5,6 +5,12 @@ import { cardsPayload, excerpt } from "./conversations.mjs";
 
 const LIVE_RETRY_FIRST = 500;
 const LIVE_RETRY_MAX = 8000;
+// 화면 글 묶음(ADR 0095). `createSessionClient` 의 `t` 가 지금 언어의 글을 준다. 없으면 ko.
+// 값은 `app/i18n/ko.json` 과 같아야 한다(`crates/docent-core/tests/i18n.rs` 가 대조한다).
+const KO = {
+	"web.session.disconnected": "연결이 끊겼어요.",
+	"web.session.live_failed": "실시간 연결에 실패했어요.",
+};
 
 function pause(ms, signal) {
 	return new Promise((resolve) => {
@@ -45,8 +51,9 @@ function pause(ms, signal) {
  * @param {() => {thread: string, label: string}[]} [options.cards] 새 질문과 함께 보낼 지금 카드 목록
  * @param {() => string} [options.newRequestId]
  * @param {(change: object) => void} [options.onChange] 바뀔 때마다 {type: "job"|"end"|"queue"|"live"|"live-status", ...}
+ * @param {(key: string) => string} [options.t] 지금 언어의 화면 글(ADR 0095). 없으면 ko
  */
-export function createSessionClient({ transport, drafts, cards = () => [], newRequestId = () => globalThis.crypto.randomUUID(), onChange = () => {} }) {
+export function createSessionClient({ transport, drafts, cards = () => [], newRequestId = () => globalThis.crypto.randomUUID(), onChange = () => {}, t = (key) => KO[key] }) {
 	let context = null;
 	let generation = 0;
 	let active = null;
@@ -134,12 +141,12 @@ export function createSessionClient({ transport, drafts, cards = () => [], newRe
 		} catch (error) {
 			if (job.controller !== controller || controller.signal.aborted) return;
 			if (error?.status) outcome = { type: "error", error: error.message, status: error.status };
-			else if (job.auto) outcome = { type: "error", error: error?.message || "연결이 끊겼어요." };
+			else if (job.auto) outcome = { type: "error", error: error?.message || t("web.session.disconnected") };
 			else {
 				// 연결이 끊긴 것만으로는 중단하지 않는다. 설명은 서버에서 계속될 수 있다 (ADR 0029 §2).
 				job.controller = null;
 				job.disconnected = true;
-				emit({ type: "job", job, error: error?.message || "연결이 끊겼어요." });
+				emit({ type: "job", job, error: error?.message || t("web.session.disconnected") });
 				return;
 			}
 		}
@@ -363,7 +370,7 @@ export function createSessionClient({ transport, drafts, cards = () => [], newRe
 					delay = LIVE_RETRY_FIRST;
 				} catch (error) {
 					if (controller.signal.aborted) return;
-					emit({ type: "live-status", status: "failed", error: error?.message || "실시간 연결에 실패했어요." });
+					emit({ type: "live-status", status: "failed", error: error?.message || t("web.session.live_failed") });
 				}
 				await pause(delay, controller.signal);
 				delay = Math.min(delay * 2, LIVE_RETRY_MAX);

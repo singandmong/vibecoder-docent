@@ -43,8 +43,9 @@ function docentProse({ names = [] } = {}) {
         const urls = [...text.matchAll(/(?:https?:\/\/|mailto:|www\.)\S+/gi)].map((match) => [match.index, match.index + match[0].length]);
         let cursor = 0, plainStart = 0;
         while (cursor < text.length) {
+          // 앞 글자가 글자면 낱말 중간이라 잇지 않는다. 띄어쓰기 없는 중국어 문장은 앞 글자나 용어 첫 글자가 한자면 경계로 본다(ADR 0095 4절).
           const name = names.find((name) => !linked.has(name) && lower.startsWith(name, cursor)
-            && !/[\p{L}\p{N}_]/u.test(text[cursor - 1] ?? "")
+            && (!/[\p{L}\p{N}_]/u.test(text[cursor - 1] ?? "") || /\p{Script=Han}/u.test(text[cursor - 1]) || /\p{Script=Han}/u.test(name[0]))
             && !/[A-Za-z0-9_]/.test(text[cursor + name.length] ?? "")
             && !urls.some(([start, end]) => cursor < end && cursor + name.length > start));
           if (!name) { cursor++; continue; }
@@ -61,20 +62,28 @@ function docentProse({ names = [] } = {}) {
   };
 }
 
+// 화면 글은 `mountMarkdown` 옵션의 `labels` 로 받는다(웹이 지금 언어로 넘긴다). 없을 때만 영어.
+const DEFAULT_LABELS = {
+  note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Warning",
+  image: (alt) => (alt ? `Image: ${alt} (external images aren't loaded)` : "External images aren't loaded."),
+  term: (term) => `Meaning of ${term}`,
+};
+
 function render(entry) {
+  const labels = entry.options.labels ?? DEFAULT_LABELS;
   const terms = new Map((entry.options.terms ?? []).filter((term) => typeof term?.term === "string" && term.term.length > 1).map((term) => [term.term.toLowerCase(), term]));
   const components = {
     ...plain,
     a: ({ href, children, node }) => {
       const term = terms.get(node?.properties?.["data-docent-term"]);
-      if (term) return <button type="button" className="term-link" aria-haspopup="dialog" aria-label={`${term.term} 뜻 보기`} onClick={(event) => entry.options.onTerm?.(term, event.currentTarget)}>{children}</button>;
+      if (term) return <button type="button" className="term-link" aria-haspopup="dialog" aria-label={labels.term(term.term)} onClick={(event) => entry.options.onTerm?.(term, event.currentTarget)}>{children}</button>;
       const safe = safeHref(href);
       return safe ? <a href={safe} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{children}</a> : <span>{children}</span>;
     },
-    img: ({ alt }) => <span className="markdown-image-note">{alt ? `이미지: ${alt} (외부 이미지는 불러오지 않아요)` : "외부 이미지는 불러오지 않아요."}</span>,
+    img: ({ alt }) => <span className="markdown-image-note">{labels.image(alt)}</span>,
     blockquote: ({ children, node }) => {
       const kind = node?.properties?.["data-callout"];
-      const label = { note: "참고", tip: "도움말", important: "중요", warning: "주의", caution: "주의" }[kind];
+      const label = ["note", "tip", "important", "warning", "caution"].includes(kind) ? labels[kind] : undefined;
       return <blockquote className={label ? `markdown-callout ${kind}` : undefined}>{label && <strong className="callout-title">{label}</strong>}{children}</blockquote>;
     },
   };

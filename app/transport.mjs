@@ -2,6 +2,23 @@
 // fetch, ReadableStream, TextDecoder 만 쓰므로 브라우저도 /transport.mjs 정적 파일로 불러온다. node: module 을 쓰지 않는다.
 // 오류 문구는 서버가 준 {error} 를 그대로 싣는다. 화면에 맞게 다듬는 일(터미널 제어 문자 제거 등)은 각 화면이 한다.
 
+// 화면 글 묶음(ADR 0095). 생성자의 세 번째 인자 `t` 가 지금 언어의 글을 준다. 없으면 ko(0.x 터미널과 시험).
+// 값은 `app/i18n/ko.json` 과 같아야 한다(`crates/docent-core/tests/i18n.rs` 가 대조한다).
+const KO = {
+	"web.transport.ask_closed": "설명이 끝나기 전에 연결이 닫혔어요.",
+	"web.transport.ask_empty": "설명 응답 본문이 비어 있어요.",
+	"web.transport.ask_failed": "설명 요청을 처리하지 못했어요.",
+	"web.transport.ask_send": "설명 요청을 전송하지 못했어요.",
+	"web.transport.bad_response": "서버 응답을 읽을 수 없어요 ({status}).",
+	"web.transport.live_empty": "실시간 응답 본문이 비어 있어요.",
+	"web.transport.live_failed": "실시간 기록을 열 수 없어요.",
+	"web.transport.live_open": "실시간 연결을 열 수 없어요.",
+	"web.transport.no_fetch": "이 환경에서는 fetch 를 사용할 수 없어요.",
+	"web.transport.server_failed": "도슨트 서버가 요청을 처리하지 못했어요.",
+	"web.transport.unreachable": "연결할 수 없어요.",
+};
+const koT = (key, vars = {}) => KO[key].replace(/\{(\w+)\}/g, (whole, name) => (Object.hasOwn(vars, name) ? String(vars[name]) : whole));
+
 export class TransportError extends Error {
 	constructor(message, status = 0) {
 		super(message);
@@ -39,9 +56,10 @@ async function readLines(body, onLine) {
 }
 
 export class HttpTransport {
-	/** baseUrl: 서버 주소. 브라우저는 location.origin. fetchImpl 은 테스트에서 바꿔 끼운다. */
-	constructor(baseUrl, fetchImpl = globalThis.fetch) {
-		if (typeof fetchImpl !== "function") throw new Error("이 환경에서는 fetch 를 사용할 수 없어요.");
+	/** baseUrl: 서버 주소. 브라우저는 location.origin. fetchImpl 은 테스트에서 바꿔 끼운다. t 는 지금 언어의 화면 글(없으면 ko). */
+	constructor(baseUrl, fetchImpl = globalThis.fetch, t = koT) {
+		if (typeof fetchImpl !== "function") throw new Error(t("web.transport.no_fetch"));
+		this.t = t;
 		this.baseUrl = String(baseUrl).replace(/\/+$/, "");
 		// 브라우저 fetch 는 다른 객체를 this 로 부르면 Illegal invocation 이 난다. 함수로만 부른다.
 		this.fetch = (url, init) => fetchImpl(url, init);
@@ -77,9 +95,9 @@ export class HttpTransport {
 			headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
 			...(body === undefined ? {} : { body: JSON.stringify(body) }),
 			signal,
-		}, "연결할 수 없어요.", "도슨트 서버가 요청을 처리하지 못했어요.");
+		}, this.t("web.transport.unreachable"), this.t("web.transport.server_failed"));
 		try { return await response.json(); }
-		catch { throw new TransportError(`서버 응답을 읽을 수 없어요 (${response.status}).`, response.status); }
+		catch { throw new TransportError(this.t("web.transport.bad_response", { status: response.status }), response.status); }
 	}
 
 	profiles(signal) { return this.json("/api/profiles", { signal }); }
@@ -131,12 +149,12 @@ export class HttpTransport {
 		const query = new URLSearchParams({ id: sessionId, profileId });
 		let response;
 		try {
-			response = await this.open(`/api/live?${query}`, { headers: { accept: "text/event-stream" }, signal }, "실시간 연결을 열 수 없어요.", "실시간 기록을 열 수 없어요.");
+			response = await this.open(`/api/live?${query}`, { headers: { accept: "text/event-stream" }, signal }, this.t("web.transport.live_open"), this.t("web.transport.live_failed"));
 		} catch (error) {
 			if (signal?.aborted) return;
 			throw error;
 		}
-		if (!response.body) throw new TransportError("실시간 응답 본문이 비어 있어요.");
+		if (!response.body) throw new TransportError(this.t("web.transport.live_empty"));
 		onOpen?.();
 		let data = [];
 		const dispatch = () => {
@@ -167,8 +185,8 @@ export class HttpTransport {
 			headers: { "content-type": "application/json", accept: "application/x-ndjson" },
 			body: JSON.stringify(body),
 			signal,
-		}, "설명 요청을 전송하지 못했어요.", "설명 요청을 처리하지 못했어요.");
-		if (!response.body) throw new TransportError("설명 응답 본문이 비어 있어요.");
+		}, this.t("web.transport.ask_send"), this.t("web.transport.ask_failed"));
+		if (!response.body) throw new TransportError(this.t("web.transport.ask_empty"));
 		let outcome = null;
 		await readLines(response.body, (raw) => {
 			const text = raw.trim();
@@ -179,7 +197,7 @@ export class HttpTransport {
 			onEvent(event);
 			if (["answer", "error", "cancelled"].includes(event?.type)) outcome = event;
 		});
-		if (!outcome) throw new TransportError("설명이 끝나기 전에 연결이 닫혔어요.");
+		if (!outcome) throw new TransportError(this.t("web.transport.ask_closed"));
 		return outcome;
 	}
 

@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="ko">
+<html lang="__DOCENT_LANG__">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-<title>바이브코더 도슨트</title>
+<title>{{t:app.name}}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
+<script type="application/json" id="i18n">__DOCENT_I18N__</script>
 <style>
   @font-face { font-family:"Pretendard Variable"; font-weight:45 920; font-style:normal; font-display:swap; src:url("/assets/PretendardVariable.woff2") format("woff2-variations") }
   :root { color-scheme:light; --bg:#f6f6f4; --panel:#fff; --line:#e3e2dd; --ink:#1d1d1b; --mute:#6b6a66; --accent:#FFD000; --accent-ink:#8a6a00; --done:#1f8a4c; --run:#b7791f; --blk:#c62828; --hover:#fffae3; --soft:#fff3c2; --btn:#fff; --btn-hover:#fff7d6; --on-accent:#1d1d1b; --on-status:#fff; }
@@ -30,6 +31,8 @@
   details:not([open]) > :not(summary) { display:none }
   button { color:inherit }
   body { margin:0; font-family:"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size:var(--content-size, 14px); line-height:1.55; color:var(--ink); background:var(--bg); height:100vh; display:grid; grid-template-columns:var(--side-size, 300px) minmax(0, 1fr) }
+  /* 간체 중국어(ADR 0095 4절): 내장 Pretendard 는 한국어 자형 한자를 담고 있어 간체 글꼴을 먼저 둔다. */
+  html:lang(zh-CN) body { font-family:"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, "Pretendard Variable", Pretendard, sans-serif }
   /* 기본으로 굵게 나오는 제목, 굵은 글씨, 표 머리도 한 단계 가볍게(700 → 600). 명시한 굵기는 각 규칙에서 정한다. */
   h1, h2, h3, h4, h5, h6, b, strong, th { font-weight:600 }
   aside { background:var(--panel); overflow:auto }
@@ -80,8 +83,9 @@
   .seg label:has(:focus-visible) { outline:2px solid var(--accent-ink) }
   .pop-fields { min-width:0; margin:0; padding:0; border:0 }
   .pop-fields legend { padding:0; margin-bottom:6px; font-size:12px; color:var(--mute) }
-  .pop-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 10px }
-  .pop-fields .auto { gap:6px; color:var(--ink) }
+  /* 체크 칸은 한 칸이 8.5em 보다 좁아지면(220px 사이드바) 한 줄에 하나씩 둔다. 이름은 잘리지 않고 줄을 바꾼다(긴 번역 en, zh-CN). */
+  .pop-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 8.5em), 1fr)); gap:6px 10px }
+  .pop-fields .auto { gap:6px; color:var(--ink); white-space:normal }
   .pop-fields:disabled .auto, .pop-fields .auto:has(:disabled) { color:var(--mute) }
   .pop-switches { display:grid; padding-top:4px; border-top:1px solid var(--line) }
   .pop-switches .sess-switch { justify-content:space-between; flex-direction:row-reverse; color:var(--ink); font-size:13px }
@@ -389,6 +393,7 @@
   .evidence-block.selected { border-color:var(--accent) }
   /* 에이전트·사용자 원문은 Markdown으로 그린다. 한 줄 바꿈도 원문처럼 살린다. Nerd Font 기호는 설치된 글꼴로 보인다. */
   .evidence-original { margin-top:8px; font-family:"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Symbols Nerd Font", "Symbols Nerd Font Mono", "JetBrainsMono Nerd Font", "MesloLGS NF", "Hack Nerd Font", sans-serif }
+  html:lang(zh-CN) .evidence-original { font-family:"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, "Pretendard Variable", Pretendard, "Symbols Nerd Font", "Symbols Nerd Font Mono", "JetBrainsMono Nerd Font", "MesloLGS NF", "Hack Nerd Font", sans-serif }
   .evidence-original p, .evidence-original li { white-space:pre-line }
   .evidence-block pre { white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.6 ui-monospace, "Symbols Nerd Font Mono", "JetBrainsMono Nerd Font", "MesloLGS NF", monospace; margin:8px 0 0 }
   .evidence-block h3 { margin:0; font-size:14px }
@@ -650,46 +655,46 @@
 <link rel="stylesheet" href="/mobile.css" />
 </head>
 <body data-mobile-view="sessions">
-<nav id="mobileNav" aria-label="도슨트 화면">
-  <button type="button" data-view="sessions" aria-pressed="true">세션</button>
-  <button type="button" data-view="work" aria-pressed="false">작업 내용</button>
-  <button type="button" data-view="chat" aria-pressed="false">대화</button>
-  <button type="button" id="mobileSettings" aria-haspopup="dialog" aria-controls="settings">설정</button>
+<nav id="mobileNav" aria-label="{{t:web.nav.label}}">
+  <button type="button" data-view="sessions" aria-pressed="true">{{t:web.pane.sessions}}</button>
+  <button type="button" data-view="work" aria-pressed="false">{{t:web.pane.work}}</button>
+  <button type="button" data-view="chat" aria-pressed="false">{{t:web.pane.chat}}</button>
+  <button type="button" id="mobileSettings" aria-haspopup="dialog" aria-controls="settings">{{t:web.settings}}</button>
 </nav>
 <p id="connectionNotice" role="status" hidden></p>
 <aside>
-  <h1><button id="homeBtn" class="brand" type="button" aria-label="바이브코더 도슨트, 최근 작업으로" data-tip="최근 작업으로"><img class="logo" src="/favicon.svg" alt="" width="32" height="32" /><span class="brand-name">바이브코더 도슨트</span></button>
+  <h1><button id="homeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><img class="logo" src="/favicon.svg" alt="" width="32" height="32" /><span class="brand-name">{{t:app.name}}</span></button>
     <span class="aside-tools">
-      <button id="sideToggle" class="icon-btn side-toggle" type="button" aria-expanded="true" aria-controls="sessions" aria-label="세션 접기" data-tip="세션 접기"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
-      <button id="reviewBtn" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="배운 내용 다시보기" data-tip="배운 내용 다시보기"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg></button>
-      <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="설정" data-tip="설정"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button id="sideToggle" class="icon-btn side-toggle" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
+      <button id="reviewBtn" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg></button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></button>
     </span>
   </h1>
   <div class="filter-row">
-    <h2 class="pane-label" title="세션 목록">세션</h2>
-    <div class="search-box"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="filter" type="search" placeholder="세션 검색하기" aria-label="세션 검색하기" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd></div>
+    <h2 class="pane-label" title="{{t:web.sessions.list}}">{{t:web.pane.sessions}}</h2>
+    <div class="search-box"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd></div>
     <details id="listMenu" class="list-menu">
-      <summary class="icon-btn" aria-label="목록 설정" data-tip="목록 설정"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg><span class="menu-dot" hidden></span></summary>
+      <summary class="icon-btn" aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg><span class="menu-dot" hidden></span></summary>
       <div class="list-pop">
-        <div class="pop-row"><label for="sortMode">정렬</label><select id="sortMode" data-pref="sessionSort"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></div>
-        <div class="pop-row"><label for="period">기간</label><select id="period" data-pref="sessionPeriod"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></div>
-        <div class="pop-row"><span id="cardLayoutLabel">카드 모양</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutLabel"><label><input type="radio" name="cardLayoutPop" data-card-layout value="one">한 줄</label><label><input type="radio" name="cardLayoutPop" data-card-layout value="two">두 줄</label><label><input type="radio" name="cardLayoutPop" data-card-layout value="full">펼침</label></div></div>
+        <div class="pop-row"><label for="sortMode">{{t:web.list.sort}}</label><select id="sortMode" data-pref="sessionSort"><option value="recent">{{t:web.list.sort.recent}}</option><option value="started">{{t:web.list.sort.started}}</option><option value="name">{{t:web.list.sort.name}}</option></select></div>
+        <div class="pop-row"><label for="period">{{t:web.list.period}}</label><select id="period" data-pref="sessionPeriod"><option value="all">{{t:web.list.period.all}}</option><option value="7">{{t:web.list.period.days7}}</option><option value="30" selected>{{t:web.list.period.days30}}</option><option value="90">{{t:web.list.period.days90}}</option></select></div>
+        <div class="pop-row"><span id="cardLayoutLabel">{{t:web.card.layout}}</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutLabel"><label><input type="radio" name="cardLayoutPop" data-card-layout value="one">{{t:web.card.layout.one}}</label><label><input type="radio" name="cardLayoutPop" data-card-layout value="two">{{t:web.card.layout.two}}</label><label><input type="radio" name="cardLayoutPop" data-card-layout value="full">{{t:web.card.layout.full}}</label></div></div>
         <fieldset class="pop-fields" data-card-fields>
-          <legend>카드에 보일 정보</legend>
+          <legend>{{t:web.card.fields}}</legend>
           <div class="pop-grid">
-          <label class="auto"><input type="checkbox" data-card-field="folder"> 경로</label>
-          <label class="auto"><input type="checkbox" data-card-field="branch"> 브랜치</label>
-          <label class="auto"><input type="checkbox" data-card-field="time"> 활동 시간</label>
-          <label class="auto"><input type="checkbox" data-card-field="provider"> 구동환경</label>
-          <label class="auto"><input type="checkbox" data-card-field="host"> 기기</label>
-          <label class="auto" title="Herdr 작업 공간"><input type="checkbox" data-card-field="workspace"> 작업 공간</label>
-          <label class="auto"><input type="checkbox" data-card-field="repo"> 레포</label>
-          <label class="auto" title="펼침 카드에서만 보여요"><input type="checkbox" data-card-field="recent"> 최근 작업</label>
+          <label class="auto"><input type="checkbox" data-card-field="folder"> {{t:web.card.field.folder}}</label>
+          <label class="auto"><input type="checkbox" data-card-field="branch"> {{t:web.card.field.branch}}</label>
+          <label class="auto"><input type="checkbox" data-card-field="time"> {{t:web.card.field.time}}</label>
+          <label class="auto"><input type="checkbox" data-card-field="provider"> {{t:web.card.field.provider}}</label>
+          <label class="auto"><input type="checkbox" data-card-field="host"> {{t:web.card.field.host}}</label>
+          <label class="auto" title="{{t:web.card.field.workspace_tip}}"><input type="checkbox" data-card-field="workspace"> {{t:web.card.field.workspace}}</label>
+          <label class="auto"><input type="checkbox" data-card-field="repo"> {{t:web.card.field.repo}}</label>
+          <label class="auto" title="{{t:web.card.field.recent_tip}}"><input type="checkbox" data-card-field="recent"> {{t:web.card.field.recent}}</label>
           </div>
         </fieldset>
         <div class="pop-switches">
-          <label class="sess-switch"><input type="checkbox" class="switch" id="hideEnded" data-pref="sessionHideEnded"> 끝난 세션 숨기기</label>
-          <label class="sess-switch"><input type="checkbox" class="switch" id="showAuto" data-pref="sessionShowAuto"> 자동 실행 보기</label>
+          <label class="sess-switch"><input type="checkbox" class="switch" id="hideEnded" data-pref="sessionHideEnded"> {{t:web.list.hide_ended}}</label>
+          <label class="sess-switch"><input type="checkbox" class="switch" id="showAuto" data-pref="sessionShowAuto"> {{t:web.list.show_auto}}</label>
         </div>
       </div>
     </details>
@@ -698,50 +703,51 @@
   <div id="sessions"></div>
   <footer class="side-foot">
     <span class="foot-version">v__DOCENT_VERSION__</span>
-    <button id="reloadNew" class="control" type="button" hidden>새 버전 적용</button>
-    <a class="foot-author" href="https://singandmong.com" target="_blank" rel="noopener" title="스튜디오 싱앤몽">foxion37, 스튜디오 싱앤몽</a>
-    <a class="foot-github" href="https://github.com/singandmong/vibecoder-docent" target="_blank" rel="noopener" aria-label="GitHub 저장소" title="GitHub 저장소"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    <button id="reloadNew" class="control" type="button" hidden>{{t:web.foot.reload_new}}</button>
+    <button id="reloadLang" class="control" type="button" hidden>{{t:web.language.changed}}</button>
+    <a class="foot-author" href="https://singandmong.com" target="_blank" rel="noopener" title="{{t:web.foot.studio}}">foxion37, {{t:web.foot.studio}}</a>
+    <a class="foot-github" href="https://github.com/singandmong/vibecoder-docent" target="_blank" rel="noopener" aria-label="{{t:web.foot.github}}" title="{{t:web.foot.github}}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
   </footer>
-  <div id="sideResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="세션 목록 너비 조절" aria-valuemin="220" aria-valuemax="480" tabindex="0" title="끌어서 너비 조절, 두 번 누르면 기본값"></div>
+  <div id="sideResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.side}}" aria-valuemin="220" aria-valuemax="480" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
 </aside>
 <main>
   <header id="mainHeader">
-    <div class="t" id="title">세션을 고르세요</div>
+    <div class="t" id="title">{{t:web.header.pick}}</div>
     <div class="header-status">
-      <span id="sub">왼쪽 목록에서 작업을 누르면 도슨트가 그 기록을 읽고 답해요.</span>
+      <span id="sub">{{t:web.header.hint}}</span>
       <span id="refreshed" role="status"></span>
       <span id="sessionInfo"></span>
     </div>
     <div class="header-actions">
-      <button id="pipBtn" class="icon-btn" type="button" aria-describedby="pipNotice" aria-label="작은 창" data-tip="작은 창"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg></button>
-      <button id="refreshBtn" class="icon-btn" type="button" aria-label="새로고침" data-tip="새로고침"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+      <button id="pipBtn" class="icon-btn" type="button" aria-describedby="pipNotice" aria-label="{{t:web.pip}}" data-tip="{{t:web.pip}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg></button>
+      <button id="refreshBtn" class="icon-btn" type="button" aria-label="{{t:web.refresh}}" data-tip="{{t:web.refresh}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
     </div>
   </header>
   <div id="workspace">
     <section id="flowPane" aria-labelledby="flowTitle">
-      <div class="pane-title"><h2 id="flowTitle" class="pane-label">작업 내용</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="즐겨찾기만 보기" data-tip="즐겨찾기만 보기"></button></div>
+      <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" data-tip="{{t:web.fav.only}}"></button></div>
       <div id="liveNotice" class="notice pane-notice" role="status"></div>
-      <div id="workResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="작업 내용 너비 조절" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="끌어서 너비 조절, 두 번 누르면 기본값"></div>
-      <div id="flow"><p class="empty flow-empty">세션을 고르면 AI의 질문, 결과, 계획이 여기에 쌓여요.</p></div>
+      <div id="workResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.work_width}}" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
+      <div id="flow"><p class="empty flow-empty">{{t:web.flow.empty}}</p></div>
     </section>
     <section id="chatPane" aria-labelledby="chatTitle">
-      <div class="pane-title chat-head"><h2 id="chatTitle" class="pane-label">대화</h2><span id="chatSub" class="chat-sub"></span><button id="threadStar" class="icon-btn small star" type="button" aria-pressed="false" aria-label="이 대화 즐겨찾기" data-tip="즐겨찾기" hidden></button><button id="threadClose" class="icon-btn small" type="button" aria-label="대화 닫기" data-tip="대화 닫기" hidden><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="pane-title chat-head"><h2 id="chatTitle" class="pane-label">{{t:web.pane.chat}}</h2><span id="chatSub" class="chat-sub"></span><button id="threadStar" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.thread.fav}}" data-tip="{{t:web.fav}}" hidden></button><button id="threadClose" class="icon-btn small" type="button" aria-label="{{t:web.thread.close}}" data-tip="{{t:web.thread.close}}" hidden><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <div id="pipNotice" class="notice pane-notice" role="status"></div>
       <div id="chatIntro" class="chat-intro">
-        <p id="chatIntroText">작업 내용에서 카드를 누르면 그 내용에 대한 대화가 열려요.</p>
-        <button id="sessionThreadBtn" class="pill" type="button">세션 전체에 대해 묻기</button>
+        <p id="chatIntroText">{{t:web.chat.intro}}</p>
+        <button id="sessionThreadBtn" class="pill" type="button">{{t:web.chat.ask_session}}</button>
       </div>
       <div id="chatBody" class="chat-body" hidden>
-      <div id="logWrap"><div id="log"></div><button id="logJump" class="icon-btn" type="button" hidden aria-label="가장 최근 대화 보기" title="가장 최근 대화 보기"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button></div>
+      <div id="logWrap"><div id="log"></div><button id="logJump" class="icon-btn" type="button" hidden aria-label="{{t:web.log.jump}}" title="{{t:web.log.jump}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button></div>
       <footer>
         <div id="draftNotice" class="draft-notice" role="status"></div>
         <div id="queueList" class="queue-list"></div>
         <div id="askStatus" class="notice" role="status"></div>
         <form id="form" class="composer">
-          <textarea id="q" rows="1" placeholder="질문 입력하기 (Shift+Enter 줄바꿈)" aria-label="도슨트에게 물어볼 질문" autocomplete="off" disabled></textarea>
-          <details id="explainMenu" class="explain-menu"><summary>바로 질문</summary><div class="chips" id="chips"></div></details>
-          <button id="steer" class="control steer-btn" type="button" hidden>지금 바로잡기</button>
-          <button id="send" class="send" aria-label="묻기" title="묻기" disabled><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+          <textarea id="q" rows="1" placeholder="{{t:web.ask.placeholder}}" aria-label="{{t:web.ask.label}}" autocomplete="off" disabled></textarea>
+          <details id="explainMenu" class="explain-menu"><summary>{{t:web.ask.quick}}</summary><div class="chips" id="chips"></div></details>
+          <button id="steer" class="control steer-btn" type="button" hidden>{{t:web.ask.steer}}</button>
+          <button id="send" class="send" aria-label="{{t:web.ask.send}}" title="{{t:web.ask.send}}" disabled><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
         </form>
       </footer>
       </div>
@@ -749,215 +755,240 @@
   </div>
   <section id="review" hidden>
     <header class="review-head">
-      <div><div class="t">배운 내용 다시보기</div><div class="m">대화에 나온 핵심 용어 사전</div></div>
-      <button id="reviewBack" type="button">대화로 돌아가기</button>
+      <div><div class="t">{{t:web.review}}</div><div class="m">{{t:web.review.sub}}</div></div>
+      <button id="reviewBack" type="button">{{t:web.review.back}}</button>
     </header>
     <div id="reviewBody"></div>
   </section>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
-  <header><h2 id="settingsTitle">설정</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="닫기" data-tip="닫기" autofocus><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+  <header><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
   <div class="profile-box">
-    <div class="profile-row"><label for="profile">학습 프로필</label><select id="profile" aria-label="학습 프로필" disabled></select><button id="profileNew" class="control" type="button" aria-expanded="false" aria-controls="profileCreate" disabled>추가</button></div>
+    <div class="profile-row"><label for="profile">{{t:settings.profile}}</label><select id="profile" aria-label="{{t:settings.profile}}" disabled></select><button id="profileNew" class="control" type="button" aria-expanded="false" aria-controls="profileCreate" disabled>{{t:settings.profile.add}}</button></div>
     <form id="profileCreate" hidden>
-      <label for="profileName">새 프로필 이름</label><input id="profileName" maxlength="80" required autocomplete="off" />
-      <button id="profileCreateSubmit" type="submit">프로필 만들기</button>
+      <label for="profileName">{{t:settings.profile.new_name}}</label><input id="profileName" maxlength="80" required autocomplete="off" />
+      <button id="profileCreateSubmit" type="submit">{{t:settings.profile.create}}</button>
     </form>
     <div id="profileNotice" class="notice" role="status"></div>
   </div>
-  <div class="settings-tabs" role="tablist" aria-label="설정 항목">
-    <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral">일반</button>
-    <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1">세션</button>
-    <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1">작업 내용</button>
-    <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1">대화</button>
-    <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1">도슨트</button>
-    <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1">연결</button>
+  <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
+    <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral">{{t:settings.tab.general}}</button>
+    <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1">{{t:web.pane.sessions}}</button>
+    <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1">{{t:web.pane.work}}</button>
+    <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1">{{t:web.pane.chat}}</button>
+    <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1">{{t:settings.tab.docent}}</button>
+    <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1">{{t:settings.tab.link}}</button>
   </div>
   <section id="paneGeneral" class="settings-cards" role="tabpanel" aria-labelledby="tabGeneral">
     <section class="set-card">
-      <h3>글자 크기</h3>
-      <div class="depth-row size-row"><label for="contentSize">본문 글자</label><input id="contentSize" type="number" inputmode="numeric" min="12" max="20" step="1" value="14" /><span class="size-unit">px</span></div>
-      <p class="notice">설명 본문, 작업 내용, 질문 말풍선에 적용. 12에서 20px까지 정할 수 있음.</p>
+      <h3>{{t:settings.language.title}}</h3>
+      <div class="depth-row"><label for="language">{{t:settings.language.label}}</label><select id="language">
+        <!-- 언어 이름은 그 언어로 쓴다(어느 화면 언어에서도 같다). -->
+        <option value="ko" lang="ko">한국어</option>
+        <option value="en" lang="en">English</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+      </select></div>
+      <p class="notice">{{t:settings.language.notice}}</p>
+      <p id="languageNotice" class="notice" role="status"></p>
     </section>
     <section class="set-card">
-      <h3>화면</h3>
+      <h3>{{t:settings.font.title}}</h3>
+      <div class="depth-row size-row"><label for="contentSize">{{t:settings.font.body}}</label><input id="contentSize" type="number" inputmode="numeric" min="12" max="20" step="1" value="14" /><span class="size-unit">px</span></div>
+      <p class="notice">{{t:settings.font.notice}}</p>
+    </section>
+    <section class="set-card">
+      <h3>{{t:settings.look.title}}</h3>
       <div class="look-rows">
-        <div class="depth-row"><label for="theme">테마</label><select id="theme"><option value="auto">자동</option><option value="light">밝음</option><option value="dark">어둠</option></select></div>
-        <div class="depth-row"><label for="material">재질</label><select id="material"><option value="classic">클래식</option><option value="glass">글래스</option></select></div>
+        <div class="depth-row"><label for="theme">{{t:settings.look.theme}}</label><select id="theme"><option value="auto">{{t:settings.look.theme.auto}}</option><option value="light">{{t:settings.look.theme.light}}</option><option value="dark">{{t:settings.look.theme.dark}}</option></select></div>
+        <div class="depth-row"><label for="material">{{t:settings.look.material}}</label><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></div>
       </div>
-      <p class="notice">글래스는 세션 목록을 반투명하게 흐려 바탕색이 비치게 해요. 이 기기에만 적용돼요.</p>
+      <p class="notice">{{t:settings.look.notice}}</p>
     </section>
   </section>
   <section id="paneSession" class="settings-cards" role="tabpanel" aria-labelledby="tabSession" hidden>
     <section class="set-card">
-      <h3>목록</h3>
+      <h3>{{t:settings.list.title}}</h3>
       <div class="look-rows">
-        <div class="depth-row"><label for="setSortMode">정렬</label><select id="setSortMode" data-pref="sessionSort"><option value="recent">최근 활동순</option><option value="started">시작한 순</option><option value="name">이름순</option></select></div>
-        <div class="depth-row"><label for="setPeriod">기간</label><select id="setPeriod" data-pref="sessionPeriod"><option value="all">전부</option><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option></select></div>
-        <label class="auto"><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"> 끝난 세션 숨기기</label>
-        <label class="auto"><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"> 자동 실행 보기</label>
+        <div class="depth-row"><label for="setSortMode">{{t:web.list.sort}}</label><select id="setSortMode" data-pref="sessionSort"><option value="recent">{{t:web.list.sort.recent}}</option><option value="started">{{t:web.list.sort.started}}</option><option value="name">{{t:web.list.sort.name}}</option></select></div>
+        <div class="depth-row"><label for="setPeriod">{{t:web.list.period}}</label><select id="setPeriod" data-pref="sessionPeriod"><option value="all">{{t:web.list.period.all}}</option><option value="7">{{t:web.list.period.days7}}</option><option value="30" selected>{{t:web.list.period.days30}}</option><option value="90">{{t:web.list.period.days90}}</option></select></div>
+        <label class="auto"><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"> {{t:web.list.hide_ended}}</label>
+        <label class="auto"><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"> {{t:web.list.show_auto}}</label>
       </div>
-      <p class="notice">세션 목록 위 목록 설정 버튼에서도 같은 값을 바꿀 수 있고, 두 곳이 함께 바뀌어요. 이 기기에만 적용돼요.</p>
+      <p class="notice">{{t:settings.list.notice}}</p>
     </section>
     <section class="set-card">
-      <h3>세션 카드</h3>
+      <h3>{{t:settings.card.title}}</h3>
       <div class="look-rows">
-        <div class="depth-row"><span id="cardLayoutSetLabel">카드 모양</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutSetLabel"><label><input type="radio" name="cardLayoutSet" data-card-layout value="one">한 줄</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="two">두 줄</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="full">펼침</label></div></div>
-        <div class="depth-row"><label for="cardFirst">첫 줄</label><select id="cardFirst"><option value="name">세션 이름</option><option value="recent">최근 작업</option></select></div>
+        <div class="depth-row"><span id="cardLayoutSetLabel">{{t:web.card.layout}}</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutSetLabel"><label><input type="radio" name="cardLayoutSet" data-card-layout value="one">{{t:web.card.layout.one}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="two">{{t:web.card.layout.two}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="full">{{t:web.card.layout.full}}</label></div></div>
+        <div class="depth-row"><label for="cardFirst">{{t:settings.card.first}}</label><select id="cardFirst"><option value="name">{{t:settings.card.first.name}}</option><option value="recent">{{t:web.card.field.recent}}</option></select></div>
       </div>
       <fieldset class="card-fields" data-card-fields>
-        <legend>카드에 보일 정보</legend>
-        <label class="auto"><input type="checkbox" data-card-field="folder"> 경로</label>
-        <label class="auto"><input type="checkbox" data-card-field="branch"> 브랜치</label>
-        <label class="auto"><input type="checkbox" data-card-field="time"> 활동 시간</label>
-        <label class="auto"><input type="checkbox" data-card-field="provider"> 구동환경</label>
-        <label class="auto"><input type="checkbox" data-card-field="host"> 기기</label>
-        <label class="auto" title="Herdr 작업 공간"><input type="checkbox" data-card-field="workspace"> 작업 공간</label>
-        <label class="auto"><input type="checkbox" data-card-field="repo"> 레포</label>
-        <label class="auto"><input type="checkbox" data-card-field="recent"> 최근 작업</label>
+        <legend>{{t:web.card.fields}}</legend>
+        <label class="auto"><input type="checkbox" data-card-field="folder"> {{t:web.card.field.folder}}</label>
+        <label class="auto"><input type="checkbox" data-card-field="branch"> {{t:web.card.field.branch}}</label>
+        <label class="auto"><input type="checkbox" data-card-field="time"> {{t:web.card.field.time}}</label>
+        <label class="auto"><input type="checkbox" data-card-field="provider"> {{t:web.card.field.provider}}</label>
+        <label class="auto"><input type="checkbox" data-card-field="host"> {{t:web.card.field.host}}</label>
+        <label class="auto" title="{{t:web.card.field.workspace_tip}}"><input type="checkbox" data-card-field="workspace"> {{t:web.card.field.workspace}}</label>
+        <label class="auto"><input type="checkbox" data-card-field="repo"> {{t:web.card.field.repo}}</label>
+        <label class="auto"><input type="checkbox" data-card-field="recent"> {{t:web.card.field.recent}}</label>
       </fieldset>
-      <p class="notice">한 줄 카드는 이름만 보여요. 최근 작업은 펼침 카드에서만 보여요. 첫 줄이 세션 이름이면 펼침 카드에 최근 작업을, 최근 작업이면 세션 이름을 함께 보여 줘요. 목록 설정 버튼과 함께 바뀌고 이 기기에만 적용돼요.</p>
+      <p class="notice">{{t:settings.card.notice}}</p>
     </section>
     <section class="set-card">
-      <h3>세션 목록 단계</h3>
+      <h3>{{t:settings.levels.title}}</h3>
       <fieldset class="card-fields">
-        <legend>골라 들어갈 단계</legend>
-        <label class="auto"><input type="checkbox" data-level="host"> 기기</label>
-        <label class="auto"><input type="checkbox" data-level="agent"> 구동환경</label>
-        <label class="auto"><input type="checkbox" data-level="project"> 프로젝트</label>
+        <legend>{{t:settings.levels.legend}}</legend>
+        <label class="auto"><input type="checkbox" data-level="host"> {{t:session.level.host}}</label>
+        <label class="auto"><input type="checkbox" data-level="agent"> {{t:session.level.agent}}</label>
+        <label class="auto"><input type="checkbox" data-level="project"> {{t:session.level.project}}</label>
       </fieldset>
-      <p class="notice">끈 단계는 건너뛰어요. 모두 끄면 세션이 한 목록으로 보여요. 이 기기에만 적용돼요.</p>
+      <p class="notice">{{t:settings.levels.notice}}</p>
     </section>
     <section class="set-card">
-      <h3>목록 모양</h3>
+      <h3>{{t:settings.shape.title}}</h3>
       <div class="look-rows">
-        <div class="depth-row"><label for="density">밀도</label><select id="density"><option value="comfortable">넉넉</option><option value="compact">촘촘</option></select></div>
-        <div class="depth-row"><label for="sideFont">사이드바 글자</label><select id="sideFont"><option value="14">보통</option><option value="15">크게</option><option value="16">아주 크게</option></select></div>
+        <div class="depth-row"><label for="density">{{t:settings.shape.density}}</label><select id="density"><option value="comfortable">{{t:settings.shape.density.comfortable}}</option><option value="compact">{{t:settings.shape.density.compact}}</option></select></div>
+        <div class="depth-row"><label for="sideFont">{{t:settings.shape.side_font}}</label><select id="sideFont"><option value="14">{{t:settings.shape.side_font.normal}}</option><option value="15">{{t:settings.shape.side_font.large}}</option><option value="16">{{t:settings.shape.side_font.xlarge}}</option></select></div>
       </div>
-      <p class="notice">밀도는 세션 목록 줄 간격이에요. 이 기기에만 적용돼요.</p>
+      <p class="notice">{{t:settings.shape.notice}}</p>
     </section>
   </section>
   <section id="paneWork" class="settings-cards" role="tabpanel" aria-labelledby="tabWork" hidden>
     <section class="set-card">
-      <h3>작업 내용 카드</h3>
+      <h3>{{t:settings.work.title}}</h3>
       <div class="look-rows">
-        <div class="depth-row"><label for="workTitle">첫 줄</label><select id="workTitle"><option value="summary">요약</option><option value="first">출력 첫 문장</option></select></div>
-        <div class="depth-row"><label for="workLines">흐린 출력 줄</label><select id="workLines"><option value="0">0줄</option><option value="2">2줄</option><option value="4">4줄</option></select></div>
+        <div class="depth-row"><label for="workTitle">{{t:settings.card.first}}</label><select id="workTitle"><option value="summary">{{t:settings.work.first.summary}}</option><option value="first">{{t:settings.work.first.first}}</option></select></div>
+        <div class="depth-row"><label for="workLines">{{t:settings.work.lines}}</label><select id="workLines"><option value="0">{{t:settings.work.lines.n0}}</option><option value="2">{{t:settings.work.lines.n2}}</option><option value="4">{{t:settings.work.lines.n4}}</option></select></div>
       </div>
-      <p class="notice">요약은 설명이 있으면 설명의 요약, 없으면 출력의 첫 문장이에요. 작은 창 카드 제목도 같은 첫 줄을 따라요. 창이 좁아 작업 내용과 대화가 위아래로 나뉘면 흐린 줄은 고른 카드에만 보여요. 이 기기에만 적용돼요.</p>
+      <p class="notice">{{t:settings.work.notice}}</p>
     </section>
   </section>
   <section id="paneChat" class="settings-cards" role="tabpanel" aria-labelledby="tabChat" hidden>
     <section class="set-card">
-      <h3>질문 말풍선</h3>
-      <div class="depth-row"><label for="questionView">질문 보기</label><select id="questionView"><option value="short">축약</option><option value="full">원문 펼쳐 두기</option></select></div>
-      <p class="notice">축약은 질문의 첫 줄이나 누른 버튼 이름만 보여요. 원문이 다르면 말풍선의 원문 버튼으로 펼치고 접을 수 있어요. 이 기기에만 적용돼요.</p>
+      <h3>{{t:settings.chat.title}}</h3>
+      <div class="depth-row"><label for="questionView">{{t:settings.chat.view}}</label><select id="questionView"><option value="short">{{t:settings.chat.view.short}}</option><option value="full">{{t:settings.chat.view.full}}</option></select></div>
+      <p class="notice">{{t:settings.chat.notice}}</p>
     </section>
   </section>
   <section id="paneDocent" class="settings-cards" role="tabpanel" aria-labelledby="tabDocent" hidden>
     <details id="preferences" class="set-card key">
-      <summary><h3>설명 모드 설정</h3></summary>
+      <summary><h3>{{t:settings.mode.title}}</h3></summary>
       <table class="mode-table">
-        <thead><tr><th scope="col">모드</th><th scope="col">설명 범위</th></tr></thead>
+        <thead><tr><th scope="col">{{t:settings.mode.col.mode}}</th><th scope="col">{{t:settings.mode.col.scope}}</th></tr></thead>
         <tbody>
-          <tr><th scope="row">EASY</th><td>쉽고 간략한 요약</td></tr>
-          <tr><th scope="row">NORMAL</th><td>작동 원리까지 설명</td></tr>
-          <tr><th scope="row">HARD</th><td>코드와 선택의 장단점까지 설명</td></tr>
+          <tr><th scope="row">EASY</th><td>{{t:settings.mode.easy}}</td></tr>
+          <tr><th scope="row">NORMAL</th><td>{{t:settings.mode.normal}}</td></tr>
+          <tr><th scope="row">HARD</th><td>{{t:settings.mode.hard}}</td></tr>
         </tbody>
       </table>
-      <p class="notice">기본값과 영역별 설정이 다를 경우, 더 어려운 모드로 표현함.</p>
+      <p class="notice">{{t:settings.mode.notice}}</p>
       <form id="preferencesForm">
-        <label class="preference" for="defaultDifficulty">기본값<select id="defaultDifficulty" disabled><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
-        <h4>영역별 설정</h4>
+        <label class="preference" for="defaultDifficulty">{{t:settings.mode.default}}<select id="defaultDifficulty" disabled><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
+        <h4>{{t:settings.mode.domains}}</h4>
         <div id="domainPreferences"></div>
-        <button id="preferencesSave" type="submit" disabled>설정 저장</button>
+        <button id="preferencesSave" type="submit" disabled>{{t:settings.mode.save}}</button>
       </form>
       <div id="preferencesNotice" class="notice" role="status"></div>
     </details>
     <section class="set-card">
-      <h3>자동 설명</h3>
-      <label class="auto"><input type="checkbox" class="switch" id="auto"> 새 주요 내용 자동 설명</label>
+      <h3>{{t:settings.auto.title}}</h3>
+      <label class="auto"><input type="checkbox" class="switch" id="auto"> {{t:settings.auto.switch}}</label>
       <ul class="set-list">
-        <li>새 질문, 작업 결과, 계획만 EASY 모드로 미리 설명함.</li>
-        <li>지난 기록은 자동 요청하지 않음.</li>
-        <li>모델 호출 비용 발생.</li>
-        <li>10분에 최대 5개씩 차례로 처리.</li>
-        <li>자동 설명을 켜고 끈 상태는 프로필에 저장됨.</li>
+        <li>{{t:settings.auto.li1}}</li>
+        <li>{{t:settings.auto.li2}}</li>
+        <li>{{t:settings.auto.li3}}</li>
+        <li>{{t:settings.auto.li4}}</li>
+        <li>{{t:settings.auto.li5}}</li>
       </ul>
       <p id="autoStatus" class="notice" role="status"></p>
     </section>
     <section class="set-card">
-      <h3>도슨트 모델</h3>
+      <h3>{{t:settings.model.title}}</h3>
       <form id="modelForm">
         <p id="modelCurrent" class="notice"></p>
-        <label for="modelSearch">모델 검색</label>
-        <input id="modelSearch" type="search" placeholder="제공자, 모델 이름, 선택자" autocomplete="off" disabled />
-        <label for="docentModel">모델 선택</label>
-        <select id="docentModel" disabled><option value="">세션의 모델 (기본)</option></select>
-        <dl id="modelPrices"><div><dt>입력 단가</dt><dd id="modelInputPrice">미상</dd></div><div><dt>출력 단가</dt><dd id="modelOutputPrice">미상</dd></div></dl>
-        <p class="notice">입출력 단가 : 100만 토큰 당 예상 비용(USD)으로 실제 비용과 다를 수 있음</p>
+        <label for="modelSearch">{{t:settings.model.search}}</label>
+        <input id="modelSearch" type="search" placeholder="{{t:settings.model.search_placeholder}}" autocomplete="off" disabled />
+        <label for="docentModel">{{t:settings.model.pick}}</label>
+        <select id="docentModel" disabled><option value="">{{t:settings.model.session_default}}</option></select>
+        <dl id="modelPrices"><div><dt>{{t:settings.model.input_price}}</dt><dd id="modelInputPrice">{{t:settings.model.unknown_price}}</dd></div><div><dt>{{t:settings.model.output_price}}</dt><dd id="modelOutputPrice">{{t:settings.model.unknown_price}}</dd></div></dl>
+        <p class="notice">{{t:settings.model.price_notice}}</p>
         <details id="modelScopeBox">
-          <summary>모델 범위 <small id="modelScopeCount"></small></summary>
-          <p class="notice">범위를 정하면 위 모델 선택에 범위 안의 모델과 지금 고른 모델만 보여요. 범위를 해제하면 모든 모델이 보여요. 위 검색어로 아래 목록도 거를 수 있어요.</p>
-          <div id="modelScopeList" role="group" aria-label="모델 범위"></div>
-          <div id="modelScopeActions"><button id="modelScopeSave" type="button">범위 저장</button><button id="modelScopeClear" type="button">범위 해제</button></div>
+          <summary>{{t:settings.model.scope}} <small id="modelScopeCount"></small></summary>
+          <p class="notice">{{t:settings.model.scope_notice}}</p>
+          <div id="modelScopeList" role="group" aria-label="{{t:settings.model.scope}}"></div>
+          <div id="modelScopeActions"><button id="modelScopeSave" type="button">{{t:settings.model.scope_save}}</button><button id="modelScopeClear" type="button">{{t:settings.model.scope_clear}}</button></div>
           <div id="modelScopeNotice" class="notice" role="status"></div>
         </details>
         <div id="modelCatalogNotice" class="notice" role="status"></div>
-        <button id="modelSave" type="submit" disabled>모델 저장</button>
+        <button id="modelSave" type="submit" disabled>{{t:settings.model.save}}</button>
         <div id="modelNotice" class="notice" role="status"></div>
       </form>
     </section>
   </section>
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
     <section class="set-card">
-      <h3>다른 기기에서 열기</h3>
-      <label class="auto"><input type="checkbox" class="switch" id="tailscaleShare"> Tailscale 주소에도 열기</label>
+      <h3>{{t:settings.share.title}}</h3>
+      <label class="auto"><input type="checkbox" class="switch" id="tailscaleShare"> {{t:settings.share.switch}}</label>
       <ul class="set-list">
-        <li>같은 Tailscale 네트워크의 기기에서 이 컴퓨터의 Tailscale 주소로 접속함.</li>
-        <li>지금 창의 주소는 그대로 유지됨.</li>
-        <li>켜고 끈 상태는 이 컴퓨터 설정 파일에 저장됨.</li>
+        <li>{{t:settings.share.li1}}</li>
+        <li>{{t:settings.share.li2}}</li>
+        <li>{{t:settings.share.li3}}</li>
       </ul>
       <p id="tailscaleStatus" class="notice" role="status"></p>
     </section>
     <section class="set-card">
-      <h3>다른 컴퓨터 연결</h3>
-      <p class="notice">다른 컴퓨터의 도슨트를 붙이면 그 컴퓨터의 세션도 왼쪽 목록에서 보고 물어볼 수 있어요. 답은 이 컴퓨터의 모델이 만들어요. 그 컴퓨터에서는 '다른 기기에서 열기'를 켜 두세요.</p>
-      <ul id="peerList" class="peer-list" aria-label="붙인 컴퓨터"></ul>
-      <button id="peerDiscover" class="control" type="button">Tailscale에서 찾기</button>
-      <ul id="peerFound" class="peer-list" aria-label="찾은 컴퓨터"></ul>
+      <h3>{{t:settings.peers.title}}</h3>
+      <p class="notice">{{t:settings.peers.notice}}</p>
+      <ul id="peerList" class="peer-list" aria-label="{{t:settings.peers.list}}"></ul>
+      <button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button>
+      <ul id="peerFound" class="peer-list" aria-label="{{t:settings.peers.found}}"></ul>
       <form id="peerForm" class="peer-form">
-        <input id="peerName" placeholder="이름 (예: book)" aria-label="컴퓨터 이름" maxlength="32" autocomplete="off" autocapitalize="off">
-        <input id="peerUrl" placeholder="주소 (예: q-book, 100.x.x.x)" aria-label="컴퓨터 주소" autocomplete="off" autocapitalize="off">
-        <button class="control" type="submit">연결</button>
+        <input id="peerName" placeholder="{{t:settings.peers.name_placeholder}}" aria-label="{{t:settings.peers.name}}" maxlength="32" autocomplete="off" autocapitalize="off">
+        <input id="peerUrl" placeholder="{{t:settings.peers.url_placeholder}}" aria-label="{{t:settings.peers.url}}" autocomplete="off" autocapitalize="off">
+        <button class="control" type="submit">{{t:settings.peers.connect}}</button>
       </form>
       <p id="peerNotice" class="notice" role="status"></p>
     </section>
     <section class="set-card">
-      <h3>휴대폰에 설치하기</h3>
+      <h3>{{t:settings.install.title}}</h3>
       <p id="installHelp" class="notice"></p>
-      <button id="installApp" class="control" type="button" hidden>홈 화면에 설치</button>
+      <button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button>
     </section>
     <section class="set-card">
-      <h3>업데이트</h3>
-      <p id="updateStatus" class="notice" role="status">지금 v__DOCENT_VERSION__</p>
-      <button id="updateCheck" class="control" type="button">새 버전 확인</button>
-      <button id="updateApply" class="control" type="button" hidden>설치하고 다시 시작</button>
+      <h3>{{t:settings.update.title}}</h3>
+      <p id="updateStatus" class="notice" role="status"></p>
+      <button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button>
+      <button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button>
     </section>
   </section>
 </dialog>
 <section id="evidencePanel" role="dialog" aria-modal="false" aria-labelledby="evidenceTitle" hidden>
-  <header><div><div id="evidenceTitle" class="t">원문 보기</div><div class="m">현재 원문과 답변 당시 저장한 발췌를 구분해요.</div></div><button id="evidenceClose" class="control" type="button">닫기</button></header>
+  <header><div><div id="evidenceTitle" class="t">{{t:web.evidence.title}}</div><div class="m">{{t:web.evidence.sub}}</div></div><button id="evidenceClose" class="control" type="button">{{t:web.close}}</button></header>
   <div id="evidenceBody" aria-live="polite"></div>
 </section>
 <script type="module">
 import { mountMarkdown, unmountMarkdown } from "/assets/docent-markdown.js";
-import { mobileView } from "/mobile.mjs";
-import { DOMAINS, EXPLAIN_ACTIONS, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel, summarySentences } from "/conversations.mjs";
+import { initMobile, mobileView } from "/mobile.mjs";
+import { DOMAINS, EXPLAIN_ACTIONS, actionOf, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel, summarySentences } from "/conversations.mjs";
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
-import { AUTO_LABEL, LEVELS, LEVEL_LABEL, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, shortPath } from "/session-view.mjs";
+import { AUTO_LABEL, LEVELS, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, shortPath } from "/session-view.mjs";
 const $ = (s) => document.querySelector(s);
+// 화면 글(ADR 0095 4절): 서버가 지금 언어의 카탈로그를 #i18n 에 넣는다. 키 완전성은 crates/docent-core/tests/i18n.rs 가 지킨다.
+const I18N = JSON.parse($("#i18n").textContent);
+const LANG = document.documentElement.lang;
+const t = (key, vars = {}) => String(I18N[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => (Object.hasOwn(vars, name) ? String(vars[name]) : whole));
+/** 복수형: en 만 n 이 1 일 때 `.one`, 나머지는 `.other`. */
+const tn = (key, n, vars = {}) => t(`${key}.${LANG === "en" && n === 1 ? "one" : "other"}`, { n, ...vars });
+/** 공유 모듈(conversations.mjs, session-view.mjs)에 넘기는 글 묶음. */
+const UI = { lang: LANG, t };
+/** 이름 정렬과 날짜의 로캘. */
+const COLLATE = { ko: "ko", en: "en", "zh-CN": "zh" }[LANG] ?? "en";
+const LOCALE = { ko: "ko-KR", en: "en-US", "zh-CN": "zh-CN" }[LANG] ?? "en-US";
+// 오프라인 화면(offline.html)이 고를 언어의 사본. 정본은 서버 config.json 이다.
+try { localStorage.setItem("docent.lang", LANG); } catch {}
+initMobile(t);
 $("#settingsBtn").onclick = () => {
   $("#settings").showModal(); revealSettingsTab();
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
@@ -1038,22 +1069,22 @@ const isCurrent = (c) => c.profileId === profileId && c.sessionId === (current?.
 const scopedUrl = (path, c = capture(), params = {}) => `${path}?${new URLSearchParams({ ...params, profileId: c.profileId })}`;
 const rel = (iso) => {
   const s = (Date.now() - new Date(iso)) / 1000;
-  if (!Number.isFinite(s)) return "시각 알 수 없음";
-  if (s < 60) return "방금"; if (s < 3600) return `${Math.floor(s / 60)}분 전`;
-  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`; return `${Math.floor(s / 86400)}일 전`;
+  if (!Number.isFinite(s)) return t("web.rel.unknown");
+  if (s < 60) return t("web.rel.now"); if (s < 3600) return tn("web.rel.minutes", Math.floor(s / 60));
+  if (s < 86400) return tn("web.rel.hours", Math.floor(s / 3600)); return tn("web.rel.days", Math.floor(s / 86400));
 };
 const BRANCH_SVG = '<svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg>';
 /** 지금 그 폴더의 git 브랜치. 브랜치가 아닌 커밋이면 짧은 커밋 id 와 (브랜치 아님). */
 const branchChip = (s) => {
   const chip = el("span", "session-meta branch");
-  chip.title = s.detached ? "브랜치가 아닌 커밋" : "브랜치";
+  chip.title = s.detached ? t("web.branch.detached") : t("web.branch");
   chip.innerHTML = BRANCH_SVG;
-  chip.append(el("span", "", s.detached ? `${s.branch} (브랜치 아님)` : s.branch));
+  chip.append(el("span", "", s.detached ? t("web.branch.detached_name", { branch: s.branch }) : s.branch));
   return chip;
 };
 
 /** 서버와 주고받는 일은 터미널과 같은 transport 가 한다. 오류에는 서버가 준 문구가 실린다 (ADR 0055). */
-const server = new HttpTransport(location.origin);
+const server = new HttpTransport(location.origin, undefined, t);
 /**
  * 설명 요청(진행 중인 설명, 대기 질문, 중단과 바로잡기, 다시 붙기, 미리 설명, 실시간 사건)은 session-client 가 맡는다.
  * 웹은 입력창 하나를 쓰므로, 중단한 질문은 지금 세션·프로필의 입력창이 비어 있을 때만 돌아온다.
@@ -1067,6 +1098,7 @@ const client = createSessionClient({
   cards: () => [...eventCards.values()].map((card) => ({ thread: card.thread, label: card.displayTitle ?? card.focus.label })),
   newRequestId,
   onChange: applyClientChange,
+  t,
 });
 const busy = () => Boolean(client.active);
 
@@ -1095,7 +1127,7 @@ function fitComposer(input) {
   input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
 }
 
-const PLACEHOLDERS = { idle: "질문 입력하기 (Shift+Enter 줄바꿈)", loading: "이전 대화를 불러오는 중이에요" };
+const PLACEHOLDERS = { idle: t("web.ask.placeholder"), loading: t("web.ask.loading") };
 const placeholderMeasure = document.createElement("canvas").getContext("2d");
 /** 입력창 폭에 맞게 안내 문구를 줄인다. Chrome 은 textarea placeholder 의 CSS 말줄임을 그리지 않으므로 직접 … 를 붙인다. */
 function fitPlaceholder(input, text) {
@@ -1159,12 +1191,12 @@ const STOP_SVG = '<svg class="lc stop" viewBox="0 0 24 24" fill="currentColor" s
 function syncComposer() {
   if ($("#q").value !== state.draft) { $("#q").value = state.draft; fitComposer($("#q")); }
   $("#q").disabled = !current || !profilesReady || historyLoading;
-  setPlaceholder($("#q"), historyLoading ? PLACEHOLDERS.loading : matchMedia("(max-width:600px)").matches ? "질문 입력하기 (Enter 줄바꿈)" : PLACEHOLDERS.idle);
+  setPlaceholder($("#q"), historyLoading ? PLACEHOLDERS.loading : matchMedia("(max-width:600px)").matches ? t("web.ask.placeholder_mobile") : PLACEHOLDERS.idle);
   const send = $("#send");
   send.disabled = $("#q").disabled;
   send.type = busy() ? "button" : "submit";
   send.innerHTML = busy() ? STOP_SVG : SEND_SVG;
-  const sendLabel = busy() ? "설명 중단" : "묻기";
+  const sendLabel = busy() ? t("web.ask.stop") : t("web.ask.send");
   send.setAttribute("aria-label", sendLabel); send.title = sendLabel;
   $("#steer").hidden = !(busy() && state.draft.trim());
   $("#askStatus").textContent = state.status;
@@ -1183,13 +1215,13 @@ function setFocus(focus) {
 
 /** 질문 대상이 있으면 그것을, 없으면 가장 최근 설명을 다시 설명한다. 세션 전체 대화에서 다시 설명한 답은 세션 전체 대화에 남는다 (ADR 0022·0053). */
 function explainTarget() {
-  return state.focus ?? (state.latest ? { ...answerFocus(state.latest), card: null, thread: "" } : null);
+  return state.focus ?? (state.latest ? { ...answerFocus(state.latest, UI), card: null, thread: "" } : null);
 }
 
 function createActionChips(container) {
   for (const action of EXPLAIN_ACTIONS) {
     // 바로 질문: 요청문을 입력창에 채우기만 한다. 사람이 보내기를 눌러야 설명을 요청한다.
-    const b = button(action.label, () => {
+    const b = button(t(`action.${action.name[1]}`), () => {
       if (!explainTarget()) return;
       b.closest("details")?.removeAttribute("open");
       setDraft(action.prompt);
@@ -1206,6 +1238,12 @@ function syncActionChips() {
   }
 }
 
+/** Markdown 번들(markdown.jsx)의 화면 글: 콜아웃 제목, 이미지 안내, 용어 버튼 이름. */
+const MD_LABELS = {
+  note: t("web.md.note"), tip: t("web.md.tip"), important: t("web.md.important"), warning: t("web.md.warning"), caution: t("web.md.warning"),
+  image: (alt) => (alt ? t("web.md.image", { alt }) : t("web.md.image_none")),
+  term: (term) => t("web.term.link", { term }),
+};
 /** used: 같은 답의 앞 블록에서 이미 링크한 용어. 한 답에서 용어는 처음 한 번만 링크한다. */
 function markdown(text, c = capture(), answer = {}, cls = "", used = new Set()) {
   const box = el("div", cls), lower = String(text ?? "").toLowerCase();
@@ -1214,7 +1252,8 @@ function markdown(text, c = capture(), answer = {}, cls = "", used = new Set()) 
   for (const term of terms) if (lower.includes(term.term.toLowerCase())) used.add(term.term.toLowerCase());
   mountMarkdown(box, text, {
     terms,
-    onTerm: (term, opener) => openTerm(term, answerFocus(answer).text || String(text), c, opener),
+    labels: MD_LABELS,
+    onTerm: (term, opener) => openTerm(term, answerFocus(answer, UI).text || String(text), c, opener),
   });
   return box;
 }
@@ -1226,19 +1265,21 @@ function openTerm(term, contextText, c, opener) {
   dialog.id = "termDialog"; dialog.setAttribute("aria-labelledby", "termTitle");
   const heading = el("h2", null, term.term); heading.id = "termTitle";
   const definition = term.gloss || glossary.find((entry) => entry.term.toLowerCase() === term.term.toLowerCase())?.gloss;
-  dialog.append(heading, definition ? markdown(definition, c) : el("p", "notice", "저장된 뜻풀이가 없어요. 원하면 이 내용에서 어떤 뜻인지 새로 물어볼 수 있어요."));
+  dialog.append(heading, definition ? markdown(definition, c) : el("p", "notice", t("web.term.no_gloss")));
   const actions = el("div", "card-actions");
-  const request = button("이 맥락에서 풀이 요청", () => {
+  const request = button(t("web.term.ask"), () => {
     if (!isCurrent(c) || busy() || historyLoading) return;
     dialog.close();
     const name = term.term.length > 200 ? `${term.term.slice(0, 200)}…` : term.term;
-    ask(`"${name}"이라는 용어가 이 내용에서 어떤 뜻이고 왜 필요한지 쉬운 말로 설명해줘.`, { difficulty: "EASY", displayQuestion: `용어 풀이: ${name}` });
+    // 모델용 요청문(ADR 0095 2절 (b))은 번역하지 않는다. 화면에는 지금 언어의 이름을 따로 보낸다.
+    const prompt = `"${name}"이라는 용어가 이 내용에서 어떤 뜻이고 왜 필요한지 쉬운 말로 설명해줘.`;
+    ask(prompt, { difficulty: "EASY", displayQuestion: t("web.term.display", { name }) });
   }, "control event-ask");
   request.disabled = busy() || historyLoading;
-  actions.append(request, button("내 용어 사전 열기", () => {
+  actions.append(request, button(t("web.term.open_glossary"), () => {
     dialog.close(); window.focus();
     showReview().then(() => $("#myGlossary")?.scrollIntoView({ block: "start" }));
-  }), button("닫기", () => dialog.close()));
+  }), button(t("web.close"), () => dialog.close()));
   dialog.append(actions); doc.body.append(dialog); termDialog = dialog;
   dialog.addEventListener("close", () => {
     unmountMarkdown(dialog); dialog.remove();
@@ -1255,18 +1296,18 @@ function chooseTerm(answer, c, opener) {
   const doc = opener.ownerDocument, selection = doc.defaultView.getSelection()?.toString().trim() ?? "";
   termDialog?.close();
   const dialog = doc.createElement("dialog"); dialog.id = "termDialog"; dialog.setAttribute("aria-labelledby", "termTitle");
-  const title = el("h2", null, "어떤 용어가 궁금하세요?"); title.id = "termTitle";
-  const context = answerFocus(answer).text;
-  dialog.append(title, el("p", "notice", "설명 속 단어를 선택하거나 직접 적어 주세요. 저장된 뜻을 먼저 보여 주고, 새 풀이 요청은 따로 확인해요."));
+  const title = el("h2", null, t("web.term.which")); title.id = "termTitle";
+  const context = answerFocus(answer, UI).text;
+  dialog.append(title, el("p", "notice", t("web.term.which_hint")));
   const candidates = [...new Map([...(answer.keywords ?? answer.learning?.keywords ?? []), ...glossary.filter((entry) => context.toLowerCase().includes(entry.term.toLowerCase()))].map((entry) => [entry.term.toLowerCase(), entry])).values()].slice(0, 8);
   const choices = el("div", "card-actions");
   for (const term of candidates) choices.append(button(term.term, () => openTerm(term, context, c, opener), "control term-choice"));
   dialog.append(choices);
-  const form = el("form"), input = el("input"), submit = el("button", null, "뜻 보기");
-  input.id = "termInput"; input.maxLength = 100; input.required = true; input.setAttribute("aria-label", "궁금한 개발 용어"); input.placeholder = "예: API, TypeScript"; input.value = selection.length <= 100 ? selection : "";
+  const form = el("form"), input = el("input"), submit = el("button", null, t("web.term.show"));
+  input.id = "termInput"; input.maxLength = 100; input.required = true; input.setAttribute("aria-label", t("web.term.input")); input.placeholder = t("web.term.input_placeholder"); input.value = selection.length <= 100 ? selection : "";
   submit.type = "submit"; form.append(input, submit);
   form.onsubmit = (event) => { event.preventDefault(); const term = input.value.trim(); if (term) openTerm({ term }, context, c, opener); };
-  dialog.append(form, button("닫기", () => dialog.close()));
+  dialog.append(form, button(t("web.close"), () => dialog.close()));
   doc.body.append(dialog); termDialog = dialog;
   dialog.addEventListener("close", () => {
     dialog.remove();
@@ -1292,22 +1333,22 @@ function renderProfiles() {
 }
 
 function modelPrice(value) {
-  return Number.isFinite(value) && value >= 0 ? `$${value.toLocaleString("en-US", { maximumFractionDigits: 8 })}` : "미상";
+  return Number.isFinite(value) && value >= 0 ? `$${value.toLocaleString("en-US", { maximumFractionDigits: 8 })}` : t("settings.model.unknown_price");
 }
 
 /** 모델을 고르지 않았을 때(기본) 설명에 쓰이는 이 세션의 모델을 한 줄로 (ADR 0069). */
 function sessionModelLabel() {
-  if (!current) return "세션을 고르면 그 세션의 모델로 설명해요";
-  if (!sessionModelInfo) return "이 세션의 모델을 확인하는 중";
+  if (!current) return t("web.model.pick_session");
+  if (!sessionModelInfo) return t("web.model.checking");
   const model = sessionModelInfo.model;
   if (model) return `${model.name} (${model.selector})`;
-  return sessionModelInfo.raw ? `${sessionModelInfo.raw}는 omp 카탈로그에 없어 omp 기본 모델로 설명해요` : "기록에 모델이 없어 omp 기본 모델로 설명해요";
+  return sessionModelInfo.raw ? t("web.model.not_in_catalog", { model: sessionModelInfo.raw }) : t("web.model.none_recorded");
 }
 
 function renderModelSelection() {
   const p = profiles.find((entry) => entry.id === profileId), pending = preferencesPending.has(profileId);
   const selected = modelCatalog?.find((entry) => entry.selector === modelDraft);
-  $("#modelCurrent").textContent = p?.model ? `현재 모델: ${p.model}` : `현재 모델: 세션의 모델. ${sessionModelLabel()}`;
+  $("#modelCurrent").textContent = p?.model ? t("web.model.current", { model: p.model }) : t("web.model.current_session", { detail: sessionModelLabel() });
   $("#modelInputPrice").textContent = modelPrice(selected?.cost?.input);
   $("#modelOutputPrice").textContent = modelPrice(selected?.cost?.output);
   $("#docentModel").disabled = !p || pending;
@@ -1335,7 +1376,9 @@ function renderModelScope() {
 
 function renderModelScopeCount() {
   const p = profiles.find((entry) => entry.id === profileId);
-  $("#modelScopeCount").textContent = p?.modelScope?.length ? `저장됨 ${p.modelScope.length}개${scopeDraft.size !== p.modelScope.length ? `, 지금 고른 것 ${scopeDraft.size}개` : ""}` : `전체${scopeDraft.size ? `, 지금 고른 것 ${scopeDraft.size}개` : ""}`;
+  const base = p?.modelScope?.length ? tn("web.model.scope_saved", p.modelScope.length) : t("web.model.scope_all");
+  const picked = p?.modelScope?.length ? scopeDraft.size !== p.modelScope.length : scopeDraft.size > 0;
+  $("#modelScopeCount").textContent = picked ? t("web.model.scope_picked", { base, n: scopeDraft.size }) : base;
   $("#modelScopeSave").disabled = !p || preferencesPending.has(profileId) || !modelCatalog;
   $("#modelScopeClear").disabled = !p || preferencesPending.has(profileId) || !p?.modelScope;
 }
@@ -1349,7 +1392,7 @@ function renderModelSettings() {
   }
   const select = $("#docentModel"), query = $("#modelSearch").value.trim().toLocaleLowerCase();
   const scope = p?.modelScope?.length ? new Set(p.modelScope) : null;
-  const defaultOption = el("option", null, "세션의 모델 (기본)"); defaultOption.value = "";
+  const defaultOption = el("option", null, t("settings.model.session_default")); defaultOption.value = "";
   select.replaceChildren(defaultOption);
   const groups = new Map();
   for (const model of modelCatalog ?? []) {
@@ -1358,23 +1401,23 @@ function renderModelSettings() {
     if (!keep && query && !`${model.provider} ${model.name} ${model.selector}`.toLocaleLowerCase().includes(query)) continue;
     let group = groups.get(model.provider);
     if (!group) { group = el("optgroup"); group.label = model.provider; groups.set(model.provider, group); select.append(group); }
-    const option = el("option", null, `${model.name} (입력 ${modelPrice(model.cost?.input)}, 출력 ${modelPrice(model.cost?.output)}) ${model.selector}`);
+    const option = el("option", null, t("web.model.option", { name: model.name, input: modelPrice(model.cost?.input), output: modelPrice(model.cost?.output), selector: model.selector }));
     option.value = model.selector; group.append(option);
   }
   if (modelDraft && !modelCatalog?.some((entry) => entry.selector === modelDraft)) {
-    const option = el("option", null, `${modelDraft} (${modelCatalog ? "카탈로그에 없음" : "저장된 선택"})`);
+    const option = el("option", null, t(modelCatalog ? "web.model.missing" : "web.model.saved_choice", { model: modelDraft }));
     option.value = modelDraft; select.append(option);
   }
   select.value = modelDraft;
   const notice = $("#modelCatalogNotice"); notice.replaceChildren();
-  if (modelCatalogLoading) notice.textContent = "모델 목록 불러오는 중.";
+  if (modelCatalogLoading) notice.textContent = t("web.model.loading");
   else if (modelCatalogError) {
-    notice.textContent = `모델 목록 불러오기 실패: ${modelCatalogError} `;
-    notice.append(button("다시 불러오기", loadModelCatalog));
+    notice.textContent = t("web.model.load_failed", { message: modelCatalogError });
+    notice.append(button(t("web.reload"), loadModelCatalog));
   } else if (modelCatalog) {
     const matches = [...groups.values()].reduce((count, group) => count + group.children.length, 0);
-    notice.textContent = query ? `검색 결과 ${matches}개` : scope ? `범위 ${scope.size}개 중 ${matches}개 표시` : "";
-    if (modelDraft && !modelCatalog.some((entry) => entry.selector === modelDraft)) notice.append(el("div", null, "저장된 모델이 목록에 없음. 다른 모델 선택 전까지 유지."));
+    notice.textContent = query ? tn("web.model.search_results", matches) : scope ? t("web.model.scope_shown", { n: matches, total: scope.size }) : "";
+    if (modelDraft && !modelCatalog.some((entry) => entry.selector === modelDraft)) notice.append(el("div", null, t("web.model.saved_missing")));
   }
   renderModelSelection();
   renderModelScope();
@@ -1414,8 +1457,8 @@ async function loadProfiles() {
     }
     await switchProfile(profileId);
   } catch (e) {
-    $("#profileNotice").textContent = `프로필을 불러오지 못했어요: ${e.message}`;
-    $("#profileNotice").append(button("다시 불러오기", loadProfiles));
+    $("#profileNotice").textContent = t("web.profile.load_failed", { message: e.message });
+    $("#profileNotice").append(button(t("web.reload"), loadProfiles));
   }
 }
 
@@ -1475,11 +1518,11 @@ async function showReview() {
   mobileView("review");
   const request = ++reviewRequest, c = capture();
   const body = $("#reviewBody"); clearSurface(body);
-  body.append(el("p", "review-empty", "배운 내용을 불러오는 중이에요."));
+  body.append(el("p", "review-empty", t("web.review.loading")));
   document.querySelectorAll("main > header, #workspace, #liveNotice").forEach((e) => e.hidden = true);
   $("#review").hidden = false;
   $("#reviewBtn").classList.add("on"); $("#reviewBtn").setAttribute("aria-pressed", "true");
-  if (!profilesReady) { body.textContent = "먼저 학습 프로필을 불러와 주세요."; return; }
+  if (!profilesReady) { body.textContent = t("web.review.need_profile"); return; }
   try {
     const data = await server.json(scopedUrl("/api/wiki", c));
     if (!isCurrent(c) || view !== "review" || request !== reviewRequest) return;
@@ -1487,11 +1530,11 @@ async function showReview() {
   } catch (e) {
     if (!isCurrent(c) || view !== "review" || request !== reviewRequest) return;
     body.textContent = "";
-    body.append(el("div", "a err", `배운 내용을 불러오지 못했어요: ${e.message}`), button("다시 불러오기", showReview));
+    body.append(el("div", "a err", t("web.review.load_failed", { message: e.message })), button(t("web.reload"), showReview));
   }
 }
 
-const WIKI_SORTS = { count: "자주 나온 순", recent: "최근 순", name: "가나다순" };
+const WIKI_SORTS = ["count", "recent", "name"];
 let wikiQuery = "", wikiSort = "count";
 
 /** 배운 내용은 단어 중심 사전이다. */
@@ -1499,21 +1542,21 @@ function renderReview(data, c) {
   const body = $("#reviewBody"); clearSurface(body);
   const dict = el("section", "review-block"); dict.id = "myGlossary";
   const tools = el("div", "wiki-tools"), search = el("input"), sort = el("select"), count = el("span", "review-meta");
-  search.type = "search"; search.placeholder = "용어 찾기"; search.value = wikiQuery; search.setAttribute("aria-label", "용어 찾기");
-  for (const [value, label] of Object.entries(WIKI_SORTS)) { const option = el("option", null, label); option.value = value; sort.append(option); }
-  sort.value = wikiSort; sort.setAttribute("aria-label", "정렬");
+  search.type = "search"; search.placeholder = t("web.wiki.search"); search.value = wikiQuery; search.setAttribute("aria-label", t("web.wiki.search"));
+  for (const value of WIKI_SORTS) { const option = el("option", null, t(`web.wiki.sort.${value}`)); option.value = value; sort.append(option); }
+  sort.value = wikiSort; sort.setAttribute("aria-label", t("web.list.sort"));
   tools.append(search, sort, count);
   dict.append(tools);
   if (data.pending) {
-    const row = el("div", "wiki-pending"), message = el("span", "notice", `용어를 아직 정리하지 않은 문답 ${data.pending}개`);
+    const row = el("div", "wiki-pending"), message = el("span", "notice", tn("web.wiki.pending", data.pending));
     message.setAttribute("role", "status");
-    const run = button("용어 정리", async () => {
-      run.disabled = true; message.textContent = "용어 정리 중. 모델 호출 1회, 최대 30개.";
+    const run = button(t("web.wiki.extract"), async () => {
+      run.disabled = true; message.textContent = t("web.wiki.extracting");
       try {
         await server.json("/api/wiki/extract", { method: "POST", body: { profileId: c.profileId } });
         loadGlossary();
         if (isCurrent(c) && view === "review") showReview();
-      } catch (e) { if (isCurrent(c)) { message.textContent = `용어 정리 실패: ${e.message}`; run.disabled = false; } }
+      } catch (e) { if (isCurrent(c)) { message.textContent = t("web.wiki.extract_failed", { message: e.message }); run.disabled = false; } }
     });
     row.append(message, run); dict.append(row);
   }
@@ -1523,10 +1566,10 @@ function renderReview(data, c) {
     const query = wikiQuery.trim().toLowerCase();
     const entries = data.entries.filter((entry) => !query || `${entry.term} ${entry.gloss}`.toLowerCase().includes(query));
     if (wikiSort === "recent") entries.sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
-    else if (wikiSort === "name") entries.sort((a, b) => a.term.localeCompare(b.term, "ko"));
-    count.textContent = `용어 ${entries.length}개`;
+    else if (wikiSort === "name") entries.sort((a, b) => a.term.localeCompare(b.term, COLLATE));
+    count.textContent = tn("web.wiki.count", entries.length);
     for (const entry of entries) list.append(wikiEntry(entry, data.answers, c));
-    if (!entries.length) list.append(el("p", "review-empty", query ? "찾는 용어가 없어요." : "아직 모인 용어가 없어요. 질문을 하면 답의 핵심 용어가 여기 모여요."));
+    if (!entries.length) list.append(el("p", "review-empty", query ? t("web.wiki.not_found") : t("web.wiki.empty")));
   };
   search.oninput = () => { wikiQuery = search.value; draw(); };
   sort.onchange = () => { wikiSort = sort.value; draw(); };
@@ -1535,7 +1578,7 @@ function renderReview(data, c) {
 
 function wikiEntry(entry, answers, c) {
   const box = el("details", "wiki-entry"), summary = el("summary");
-  summary.append(el("strong", "wiki-term", entry.term), el("span", "wiki-gloss", entry.gloss), el("span", "review-meta", `${entry.count}회`));
+  summary.append(el("strong", "wiki-term", entry.term), el("span", "wiki-gloss", entry.gloss), el("span", "review-meta", tn("web.wiki.times", entry.count)));
   box.append(summary);
   box.addEventListener("toggle", () => {
     if (!box.open || box.dataset.ready) return;
@@ -1552,11 +1595,11 @@ function wikiEntry(entry, answers, c) {
         if (detail.hidden || detail.childElementCount) return;
         if (answers[context.id]) detail.append(renderAnswer(answers[context.id], c, true));
         const session = context.sessionId && sessions.find((s) => s.id === context.sessionId);
-        if (session) detail.append(button("이 대화의 세션 열기", () => select(session)));
+        if (session) detail.append(button(t("web.wiki.open_session"), () => select(session)));
       };
       item.append(link, detail); contexts.append(item);
     }
-    box.append(el("div", "wiki-label", "관련 대화"), contexts);
+    box.append(el("div", "wiki-label", t("web.wiki.related")), contexts);
   });
   return box;
 }
@@ -1565,12 +1608,12 @@ function wikiEntry(entry, answers, c) {
 function codePreview(code) {
   const lines = code.text.split("\n"), preview = lines.slice(0, 4).join("\n");
   const wrap = el("div", "wiki-code"), pre = el("pre", null, preview);
-  wrap.append(el("div", "wiki-label", `코드 핵심${code.lang ? ` (${code.lang})` : ""}`), pre);
+  wrap.append(el("div", "wiki-label", code.lang ? t("web.wiki.code_lang", { lang: code.lang }) : t("web.wiki.code")), pre);
   if (lines.length > 4) {
-    const toggle = button(`코드 전체 보기 (${lines.length}줄)`, () => {
+    const toggle = button(tn("web.wiki.code_all", lines.length), () => {
       const open = pre.textContent === preview;
       pre.textContent = open ? code.text : preview;
-      toggle.textContent = open ? "접기" : `코드 전체 보기 (${lines.length}줄)`;
+      toggle.textContent = open ? t("web.collapse") : tn("web.wiki.code_all", lines.length);
     });
     wrap.append(toggle);
   }
@@ -1584,7 +1627,7 @@ function evidenceBlock(title, entry, selected = false, c = capture()) {
   block.append(el("h3", null, title));
   if (entry) {
     const text = entry.text ?? entry.excerpt ?? "";
-    block.append(el("div", "notice", sourceLabel(entry)));
+    block.append(el("div", "notice", sourceLabel(entry, UI)));
     block.append(entry.role === "tool" ? el("pre", null, text) : markdown(text, c, {}, "evidence-original"));
   }
   return block;
@@ -1602,24 +1645,24 @@ async function openEvidence(citation, c = capture(), opener = null) {
   const request = ++evidenceRequest;
   evidenceOpener = opener; fitEvidenceDrawer(); $("#evidencePanel").hidden = false;
   const body = $("#evidenceBody"); clearSurface(body);
-  body.append(el("p", "notice", "현재 원문을 확인하는 중이에요."), evidenceBlock("답변 당시 저장한 발췌", citation, false, c));
+  body.append(el("p", "notice", t("web.evidence.checking")), evidenceBlock(t("web.evidence.saved"), citation, false, c));
   $("#evidenceClose").focus();
   try {
     const result = await server.json(scopedUrl("/api/evidence", c, { id: citation.sessionId, ref: citation.id }));
     if (!isCurrent(c) || request !== evidenceRequest || $("#evidencePanel").hidden) return;
     clearSurface(body);
-    body.append(el("p", "notice", result.available ? "현재 원문에서 확인한 근거예요." : "현재 원문을 확인할 수 없어요. 저장된 발췌는 현재 원문이 아니에요."));
+    body.append(el("p", "notice", result.available ? t("web.evidence.found") : t("web.evidence.unavailable")));
     if (result.message) body.append(el("p", "notice", result.message));
     if (result.available) {
-      for (const entry of result.before ?? []) body.append(evidenceBlock("바로 앞 기록", entry, false, c));
-      body.append(evidenceBlock("설명에 쓴 부분 (현재 원문)", result.selected, true, c));
-      for (const entry of result.after ?? []) body.append(evidenceBlock("바로 뒤 기록", entry, false, c));
-    } else if (result.selected) body.append(evidenceBlock("저장해 둔 발췌 (현재 원문과는 연결되지 않음)", result.selected, true, c));
-    body.append(evidenceBlock("답변 당시 저장한 발췌", citation, false, c));
+      for (const entry of result.before ?? []) body.append(evidenceBlock(t("web.evidence.before"), entry, false, c));
+      body.append(evidenceBlock(t("web.evidence.selected"), result.selected, true, c));
+      for (const entry of result.after ?? []) body.append(evidenceBlock(t("web.evidence.after"), entry, false, c));
+    } else if (result.selected) body.append(evidenceBlock(t("web.evidence.saved_unlinked"), result.selected, true, c));
+    body.append(evidenceBlock(t("web.evidence.saved"), citation, false, c));
   } catch (e) {
     if (!isCurrent(c) || request !== evidenceRequest) return;
     clearSurface(body);
-    body.append(el("p", "notice", `원문을 확인하지 못했어요: ${e.message}`), evidenceBlock("답변 당시 저장한 발췌 (현재 원문은 확인하지 못함)", citation, false, c), button("원문 다시 확인", () => openEvidence(citation, c, opener)));
+    body.append(el("p", "notice", t("web.evidence.failed", { message: e.message })), evidenceBlock(t("web.evidence.saved_unchecked"), citation, false, c), button(t("web.evidence.retry"), () => openEvidence(citation, c, opener)));
   }
 }
 
@@ -1630,7 +1673,7 @@ function closeEvidence(restoreFocus = true) {
 }
 
 function renderRefreshed() {
-  $("#refreshed").textContent = refreshFailed ? "갱신 실패" : refreshedAt ? `갱신: ${rel(refreshedAt)}` : "";
+  $("#refreshed").textContent = refreshFailed ? t("web.refreshed.failed") : refreshedAt ? t("web.refreshed.at", { when: rel(refreshedAt) }) : "";
 }
 
 // omp 는 Nerd Font 기호 모드에서 세션 제목 맨 앞에 Nerd Font 아이콘(사용자 정의 영역 글자)을 넣는다.
@@ -1681,7 +1724,7 @@ const AGENT_FALLBACK = lucide('<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rec
 const MACHINE_ICON = lucide('<path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/>');
 const FOLDER_ICON = lucide('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>');
 const agentIcon = (provider) => AGENT_ICONS[provider] ?? AGENT_FALLBACK;
-const autoLabel = (s) => AUTO_LABEL[s.auto] ?? "자동 실행";
+const autoLabel = (s) => (Object.hasOwn(AUTO_LABEL, String(s.auto)) ? t(`session.auto.${s.auto}`) : t("web.auto"));
 
 /** 세션 카드에 보여 줄 항목(이 기기에 저장, ADR 0035 처럼 서버에는 쓰지 않는다). 기본은 예전 카드와 같은 정보 전부. */
 const CARD_FIELDS = ["recent", "folder", "repo", "branch", "host", "provider", "workspace", "time"];
@@ -1770,7 +1813,7 @@ function syncHeaderTitle() {
 
 /** 머리글 보조 줄: 폴더, 구동환경, 기기, 워크트리, 브랜치, 자동 실행이면 그 종류. */
 function syncHeaderSub(s) {
-  $("#sub").textContent = [s.project, agentLabel(s.provider), s.host, s.worktree && `워크트리 ${s.worktree}`, s.branch && `브랜치 ${s.branch}`, isAuto(s) && `자동 실행: ${autoLabel(s)}`].filter(Boolean).join(", ");
+  $("#sub").textContent = [s.project, agentLabel(s.provider), s.host, s.worktree && t("web.sub.worktree", { name: s.worktree }), s.branch && t("web.sub.branch", { name: s.branch }), isAuto(s) && t("web.sub.auto", { kind: autoLabel(s) })].filter(Boolean).join(t("punct.list_sep"));
 }
 
 /** 선택한 프로필의 세션 이름과 고정을 받는다. 프로필이 바뀌었거나 그 사이 설정을 썼으면 받은 값을 버린다. */
@@ -1795,7 +1838,7 @@ async function updateSessionPref(s, patch) {
     await server.json("/api/session-prefs", { method: "POST", body: { profileId: id, id: s.id, ...patch } });
   } catch (error) {
     if (id === profileId) {
-      sessionNotice(`세션 설정을 저장하지 못했어요: ${error.message}`);
+      sessionNotice(t("web.session.pref_failed", { message: error.message }));
       // 이 쓰기만 떠 있으면 서버 값으로 다시 받는다. 다른 쓰기가 겹치면 그 쓰기가 화면을 이끈다.
       if (prefsWrites === 1) { sessionPrefMap = new Map(); void loadSessionPrefs(); }
     }
@@ -1807,7 +1850,7 @@ const time = (value) => Date.parse(value) || 0;
 function sessionOrder(a, b) {
   const pin = Number(isPinned(b)) - Number(isPinned(a));
   if (pin) return pin;
-  const by = sortMode === "name" ? sessionName(a).localeCompare(sessionName(b), "ko") : sortMode === "started" ? time(b.started) - time(a.started) : time(b.updated) - time(a.updated);
+  const by = sortMode === "name" ? sessionName(a).localeCompare(sessionName(b), COLLATE) : sortMode === "started" ? time(b.started) - time(a.started) : time(b.updated) - time(a.updated);
   return by || time(b.updated) - time(a.updated) || a.id.localeCompare(b.id);
 }
 
@@ -1821,8 +1864,8 @@ function chip(kind, icon, text, title) {
 
 /** 카드 정보의 Herdr 작업 공간과 폴더 경로(홈은 ~ 로 줄임). */
 function workspaceMeta(s) {
-  const space = el("span", "session-meta workspace", s.herdr.label || `작업 공간 ${s.herdr.number}`);
-  space.title = `Herdr 작업 공간 ${s.herdr.number}, 창 ${s.herdr.pane}`;
+  const space = el("span", "session-meta workspace", s.herdr.label || t("web.workspace", { number: s.herdr.number }));
+  space.title = t("web.workspace.tip", { number: s.herdr.number, pane: s.herdr.pane });
   return space;
 }
 function folderMeta(s, meta, tail = false) {
@@ -1843,20 +1886,20 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
   if (layout === "full") {
     const second = !show.recent ? "" : first === "recent" ? (s.recent ? name : "") : (s.recent ?? "");
     b.append(el("span", "t", lead));
-    if (second) { const line = el("span", "r", second); line.title = `${first === "recent" ? "세션 이름" : "최근 작업"}: ${second}`; b.append(line); }
+    if (second) { const line = el("span", "r", second); line.title = t("web.labeled", { label: first === "recent" ? t("settings.card.first.name") : t("web.card.field.recent"), value: second }); b.append(line); }
     const chips = el("span", "sess-chips");
-    if (show.provider && chipsOn.agent) { const label = agentLabel(s.provider); chips.append(chip("agent", agentIcon(s.provider), label, `구동환경: ${label}`)); }
-    if (show.host && chipsOn.host) chips.append(chip("machine", MACHINE_ICON, hostLabel(s.host), `기기: ${hostLabel(s.host)}`));
+    if (show.provider && chipsOn.agent) { const label = agentLabel(s.provider); chips.append(chip("agent", agentIcon(s.provider), label, t("web.labeled", { label: t("web.card.field.provider"), value: label }))); }
+    if (show.host && chipsOn.host) chips.append(chip("machine", MACHINE_ICON, hostLabel(s.host, UI), t("web.labeled", { label: t("web.card.field.host"), value: hostLabel(s.host, UI) })));
     if (chips.childElementCount) b.append(chips);
     const meta = el("span", "m");
     if (show.workspace && s.herdr) meta.append(workspaceMeta(s));
     if (show.repo && s.repo) meta.append(el("span", "session-meta repo", s.repo));
-    if (show.repo && s.worktree) { const tree = el("span", "session-meta worktree", s.worktree); tree.title = "워크트리"; meta.append(tree); }
+    if (show.repo && s.worktree) { const tree = el("span", "session-meta worktree", s.worktree); tree.title = t("web.worktree"); meta.append(tree); }
     if (show.folder) folderMeta(s, meta);
     if (show.branch && s.branch) meta.append(branchChip(s));
     if (show.time) {
-      if (time(s.started)) meta.append(el("span", "session-meta time", `시작 ${rel(s.started)}`));
-      meta.append(working ? el("span", "session-meta activity", "작업 중") : el("span", "session-meta time", `마지막 출력 ${rel(s.updated)}`));
+      if (time(s.started)) meta.append(el("span", "session-meta time", t("web.started", { when: rel(s.started) })));
+      meta.append(working ? el("span", "session-meta activity", t("web.working")) : el("span", "session-meta time", t("web.last_output", { when: rel(s.updated) })));
     }
     if (meta.childElementCount) b.append(meta);
   } else {
@@ -1865,17 +1908,17 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
     const line = el("span", "sess-line"), agent = show.provider && chipsOn.agent;
     const icon = el("span", `sess-icon${working ? " live" : ""}`);
     if (agent) icon.innerHTML = agentIcon(s.provider);
-    icon.title = [agent && `구동환경: ${agentLabel(s.provider)}`, working && "작업 중"].filter(Boolean).join(", ");
+    icon.title = [agent && t("web.labeled", { label: t("web.card.field.provider"), value: agentLabel(s.provider) }), working && t("web.working")].filter(Boolean).join(t("punct.list_sep"));
     line.append(icon);
     line.append(el("span", "t", lead));
-    if (working) line.append(el("span", "visually-hidden", "작업 중"));
+    if (working) line.append(el("span", "visually-hidden", t("web.working")));
     b.append(line);
     if (layout === "two") {
       const meta = el("span", "m line");
       if (show.folder) folderMeta(s, meta, true);
       if (show.branch && s.branch) meta.append(branchChip(s));
-      if (show.time) { const at = el("span", "session-meta time", rel(s.updated)); at.title = `마지막 출력 ${rel(s.updated)}`; meta.append(at); }
-      if (show.host && chipsOn.host) meta.append(el("span", "session-meta host", hostLabel(s.host)));
+      if (show.time) { const at = el("span", "session-meta time", rel(s.updated)); at.title = t("web.last_output", { when: rel(s.updated) }); meta.append(at); }
+      if (show.host && chipsOn.host) meta.append(el("span", "session-meta host", hostLabel(s.host, UI)));
       if (show.workspace && s.herdr) meta.append(workspaceMeta(s));
       // 경로가 보이면 레포 이름은 경로 끝과 겹치므로 경로를 끈 때만 보인다.
       if (show.repo && s.repo && !show.folder) meta.append(el("span", "session-meta repo", s.repo));
@@ -1883,8 +1926,8 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
     }
   }
   const pin = el("button", "sess-pin"); pin.type = "button"; pin.innerHTML = PIN_SVG;
-  const label = pinned ? "고정 해제" : "고정";
-  pin.setAttribute("aria-pressed", String(pinned)); pin.setAttribute("aria-label", `${label}: ${name}`); pin.title = label;
+  const label = pinned ? t("web.unpin") : t("web.pin");
+  pin.setAttribute("aria-pressed", String(pinned)); pin.setAttribute("aria-label", t("web.labeled", { label, value: name })); pin.title = label;
   pin.disabled = !profilesReady; pin.dataset.focus = `p:${s.id}`;
   pin.onclick = () => {
     void updateSessionPref(s, { pinned: !pinned });
@@ -1912,7 +1955,7 @@ function sessionList(items, key, show, first, chipsOn) {
   for (const s of people.slice(0, shown)) list.append(sessionRow(s, show, first, chipsOn));
   box.append(list);
   if (people.length > shown) {
-    const more = button(`더 보기 (${people.length - shown}개 남음)`, () => {
+    const more = button(tn("web.more", people.length - shown), () => {
       pageLimits.set(key, shown + SESSION_PAGE); renderSessions();
       document.querySelectorAll("#sessions .sess-list .sess")[shown]?.focus();
     }, "pill more-sessions");
@@ -1920,7 +1963,7 @@ function sessionList(items, key, show, first, chipsOn) {
   }
   if (autos.length) {
     const section = el("section", "auto-list");
-    section.append(el("h3", "list-head", `자동 실행 ${autos.length}개`));
+    section.append(el("h3", "list-head", tn("web.auto_count", autos.length)));
     for (const s of autos) section.append(autoRow(s));
     box.append(section);
   }
@@ -1965,15 +2008,16 @@ function drillBar(view, pool, total, fold) {
   const bar = el("div", "drill-bar");
   const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || hasOtherHosts(pool)));
   if (levels.length) {
-    const crumbs = el("nav", "crumbs"); crumbs.setAttribute("aria-label", "세션 위치");
+    const crumbs = el("nav", "crumbs"); crumbs.setAttribute("aria-label", t("web.crumbs"));
     for (const [i, level] of levels.entries()) {
       if (i) { const sep = el("span", "crumb-sep", "›"); sep.setAttribute("aria-hidden", "true"); crumbs.append(sep); }
       const step = view.steps.find((entry) => entry.level === level);
       // 고르지 않은 단계는 단계 이름(기기, 구동환경, 프로젝트)을 흐리게 보인다. 고른 단계를 누르면 그 단계부터 다시 고른다.
       const node = button("", () => goTo(level, null), `crumb ${level}${step ? "" : " unset"}`);
       node.innerHTML = CRUMB_ICON[level](step?.key);
-      node.append(el("span", "", step ? step.label : LEVEL_LABEL[level]));
-      node.title = step ? `${LEVEL_LABEL[level]}: ${step.label}, 다시 고르기` : `${LEVEL_LABEL[level]}: 아직 고르지 않음`; node.setAttribute("aria-label", node.title);
+      const levelName = t(`session.level.${level}`);
+      node.append(el("span", "", step ? step.label : levelName));
+      node.title = step ? t("web.crumb.picked", { level: levelName, value: step.label }) : t("web.crumb.unset", { level: levelName }); node.setAttribute("aria-label", node.title);
       node.disabled = !step || step.skipped; node.dataset.focus = `l:${level}`;
       if (view.level === level) node.setAttribute("aria-current", "step");
       crumbs.append(node);
@@ -1985,7 +2029,7 @@ function drillBar(view, pool, total, fold) {
   const toggle = el("label", "sess-switch working-only"), box = el("input", "switch");
   box.type = "checkbox"; box.checked = workingOnly; box.disabled = !working && !workingOnly; box.dataset.focus = "working";
   box.onchange = () => { workingOnly = box.checked; renderSessions(); $("#sessions").scrollTop = 0; };
-  toggle.append("작업 중만 보기", el("b", "", String(working)), box);
+  toggle.append(t("web.working_only"), el("b", "", String(working)), box);
   meta.append(el("span", "", total), toggle);
   bar.append(meta);
   return bar;
@@ -1998,9 +2042,9 @@ function choiceCard(level, choice) {
   if (level !== "project") name.innerHTML = level === "agent" ? agentIcon(choice.key) : MACHINE_ICON;
   name.append(el("span", "", choice.label));
   const meta = el("span", "choice-meta");
-  meta.append(el("span", "", `세션 ${choice.count}개`));
-  if (choice.working) meta.append(el("span", "activity", `● 작업 중 ${choice.working}`));
-  if (choice.latest) meta.append(el("span", "", `최근 ${rel(new Date(choice.latest).toISOString())}`));
+  meta.append(el("span", "", tn("web.sessions.count", choice.count)));
+  if (choice.working) meta.append(el("span", "activity", t("web.choice.working", { n: choice.working })));
+  if (choice.latest) meta.append(el("span", "", t("web.choice.recent", { when: rel(new Date(choice.latest).toISOString()) })));
   b.append(name, meta);
   return b;
 }
@@ -2025,19 +2069,19 @@ function renderSessionList(box) {
   const pool = all.filter((s) => inPeriod(s, cutoff) && !(hideDone && isFinished(s) && !kept(s)));
   const show = cardShow(), first = cardFirst(), multiHost = hasOtherHosts(pool), poolSet = new Set(pool);
   const allChips = { agent: true, host: multiHost };
-  const countText = (n) => { const den = Math.max(all.length, n); return n === den ? `세션 ${n}개` : `세션 ${n}개, 전체 ${den}개`; };
+  const countText = (n) => { const den = Math.max(all.length, n); return n === den ? tn("web.sessions.count", n) : t("web.sessions.of_total", { count: tn("web.sessions.count", n), total: den }); };
   const empty = (text) => box.append(el("p", "side-empty", text));
-  const emptyAll = sessions.length ? "조건에 맞는 세션이 없어요. 기간을 넓히거나 끝난 세션이나 자동 실행을 보이게 해 보세요." : "아직 세션이 없어요.";
+  const emptyAll = sessions.length ? t("web.sessions.none_match") : t("web.sessions.none");
   if (query) {
     // 검색은 단계를 건너뛰고 전체에서 찾는다. 고정했거나 열린 자동 실행 세션도 찾는다.
     const matches = sessions.filter((s) => (poolSet.has(s) || kept(s)) && [sessionName(s), s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, agentLabel(s.provider), isAuto(s) ? autoLabel(s) : "", s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))).sort(sessionOrder);
     const bar = el("div", "drill-bar"), meta = el("div", "drill-meta");
-    meta.append(el("span", "", `전체에서 찾음, ${countText(matches.length)}`)); bar.append(meta); box.append(bar);
-    if (!matches.length) empty("찾는 세션이 없어요.");
+    meta.append(el("span", "", t("web.sessions.found", { count: countText(matches.length) }))); bar.append(meta); box.append(bar);
+    if (!matches.length) empty(t("web.sessions.not_found"));
     else box.append(sessionList(matches, `q:${query}`, show, first, allChips));
     return;
   }
-  const view = drill(pool, { scope, enabled: levelsOn });
+  const view = drill(pool, { scope, enabled: levelsOn }, UI);
   // 화면에 반영된 범위만 기억한다. 저장(localStorage)은 사용자가 이동할 때(goTo)만 하므로, 15초 새로고침에 peer 가 잠깐 빠지거나
   // 필터를 잠깐 바꿔도 저장된 범위는 남아 있다가 돌아오면 원래 자리로 돌아온다.
   if (pool.length) resolvedScope = view.scope;
@@ -2051,20 +2095,20 @@ function renderSessionList(box) {
   else if (fold) box.append(fold);
   if (pinnedOut.length) {
     const section = el("section", "pinned-list");
-    section.append(el("h3", "list-head", "고정"));
+    section.append(el("h3", "list-head", t("web.sessions.pinned")));
     for (const s of pinnedOut) section.append(sessionRow(s, show, first, allChips));
     box.append(section);
   }
   if (!pool.length) { empty(emptyAll); return; }
   if (choosing) {
     const section = el("section", "choice-list");
-    section.append(el("h3", "list-head", `${LEVEL_LABEL[view.level]} 고르기`));
+    section.append(el("h3", "list-head", t("web.sessions.choose", { level: t(`session.level.${view.level}`) })));
     for (const choice of view.choices) section.append(choiceCard(view.level, choice));
     box.append(section);
     return;
   }
-  if (!items.length) { empty(workingOnly ? "작업 중인 세션이 없어요." : emptyAll); return; }
-  if (pinnedOut.length) box.append(el("h3", "list-head", workingOnly ? "작업 중" : "이 범위의 세션"));
+  if (!items.length) { empty(workingOnly ? t("web.sessions.none_working") : emptyAll); return; }
+  if (pinnedOut.length) box.append(el("h3", "list-head", workingOnly ? t("web.working") : t("web.sessions.in_scope")));
   const passed = new Set(view.steps.map((step) => step.level));
   box.append(sessionList(items, `${workingOnly ? "w" : "s"}:${JSON.stringify(view.steps.map((step) => step.key))}`, show, first, { agent: !passed.has("agent"), host: multiHost && !passed.has("host") }));
 }
@@ -2075,7 +2119,7 @@ function currentFold(s, show, first, chips) {
   fold.open = saved("currentFold") === "1";
   fold.ontoggle = () => remember("currentFold", fold.open ? "1" : "0");
   summary.dataset.focus = "current";
-  summary.append(el("span", "", "지금 연 세션"), el("span", "current-name", sessionName(s)));
+  summary.append(el("span", "", t("web.sessions.current")), el("span", "current-name", sessionName(s)));
   summary.insertAdjacentHTML("beforeend", Q_MORE_SVG);
   fold.append(summary, isAuto(s) && !isPinned(s) ? autoRow(s) : sessionRow(s, show, first, chips));
   return fold;
@@ -2091,23 +2135,23 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   info.open = keepOpen && Boolean(shown?.open);
   const infoSummary = el("summary");
   infoSummary.innerHTML = '<svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
-  infoSummary.append("세션 정보"); info.append(infoSummary);
+  infoSummary.append(t("web.info")); info.append(infoSummary);
   const fields = el("dl");
-  const date = (value) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString("ko-KR") : "확인되지 않음";
+  const date = (value) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(LOCALE) : t("web.info.unknown");
   const customName = sessionPrefMap.get(s.id)?.name;
-  for (const [label, value] of [["원래 제목", customName && s.title], ["구동환경", agentLabel(s.provider)], ["작업 폴더", s.cwd], ["레포지토리", s.repo], ["워크트리", s.worktree], ["브랜치", s.branch], ["자동 실행", isAuto(s) && autoLabel(s)], ["기기", s.host || "로컬"], ["SSH 접속", s.ssh && `ssh ${s.ssh}`], ["Herdr 작업 공간", s.herdr && (s.herdr.label || `작업 공간 ${s.herdr.number}`)], ["시작", date(s.started)], ["최근 활동", date(s.updated)], ["첫 요청", s.first]]) {
+  for (const [label, value] of [[t("web.info.title"), customName && s.title], [t("web.card.field.provider"), agentLabel(s.provider)], [t("web.info.cwd"), s.cwd], [t("web.info.repo"), s.repo], [t("web.worktree"), s.worktree], [t("web.branch"), s.branch], [t("web.auto"), isAuto(s) && autoLabel(s)], [t("web.card.field.host"), s.host || t("web.info.local")], [t("web.info.ssh"), s.ssh && `ssh ${s.ssh}`], [t("web.card.field.workspace_tip"), s.herdr && (s.herdr.label || t("web.workspace", { number: s.herdr.number }))], [t("web.info.started"), date(s.started)], [t("web.info.updated"), date(s.updated)], [t("web.info.first"), s.first]]) {
     if (value) fields.append(el("dt", null, label), el("dd", null, value));
   }
   const actions = el("div", "info-actions"), pinned = isPinned(s);
-  const renameButton = button("이름 바꾸기", () => beginRename(), "control");
-  const pinButton = button(pinned ? "고정 해제" : "고정", () => updateSessionPref(s, { pinned: !pinned }), "control");
+  const renameButton = button(t("web.info.rename"), () => beginRename(), "control");
+  const pinButton = button(pinned ? t("web.unpin") : t("web.pin"), () => updateSessionPref(s, { pinned: !pinned }), "control");
   pinButton.setAttribute("aria-pressed", String(pinned));
   renameButton.disabled = pinButton.disabled = !profilesReady;
   actions.append(renameButton, pinButton);
   // Enter 는 저장, Esc 는 취소. 비우고 저장하면 원래 제목으로 돌아간다.
   function beginRename() {
     const form = el("form", "rename-form"), input = el("input");
-    input.maxLength = 80; input.value = [...(customName ?? s.title)].slice(0, 80).join(""); input.placeholder = s.title; input.setAttribute("aria-label", "세션 이름");
+    input.maxLength = 80; input.value = [...(customName ?? s.title)].slice(0, 80).join(""); input.placeholder = s.title; input.setAttribute("aria-label", t("web.info.name"));
     const close = () => { actions.replaceChildren(renameButton, pinButton); renameButton.focus(); };
     form.onsubmit = (event) => {
       event.preventDefault();
@@ -2116,11 +2160,11 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
       close(); void updateSessionPref(s, { name: name || null });
     };
     input.onkeydown = (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } };
-    const save = el("button", "control", "저장"); save.type = "submit";
-    form.append(input, save, button("취소", close, "control"));
+    const save = el("button", "control", t("web.save")); save.type = "submit";
+    form.append(input, save, button(t("web.cancel"), close, "control"));
     actions.replaceChildren(form); input.focus(); input.select();
   }
-  const pop = el("div", "session-pop"), link = el("a", null, "기록 원문 열기");
+  const pop = el("div", "session-pop"), link = el("a", null, t("web.info.transcript"));
   link.href = `/api/transcript?id=${encodeURIComponent(s.id)}`; link.target = "_blank"; link.rel = "noopener";
   pop.append(fields, actions, link); info.append(pop); $("#sessionInfo").replaceChildren(info);
 }
@@ -2134,7 +2178,7 @@ async function select(s) {
   syncHeaderSub(s);
   renderSessionInfo(s);
   const log = $("#log"), flow = $("#flow"); clearSurface(log); clearSurface(flow);
-  flow.append(el("p", "empty flow-empty", "AI의 질문, 결과, 계획이 도착하면 여기에 쌓여요."));
+  flow.append(el("p", "empty flow-empty", t("web.flow.waiting")));
   $("#liveNotice").textContent = ""; state.status = ""; setStage(); syncComposer();
   loadGlossary(); void loadSessionModel(c);
   try {
@@ -2145,7 +2189,7 @@ async function select(s) {
     state.status = "";
   } catch (e) {
     if (!isCurrent(c)) return;
-    state.status = `이전 대화를 불러오지 못했어요: ${e.message}`;
+    state.status = t("web.history.failed", { message: e.message });
   }
   if (!isCurrent(c)) return;
   historyLoading = false; syncComposer();
@@ -2155,7 +2199,7 @@ async function select(s) {
   client.rejoin().catch(() => {});
 }
 
-const EVENT_LABEL = { question: "질문", result: "작업 결과", plan: "계획" };
+const EVENT_LABEL = { question: t("web.event.question"), result: t("web.event.result"), plan: t("web.event.plan") };
 const EVENT_ICON = {
   question: '<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>',
   result: '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
@@ -2175,7 +2219,7 @@ function catChip(type) {
 
 function setStar(b, on) {
   if (!b) return;
-  const label = on ? "즐겨찾기 해제" : "즐겨찾기";
+  const label = on ? t("web.fav.remove") : t("web.fav");
   b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", label); b.dataset.tip = label;
 }
 
@@ -2196,7 +2240,7 @@ async function toggleFavorite(focus) {
   } catch (e) {
     if (!isCurrent(c)) return;
     on ? favoriteThreads.delete(key) : favoriteThreads.add(key); syncFavorites();
-    state.status = `즐겨찾기 저장 실패: ${e.message}`; syncComposer();
+    state.status = t("web.fav.failed", { message: e.message }); syncComposer();
   }
 }
 
@@ -2208,8 +2252,8 @@ function setStage() {
   $("#chatIntro").hidden = stage === "chat"; $("#chatBody").hidden = stage !== "chat";
   $("#threadStar").hidden = $("#threadClose").hidden = stage !== "chat";
   // 카드 대화는 맨 위 AI 출력 메시지가 제목 역할을 한다. 제목 줄에는 같은 문장을 다시 쓰지 않는다.
-  $("#chatSub").textContent = stage === "chat" && !state.focus ? "세션 전체 대화" : "";
-  $("#chatIntroText").textContent = current ? "작업 내용에서 카드를 누르면 그 내용에 대한 대화가 열려요." : "세션을 고르면 작업 내용이 열려요.";
+  $("#chatSub").textContent = stage === "chat" && !state.focus ? t("conv.all") : "";
+  $("#chatIntroText").textContent = current ? t("web.chat.intro") : t("web.chat.intro_none");
   $("#sessionThreadBtn").hidden = !current;
 }
 
@@ -2224,8 +2268,8 @@ const threadViewState = (key) => {
 function threadSource(key, c, controls = true) {
   const card = key ? cardByThread.get(key) : null;
   if (!card?.source) return null;
-  const box = el("section", "thread-source"); box.setAttribute("aria-label", "AI 출력 내용");
-  const head = el("div", "thread-source-head"); head.append(catChip(card.dataset.eventType), el("span", null, "AI 출력"));
+  const box = el("section", "thread-source"); box.setAttribute("aria-label", t("web.source.label"));
+  const head = el("div", "thread-source-head"); head.append(catChip(card.dataset.eventType), el("span", null, t("web.source")));
   const body = el("div", "thread-source-body");
   body.append(markdown(card.source.text, c, {}, "event-original"));
   if (card.source.options?.length) body.append(optionList(card.source.options, c));
@@ -2240,11 +2284,11 @@ function threadSource(key, c, controls = true) {
       box.classList.toggle("pinned", st.pinned);
       box.classList.toggle("collapsed", st.collapsed);
       pin.setAttribute("aria-pressed", String(st.pinned));
-      pin.setAttribute("aria-label", st.pinned ? "고정 해제" : "스크롤해도 고정");
-      pin.dataset.tip = st.pinned ? "고정 해제" : "스크롤해도 고정";
+      pin.setAttribute("aria-label", st.pinned ? t("web.unpin") : t("web.source.pin"));
+      pin.dataset.tip = st.pinned ? t("web.unpin") : t("web.source.pin");
       fold.setAttribute("aria-expanded", String(!st.collapsed));
-      fold.setAttribute("aria-label", st.collapsed ? "AI 출력 펼치기" : "AI 출력 접기");
-      fold.dataset.tip = st.collapsed ? "펼치기" : "접기";
+      fold.setAttribute("aria-label", st.collapsed ? t("web.source.expand") : t("web.source.collapse"));
+      fold.dataset.tip = st.collapsed ? t("web.expand") : t("web.collapse");
     };
     head.append(pin, fold);
     applyView();
@@ -2257,7 +2301,7 @@ function optionList(options, c) {
   const ul = el("ul", "option-list");
   options.forEach((option, i) => {
     const item = el("li", "option-item");
-    item.append(el("span", "option-badge", `선택지 ${i + 1}`));
+    item.append(el("span", "option-badge", t("web.option", { n: i + 1 })));
     item.append(markdown(option.description ? `${option.label}: ${option.description}` : option.label, c));
     ul.append(item);
   });
@@ -2272,11 +2316,11 @@ function renderThread({ top = false } = {}) {
   if (source) log.append(source);
   if (!key) {
     // 카드가 작업 내용에 없는 저장 대화는 세션 전체 대화에 섞지 않고 바로가기로 둔다 (ADR 0038 §5, 0053).
-    const saved = conversationList(threadRecords, [...eventCards.values()]).filter((option) => option.kind === "saved");
+    const saved = conversationList(threadRecords, [...eventCards.values()], UI).filter((option) => option.kind === "saved");
     if (saved.length) {
       const box = el("div", "card-actions");
-      box.append(el("div", "notice", "지난 문답"));
-      for (const option of saved) box.append(button(`${option.label} (문답 ${option.count}개)`, () => { if (isCurrent(c)) openThread(cardByThread.get(option.thread)?.focus ?? { ...option.focus, card: null, thread: option.thread }); }));
+      box.append(el("div", "notice", t("web.thread.past")));
+      for (const option of saved) box.append(button(tn("web.thread.saved", option.count, { label: option.label }), () => { if (isCurrent(c)) openThread(cardByThread.get(option.thread)?.focus ?? { ...option.focus, card: null, thread: option.thread }); }));
       log.append(box);
     }
   }
@@ -2286,13 +2330,13 @@ function renderThread({ top = false } = {}) {
     log.append(questionNode(r.question, r.display, source ? null : r.focus));
     if (r.steers?.length) {
       const lines = el("div", "steer-lines");
-      for (const message of r.steers) lines.append(el("div", "steer-line", `바로잡기: ${message}`));
+      for (const message of r.steers) lines.append(el("div", "steer-line", t("web.steer.line", { message })));
       log.append(lines);
     }
     log.append(renderAnswer(r.answer, c));
   }
   for (const job of client.manual) if (job.thread === key && job.view.nodes) log.append(...job.view.nodes);
-  if (log.childElementCount === base) log.append(el("div", "empty", key ? "이 내용에 대해 궁금한 걸 물어보세요." : "이 세션 전체에 대해 궁금한 걸 물어보세요."));
+  if (log.childElementCount === base) log.append(el("div", "empty", key ? t("web.thread.empty_card") : t("web.thread.empty_session")));
   state.latest = rows.at(-1)?.answer ?? null;
   // 카드를 막 열었으면 원문부터 보이게 맨 위에서 시작하고, 그 외에는 가장 최근 대화를 따라간다.
   if (top && source) { logStick = false; log.scrollTop = 0; }
@@ -2311,17 +2355,12 @@ function openThread(focus) {
 function closeThread() {
   chatOpen = false; setFocus(null); setStage();
 }
-const EVENT_REQUEST = {
-  question: "AI가 나에게 무엇을 물어보는지 쉬운 말로 설명해줘. 선택지가 있다면 뜻과 선택에 따른 차이, 내가 결정할 점을 알려줘.",
-  result: "이 작업 결과가 무엇을 바꿨고 나에게 어떤 의미인지 쉽게 설명해줘. 실제로 끝난 것과 아직 안 된 것을 구분해줘.",
-  plan: "AI가 앞으로 무엇을 왜 하려는지, 어떤 순서이고 내가 확인할 점은 무엇인지 쉽게 설명해줘.",
-};
-// 화면에는 앱이 만든 요청문 대신 사용자가 누른 행동 이름을 보여 준다.
-const ACTION_LABEL = new Map([...EXPLAIN_ACTIONS.map((action) => [action.prompt, action.label]), ...Object.values(EVENT_REQUEST).map((request) => [request, "쉽게 설명해줘"])]);
+// 화면에는 앱이 만든 요청문 대신 사용자가 누른 행동 이름을 보여 준다(conversations.mjs 의 actionOf 가 세 목록을 본다).
+const actionLabel = (question) => { const id = actionOf(question); return id ? t(`action.${id}`) : undefined; };
 
 function displayOf(question) {
   const text = String(question ?? ""), first = text.split("\n")[0].trim();
-  const label = ACTION_LABEL.get(text) ?? ACTION_LABEL.get(first) ?? first;
+  const label = actionLabel(text) ?? actionLabel(first) ?? first;
   return label.length > 240 ? `${label.slice(0, 240)}…` : label;
 }
 
@@ -2385,22 +2424,22 @@ const Q_MORE_SVG = '<svg class="lc" viewBox="0 0 24 24" fill="none" stroke="curr
 const Q_LESS_SVG = FOLD_SVG;
 /**
  * 질문 말풍선(ADR 0093 시안 A). 축약(받은 화면 글, 없으면 첫 줄이나 버튼 이름)을 보이고, 원문이 축약과 다르면 오른쪽 원문 버튼으로 그 자리에서 펼친다.
- * 진행 중과 끝난 뒤가 같은 모양이다. 앱이 만든 요청문(ACTION_LABEL)은 일부러 감춘 것이라 펼치지 않는다.
+ * 진행 중과 끝난 뒤가 같은 모양이다. 앱이 만든 요청문(actionOf)은 지금 언어의 행동 이름을 받은 화면 글보다 먼저 보이고, 일부러 감춘 것이라 펼치지 않는다.
  * 같은지는 화면에 그리는 축약(240자로 자른 첫 줄)과 다듬은 원문을 화면용 치환(toDisplay) 전에 비교한다. 대화 탭의 질문 보기가 원문 펼쳐 두기면 펼친 채 시작한다.
  */
 function questionNode(question, display, focus) {
-  const raw = String(question ?? ""), full = raw.trim(), first = full.split("\n")[0].trim(), short = display || displayOf(raw);
+  const raw = String(question ?? ""), full = raw.trim(), first = full.split("\n")[0].trim(), action = actionLabel(raw) ?? actionLabel(first), short = action ?? (display || displayOf(raw));
   const q = el("div", "q"), row = el("div", "q-row");
   if (focus?.label) q.append(el("span", "q-focus", focus.label));
   row.append(el("span", "q-text", toDisplay(short)));
   q.append(row);
-  // 화면 글(display)을 따로 받은 질문은 모두 앱이 만든 요청문이다(용어 풀이, 미리 설명, 덧붙여 묻기). ACTION_LABEL 도 같다.
-  if (!full || display || String(short).trim() === full || ACTION_LABEL.has(raw) || ACTION_LABEL.has(first)) return q;
+  // 화면 글(display)을 따로 받은 질문은 모두 앱이 만든 요청문이다(용어 풀이, 미리 설명, 덧붙여 묻기). 행동 요청문도 같다.
+  if (!full || display || action || String(short).trim() === full) return q;
   const more = el("button", "q-more"), body = el("div", "q-full", toDisplay(full));
   more.type = "button";
   q.setOpen = (open) => {
     body.hidden = !open; more.setAttribute("aria-expanded", String(open));
-    more.innerHTML = `<span>${open ? "접기" : "원문"}</span>${open ? Q_LESS_SVG : Q_MORE_SVG}`;
+    more.innerHTML = `<span>${open ? t("web.collapse") : t("web.q.original")}</span>${open ? Q_LESS_SVG : Q_MORE_SVG}`;
   };
   more.onclick = () => q.setOpen(body.hidden);
   row.append(more); q.append(body); q.setOpen(questionFull);
@@ -2442,8 +2481,8 @@ function openCard(card, c) {
 }
 
 const AUTO_STATE = {
-  queued: ["새 내용의 쉬운 설명을 기다리는 중이에요.", "queued"],
-  limited: ["자동 설명 한도에 도달했어요. 직접 요청할 수 있어요.", "limited"],
+  queued: [t("web.auto.queued"), "queued"],
+  limited: [t("web.auto.limited"), "limited"],
   disabled: ["", "disabled"],
   duplicate: ["", "duplicate"],
   past: ["", "past"],
@@ -2459,8 +2498,8 @@ function attachAuto(card, ask) {
 function syncAutoCard(job) {
   const card = cardByThread.get(job.thread);
   if (!card) return;
-  if (job.stage === "queued") eventState(card, "새 내용의 쉬운 설명을 기다리는 중이에요.", "queued");
-  else eventState(card, "새 내용의 쉬운 설명을 준비하는 중이에요.", "running");
+  if (job.stage === "queued") eventState(card, t("web.auto.queued"), "queued");
+  else eventState(card, t("web.auto.running"), "running");
 }
 
 /** 답 뒤에서 끝난 학습 분류(카드 제목·핵심 단어·카드 제안)를 반영한다 (ADR 0032). */
@@ -2482,7 +2521,7 @@ function renderEvent(ev) {
   if (!ev || typeof ev !== "object") return;
   if (ev.kind === "record") { applyRecordUpdate(ev.answer); return; }
   if (ev.kind === "warn") {
-    $("#liveNotice").textContent = typeof ev.text === "string" ? ev.text : "실시간 분류를 확인하지 못했어요.";
+    $("#liveNotice").textContent = typeof ev.text === "string" ? ev.text : t("web.live.warn");
     return;
   }
   if (!["question", "assistant"].includes(ev.kind) || !Object.hasOwn(EVENT_LABEL, ev.sub) || typeof ev.text !== "string" || !ev.text.trim()) return;
@@ -2534,9 +2573,9 @@ function renderAutoStatus() {
   const p = profiles.find((entry) => entry.id === profileId);
   $("#auto").checked = p?.autoExplain !== false;
   const info = prefetchInfo;
-  const text = !$("#auto").checked ? "현재 상태: 꺼짐"
-    : prefetchFailed ? "현재 상태: 확인하지 못했어요"
-    : info ? `현재 상태: ${info.enabled ? "켜짐" : "꺼짐"}, 최근 10분 ${info.used}/${info.limit}개${info.queued ? `, ${info.queued}개 대기` : ""}${info.used >= info.limit ? ", 한도 도달 (수동 요청 가능)" : ""}`
+  const text = !$("#auto").checked ? t("web.auto.status.off")
+    : prefetchFailed ? t("web.auto.status.unknown")
+    : info ? `${t("web.auto.status", { state: t(info.enabled ? "web.auto.status.on_word" : "web.auto.status.off_word"), used: info.used, limit: info.limit })}${info.queued ? t("web.auto.status.queued", { n: info.queued }) : ""}${info.used >= info.limit ? t("web.auto.status.limit") : ""}`
     : "";
   $("#autoStatus").textContent = text;
 }
@@ -2544,27 +2583,27 @@ function renderAutoStatus() {
 /** 다른 기기에서 열기: 서버의 테일스케일 대기를 켜고 끈다. 이 창의 주소는 바뀌지 않는다. */
 async function loadTailscale() {
   const box = $("#tailscaleShare"), status = $("#tailscaleStatus");
-  status.textContent = "확인 중.";
+  status.textContent = t("web.checking");
   try {
     const info = await server.json("/api/host");
     box.checked = info.tailscale;
     box.disabled = false;
-    status.textContent = info.tailscale && info.url ? `켜짐. 다른 기기용 주소: ${info.url}` : "꺼짐";
+    status.textContent = info.tailscale && info.url ? t("web.share.on", { url: info.url }) : t("web.share.off");
   } catch (e) {
     box.disabled = true;
-    status.textContent = `상태를 확인하지 못했어요: ${e.message}`;
+    status.textContent = t("web.share.status_failed", { message: e.message });
   }
 }
 $("#tailscaleShare").onchange = async () => {
   const box = $("#tailscaleShare"), status = $("#tailscaleStatus"), on = box.checked;
   box.disabled = true;
-  status.textContent = on ? "여는 중." : "닫는 중.";
+  status.textContent = on ? t("web.share.opening") : t("web.share.closing");
   try {
     const info = await server.json("/api/host", { method: "POST", body: { tailscale: on } });
     box.checked = info.tailscale;
-    status.textContent = info.tailscale && info.url ? `켜짐. 다른 기기용 주소: ${info.url}` : "꺼짐";
+    status.textContent = info.tailscale && info.url ? t("web.share.on", { url: info.url }) : t("web.share.off");
   } catch (e) {
-    status.textContent = `${on ? "열지 못했어요" : "닫지 못했어요"}: ${e.message}`;
+    status.textContent = t(on ? "web.share.open_failed" : "web.share.close_failed", { message: e.message });
   } finally {
     box.disabled = false;
   }
@@ -2575,33 +2614,33 @@ function peerRow(peer, editable) {
   const dot = el("span", `peer-dot${peer.online ? " on" : ""}`); dot.setAttribute("aria-hidden", "true");
   const main = el("div", "peer-main");
   const state = peer.online
-    ? `연결됨, v${peer.version}${peer.sessions != null ? `, 세션 ${peer.sessions}개` : ""}`
-    : `응답 없음${peer.error ? ` (${peer.error})` : ""}`;
-  const sub = el("span", "peer-sub", `${peer.url}, ${state}`); sub.title = sub.textContent;
+    ? (peer.sessions != null ? t("web.peer.online_sessions", { version: peer.version, n: peer.sessions }) : t("web.peer.online", { version: peer.version }))
+    : (peer.error ? t("web.peer.offline_error", { error: peer.error }) : t("web.peer.offline"));
+  const sub = el("span", "peer-sub", `${peer.url}${t("punct.list_sep")}${state}`); sub.title = sub.textContent;
   main.append(el("span", "peer-name", peer.name), sub);
   row.append(dot, main);
-  if (peer.source === "env") row.append(el("span", "peer-tag", "환경변수로 정함"));
-  else if (editable) { const off = button("해제", () => savePeer(peer.name, null, off)); row.append(off); }
+  if (peer.source === "env") row.append(el("span", "peer-tag", t("web.peer.env")));
+  else if (editable) { const off = button(t("web.peer.remove"), () => savePeer(peer.name, null, off)); row.append(off); }
   return row;
 }
 function renderPeers(info) {
-  $("#peerList").replaceChildren(...(info.peers.length ? info.peers.map((p) => peerRow(p, info.editable)) : [el("li", "peer-empty", "붙인 컴퓨터가 없어요.")]));
+  $("#peerList").replaceChildren(...(info.peers.length ? info.peers.map((p) => peerRow(p, info.editable)) : [el("li", "peer-empty", t("web.peer.none"))]));
   $("#peerForm").hidden = $("#peerDiscover").hidden = !info.editable;
-  if (!info.editable) $("#peerNotice").textContent = "연결을 바꾸려면 서버를 켠 컴퓨터에서 이 화면을 여세요.";
+  if (!info.editable) $("#peerNotice").textContent = t("web.peer.not_editable");
 }
 async function loadPeers() {
   $("#peerFound").replaceChildren();
   try { renderPeers(await server.json("/api/peers")); }
-  catch (e) { $("#peerNotice").textContent = `연결 상태를 확인하지 못했어요: ${e.message}`; }
+  catch (e) { $("#peerNotice").textContent = t("web.peer.load_failed", { message: e.message }); }
 }
 /** url 이 null 이면 연결을 해제한다. 서버는 붙이기 전에 그쪽 도슨트가 답하는지 확인한다. */
 async function savePeer(name, url, busy) {
   const notice = $("#peerNotice");
   busy.disabled = true;
-  notice.textContent = url === null ? "해제하는 중이에요." : "연결을 확인하는 중이에요.";
+  notice.textContent = url === null ? t("web.peer.removing") : t("web.peer.checking");
   try {
     renderPeers(await server.json("/api/peers", { method: "POST", body: { name, url } }));
-    notice.textContent = url === null ? `연결을 해제했어요: ${name}` : `연결했어요: ${name}. 세션 목록에 곧 나타나요.`;
+    notice.textContent = url === null ? t("web.peer.removed", { name }) : t("web.peer.added", { name });
     void loadSessions();
     return true;
   } catch (e) {
@@ -2612,50 +2651,51 @@ async function savePeer(name, url, busy) {
 $("#peerForm").onsubmit = async (event) => {
   event.preventDefault();
   const name = $("#peerName").value.trim(), url = $("#peerUrl").value.trim();
-  if (!name || !url) { $("#peerNotice").textContent = "이름과 주소를 모두 적어 주세요."; return; }
+  if (!name || !url) { $("#peerNotice").textContent = t("web.peer.need_both"); return; }
   if (await savePeer(name, url, $("#peerForm button"))) { $("#peerName").value = ""; $("#peerUrl").value = ""; }
 };
 $("#peerDiscover").onclick = async () => {
   const find = $("#peerDiscover"), found = $("#peerFound"), notice = $("#peerNotice");
   find.disabled = true; found.replaceChildren();
-  notice.textContent = "Tailscale 기기에서 도슨트를 찾는 중이에요.";
+  notice.textContent = t("web.peer.discovering");
   try {
     const list = await server.json("/api/peers/discover");
     found.replaceChildren(...(list.length ? list.map((p) => {
       const row = el("li", "peer-row"), main = el("div", "peer-main");
-      main.append(el("span", "peer-name", p.host), el("span", "peer-sub", `${p.url}, v${p.version}`));
+      main.append(el("span", "peer-name", p.host), el("span", "peer-sub", `${p.url}${t("punct.list_sep")}v${p.version}`));
       row.append(main);
-      if (p.connected) row.append(el("span", "peer-tag", "연결됨"));
-      else { const add = button("연결", async () => { if (await savePeer(p.name, p.url, add)) found.replaceChildren(); }); row.append(add); }
+      if (p.connected) row.append(el("span", "peer-tag", t("web.peer.connected")));
+      else { const add = button(t("settings.peers.connect"), async () => { if (await savePeer(p.name, p.url, add)) found.replaceChildren(); }); row.append(add); }
       return row;
-    }) : [el("li", "peer-empty", "도슨트가 켜진 Tailscale 기기를 찾지 못했어요. 그 컴퓨터에서 '다른 기기에서 열기'를 켜 보세요.")]));
+    }) : [el("li", "peer-empty", t("web.peer.none_found"))]));
     notice.textContent = "";
   } catch (e) {
-    notice.textContent = `찾지 못했어요: ${e.message}`;
+    notice.textContent = t("web.peer.discover_failed", { message: e.message });
   } finally { find.disabled = false; }
 };
 /** 업데이트 (ADR 0072): GitHub 릴리스의 새 버전을 확인하고, 서버가 설치한 뒤 다시 켜지면 이 화면도 새로고침한다. */
 const PAGE_VERSION = "__DOCENT_VERSION__";
+$("#updateStatus").textContent = t("settings.update.now", { version: PAGE_VERSION });
 const sleepMs = (ms) => new Promise((done) => setTimeout(done, ms));
 async function waitForVersion(version, status) {
   for (let i = 0; i < 300; i++) {
     await sleepMs(1000);
-    try { if ((await server.health()).version === version) return true; } catch { status.textContent = "서버가 다시 켜지기를 기다리는 중이에요."; }
+    try { if ((await server.health()).version === version) return true; } catch { status.textContent = t("web.update.waiting"); }
   }
   return false;
 }
 $("#updateCheck").onclick = async () => {
   const check = $("#updateCheck"), apply = $("#updateApply"), status = $("#updateStatus");
   check.disabled = true; apply.hidden = true;
-  status.textContent = "새 버전을 확인하는 중이에요.";
+  status.textContent = t("web.update.checking");
   try {
     const info = await server.updateInfo(true);
-    if (!info.available) { status.textContent = `최신 버전이에요 (v${info.current}).`; return; }
-    status.textContent = info.canInstall ? `v${info.latest} 로 올릴 수 있어요 (지금 v${info.current}).` : `v${info.latest} 가 나왔어요 (지금 v${info.current}). ${info.reason ?? ""}`;
+    if (!info.available) { status.textContent = t("web.update.latest", { version: info.current }); return; }
+    status.textContent = info.canInstall ? t("web.update.can_install", { latest: info.latest, current: info.current }) : t("web.update.available", { latest: info.latest, current: info.current, reason: info.reason ?? "" });
     apply.hidden = !info.canInstall;
     apply.dataset.version = info.latest;
   } catch (e) {
-    status.textContent = `확인하지 못했어요: ${e.message}`;
+    status.textContent = t("web.update.check_failed", { message: e.message });
   } finally {
     check.disabled = false;
   }
@@ -2663,15 +2703,15 @@ $("#updateCheck").onclick = async () => {
 $("#updateApply").onclick = async () => {
   const check = $("#updateCheck"), apply = $("#updateApply"), status = $("#updateStatus");
   check.disabled = apply.disabled = true;
-  status.textContent = "내려받아 설치하는 중이에요. 1분쯤 걸려요. 설치가 끝나면 서버가 다시 켜지고 이 화면이 새로고침돼요.";
+  status.textContent = t("web.update.installing");
   try {
     const result = await server.updateApply();
-    if (!result.updated) { status.textContent = `이미 최신 버전이에요 (v${result.current}).`; return; }
-    status.textContent = `v${result.to} 를 설치했어요. 서버가 다시 켜지기를 기다리는 중이에요.`;
+    if (!result.updated) { status.textContent = t("web.update.already", { version: result.current }); return; }
+    status.textContent = t("web.update.installed", { version: result.to });
     if (await waitForVersion(result.to, status)) location.reload();
-    else status.textContent = result.restart === "supervisor" ? "설치는 끝났고 서비스가 새 서버를 켜는 중이에요. 잠시 뒤 새로고침하세요." : "설치는 끝났지만 서버가 5분 안에 다시 켜지지 않았어요. 서버를 켠 컴퓨터에서 docent start 를 실행하세요.";
+    else status.textContent = result.restart === "supervisor" ? t("web.update.supervisor") : t("web.update.no_restart");
   } catch (e) {
-    status.textContent = `업데이트하지 못했어요: ${e.message}`;
+    status.textContent = t("web.update.failed", { message: e.message });
   } finally {
     check.disabled = apply.disabled = false;
   }
@@ -2683,9 +2723,36 @@ async function checkServerVersion() {
     const { version } = await server.health();
     const stale = typeof version === "string" && version !== PAGE_VERSION;
     $("#reloadNew").hidden = !stale;
-    if (stale) $("#reloadNew").textContent = `새 버전 v${version} 적용`;
+    if (stale) $("#reloadNew").textContent = t("web.update.reload_new", { version });
   } catch { /* 서버가 꺼진 동안은 표시를 바꾸지 않는다. */ }
 }
+/** 언어(ADR 0095 1절): 정본은 서버의 config.json 하나. 고르면 저장하고 페이지를 다시 읽는다(서버가 새 언어로 그려 준다). */
+$("#language").value = LANG;
+$("#language").onchange = async () => {
+  const select = $("#language"), notice = $("#languageNotice");
+  select.disabled = true; notice.textContent = t("settings.language.saving");
+  try {
+    await server.json("/api/language", { method: "POST", body: { language: select.value } });
+    location.reload();
+  } catch (e) {
+    notice.textContent = t("settings.language.failed", { message: e.message });
+    select.value = LANG; select.disabled = false;
+  }
+};
+/**
+ * 다른 창이나 화면에서 언어를 바꿨으면 따라간다(창이 다시 보일 때, 라이브 연결을 다시 맺을 때).
+ * 다시 읽으면 작은 창이 닫히고, 입력 초안과 진행 중인 설명 화면은 이 창의 메모리에만 있다. 그럴 때는 자동으로 읽지 않고 버튼만 보인다.
+ */
+async function followLanguage() {
+  try {
+    const { language } = await server.health();
+    if (typeof language !== "string" || language === LANG) return;
+    if (pipWindow || state.draft.trim() || busy()) $("#reloadLang").hidden = false;
+    else location.reload();
+  } catch { /* 서버가 꺼진 동안은 그대로 둔다. */ }
+}
+$("#reloadLang").onclick = () => location.reload();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void followLanguage(); });
 
 /** 설정창 탭(ADR 0093): 일반, 세션, 작업 내용, 대화, 도슨트, 연결. 고른 탭은 탭 줄을 옆으로 밀어서라도 보이게 한다. 방향 키로도 옮겨 간다. */
 const SETTINGS_TAB_IDS = ["tabGeneral", "tabSession", "tabWork", "tabChat", "tabDocent", "tabLink"];
@@ -2771,29 +2838,29 @@ for (const key of Object.keys(LOOK)) $(`#${key}`).onchange = () => { remember(ke
 function renderAnswer(r, c = capture(), compact = false) {
   const a = el("div", "a"), head = el("div", "head"), used = new Set();
   const status = ["done", "running", "blocked"].includes(r.status) ? r.status : "none";
-  head.append(el("span", `badge ${status}`, { done: "끝남", running: "진행 중", blocked: "막힘" }[status] ?? ""), markdown(r.headline, c, r, "answer-headline", used));
+  head.append(el("span", `badge ${status}`, status === "none" ? "" : t(`web.status.${status}`)), markdown(r.headline, c, r, "answer-headline", used));
   a.append(head);
   if (r.explain) a.append(markdown(r.explain, c, r, "ex", used));
   if (r.details?.length) {
-    const details = el("details", "answer-details"); details.append(el("summary", null, "자세히 보기"));
+    const details = el("details", "answer-details"); details.append(el("summary", null, t("web.answer.details")));
     for (const section of r.details) details.append(markdown(section, c, r, "answer-detail", used));
     a.append(details);
   }
   const actions = el("div", "card-actions answer-actions");
   if (!compact) actions.append(
-    button("용어 뜻 찾기", (event) => chooseTerm(r, c, event.currentTarget), "control term-find"),
+    button(t("web.answer.find_term"), (event) => chooseTerm(r, c, event.currentTarget), "control term-find"),
   );
   for (const citation of r.citations ?? []) {
     if (!citation.id || !citation.sessionId) continue;
-    actions.append(button(`원문 보기: ${sourceLabel(citation)}`, (event) => {
+    actions.append(button(t("web.answer.evidence", { source: sourceLabel(citation, UI) }), (event) => {
       openEvidence(citation, c, compact ? null : event.currentTarget);
       if (compact) window.focus();
     }, "control evidence-link"));
   }
   const suggested = r.suggest?.thread ? cardByThread.get(r.suggest.thread) : null;
-  if (suggested) actions.append(button(`‘${r.suggest.label || suggested.displayTitle || suggested.focus.label}’ 카드 대화로 옮기기`, () => { if (isCurrent(c)) openThread(suggested.focus); }));
+  if (suggested) actions.append(button(t("web.answer.move", { label: r.suggest.label || suggested.displayTitle || suggested.focus.label }), () => { if (isCurrent(c)) openThread(suggested.focus); }));
   if (actions.childElementCount) a.append(actions);
-  a.append(el("div", "meta", answerMeta(r)));
+  a.append(el("div", "meta", answerMeta(r, UI)));
   return a;
 }
 
@@ -2803,10 +2870,10 @@ function newRequestId() {
 }
 
 const STAGE_TEXT = {
-  queued: "다른 설명이 끝나기를 기다리는 중이에요",
-  planning: "질문을 분류하는 중이에요",
-  explaining: "설명을 쓰는 중이에요",
-  cancelling: "설명을 멈추는 중이에요",
+  queued: t("web.stage.queued"),
+  planning: t("web.stage.planning"),
+  explaining: t("web.stage.explaining"),
+  cancelling: t("web.stage.cancelling"),
 };
 
 /** 질문 대상은 명시하지 않으면 현재 선택을 따른다. 진행 중이면 session-client 가 대기 질문으로 쌓는다. 접수했으면 true. */
@@ -2830,8 +2897,8 @@ function renderQueue() {
     for (const job of client.queue) {
       const item = el("div", "queue-item");
       item.append(el("span", "queue-text", toDisplay(job.display || job.question)));
-      item.append(button("고치기", () => { if (client.unqueue(job)) setDraft(job.question, true); }));
-      item.append(button("지우기", () => client.unqueue(job)));
+      item.append(button(t("web.queue.edit"), () => { if (client.unqueue(job)) setDraft(job.question, true); }));
+      item.append(button(t("web.queue.remove"), () => client.unqueue(job)));
       box.append(item);
     }
   };
@@ -2846,7 +2913,7 @@ function renderDraftNotice() {
     box.replaceChildren();
     if (!draftNotice) return;
     const { text, question } = draftNotice;
-    box.append(el("span", null, text), button("입력창에 다시 넣기", () => {
+    box.append(el("span", null, text), button(t("web.draft.restore"), () => {
       setDraft(state.draft ? `${state.draft} ${question}` : question, true);
       draftNotice = null; renderDraftNotice();
     }));
@@ -2861,13 +2928,13 @@ async function cancelActiveAsk() {
   if (!job || job.cancelling) return;
   let result;
   try { result = await client.stop(); }
-  catch (e) { state.status = `중단하지 못했어요: ${e.message}`; syncComposer(); return; }
+  catch (e) { state.status = t("web.stop.failed", { message: e.message }); syncComposer(); return; }
   if (!result || result.cancelled) return;
   // 서버에 이 설명이 없다(이미 끝났거나 서버가 다시 시작됨). 연결이 끊긴 설명은 더 기다리지 않고 다음 대기 질문으로 넘어간다.
   if (job.disconnected && client.abandon(job)) {
     clearJobView(job);
-    state.status = "서버에서 진행 중인 설명을 찾지 못해 기다리지 않아요. 세션을 다시 열면 저장된 답을 볼 수 있어요.";
-  } else state.status = "서버에서 진행 중인 설명을 찾지 못했어요. 곧 결과가 오면 여기에 보여요.";
+    state.status = t("web.stop.lost");
+  } else state.status = t("web.stop.missing");
   syncComposer();
 }
 
@@ -2876,7 +2943,7 @@ async function steerActiveAsk() {
   const message = toMarkdown(state.draft).trim().slice(0, 2000);
   if (!client.active || !message) return;
   try { if (await client.steer(message)) setDraft(""); }
-  catch (e) { state.status = `바로잡기를 보내지 못했어요: ${e.message}`; syncComposer(); }
+  catch (e) { state.status = t("web.steer.failed", { message: e.message }); syncComposer(); }
 }
 
 const typingDots = () => {
@@ -2894,10 +2961,10 @@ function fillBubble(job, bubble) {
   bubble.setAttribute("role", "status");
   // 글이 차오르는 중에는 같은 Markdown root 를 다시 그린다. 비우고 새로 그리면 한 프레임 높이가 줄어 대화창이 떨린다.
   const box = job.text && bubble.querySelector(":scope > .markdown");
-  if (box) { mountMarkdown(box, job.text); return; }
+  if (box) { mountMarkdown(box, job.text, { labels: MD_LABELS }); return; }
   clearSurface(bubble);
   if (job.text) bubble.append(markdown(job.text, capture()), typingDots());
-  else bubble.append(typingDots(), el("span", "typing-text", STAGE_TEXT[job.cancelling ? "cancelling" : job.stage] ?? "설명을 준비하는 중이에요"));
+  else bubble.append(typingDots(), el("span", "typing-text", STAGE_TEXT[job.cancelling ? "cancelling" : job.stage] ?? t("web.stage.preparing")));
 }
 
 function scheduleBubble(job) {
@@ -2924,10 +2991,10 @@ function clearJobView(job) {
 function applyClientChange(change) {
   if (change.type === "live") {
     try { renderEvent(change.event); }
-    catch { state.status = "실시간 기록 하나를 읽지 못했어요."; syncComposer(); }
+    catch { state.status = t("web.live.unreadable"); syncComposer(); }
     return;
   }
-  if (change.type === "live-status") return;
+  if (change.type === "live-status") { if (change.status === "open") void followLanguage(); return; }
   if (change.type === "queue") { syncComposer(); return; }
   if (change.type === "end") { finishJob(change.job, change.outcome); return; }
   showJob(change.job, change);
@@ -2946,7 +3013,7 @@ function showJob(job, change) {
     if (chatOpen && currentThread() === job.thread) toLog(parts.nodes, true);
     if (!job.detached) state.status = "";
   }
-  for (const message of job.steers.slice(parts.steersShown ?? 0)) parts.steerBox?.append(el("div", "steer-line", `바로잡기: ${message}`));
+  for (const message of job.steers.slice(parts.steersShown ?? 0)) parts.steerBox?.append(el("div", "steer-line", t("web.steer.line", { message })));
   parts.steersShown = job.steers.length;
   // 연결이 끊기면 실패 상자로 바꾼다. 설명은 서버에서 계속될 수 있어 진행 중인 설명으로 남는다 (중단 버튼, 대기 질문 유지).
   if (change.error) showFailure(job, change.error, 0);
@@ -2959,19 +3026,19 @@ function showJob(job, change) {
 function showFailure(job, error, status) {
   const parts = job.view;
   if (parts.renderTimer) { clearTimeout(parts.renderTimer); parts.renderTimer = null; }
-  const message = `답하지 못했어요: ${error || "알 수 없는 오류"}`;
+  const message = t("web.answer.failed", { message: error || t("web.answer.unknown_error") });
   const card = job.auto ? cardByThread.get(job.thread) : null;
   if (job.auto) {
-    if (card) eventState(card, "쉬운 설명을 준비하지 못했어요. 원문을 설명으로 대신하지 않아요. 아래에서 다시 요청할 수 있어요.", "failed");
+    if (card) eventState(card, t("web.auto.failed"), "failed");
   } else if (!job.detached && !parts.bubble?.isConnected) state.status = message;
   const box = el("div", "a err event-error", message);
   const blocked = () => !job.auto && client.active && client.active !== job;
-  const retry = button("같은 요청 결과 다시 확인", () => {
+  const retry = button(t("web.retry.same"), () => {
     if (blocked()) return;
     clearJobView(job);
     client.resume(job);
   });
-  const newAsk = button("새 설명 요청", () => {
+  const newAsk = button(t("web.retry.new"), () => {
     if (blocked()) return;
     clearJobView(job);
     if (job.auto) client.attachAuto({ requestId: newRequestId(), question: job.question, display: job.display, difficulty: job.difficulty, focus: job.focus, thread: job.thread });
@@ -2982,8 +3049,8 @@ function showFailure(job, error, status) {
     syncComposer();
   });
   box.append(el("p", "notice", status
-    ? "서버가 실패를 알려왔어요. 같은 요청 번호는 저장된 답변이나 실패 결과를 다시 확인해요. 모델에 다시 물으려면 새 설명을 요청해 주세요."
-    : "결과를 받지 못했지만 이전 요청은 진행 중일 수 있어요. 같은 요청 번호로 결과를 확인하면 학습 기록이 중복되지 않아요."), retry, newAsk);
+    ? t("web.retry.server_failed")
+    : t("web.retry.no_result")), retry, newAsk);
   const bubble = parts.bubble;
   parts.failure?.remove();
   parts.failure = box; parts.failureText = message; parts.bubble = null;
@@ -3026,7 +3093,7 @@ function finishJob(job, outcome) {
       const card = cardByThread.get(job.thread);
       if (card) eventState(card, "", "ready");
     } else if (!job.detached) {
-      if (!outcome.restored) { draftNotice = { text: "보낸 질문을 중단했어요.", question: job.question }; renderDraftNotice(); }
+      if (!outcome.restored) { draftNotice = { text: t("web.draft.cancelled"), question: job.question }; renderDraftNotice(); }
       state.status = "";
     }
   } else showFailure(job, outcome.error, outcome.status);
@@ -3038,11 +3105,11 @@ const pipSupported = () => window.isSecureContext && !!window.documentPictureInP
 function updatePipButton() {
   const unavailable = !pipSupported();
   $("#pipBtn").disabled = unavailable || pipOpening;
-  const pipLabel = unavailable ? "작은 창 (이 브라우저 미지원)" : pipWindow ? "작은 창 닫기" : "작은 창";
+  const pipLabel = unavailable ? t("web.pip.unsupported") : pipWindow ? t("web.pip.close") : t("web.pip");
   $("#pipBtn").setAttribute("aria-label", pipLabel); $("#pipBtn").dataset.tip = pipLabel;
   $("#pipBtn").classList.toggle("on", !!pipWindow);
   $("#pipBtn").setAttribute("aria-pressed", String(!!pipWindow));
-  $("#pipNotice").textContent = pipWindow ? "작은 창과 같은 대화를 보고 있어요." : "";
+  $("#pipNotice").textContent = pipWindow ? t("web.pip.notice") : "";
 }
 
 function releasePip(win) {
@@ -3063,33 +3130,33 @@ function buildPip(doc, win = doc.defaultView) {
   const collapse = button("", () => {
     const collapsed = !main.hidden; main.hidden = collapsed;
     collapse.classList.toggle("collapsed", collapsed); collapse.setAttribute("aria-expanded", String(!collapsed));
-    collapse.setAttribute("aria-label", collapsed ? "펼치기" : "접기"); collapse.dataset.tip = collapsed ? "펼치기" : "접기";
+    collapse.setAttribute("aria-label", collapsed ? t("web.expand") : t("web.collapse")); collapse.dataset.tip = collapsed ? t("web.expand") : t("web.collapse");
     if (collapsed) expandedHeight = win.outerHeight;
     // PiP 크기는 브라우저가 제한할 수 있어도 내용 접기는 유지한다.
     try { win.resizeTo(win.outerWidth, collapsed ? 120 : expandedHeight); } catch {}
   }, "icon-btn small pip-collapse");
   collapse.innerHTML = FOLD_SVG;
-  collapse.id = "pipCollapse"; collapse.setAttribute("aria-controls", main.id); collapse.setAttribute("aria-expanded", "true"); collapse.setAttribute("aria-label", "접기"); collapse.dataset.tip = "접기";
+  collapse.id = "pipCollapse"; collapse.setAttribute("aria-controls", main.id); collapse.setAttribute("aria-expanded", "true"); collapse.setAttribute("aria-label", t("web.collapse")); collapse.dataset.tip = t("web.collapse");
   head.append(title, collapse);
-  const work = el("section", "pip-work"), workTitle = el("div", "pip-pane-title"), workHeading = el("h2", null, "작업 내용"), workCount = el("small");
+  const work = el("section", "pip-work"), workTitle = el("div", "pip-pane-title"), workHeading = el("h2", null, t("web.pane.work")), workCount = el("small");
   workHeading.append(" ", workCount); workTitle.append(workHeading);
-  const cards = el("div", "pip-cards"); cards.id = "pipCards"; cards.setAttribute("aria-label", "작업 내용");
+  const cards = el("div", "pip-cards"); cards.id = "pipCards"; cards.setAttribute("aria-label", t("web.pane.work"));
   work.append(workTitle, cards);
-  const chat = el("section", "pip-chat"), chatHead = el("div", "pip-pane-title pip-chat-head"), chatTitle = el("h2", null, "대화");
+  const chat = el("section", "pip-chat"), chatHead = el("div", "pip-pane-title pip-chat-head"), chatTitle = el("h2", null, t("web.pane.chat"));
   const chatClose = button("", closeThread, "icon-btn small"); chatClose.innerHTML = $("#threadClose").innerHTML;
-  chatClose.setAttribute("aria-label", "대화 닫기"); chatClose.dataset.tip = "대화 닫기";
+  chatClose.setAttribute("aria-label", t("web.thread.close")); chatClose.dataset.tip = t("web.thread.close");
   chatHead.append(chatTitle, chatClose);
   const log = el("div", "pip-log"); log.id = "pipLog";
   const foot = el("div", "pip-foot"), status = el("div", "notice pip-status"); status.id = "pipStatus"; status.setAttribute("role", "status");
   const draftNotice = el("div", "draft-notice"); draftNotice.id = "pipDraftNotice"; draftNotice.setAttribute("role", "status");
   const queueList = el("div", "queue-list"); queueList.id = "pipQueue";
   const menu = el("details", "explain-menu"), chips = el("div", "chips"); chips.id = "pipChips";
-  menu.append(el("summary", null, "바로 질문"), chips); createActionChips(chips);
+  menu.append(el("summary", null, t("web.ask.quick")), chips); createActionChips(chips);
   const form = el("form", "pip-form composer"), input = el("textarea"), steer = el("button", "control steer-btn"), send = el("button", "send");
   input.rows = 1;
-  form.id = "pipForm"; input.id = "pipQ"; input.placeholder = "질문 입력하기"; input.autocomplete = "off"; input.setAttribute("aria-label", "도슨트에게 물어볼 질문");
-  steer.id = "pipSteer"; steer.type = "button"; steer.hidden = true; steer.textContent = "지금 바로잡기";
-  send.id = "pipSend"; send.type = "submit"; send.title = "묻기"; send.setAttribute("aria-label", "묻기"); send.innerHTML = SEND_SVG;
+  form.id = "pipForm"; input.id = "pipQ"; input.placeholder = t("web.ask.placeholder_short"); input.autocomplete = "off"; input.setAttribute("aria-label", t("web.ask.label"));
+  steer.id = "pipSteer"; steer.type = "button"; steer.hidden = true; steer.textContent = t("web.ask.steer");
+  send.id = "pipSend"; send.type = "submit"; send.title = t("web.ask.send"); send.setAttribute("aria-label", t("web.ask.send")); send.innerHTML = SEND_SVG;
   form.append(input, menu, steer, send); foot.append(draftNotice, queueList, status, form);
   chat.append(chatHead, log, foot); main.append(work, chat);
   doc.body.append(head, main);
@@ -3104,7 +3171,7 @@ async function togglePip() {
   try {
     win = await window.documentPictureInPicture.requestWindow({ width: 420, height: 560 });
     pipWindow = win; pipListeners = new AbortController();
-    const doc = win.document; doc.documentElement.lang = "ko"; doc.title = "바이브코더 도슨트 작은 창";
+    const doc = win.document; doc.documentElement.lang = LANG; doc.title = t("web.pip.title", { name: t("app.name") });
     const style = doc.createElement("style"); style.textContent = document.querySelector("style").textContent.replaceAll('url("/assets/', `url("${location.origin}/assets/`); doc.head.append(style);
     const markdownStyle = doc.createElement("link"); markdownStyle.rel = "stylesheet"; markdownStyle.href = new URL("/assets/docent-markdown.css", location.href).href; doc.head.append(markdownStyle);
     const ui = buildPip(doc, win), options = { signal: pipListeners.signal };
@@ -3124,7 +3191,7 @@ async function togglePip() {
     updatePipButton();
   } catch (e) {
     if (win) { win.close(); releasePip(win); }
-    $("#pipNotice").textContent = `작은 창을 열지 못했어요: ${e.message} 별도 팝업으로 대체하지 않아요.`;
+    $("#pipNotice").textContent = t("web.pip.open_failed", { message: e.message });
   } finally {
     pipOpening = false;
     updatePipButton();
@@ -3135,18 +3202,18 @@ async function togglePip() {
 function syncPip() {
   if (!pipWindow || !pipUI) return;
   const ui = pipUI, c = capture(), key = currentThread(), scope = `${profileId}\u0001${current?.id ?? ""}`;
-  ui.title.textContent = current ? sessionName(current) : "세션을 고르세요";
-  ui.status.textContent = state.status || (current ? "" : "본문에서 세션을 골라 주세요.");
+  ui.title.textContent = current ? sessionName(current) : t("web.header.pick");
+  ui.status.textContent = state.status || (current ? "" : t("web.pip.pick"));
   if (ui.input.value !== state.draft) { ui.input.value = state.draft; fitComposer(ui.input); }
   setPlaceholder(ui.input, PLACEHOLDERS.idle);
   ui.input.disabled = !current || !profilesReady || historyLoading || !chatOpen;
   ui.send.disabled = ui.input.disabled;
   ui.send.type = busy() ? "button" : "submit";
   ui.send.innerHTML = busy() ? STOP_SVG : SEND_SVG;
-  const sendLabel = busy() ? "설명 중단" : "묻기";
+  const sendLabel = busy() ? t("web.ask.stop") : t("web.ask.send");
   ui.send.setAttribute("aria-label", sendLabel); ui.send.title = sendLabel;
   ui.steer.hidden = !(busy() && state.draft.trim());
-  ui.chatTitle.textContent = chatOpen && !state.focus ? "세션 전체 대화" : "대화";
+  ui.chatTitle.textContent = chatOpen && !state.focus ? t("conv.all") : t("web.pane.chat");
   ui.chatClose.hidden = !chatOpen;
   // 작업 내용(미니): 최신이 위. 카드 제목·즐겨찾기·선택이 바뀌면 다시 그린다.
   const cards = [...eventCards.values()].reverse(), selected = state.focus?.card ?? null;
@@ -3160,10 +3227,10 @@ function syncPip() {
       const row = button("", () => { if (!isCurrent(c)) return; openThread(card.focus); if (!ui.input.disabled) ui.input.focus(); }, `pip-card${on ? " on" : ""}`);
       row.title = titles.get(card); row.setAttribute("aria-pressed", String(on));
       row.append(catChip(card.dataset.eventType), el("span", "pip-card-title", titles.get(card)));
-      if (card.thread && favoriteThreads.has(card.thread)) { const fav = el("span", "pip-fav"); fav.innerHTML = STAR_SVG; fav.setAttribute("role", "img"); fav.setAttribute("aria-label", "즐겨찾기"); row.append(fav); }
+      if (card.thread && favoriteThreads.has(card.thread)) { const fav = el("span", "pip-fav"); fav.innerHTML = STAR_SVG; fav.setAttribute("role", "img"); fav.setAttribute("aria-label", t("web.fav")); row.append(fav); }
       ui.cards.append(row);
     }
-    if (!cards.length) ui.cards.append(el("p", "empty", current ? "AI의 질문, 결과, 계획이 도착하면 여기에 쌓여요." : "세션을 고르면 작업 내용이 열려요."));
+    if (!cards.length) ui.cards.append(el("p", "empty", current ? t("web.flow.waiting") : t("web.chat.intro_none")));
   }
   // 대화(미니): 현재 스레드의 문답과 진행 중인 수동 요청.
   const rows = chatOpen ? threadRecords.filter((record) => inThread(record, key)) : [];
@@ -3174,8 +3241,8 @@ function syncPip() {
   for (const job of pending) job.view.pipBubble = null;
   if (!chatOpen) {
     const intro = el("div", "chat-intro");
-    intro.append(el("p", null, current ? "작업 내용에서 카드를 누르면 그 내용의 대화가 열려요." : "본문에서 세션을 골라 주세요."));
-    if (current) intro.append(button("세션 전체에 대해 묻기", () => { if (isCurrent(c)) openThread(null); }, "pill"));
+    intro.append(el("p", null, current ? t("web.pip.intro") : t("web.pip.pick")));
+    if (current) intro.append(button(t("web.chat.ask_session"), () => { if (isCurrent(c)) openThread(null); }, "pill"));
     ui.log.append(intro);
     return;
   }
@@ -3186,7 +3253,7 @@ function syncPip() {
     ui.log.append(questionNode(r.question, r.display, cardByThread.get(key)?.source ? null : r.focus));
     if (r.steers?.length) {
       const lines = el("div", "steer-lines");
-      for (const message of r.steers) lines.append(el("div", "steer-line", `바로잡기: ${message}`));
+      for (const message of r.steers) lines.append(el("div", "steer-line", t("web.steer.line", { message })));
       ui.log.append(lines);
     }
     ui.log.append(renderAnswer(r.answer, c, true));
@@ -3194,21 +3261,21 @@ function syncPip() {
   for (const job of pending) {
     const question = questionNode(job.question, job.display, key ? null : job.focus);
     const lines = el("div", "steer-lines");
-    for (const message of job.steers) lines.append(el("div", "steer-line", `바로잡기: ${message}`));
+    for (const message of job.steers) lines.append(el("div", "steer-line", t("web.steer.line", { message })));
     // 끊긴 설명은 작은 창에서도 실패 문구로 보인다. 다시 확인하기는 본문 대화의 실패 상자에서 한다.
     if (job.view.failure) { ui.log.append(question, lines, el("div", "a err", job.view.failureText)); continue; }
     const bubble = el("div", "a pending-answer");
     job.view.pipBubble = bubble; fillBubble(job, bubble);
     ui.log.append(question, lines, bubble);
   }
-  if (ui.log.childElementCount === base) ui.log.append(el("div", "empty", key ? "이 내용에 대해 궁금한 걸 물어보세요." : "이 세션 전체에 대해 궁금한 걸 물어보세요."));
+  if (ui.log.childElementCount === base) ui.log.append(el("div", "empty", key ? t("web.thread.empty_card") : t("web.thread.empty_session")));
   ui.log.scrollTop = source && !rows.length && !pending.length ? 0 : ui.log.scrollHeight;
 }
 
-for (const [domain, name] of Object.entries(DOMAINS)) {
-  const label = el("label", "preference", name), select = el("select");
+for (const domain of Object.keys(DOMAINS)) {
+  const label = el("label", "preference", t(`settings.domain.${domain}`)), select = el("select");
   select.id = `domain-${domain}`; select.dataset.domain = domain; label.htmlFor = select.id; select.disabled = true;
-  for (const value of ["", "EASY", "NORMAL", "HARD"]) { const option = el("option", null, value || "기본 모드 따름"); option.value = value; select.append(option); }
+  for (const value of ["", "EASY", "NORMAL", "HARD"]) { const option = el("option", null, value || t("settings.mode.follow_default")); option.value = value; select.append(option); }
   label.append(select); $("#domainPreferences").append(label);
 }
 createActionChips($("#chips"));
@@ -3217,7 +3284,7 @@ $("#q").addEventListener("keydown", composerKeydown);
 /** 바로 질문의 요청문을 그대로 보내면 그 방식(대상, 모드, 표시 이름)으로 묻는다. 고쳐 쓰면 일반 질문이다. */
 function submitDraft() {
   const action = EXPLAIN_ACTIONS.find((entry) => entry.prompt === state.draft.trim()), target = action && explainTarget();
-  const sent = target ? ask(action.prompt, { focus: target, difficulty: action.difficulty, displayQuestion: action.label }) : state.draft.trim() && ask(toMarkdown(state.draft));
+  const sent = target ? ask(action.prompt, { focus: target, difficulty: action.difficulty, displayQuestion: t(`action.${action.name[1]}`) }) : state.draft.trim() && ask(toMarkdown(state.draft));
   if (sent) setDraft("");
 }
 $("#threadClose").onclick = closeThread;
@@ -3230,7 +3297,7 @@ $("#favFilter").onclick = () => {
 for (const b of document.querySelectorAll(".star")) b.innerHTML = STAR_SVG;
 function setSide(collapsed) {
   document.body.classList.toggle("side-collapsed", collapsed);
-  const b = $("#sideToggle"), label = collapsed ? "세션 펼치기" : "세션 접기";
+  const b = $("#sideToggle"), label = collapsed ? t("web.side.expand") : t("web.side.collapse");
   b.setAttribute("aria-expanded", String(!collapsed)); b.setAttribute("aria-label", label); b.dataset.tip = label;
   remember("side", collapsed ? "0" : "1");
 }
@@ -3241,8 +3308,8 @@ const stacked = matchMedia("(max-width:1000px)");
 function syncWorkResizer(now) {
   const handle = $("#workResizer"), v = stacked.matches, pane = $("#flowPane").getBoundingClientRect();
   handle.setAttribute("aria-orientation", v ? "horizontal" : "vertical");
-  handle.setAttribute("aria-label", v ? "작업 내용 높이 조절" : "작업 내용 너비 조절");
-  handle.title = v ? "끌어서 높이 조절, 두 번 누르면 기본값" : "끌어서 너비 조절, 두 번 누르면 기본값";
+  handle.setAttribute("aria-label", v ? t("web.resize.work_height") : t("web.resize.work_width"));
+  handle.title = v ? t("web.resize.height_tip") : t("web.resize.width_tip");
   handle.setAttribute("aria-valuemin", String(v ? WORK_H_MIN : WORK_MIN));
   handle.setAttribute("aria-valuemax", String(v ? Math.max(WORK_H_MIN, $("#workspace").clientHeight - CHAT_H_MIN) : WORK_MAX));
   handle.setAttribute("aria-valuenow", String(Math.round(now ?? (v ? pane.height : pane.width))));
@@ -3349,7 +3416,7 @@ $("#profileCreate").onsubmit = async (e) => {
   e.preventDefault();
   const name = $("#profileName").value.trim(), c = capture();
   if (!profilesReady || !name || $("#profileCreateSubmit").disabled) return;
-  $("#profileCreateSubmit").disabled = true; $("#profileNotice").textContent = "프로필을 만드는 중이에요.";
+  $("#profileCreateSubmit").disabled = true; $("#profileNotice").textContent = t("web.profile.creating");
   try {
     const p = await server.json("/api/profiles", { method: "POST", body: { name } });
     profiles.push(p); renderProfiles();
@@ -3357,7 +3424,7 @@ $("#profileCreate").onsubmit = async (e) => {
       $("#profileName").value = ""; $("#profileCreate").hidden = true; $("#profileNew").setAttribute("aria-expanded", "false");
       await switchProfile(p.id);
     }
-  } catch (error) { if (isCurrent(c)) $("#profileNotice").textContent = `프로필을 만들지 못했어요: ${error.message}`; }
+  } catch (error) { if (isCurrent(c)) $("#profileNotice").textContent = t("web.profile.create_failed", { message: error.message }); }
   finally { $("#profileCreateSubmit").disabled = false; }
 };
 $("#modelSearch").oninput = renderModelSettings;
@@ -3368,13 +3435,13 @@ $("#modelForm").onsubmit = async (e) => {
   const c = capture(), model = modelDraft || null;
   if (preferencesPending.has(c.profileId)) return;
   preferencesPending.add(c.profileId);
-  $("#preferencesSave").disabled = true; renderModelSelection(); $("#modelNotice").textContent = "저장 중.";
+  $("#preferencesSave").disabled = true; renderModelSelection(); $("#modelNotice").textContent = t("web.saving");
   try {
     const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { model } });
     profiles = profiles.map((entry) => entry.id === p.id ? p : entry);
     if (profileId === p.id) { modelDraft = p.model ?? ""; renderModelSettings(); }
-    if (isCurrent(c)) $("#modelNotice").textContent = "저장됨. 다음 설명 요청부터 적용.";
-  } catch (error) { if (isCurrent(c)) $("#modelNotice").textContent = `모델 저장 실패: ${error.message}`; }
+    if (isCurrent(c)) $("#modelNotice").textContent = t("web.model.saved");
+  } catch (error) { if (isCurrent(c)) $("#modelNotice").textContent = t("web.model.save_failed", { message: error.message }); }
   finally {
     preferencesPending.delete(c.profileId);
     if (profileId === c.profileId) { $("#preferencesSave").disabled = false; renderModelSelection(); }
@@ -3383,13 +3450,13 @@ $("#modelForm").onsubmit = async (e) => {
 async function saveModelScope(scope) {
   const c = capture();
   if (preferencesPending.has(c.profileId)) return;
-  preferencesPending.add(c.profileId); renderModelScopeCount(); $("#modelScopeNotice").textContent = "저장 중.";
+  preferencesPending.add(c.profileId); renderModelScopeCount(); $("#modelScopeNotice").textContent = t("web.saving");
   try {
     const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { modelScope: scope } });
     profiles = profiles.map((entry) => entry.id === p.id ? p : entry);
     if (profileId === p.id) { scopeDraft = new Set(p.modelScope ?? []); renderModelSettings(); }
-    if (isCurrent(c)) $("#modelScopeNotice").textContent = p.modelScope ? "저장됨. 모델 선택 목록에 범위 안의 모델만 보여요." : "범위를 해제했어요. 모든 모델이 보여요.";
-  } catch (error) { if (isCurrent(c)) $("#modelScopeNotice").textContent = `모델 범위 저장 실패: ${error.message}`; }
+    if (isCurrent(c)) $("#modelScopeNotice").textContent = p.modelScope ? t("web.model.scope_saved_notice") : t("web.model.scope_cleared");
+  } catch (error) { if (isCurrent(c)) $("#modelScopeNotice").textContent = t("web.model.scope_failed", { message: error.message }); }
   finally { preferencesPending.delete(c.profileId); if (profileId === c.profileId) { renderModelSelection(); renderModelScopeCount(); } }
 }
 $("#modelScopeSave").onclick = () => saveModelScope([...scopeDraft]);
@@ -3401,14 +3468,14 @@ $("#preferencesForm").onsubmit = async (e) => {
   if (preferencesPending.has(c.profileId)) return;
   preferencesPending.add(c.profileId);
   for (const select of document.querySelectorAll("#domainPreferences select")) if (select.value) domainDifficulties[select.dataset.domain] = select.value;
-  $("#preferencesSave").disabled = true; $("#preferencesNotice").textContent = "저장 중.";
+  $("#preferencesSave").disabled = true; $("#preferencesNotice").textContent = t("web.saving");
   renderModelSelection();
   try {
     const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { defaultDifficulty: $("#defaultDifficulty").value, domainDifficulties } });
     profiles = profiles.map((entry) => entry.id === p.id ? p : entry);
     if (profileId === p.id) { renderProfiles(); syncPip(); }
-    if (isCurrent(c)) $("#preferencesNotice").textContent = "저장됨. 다음 질문부터 적용.";
-  } catch (error) { if (isCurrent(c)) $("#preferencesNotice").textContent = `설정 저장 실패: ${error.message}`; }
+    if (isCurrent(c)) $("#preferencesNotice").textContent = t("web.prefs.saved");
+  } catch (error) { if (isCurrent(c)) $("#preferencesNotice").textContent = t("web.prefs.failed", { message: error.message }); }
   finally { preferencesPending.delete(c.profileId); if (profileId === c.profileId) { $("#preferencesSave").disabled = false; renderModelSelection(); } }
 };
 $("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
@@ -3423,13 +3490,13 @@ $("#refreshBtn").onclick = async () => {
 };
 $("#auto").onchange = async () => {
   const c = capture(), on = $("#auto").checked;
-  $("#autoStatus").textContent = "저장 중.";
+  $("#autoStatus").textContent = t("web.saving");
   try {
     const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { autoExplain: on } });
     profiles = profiles.map((entry) => entry.id === p.id ? p : entry);
-    if (isCurrent(c)) $("#autoStatus").textContent = "저장됨. 새 사건부터 적용.";
+    if (isCurrent(c)) $("#autoStatus").textContent = t("web.auto.saved");
   } catch (e) {
-    if (isCurrent(c)) $("#autoStatus").textContent = `자동 설명 설정을 저장하지 못했어요: ${e.message}`;
+    if (isCurrent(c)) $("#autoStatus").textContent = t("web.auto.save_failed", { message: e.message });
   } finally { if (profileId === c.profileId) { renderProfiles(); loadPrefetch(); } }
 };
 $("#send").onclick = () => { if (busy()) cancelActiveAsk(); };
