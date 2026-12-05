@@ -874,4 +874,16 @@ mod tests {
             f.decisions.iter().filter(|d| d.rule == Rule::Plan).map(|d| (d.key.as_str(), d.agent.as_deref())).collect();
         assert_eq!(got, [("s1", Some("sub (a1)")), ("k1", None), ("k2", None)]);
     }
+
+    #[test]
+    fn rule3_why_uses_widened_markers() {
+        // 인과 어미 `므로` 와 중국어 `所以` 도 규칙 3 의 `why` 가 된다. 표지 없는 글은 `why` 가 없다.
+        let got = what_why;
+        assert_eq!(
+            got("시험이 통과했다. 크레딧이 모자라므로 다른 모델로 잇는다."),
+            Some(("시험이 통과했다.".into(), Some("크레딧이 모자라므로 다른 모델로 잇는다.".into())))
+        );
+        assert_eq!(got("检查完毕。所以保留旧接口。"), Some(("检查完毕。".into(), Some("所以保留旧接口。".into()))));
+        assert_eq!(got("파일을 고친다. 다음 단계로 넘어간다."), Some(("파일을 고친다.".into(), None)));
+    }
 }

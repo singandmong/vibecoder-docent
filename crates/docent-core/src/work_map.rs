@@ -285,10 +285,12 @@ const REQUEST_TEXT: usize = 80;
 const DECISION_TEXT: usize = 160;
 const CMD_TEXT: usize = 100;
 const APPROVAL_MAX: usize = 40;
-/// 규칙 4 이유 표지. 세션 언어와 화면 언어가 다를 수 있어 세 언어를 늘 함께 본다.
-pub const REASON_MARKERS: [&str; 14] = [
-    "때문에", "대신", "하기로", "로 정했", "이유는", "because", "instead", "decided", "rather than", "so that", "因为", "改为",
-    "决定", "而不是",
+/// 이유와 결론 표지(규칙 3 의 `why`, 규칙 4). 세션 언어와 화면 언어가 다를 수 있어 세 언어를 늘 함께 본다.
+/// 인과 어미는 오탐이 적은 `므로` 만 둔다(`~서`, `~니까`, `since` 는 잡담과 시간 표현에도 흔하다).
+pub const REASON_MARKERS: [&str; 27] = [
+    "때문에", "대신", "하기로", "로 정했", "이유는", "결론은", "기각", "잘못이었", "미뤘", "므로", "because", "instead",
+    "decided", "rather than", "so that", "therefore", "concluded", "so we ", "因为", "改为", "决定", "而不是", "所以",
+    "由于", "结论", "否决", "推迟",
 ];
 const COMPACTED: &str = "(여기서 이전 대화가 요약되고 압축됨)";
 
@@ -607,10 +609,10 @@ fn scan<'a>(index: &'a FrameIndex<'a>) -> Scan<'a> {
                 if let Some(n) = approval {
                     let q = parts.last().copied().unwrap_or("");
                     s.decisions.push(decision(i + 1, Rule::Approval, By::User, q, Some(trim(n.text).into())));
-                } else if let Some(why) = parts.iter().find(|t| has_reason(t)) {
-                    let what = parts[0];
-                    let why = (*why != what).then(|| why.to_string());
-                    s.decisions.push(decision(i, Rule::Reason, By::Agent, what, why));
+                } else if parts.iter().any(|t| has_reason(t)) {
+                    // 첫 문장이 `what`, 그 뒤 표지가 든 첫 문장이 `why`(규칙 3 과 같다). 첫 문장만 표지가 있으면 `why` 는 없다.
+                    let why = parts[1..].iter().find(|t| has_reason(t)).map(|w| w.to_string());
+                    s.decisions.push(decision(i, Rule::Reason, By::Agent, parts[0], why));
                 }
             }
             _ => {}
@@ -619,12 +621,14 @@ fn scan<'a>(index: &'a FrameIndex<'a>) -> Scan<'a> {
     s
 }
 
-/// 하나만 남길 때의 차례: 사용자 결정, 규칙 3, 그다음 규칙 4, 5.
-fn rank(rule: Rule) -> u8 {
-    match rule {
+/// 턴 안에서 고르는 차례: 사용자 결정(규칙 1, 2), 표지가 든 줄(규칙 4, 이유가 붙은 규칙 3), 나머지(이유 없는 규칙 3, 규칙 5).
+/// 같은 차례면 마지막 것이 먼저다. 이유 없는 편집 앞 예고가 턴 끝 정리 글을 밀어내지 않게 한다.
+fn rank(d: &DecisionFact) -> u8 {
+    match d.rule {
         Rule::Ask | Rule::Approval => 0,
-        Rule::BeforeChange => 1,
-        Rule::Reason | Rule::Plan => 2,
+        Rule::Reason => 1,
+        Rule::BeforeChange if d.why.is_some() => 1,
+        Rule::BeforeChange | Rule::Plan => 2,
     }
 }
 
@@ -672,31 +676,25 @@ fn decisions_section(index: &FrameIndex<'_>, all: Vec<(DecisionFact, &Placed<'_>
             _ => turns.push(vec![d]),
         }
     }
-    // 턴당 3개. 사용자 결정을 먼저, 그다음 마지막 것부터 고르고 문서 순서로 되돌린다.
-    for t in &mut turns {
-        t.sort_by_key(|d| (rank(d.fact.rule), Reverse(d.ord)));
-        t.truncate(PER_TURN);
-        t.sort_by_key(|d| d.ord);
-    }
     let render = |turns: &[Vec<Picked<'_>>]| -> Vec<String> {
         turns.iter().flatten().map(|d| decision_line(d, offset_min)).collect()
     };
-    let lines = render(&turns);
-    let total = lines.len();
-    if fits(DECISIONS_HEAD, &lines, DECISIONS_MAX) {
-        return section(DECISIONS_HEAD, &lines);
-    }
-    // 1단계: 턴당 하나.
-    for t in &mut turns {
-        let best = t.iter().enumerate().min_by_key(|(_, d)| (rank(d.fact.rule), Reverse(d.ord))).map(|(i, _)| i);
-        if let Some(b) = best {
-            let keep = t.swap_remove(b);
-            *t = vec![keep];
+    // 턴당 3개. 넘치면 1단계로 턴당 둘, 그다음 하나로 낮춘다. 고르는 차례는 `rank`, 같은 차례면 마지막 것부터, 문서 순서로 되돌린다.
+    let mut total = 0;
+    for keep in [PER_TURN, 2, 1] {
+        for t in &mut turns {
+            t.sort_by_key(|d| (rank(&d.fact), Reverse(d.ord)));
+            t.truncate(keep);
+            t.sort_by_key(|d| d.ord);
         }
-    }
-    let lines = mark_omitted(render(&turns), total);
-    if fits(DECISIONS_HEAD, &lines, DECISIONS_MAX) {
-        return section(DECISIONS_HEAD, &lines);
+        let lines = render(&turns);
+        if keep == PER_TURN {
+            total = lines.len();
+        }
+        let lines = mark_omitted(lines, total);
+        if fits(DECISIONS_HEAD, &lines, DECISIONS_MAX) {
+            return section(DECISIONS_HEAD, &lines);
+        }
     }
     // 2단계: 규칙 4 로만 걸린 줄을 뺀다. 그러면 남는 줄이 없을 때는 건너뛴다. 3단계: 고르게 솎는다.
     if turns.iter().any(|t| t[0].fact.rule != Rule::Reason) {
@@ -1177,6 +1175,84 @@ mod tests {
         assert!(map.decisions.starts_with(DECISIONS_HEAD), "{}", map.decisions);
         let last = map.decisions.lines().last().unwrap();
         assert!(last.starts_with('(') && last.ends_with("개 생략)"), "{last}");
+    }
+
+    #[test]
+    fn work_map_reason_markers_catch_conclusions() {
+        // 결론, 잘못과 기각, 미룸, 인과 어미 `므로`, 영어와 중국어 표지. 표지 없는 글은 빠진다.
+        let texts = [
+            "자료를 다 읽었다. 결론은 사본만 옮기는 것이다.",
+            "앞서 고른 방식은 잘못이었다. 그 방식은 이미 기각했다.",
+            "남은 단계는 다음 배포 뒤로 미뤘다.",
+            "시험이 통과했다. 크레딧이 모자라므로 다른 모델로 잇는다.",
+            "The probe finished. Therefore the cache stays on disk.",
+            "检查完毕。所以保留旧接口。",
+            "파일을 열어 보았다. 다음 단계로 넘어간다.",
+        ];
+        let mut d = Doc::new();
+        for t in texts {
+            d.head("user");
+            d.frame("user", "다음");
+            d.head("assistant");
+            d.frame("assistant", t);
+        }
+        let map = build_map(&d.prepared(), WorkFacts::default(), texts.len(), &ctx(false));
+        for want in [
+            "에이전트: 자료를 다 읽었다. 이유: 결론은 사본만 옮기는 것이다.",
+            "에이전트: 앞서 고른 방식은 잘못이었다. 이유: 그 방식은 이미 기각했다.",
+            "에이전트: 남은 단계는 다음 배포 뒤로 미뤘다. [ref:",
+            "에이전트: 시험이 통과했다. 이유: 크레딧이 모자라므로 다른 모델로 잇는다.",
+            "에이전트: The probe finished. 이유: Therefore the cache stays on disk.",
+            "에이전트: 检查完毕. 이유: 所以保留旧接口。",
+        ] {
+            assert!(map.decisions.contains(want), "{want}\n{}", map.decisions);
+        }
+        assert!(!map.decisions.contains("파일을 열어"), "{}", map.decisions);
+    }
+
+    #[test]
+    fn work_map_turn_prefers_marked_lines_then_last() {
+        // 한 턴에 이유 없는 편집 앞 예고 넷, 이유 붙은 예고 하나, 턴 끝 정리 글(규칙 4) 하나.
+        // 셋을 고를 때 표지가 든 둘이 먼저 들고, 남은 한 자리는 이유 없는 것 중 마지막이 갖는다.
+        let mut d = Doc::new();
+        d.head("user");
+        d.frame("user", "고쳐 줘");
+        d.head("assistant");
+        let plain: Vec<String> = (0..4).map(|k| d.frame("assistant", &format!("예고 {k}"))).collect();
+        let why = d.frame("assistant", "예고 이유");
+        d.frame("assistant", "다 고쳤다. 결론은 설정 파일만 바꾸는 것이다.");
+        let md = d.prepared();
+        let mut decisions: Vec<DecisionFact> =
+            plain.iter().enumerate().map(|(k, key)| DecisionFact { what: format!("예고 {k}"), ..decision(key) }).collect();
+        decisions.push(DecisionFact { what: "캐시를 끈다".into(), why: Some("느려지므로 끈다".into()), ..decision(&why) });
+        let map = build_map(&md, WorkFacts { decisions, ..Default::default() }, 1, &ctx(true));
+        let lines: Vec<&str> = map.decisions.lines().skip(1).map(|l| l.split(", 에이전트: ").nth(1).unwrap()).collect();
+        let lines: Vec<&str> = lines.iter().map(|l| l.split(" [ref:").next().unwrap()).collect();
+        assert_eq!(
+            lines,
+            ["예고 3", "캐시를 끈다. 이유: 느려지므로 끈다", "다 고쳤다. 이유: 결론은 설정 파일만 바꾸는 것이다."],
+            "{}",
+            map.decisions
+        );
+    }
+
+    #[test]
+    fn work_map_decision_overflow_tries_two_per_turn() {
+        // 턴마다 이유 글 셋이면 넘치고 둘이면 맞는 크기. 턴당 둘(마지막 둘)이 남고 생략 줄이 붙는다.
+        let mut d = Doc::new();
+        for t in 1..=10 {
+            d.head("user");
+            d.frame("user", "다음 거 해 줘");
+            d.head("assistant");
+            for k in 0..3 {
+                d.frame("assistant", &format!("{}{t}-{k} 방식으로 바꿨다. 기존 경로가 느렸기 때문에 바꿨다.", "가".repeat(100)));
+            }
+        }
+        let map = build_map(&d.prepared(), WorkFacts::default(), 10, &ctx(false));
+        assert!(utf16_len(&map.decisions) <= DECISIONS_MAX);
+        assert_eq!(map.decisions.lines().count(), 1 + 20 + 1, "{}", map.decisions);
+        assert!(map.decisions.ends_with("(10개 생략)"), "{}", map.decisions);
+        assert!(map.decisions.contains("1-1 방식") && map.decisions.contains("1-2 방식") && !map.decisions.contains("1-0 방식"));
     }
 
     #[test]
