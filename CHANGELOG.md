@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2026-12-06
+
+rc.2 이전 시험판을 쓰고 있다면: 앱 안의 업데이트 확인은 시험판을 고르지 않아 rc.3 을 알려 주지 않습니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.3-macos-universal.dmg`를 받아 설치하거나, 아래 명령으로 설치하세요.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.3/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.3/install.ps1 | iex
+```
+
 ### 추가
 - 설정창 도슨트 탭에 "바꾼 파일 내용 같이 보내기" 스위치를 더했다(기본 켬). 켜 두면 설명할 때 세션에서 바꾼 파일의 지금 내용 일부를 모델에게 함께 보내고, 비밀값 파일은 보내지 않는다. 프로필 설정이라 터미널과 텔레그램도 같은 값을 따른다.
 - 도슨트 엔진: 긴 세션에서도 앞쪽 요청과 결정, 바꾼 파일, 실행과 검증, 남은 일을 모은 "작업 지도"를 함께 보내 설명이 덜 단편적이다. 지도 줄도 "원문 보기" 근거로 열린다. 줄어든 긴 세션의 후속 질문은 기록 전체를 다시 보내지 않는다.
