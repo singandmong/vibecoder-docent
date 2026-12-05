@@ -2686,10 +2686,13 @@ const typingDots = () => {
  * 글이 오기 시작하면 흘러온 설명 아래에 점 모션을 남긴다. 진행 상태는 입력창 위에 따로 쓰지 않는다. 최대 100ms에 한 번 다시 그린다. */
 function fillBubble(job, bubble) {
   if (!bubble) return;
-  clearSurface(bubble);
   bubble.hidden = false;
   bubble.classList.toggle("typing", !job.text);
   bubble.setAttribute("role", "status");
+  // 글이 차오르는 중에는 같은 Markdown root 를 다시 그린다. 비우고 새로 그리면 한 프레임 높이가 줄어 대화창이 떨린다.
+  const box = job.text && bubble.querySelector(":scope > .markdown");
+  if (box) { mountMarkdown(box, job.text); return; }
+  clearSurface(bubble);
   if (job.text) bubble.append(markdown(job.text, capture()), typingDots());
   else bubble.append(typingDots(), el("span", "typing-text", STAGE_TEXT[job.cancelling ? "cancelling" : job.stage] ?? "설명을 준비하는 중이에요"));
 }

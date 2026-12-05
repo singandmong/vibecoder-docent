@@ -82,11 +82,17 @@ function render(entry) {
   entry.root.render(<Streamdown mode="static" parseIncompleteMarkdown={false} skipHtml rehypePlugins={[]} remarkPlugins={docentRemarkPlugins([[docentProse, { names }]])} components={components} controls={false} linkSafety={{ enabled: false }} urlTransform={(url, key) => key === "src" ? undefined : safeHref(url)}>{entry.text}</Streamdown>);
 }
 
+/** 같은 요소에 다시 부르면 root 를 새로 만들지 않고 다시 그린다. 스트리밍 중 내용이 한 프레임 비어 대화창이 떨리던 것을 막는다. */
 export function mountMarkdown(element, text, options = {}) {
-  unmountMarkdown(element);
-  element.classList.add("markdown");
-  const entry = { root: createRoot(element), text: String(text ?? ""), options };
-  mounts.set(element, entry);
+  let entry = mounts.get(element);
+  if (!entry) {
+    unmountMarkdown(element);
+    element.classList.add("markdown");
+    entry = { root: createRoot(element) };
+    mounts.set(element, entry);
+  }
+  entry.text = String(text ?? "");
+  entry.options = options;
   render(entry);
 }
 
