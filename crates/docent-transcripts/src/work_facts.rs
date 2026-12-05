@@ -1,13 +1,13 @@
 //! 어댑터 층 사실 수집(ADR 0094 1절, S2). 전사 순회가 틀을 쓸 때 그 틀의 `key` 로 사실을 적는다.
 //! 도구 이름 표는 이 파일에만 둔다. 지도 렌더, 상대 경로, 표시(flag)는 코어(S1)가 한다.
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 use docent_core::js::JsValue;
 use docent_core::work_map::{
     ANCHOR_LINES, ANCHOR_MIN_CHARS, By, Change, DecisionFact, EditFact, REASON_MARKERS, Rule, RunFact,
-    SNIPPET_MAX_BYTES, TodoFact, TodoItem, TodoStatus, WorkFacts,
+    SNIPPET_MAX_BYTES, TodoFact, TodoItem, TodoStatus, WorkFacts, is_secret_path,
 };
 use fancy_regex::{Captures, Regex};
 
@@ -77,23 +77,24 @@ impl Collector {
         f.decisions.extend(sub.decisions);
     }
 
-    /// 규칙 5(계획의 첫 등장과 마지막 상태)를 붙여 사실을 돌려준다.
+    /// 규칙 5(계획의 첫 등장과 마지막 상태)를 붙여 사실을 돌려준다. 이 수집기의 에이전트 할 일만 본다
+    /// (서브에이전트 것은 그 수집기가 이미 냈다). 마지막 상태는 항목이 있는 마지막 할 일이다.
     pub fn finish(mut self) -> WorkFacts {
-        let n = self.facts.todos.len();
-        let picks: &[usize] = match n {
-            0 => &[],
-            1 => &[0],
-            _ => &[0, n - 1],
-        };
-        for &i in picks {
-            let t = &self.facts.todos[i];
+        let own: Vec<&TodoFact> = self.facts.todos.iter().filter(|t| t.agent == self.agent).collect();
+        let first = own.first().copied();
+        let last = own.iter().rev().find(|t| !t.items.is_empty()).or(own.last()).copied();
+        let mut picks = vec![];
+        picks.extend(first);
+        picks.extend(last.filter(|l| !first.is_some_and(|f| std::ptr::eq(f, *l))));
+        let mut plans = Vec::new();
+        for t in picks {
             let what = t.plan.clone().unwrap_or_else(|| {
                 t.items.iter().map(|i| i.text.as_str()).collect::<Vec<_>>().join(", ")
             });
             if what.trim().is_empty() {
                 continue;
             }
-            self.facts.decisions.push(DecisionFact {
+            plans.push(DecisionFact {
                 key: t.key.clone(),
                 rule: Rule::Plan,
                 by: By::Agent,
@@ -102,17 +103,16 @@ impl Collector {
                 why: None,
             });
         }
+        self.facts.decisions.extend(plans);
         self.facts
     }
 
-    /// 경로를 도구의 작업 폴더 기준 절대 경로로. 작업 폴더를 모르면 그대로 둔다.
+    /// 경로를 도구의 작업 폴더 기준 절대 경로로 풀고 `.`, `..` 를 글자 수준으로 접는다. 작업 폴더를 모르면 접기만 한다.
     fn abs(&self, path: &str, cwd: Option<&str>) -> String {
         let path = path.trim();
         match cwd.or(self.cwd.as_deref()) {
-            Some(cwd) if !Path::new(path).is_absolute() && !path.starts_with('~') => {
-                Path::new(cwd).join(path.strip_prefix("./").unwrap_or(path)).to_string_lossy().into_owned()
-            }
-            _ => path.to_string(),
+            Some(cwd) if !Path::new(path).is_absolute() && !path.starts_with('~') => fold(&Path::new(cwd).join(path)),
+            _ => fold(Path::new(path)),
         }
     }
 
@@ -134,26 +134,21 @@ impl Collector {
 
     fn edit(&mut self, call: &Call<'_>, path: &str, cwd: Option<&str>, change: Option<Change>, new: &str) {
         let Some(key) = call.key.clone() else { return };
-        if path.trim().is_empty() {
+        if path.trim().is_empty() || is_uri(path) {
             return;
         }
         let path = self.abs(path, cwd);
         // 쓰기 도구는 새 파일인지 알려 주지 않는다. 이 세션에서 읽거나 고친 적 없으면 생성으로 본다.
         let change = change.unwrap_or(if self.touched.contains(&path) { Change::Modify } else { Change::Create });
         self.touched.insert(path.clone());
-        self.facts.edits.push(EditFact {
-            key,
-            ts: call.ts.clone(),
-            agent: self.agent.clone(),
-            path,
-            change,
-            anchors: anchors(new),
-            snippet: snippet(new).to_string(),
-        });
+        // 비밀값 파일은 내용을 두지 않는다. 조각은 가린 뒤 자른다(닫는 따옴표가 잘려 나가지 않게).
+        let (anchors, snippet) =
+            if is_secret_path(&path) { (vec![], String::new()) } else { (anchors(new), snippet(&redact_common(new)).to_string()) };
+        self.facts.edits.push(EditFact { key, ts: call.ts.clone(), agent: self.agent.clone(), path, change, anchors, snippet });
     }
 
     fn read(&mut self, path: &str) {
-        if path.trim().is_empty() || path.contains("://") {
+        if path.trim().is_empty() || is_uri(path) {
             return;
         }
         let path = self.abs(&READ_SELECTOR.replace(path.trim(), ""), None);
@@ -177,11 +172,15 @@ impl Collector {
         });
     }
 
-    fn todo(&mut self, call: &Call<'_>, items: Vec<TodoItem>, plan: Option<String>) {
+    fn todo(&mut self, call: &Call<'_>, mut items: Vec<TodoItem>, plan: Option<String>) {
         let Some(key) = call.key.clone() else { return };
         if items.is_empty() && plan.as_deref().is_none_or(|p| p.trim().is_empty()) {
             return;
         }
+        for i in &mut items {
+            i.text = redact_common(&i.text);
+        }
+        let plan = plan.map(|p| redact_common(&p));
         self.facts.todos.push(TodoFact { key, ts: call.ts.clone(), agent: self.agent.clone(), items, plan });
     }
 
@@ -296,9 +295,10 @@ impl Collector {
     /// Codex 도구 호출. `raw` 는 `custom_tool_call` 의 `input`, 없으면 `arguments` 글. `args` 는 해석한 인자.
     pub fn codex(&mut self, call: &Call<'_>, raw: &str, exec_cmd: impl FnOnce() -> Option<String>) {
         let a = call.args;
-        if let Some(patch) = patch_text(raw) {
+        // 파일 머리가 하나도 없으면(`rg "*** Begin Patch"` 같은 명령) 명령으로 센다.
+        if let Some(files) = patch_text(raw).map(|p| patch_files(&p)).filter(|f| !f.is_empty()) {
             let workdir = as_string(a.get("workdir"));
-            for (path, change, new) in patch_files(&patch) {
+            for (path, change, new) in files {
                 self.edit(call, &path, workdir.as_deref(), Some(change), &new);
             }
             return self.after_tool(true);
@@ -357,7 +357,49 @@ fn todo_items(list: &JsValue, text_key: &str) -> Vec<TodoItem> {
 /// omp `read` 경로 끝의 줄 선택자(`:50-100`, `:raw` 등).
 static READ_SELECTOR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?::(?:raw|-?[0-9][0-9,+\-]*))+$").expect("regex"));
 
-/// omp hashline 편집 글 → (경로, 바뀜, `+` 줄을 이은 새 글). `[PATH#TAG]` 머리마다 파일 하나.
+/// `agent://`, `local://`, `https://` 처럼 `scheme://` 로 시작하는 내부 URL 이나 웹 주소. 파일 사실로 세지 않는다.
+fn is_uri(path: &str) -> bool {
+    path.trim().split_once("://").is_some_and(|(s, _)| {
+        s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
+    })
+}
+
+/// `.` 과 `..` 를 글자 수준으로 접는다(디스크 접근 없음). 루트 위의 `..` 는 버리고, 상대 경로 앞의 `..` 는 남긴다.
+fn fold(path: &Path) -> String {
+    let mut out: Vec<Component<'_>> = Vec::new();
+    for c in path.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => match out.last() {
+                Some(Component::Normal(_)) => {
+                    out.pop();
+                }
+                Some(Component::RootDir | Component::Prefix(_)) => {}
+                _ => out.push(c),
+            },
+            _ => out.push(c),
+        }
+    }
+    if out.is_empty() {
+        return ".".into();
+    }
+    out.iter().collect::<PathBuf>().to_string_lossy().into_owned()
+}
+
+/// 이동 줄을 만나면 지금 파일을 삭제로 바꾸고, 그 글을 새 경로의 생성으로 옮긴다.
+fn move_to(out: &mut Vec<(String, Change, String)>, dest: &str) {
+    let dest = dest.trim();
+    let dest = ['"', '\''].iter().find_map(|&q| dest.strip_prefix(q).and_then(|d| d.strip_suffix(q))).unwrap_or(dest);
+    if dest.is_empty() {
+        return;
+    }
+    let Some((_, change, new)) = out.last_mut() else { return };
+    *change = Change::Delete;
+    let new = std::mem::take(new);
+    out.push((dest.to_string(), Change::Create, new));
+}
+
+/// omp hashline 편집 글 → (경로, 바뀜, `+` 줄을 이은 새 글). `[PATH#TAG]` 머리마다 파일 하나. `MV DEST` 는 옛 경로 삭제와 새 경로 생성.
 fn hashline_files(input: &str) -> Vec<(String, Change, String)> {
     let mut out: Vec<(String, Change, String)> = Vec::new();
     for line in input.lines() {
@@ -365,6 +407,10 @@ fn hashline_files(input: &str) -> Vec<(String, Change, String)> {
             && let Some((path, _tag)) = head.rsplit_once('#')
         {
             out.push((path.to_string(), Change::Modify, String::new()));
+            continue;
+        }
+        if let Some(dest) = line.trim().strip_prefix("MV ") {
+            move_to(&mut out, dest);
             continue;
         }
         let Some((_, change, new)) = out.last_mut() else { continue };
@@ -407,7 +453,7 @@ fn patch_text(raw: &str) -> Option<String> {
     Some(out)
 }
 
-/// apply_patch 본문 → (경로, 바뀜, `+` 줄을 이은 새 글).
+/// apply_patch 본문 → (경로, 바뀜, `+` 줄을 이은 새 글). `*** Move to:` 는 옛 경로 삭제와 새 경로 생성.
 fn patch_files(patch: &str) -> Vec<(String, Change, String)> {
     let mut out: Vec<(String, Change, String)> = Vec::new();
     for line in patch.lines() {
@@ -416,6 +462,8 @@ fn patch_files(patch: &str) -> Vec<(String, Change, String)> {
             .find_map(|(p, c)| line.strip_prefix(p).map(|path| (path.trim().to_string(), c)));
         if let Some((path, change)) = head {
             out.push((path, change, String::new()));
+        } else if let Some(dest) = line.strip_prefix("*** Move to: ") {
+            move_to(&mut out, dest);
         } else if let (Some(body), Some((_, _, new))) = (line.strip_prefix('+'), out.last_mut()) {
             new.push_str(body);
             new.push('\n');
@@ -424,10 +472,13 @@ fn patch_files(patch: &str) -> Vec<(String, Change, String)> {
     out
 }
 
-/// 새 글에서 공백을 뺀 길이가 `ANCHOR_MIN_CHARS` 이상인 줄, 앞에서 `ANCHOR_LINES` 개.
+/// 닻 후보에서 건너뛰는 줄 길이(공백 뺀 글자 수). 압축된 한 줄 파일이 캐시에 통째로 남지 않게.
+const ANCHOR_MAX_CHARS: usize = 300;
+
+/// 새 글에서 공백을 뺀 길이가 `ANCHOR_MIN_CHARS` 이상 `ANCHOR_MAX_CHARS` 이하인 줄, 앞에서 `ANCHOR_LINES` 개.
 fn anchors(new: &str) -> Vec<String> {
     new.lines()
-        .filter(|l| l.chars().filter(|c| !c.is_whitespace()).count() >= ANCHOR_MIN_CHARS)
+        .filter(|l| (ANCHOR_MIN_CHARS..=ANCHOR_MAX_CHARS).contains(&l.chars().filter(|c| !c.is_whitespace()).count()))
         .take(ANCHOR_LINES)
         .map(str::to_string)
         .collect()
@@ -482,40 +533,56 @@ fn sentences(text: &str) -> Vec<&str> {
 const MASK: &str = "***";
 /// 환경변수 이름을 `_` 로 나눈 조각 하나가 통째로 이것이면 값을 가린다.
 const SECRET_PIECES: [&str; 8] = ["KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "PAT", "APIKEY", "CREDENTIALS"];
-/// 값: 따옴표로 시작하면 닫는 따옴표까지(없으면 끝까지), 아니면 공백이나 `;&|` 전까지.
-const VALUE: &str = r#"(?:"[^"]*"?|'[^']*'?|[^\s;&|]+)"#;
+/// 값: 따옴표 조각(이스케이프 `\"` 를 넘어 닫는 따옴표까지, 없으면 끝까지)과 맨 글자 조각이 이어진 것. 공백이나 `;&|` 에서 멈춘다.
+const VALUE: &str = r#"(?:"(?:[^"\\]|\\.)*"?|'[^']*'?|[^\s;&|"']+)+"#;
 
 fn re(p: &str) -> Regex {
     Regex::new(p).expect("regex")
 }
 
+/// 이름이 비밀 같은 환경변수. `PGPASSWORD`, `MYSQL_PWD` 처럼 끝이 붙은 꼴도 잡는다(`PWD`, `OLDPWD` 는 작업 폴더).
+fn secret_env(name: &str) -> bool {
+    name.split('_').any(|p| SECRET_PIECES.contains(&p))
+        || name.ends_with("PASSWORD")
+        || name.ends_with("PASSWD")
+        || (name.ends_with("PWD") && name != "PWD" && name != "OLDPWD")
+}
+
 static ENV_ASSIGN: LazyLock<Regex> = LazyLock::new(|| re(&format!(r"\b((?:export\s+)?([A-Z][A-Z0-9_]*)=){VALUE}")));
-static SECRET_FLAG: LazyLock<Regex> = LazyLock::new(|| re(&format!(r"(--(?:password|token|secret)(?:=|\s+)){VALUE}")));
-static MYSQL_P: LazyLock<Regex> = LazyLock::new(|| re(r"(\bmysql(?:dump|admin)?\b[^;&|\n]*?\s-p)[^\s;&|]+"));
-static URL_CRED: LazyLock<Regex> = LazyLock::new(|| re(r"(://[^\s/@:]+:)[^\s/@]+@"));
-static AUTH_HEADER: LazyLock<Regex> = LazyLock::new(|| re(r#"(?i)(authorization:\s*)[^\s"'][^"'\n]*"#));
-static BEARER: LazyLock<Regex> = LazyLock::new(|| re(r#"(Bearer\s+)[^\s"']+"#));
+static SECRET_FLAG: LazyLock<Regex> = LazyLock::new(|| {
+    re(&format!(r"(--(?:password|token|secret|auth-token|client-secret|api-key)(?:=|\s+)){VALUE}"))
+});
+static MYSQL_P: LazyLock<Regex> = LazyLock::new(|| re(&format!(r"(\bmysql(?:dump|admin)?\b[^;&|\n]*?\s-p){VALUE}")));
+static CURL_USER: LazyLock<Regex> =
+    LazyLock::new(|| re(r#"(\bcurl\b[^;&|\n]*?\s(?:-u\s*|--user(?:=|\s+))["']?[^\s:"']+:)[^\s"']+"#));
+/// 사용자 이름은 비어도 되고(`redis://:pw@host`), 비밀번호는 마지막 `@` 까지.
+static URL_CRED: LazyLock<Regex> = LazyLock::new(|| re(r#"(://[^\s/@:"']*:)[^\s"']*@"#));
+static AUTH_HEADER: LazyLock<Regex> =
+    LazyLock::new(|| re(r#"(?i)(["']?authorization["']?[ \t]*[:=][ \t]*["']?)[^"'\n]+"#));
+static BEARER: LazyLock<Regex> = LazyLock::new(|| re(r#"(?i)(\bBearer\s+)[^\s"']+"#));
 static PEM: LazyLock<Regex> = LazyLock::new(|| re(r"-----BEGIN [A-Z0-9 ]*-----(?s:.*?)(?:-----END [A-Z0-9 ]*-----|$)"));
 static KEY_PREFIX: LazyLock<Regex> = LazyLock::new(|| {
-    re(r"\b(?:sk-[A-Za-z0-9_\-]{16,}|gh[op]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|AIza[0-9A-Za-z_\-]{16,}|xox[abp]-[A-Za-z0-9\-]{8,}|AKIA[0-9A-Z]{16})")
+    re(r"\b(?:sk-[A-Za-z0-9_\-]{16,}|gh[opsur]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_\-]{16,}|AIza[0-9A-Za-z_\-]{16,}|xox[abp]-[A-Za-z0-9\-]{8,}|AKIA[0-9A-Z]{16})")
 });
 
-/// 명령 글 가림: 비밀 같은 환경변수 대입, `--password/--token/--secret` 값, mysql 의 `-p값`, 그리고 고신뢰 모양.
+/// 명령 글 가림: 비밀 같은 환경변수 대입, 비밀 플래그 값, mysql 의 `-p값`, curl 의 `-u 사용자:비밀`, 그리고 고신뢰 모양.
 pub fn redact_command(cmd: &str) -> String {
     let s = ENV_ASSIGN.replace_all(cmd, |c: &Captures<'_, str>| {
-        let name = &c[2];
-        if name.split('_').any(|p| SECRET_PIECES.contains(&p)) { format!("{}{MASK}", &c[1]) } else { c[0].to_string() }
+        if secret_env(&c[2]) { format!("{}{MASK}", &c[1]) } else { c[0].to_string() }
     });
-    let s = SECRET_FLAG.replace_all(&s, format!("${{1}}{MASK}").as_str()).into_owned();
-    let s = MYSQL_P.replace_all(&s, format!("${{1}}{MASK}").as_str()).into_owned();
+    let mask1 = format!("${{1}}{MASK}");
+    let s = SECRET_FLAG.replace_all(&s, mask1.as_str()).into_owned();
+    let s = MYSQL_P.replace_all(&s, mask1.as_str()).into_owned();
+    let s = CURL_USER.replace_all(&s, mask1.as_str()).into_owned();
     redact_common(&s)
 }
 
 /// 명령 글과 코드 줄이 같이 쓰는 고신뢰 모양 가림.
 pub fn redact_common(text: &str) -> String {
+    let mask1 = format!("${{1}}{MASK}");
     let s = URL_CRED.replace_all(text, format!("${{1}}{MASK}@").as_str()).into_owned();
-    let s = AUTH_HEADER.replace_all(&s, format!("${{1}}{MASK}").as_str()).into_owned();
-    let s = BEARER.replace_all(&s, format!("${{1}}{MASK}").as_str()).into_owned();
+    let s = AUTH_HEADER.replace_all(&s, mask1.as_str()).into_owned();
+    let s = BEARER.replace_all(&s, mask1.as_str()).into_owned();
     let s = PEM.replace_all(&s, MASK).into_owned();
     KEY_PREFIX.replace_all(&s, MASK).into_owned()
 }
@@ -636,6 +703,26 @@ mod tests {
             ("curl -H 'Authorization: Bearer abc.def' x", "curl -H 'Authorization: ***' x"),
             ("echo ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "echo ***"),
             ("AKIAABCDEFGHIJKLMNOP is the id", "*** is the id"),
+            // M1: Authorization 따옴표 값, 사용자 없는 URL, 소문자 bearer.
+            (r#"curl -H "Authorization":"Basic dXNlcjpwYXNz" x"#, r#"curl -H "Authorization":"***" x"#),
+            (r#"node -e 'fetch(u,{headers:{Authorization: "Basic abc"}})'"#, r#"node -e 'fetch(u,{headers:{Authorization: "***"}})'"#),
+            (r#"curl -H 'Authorization: "Basic abc"' x"#, r#"curl -H 'Authorization: "***"' x"#),
+            ("redis-cli -u redis://:s3cretpw@localhost:6379", "redis-cli -u redis://:***@localhost:6379"),
+            ("curl -H 'X-Auth: bearer zzz' x", "curl -H 'X-Auth: bearer ***' x"),
+            // L1: 따옴표 값 통째로, URL 비밀번호는 마지막 @ 까지.
+            (r#"PASSWORD="a\"b c" ./run.sh"#, "PASSWORD=*** ./run.sh"),
+            (r#"DB_PASSWORD=abc"d e f" ./run.sh"#, "DB_PASSWORD=*** ./run.sh"),
+            ("mysql -uroot -p'pass word' db", "mysql -uroot -p*** db"),
+            (r#"mysql -uroot -p"pass word" db"#, "mysql -uroot -p*** db"),
+            ("psql postgres://app:p@ss/w0rd@db/app", "psql postgres://app:***@db/app"),
+            // L11: 끝이 붙은 비밀번호 변수, curl -u, 비밀 플래그, 키 접두.
+            ("PGPASSWORD=pw1 psql", "PGPASSWORD=*** psql"),
+            ("MYSQL_PWD=pw2 mysql", "MYSQL_PWD=*** mysql"),
+            ("curl -u admin:pw3 https://x", "curl -u admin:*** https://x"),
+            ("curl --user admin:pw3 https://x", "curl --user admin:*** https://x"),
+            ("cli --auth-token t1 --client-secret=s1 --api-key k1", "cli --auth-token *** --client-secret=*** --api-key ***"),
+            ("echo ghs_ABCDEFGHIJKLMNOPQRST ghu_ABCDEFGHIJKLMNOPQRST ghr_ABCDEFGHIJKLMNOPQRST", "echo *** *** ***"),
+            ("echo glpat-ABCDEFGHIJKLMNOPQRST", "echo ***"),
         ];
         for (input, want) in cases {
             assert_eq!(redact_command(input), want, "{input}");
@@ -653,6 +740,8 @@ mod tests {
             "mysql -u root -p db",
             "MONKEY=banana make",
             "git push origin rust",
+            "PWD=/tmp ls",
+            "OLDPWD=/tmp ls",
         ] {
             assert_eq!(redact_command(keep), keep);
         }
@@ -686,5 +775,103 @@ mod tests {
         let long = "가".repeat(400);
         let s = snippet(&long);
         assert_eq!(s.len(), 1023, "글자 경계(3바이트)에서 자름");
+    }
+
+    fn call<'a>(key: &str, name: &'a str, args: &'a JsValue) -> Call<'a> {
+        Call { key: Some(key.into()), result_key: None, ts: None, name, args, result: None }
+    }
+    fn js(text: &str) -> JsValue {
+        docent_core::js::parse(text).unwrap()
+    }
+
+    #[test]
+    fn internal_urls_are_not_files() {
+        let mut c = Collector::new(Some("/work/demo".into()), None);
+        let edit = js(r##"{"input":"[agent://DesignReviser#AB12]\nPUT 1.=1:\n+x\n"}"##);
+        c.omp(&call("k1", "edit", &edit));
+        for (i, p) in ["local://plan.md", "out://x", "skill://s", "https://example.com/a"].iter().enumerate() {
+            let w = js(&format!(r#"{{"path":"{p}","content":"x"}}"#));
+            c.omp(&call(&format!("w{i}"), "write", &w));
+            c.omp(&call(&format!("r{i}"), "read", &w));
+        }
+        let f = c.finish();
+        assert!(f.edits.is_empty() && f.reads.is_empty(), "{:?} {:?}", edits(&f), f.reads);
+    }
+
+    #[test]
+    fn paths_fold_dot_segments() {
+        let mut c = Collector::new(Some("/work/demo".into()), None);
+        let edit = js(r##"{"input":"[../other/lib.ts#AB12]\n+x\n[./src/./a.rs#CD34]\n+y\n"}"##);
+        c.omp(&call("k1", "edit", &edit));
+        let f = c.finish();
+        assert_eq!(Path::new(&f.edits[0].path), Path::new("/work/other/lib.ts"));
+        assert_eq!(Path::new(&f.edits[1].path), Path::new("/work/demo/src/a.rs"));
+        assert_eq!(fold(Path::new("../x/./y/..")), Path::new("../x").to_string_lossy());
+    }
+
+    #[test]
+    fn moves_become_delete_and_create() {
+        let files = hashline_files("[src/old_name.ts#AB12]\nPUT 1.=1:\n+export const renamed_value = 1;\nMV src/new_name.ts\n");
+        assert_eq!(
+            files,
+            [
+                ("src/old_name.ts".into(), Change::Delete, String::new()),
+                ("src/new_name.ts".into(), Change::Create, "export const renamed_value = 1;\n".into()),
+            ]
+        );
+        let files = patch_files("*** Begin Patch\n*** Update File: a.rs\n*** Move to: b.rs\n@@\n+fn moved() {}\n*** End Patch");
+        assert_eq!(files, [("a.rs".into(), Change::Delete, String::new()), ("b.rs".into(), Change::Create, "fn moved() {}\n".into())]);
+    }
+
+    #[test]
+    fn begin_patch_text_without_files_is_a_run() {
+        let raw = r#"{"command":"rg \"*** Begin Patch\" src/"}"#;
+        let args = js(raw);
+        let mut c = Collector::new(Some("/w".into()), None);
+        c.codex(&call("k1", "shell_command", &args), raw, || None);
+        let f = c.finish();
+        assert!(f.edits.is_empty());
+        assert_eq!(cmds(&f), [r#"rg "*** Begin Patch" src/"#]);
+    }
+
+    #[test]
+    fn snippet_is_redacted_and_secret_files_keep_nothing() {
+        let mut c = Collector::new(Some("/w".into()), None);
+        let pad = "x".repeat(990);
+        let w = js(&format!(r#"{{"path":"src/app.ts","content":"{pad}\nconst u = 'postgres://app:hunter2@db';\n"}}"#));
+        c.omp(&call("k1", "write", &w));
+        let env = js(r#"{"path":".env","content":"API_TOKEN=abcdefgh12345678\n"}"#);
+        c.omp(&call("k2", "write", &env));
+        let todo = js(r#"{"todos":[{"content":"curl -H 'Authorization: Basic abc'","status":"pending"}]}"#);
+        c.omp(&call("k3", "todo_write", &todo));
+        let f = c.finish();
+        assert!(f.edits[0].snippet.len() <= SNIPPET_MAX_BYTES && !f.edits[0].snippet.contains("hunter2"));
+        assert!(f.edits[1].anchors.is_empty() && f.edits[1].snippet.is_empty());
+        assert_eq!(f.todos[0].items[0].text, "curl -H 'Authorization: ***'");
+    }
+
+    #[test]
+    fn anchors_skip_long_lines() {
+        let long = "a".repeat(301);
+        assert_eq!(anchors(&format!("{long}\nlet short_enough = 1;\n")), ["let short_enough = 1;"]);
+        assert_eq!(anchors(&"b".repeat(300)).len(), 1);
+    }
+
+    #[test]
+    fn plans_per_agent_use_last_list_with_items() {
+        let mut c = Collector::new(None, None);
+        let t1 = js(r#"{"todos":[{"content":"A","status":"in_progress"}]}"#);
+        let t2 = js(r#"{"todos":[{"content":"A","status":"completed"},{"content":"B","status":"pending"}]}"#);
+        let plan = js(r#"{"plan":"계획만"}"#);
+        c.claude(&call("k1", "TodoWrite", &t1));
+        c.claude(&call("k2", "TodoWrite", &t2));
+        c.claude(&call("k3", "ExitPlanMode", &plan));
+        let mut sub = Collector::new(None, Some("sub (a1)".into()));
+        sub.claude(&call("s1", "TodoWrite", &t1));
+        c.absorb(sub.finish());
+        let f = c.finish();
+        let got: Vec<(&str, Option<&str>)> =
+            f.decisions.iter().filter(|d| d.rule == Rule::Plan).map(|d| (d.key.as_str(), d.agent.as_deref())).collect();
+        assert_eq!(got, [("s1", Some("sub (a1)")), ("k1", None), ("k2", None)]);
     }
 }

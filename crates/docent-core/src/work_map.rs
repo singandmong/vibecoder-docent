@@ -272,10 +272,10 @@ const FILES_HEAD: &str = "바꾼 파일";
 const RUNS_HEAD: &str = "실행과 검증";
 const OPEN_HEAD: &str = "남은 것";
 
-/// 구간 상한(UTF-16). 합이 12,000자다.
+/// 구간 상한(UTF-16). 구간 사이 줄바꿈 5개를 더해 지도 전체가 12,000자다.
 const HEAD_MAX: usize = 1_300;
 const REQUESTS_MAX: usize = 2_000;
-const DECISIONS_MAX: usize = 5_500;
+const DECISIONS_MAX: usize = 5_495;
 const FILES_MAX: usize = 1_200;
 const RUNS_MAX: usize = 1_200;
 const OPEN_MAX: usize = 800;
@@ -296,29 +296,64 @@ const SECRET_NAMES: [&str; 13] = [
     ".env", ".envrc", ".npmrc", ".netrc", ".pypirc", ".pgpass", ".htpasswd", "auth.json", "hosts.yml", "kubeconfig", ".zshrc",
     ".bashrc", ".profile",
 ];
-const SECRET_PREFIXES: [&str; 4] = [".env.", "id_rsa", "id_ed25519", "id_ecdsa"];
+const SECRET_PREFIXES: [&str; 5] = [".env.", "id_rsa", "id_ed25519", "id_ecdsa", "credentials"];
 const SECRET_SUFFIXES: [&str; 8] = [".pem", ".key", ".p8", ".p12", ".pfx", ".jks", ".keystore", ".tfvars"];
-/// 이름을 `.`, `_`, `-` 로 나눈 낱말이 통째로 같을 때만 잡는다(`tokenizer.rs` 는 코드라 안 잡는다).
+/// 이름을 낙타 표기와 `.`, `_`, `-` 로 나눈 조각이 이 낱말이거나, 이 낱말로 시작하거나 끝나면 잡는다(`apitoken`, `clientSecret`).
 const SECRET_WORDS: [&str; 9] =
     ["secret", "secrets", "credential", "credentials", "token", "tokens", "password", "passwords", "tfstate"];
+/// 소스 확장자 예외에서 비밀 낱말 옆에 있어도 다른 조각으로 치지 않는 낱말(`secret_key.rb`).
+const KEY_WORDS: [&str; 2] = ["key", "keys"];
 const SECRET_DIRS: [&str; 6] = [".git", ".ssh", ".aws", ".gnupg", ".kube", ".docker"];
-/// 이 확장자의 소스 코드 파일은 낱말 규칙에서 뺀다(`token_stream.rs` 를 설명할 수 있게).
+/// 이 확장자의 소스 코드는 비밀 낱말과 다른 조각이 섞인 이름(`token_stream.rs`, `tokenizer.rs`)이면 낱말 규칙에서 뺀다.
+/// 확장자를 뺀 이름이 비밀 낱말뿐이면(`secrets.ts`, `password.ts`) 뺄 수 없다.
 const CODE_EXTS: [&str; 22] = [
     "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "go", "java", "kt", "swift", "rb", "c", "h", "cpp", "hpp", "cc", "cs",
     "php", "sh", "scala",
 ];
 
+/// 이름을 `.`, `_`, `-` 와 낙타 표기(`clientSecret`, `APIToken`)로 나누고 소문자로 바꾼 조각.
+fn name_words(name: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    for piece in name.split(['.', '_', '-']) {
+        let chars: Vec<char> = piece.chars().collect();
+        let mut start = 0;
+        for i in 1..chars.len() {
+            let (p, c) = (chars[i - 1], chars[i]);
+            let next_lower = chars.get(i + 1).is_some_and(|n| n.is_lowercase());
+            if c.is_uppercase() && (p.is_lowercase() || p.is_ascii_digit() || (p.is_uppercase() && next_lower)) {
+                words.push(chars[start..i].iter().collect::<String>().to_lowercase());
+                start = i;
+            }
+        }
+        if start < chars.len() {
+            words.push(chars[start..].iter().collect::<String>().to_lowercase());
+        }
+    }
+    words
+}
+
 /// 이름이나 위치로 본 비밀값 파일(ADR 0094 2절, 소문자 비교). 내용 검사(`PRIVATE KEY`)는 파일을 읽는 쪽이 한다.
 pub fn is_secret_path(path: &str) -> bool {
-    let lower = path.to_lowercase();
-    let parts: Vec<&str> = lower.split(['/', '\\']).filter(|s| !s.is_empty()).collect();
-    let Some((name, dirs)) = parts.split_last() else { return false };
-    dirs.iter().any(|d| SECRET_DIRS.contains(d))
-        || SECRET_NAMES.contains(name)
-        || SECRET_PREFIXES.iter().any(|p| name.starts_with(p))
-        || SECRET_SUFFIXES.iter().any(|s| name.ends_with(s))
-        || (!name.rsplit_once('.').is_some_and(|(_, ext)| CODE_EXTS.contains(&ext))
-            && name.split(['.', '_', '-']).any(|w| SECRET_WORDS.contains(&w)))
+    let parts: Vec<&str> = path.split(['/', '\\']).filter(|s| !s.is_empty()).collect();
+    let Some((&name, dirs)) = parts.split_last() else { return false };
+    let lower = name.to_lowercase();
+    if dirs.iter().any(|d| SECRET_DIRS.contains(&d.to_lowercase().as_str()))
+        || SECRET_NAMES.contains(&lower.as_str())
+        || SECRET_PREFIXES.iter().any(|p| lower.starts_with(p))
+        || SECRET_SUFFIXES.iter().any(|s| lower.ends_with(s))
+    {
+        return true;
+    }
+    let is_word = |w: &str| SECRET_WORDS.contains(&w);
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() && CODE_EXTS.contains(&ext.to_lowercase().as_str()) => {
+            let words = name_words(stem);
+            words.iter().any(|w| is_word(w)) && words.iter().all(|w| is_word(w) || KEY_WORDS.contains(&w.as_str()))
+        }
+        _ => name_words(name)
+            .iter()
+            .any(|w| SECRET_WORDS.iter().any(|s| w.starts_with(s) || w.ends_with(s))),
+    }
 }
 
 /// 지도를 만들 때 세션 밖에서 정해지는 값.
@@ -407,9 +442,11 @@ fn clean(text: &str) -> String {
 fn outcome(result: &str) -> Outcome {
     let head = clean(result);
     let head = head.lines().next().unwrap_or("");
-    if head.ends_with(" 에러") {
+    let words: Vec<&str> = head.split_whitespace().collect();
+    // 어댑터 틀은 `⇒ <이름> ok, N줄` 과 `⇒ <이름> 에러`. 원문을 싣는 틀(Antigravity)의 `not ok` 는 에러다.
+    if head.ends_with(" 에러") || words.windows(2).any(|w| w == ["not", "ok"]) {
         Outcome::Error
-    } else if head.contains(" ok") {
+    } else if words.get(2).is_some_and(|w| w.trim_end_matches(',') == "ok") {
         Outcome::Ok
     } else {
         Outcome::Unknown
@@ -500,19 +537,24 @@ fn keep_recent(head: &str, lines: Vec<String>, max: usize) -> String {
     String::new()
 }
 
-/// 넘치면 k 번째마다 하나만 남기고 "(N개 생략)"을 적는다. 앞뒤 어느 쪽도 우대하지 않는다.
-fn thin(head: &str, lines: Vec<String>, max: usize) -> String {
-    if fits(head, &lines, max) {
-        return section(head, &lines);
+/// 뺀 줄이 있으면 끝에 "(N개 생략)"을 붙인다. `total` 은 빼기 전 줄 수.
+fn mark_omitted(mut lines: Vec<String>, total: usize) -> Vec<String> {
+    if total > lines.len() {
+        lines.push(format!("({}개 생략)", total - lines.len()));
     }
-    for k in 2..=lines.len().max(2) {
-        let mut kept: Vec<String> = lines.iter().step_by(k).cloned().collect();
-        kept.push(format!("({}개 생략)", lines.len() - kept.len()));
-        if fits(head, &kept, max) || kept.len() <= 2 {
+    lines
+}
+
+/// 넘치면 k 번째마다 하나만 남기고 "(N개 생략)"을 적는다. 앞뒤 어느 쪽도 우대하지 않는다.
+/// `total` 은 앞 단계에서 빼기 전 줄 수(빼지 않았으면 `lines.len()`).
+fn thin(head: &str, lines: Vec<String>, max: usize, total: usize) -> String {
+    for k in 1..=lines.len().max(2) {
+        let kept = mark_omitted(lines.iter().step_by(k).cloned().collect(), total);
+        if fits(head, &kept, max) || (k > 1 && kept.len() <= 2) {
             return section(head, &kept);
         }
     }
-    section(head, &lines)
+    section(head, &mark_omitted(lines, total))
 }
 
 fn scan<'a>(index: &'a FrameIndex<'a>) -> Scan<'a> {
@@ -532,8 +574,12 @@ fn scan<'a>(index: &'a FrameIndex<'a>) -> Scan<'a> {
             "system" if p.text.contains(COMPACTED) => s.compacted.push(p.turn),
             "assistant" => {
                 let text = clean(p.text);
-                if let Some(call) = text.strip_prefix("→ ") {
-                    let name = call.split('(').next().unwrap_or(call);
+                // 도구 호출 틀은 `→ 이름(인자)` 다. 이름에 공백이 없을 때만 호출로 읽는다(`→ 다음 단계: ...` 같은 글은 글이다).
+                let call = text
+                    .strip_prefix("→ ")
+                    .and_then(|c| c.split_once('('))
+                    .filter(|(n, _)| !n.is_empty() && !n.contains(char::is_whitespace));
+                if let Some((name, _)) = call {
                     let question = text.lines().find_map(|l| l.strip_prefix("질문: "));
                     let result = next.filter(|n| n.role == "tool" && clean(n.text).starts_with("⇒ "));
                     let answer = result
@@ -609,8 +655,12 @@ fn decision_line(d: &Picked<'_>, offset_min: i64) -> String {
 fn decisions_section(index: &FrameIndex<'_>, all: Vec<(DecisionFact, &Placed<'_>)>, cut: usize, offset_min: i64) -> String {
     let mut all: Vec<Picked<'_>> = all
         .into_iter()
-        .filter(|(_, at)| (1..=cut).contains(&at.turn))
         .map(|(fact, at)| Picked { ord: index.ordinal(at), fact, at })
+        // 승인은 질문 틀(답 바로 앞 틀)의 턴으로 거른다. 사용자 답은 늘 새 턴을 열기 때문이다.
+        .filter(|d| {
+            let turn = if d.fact.rule == Rule::Approval { index.frames[d.ord.saturating_sub(1)].turn } else { d.at.turn };
+            (1..=cut).contains(&turn)
+        })
         .collect();
     // 한 블록은 한 번만, 앞 규칙이 이긴다.
     all.sort_by_key(|d| (d.ord, d.fact.rule));
@@ -632,6 +682,7 @@ fn decisions_section(index: &FrameIndex<'_>, all: Vec<(DecisionFact, &Placed<'_>
         turns.iter().flatten().map(|d| decision_line(d, offset_min)).collect()
     };
     let lines = render(&turns);
+    let total = lines.len();
     if fits(DECISIONS_HEAD, &lines, DECISIONS_MAX) {
         return section(DECISIONS_HEAD, &lines);
     }
@@ -643,13 +694,15 @@ fn decisions_section(index: &FrameIndex<'_>, all: Vec<(DecisionFact, &Placed<'_>
             *t = vec![keep];
         }
     }
-    let lines = render(&turns);
+    let lines = mark_omitted(render(&turns), total);
     if fits(DECISIONS_HEAD, &lines, DECISIONS_MAX) {
         return section(DECISIONS_HEAD, &lines);
     }
-    // 2단계: 규칙 4 로만 걸린 줄을 뺀다. 3단계: 고르게 솎는다.
-    turns.retain(|t| t[0].fact.rule != Rule::Reason);
-    thin(DECISIONS_HEAD, render(&turns), DECISIONS_MAX)
+    // 2단계: 규칙 4 로만 걸린 줄을 뺀다. 그러면 남는 줄이 없을 때는 건너뛴다. 3단계: 고르게 솎는다.
+    if turns.iter().any(|t| t[0].fact.rule != Rule::Reason) {
+        turns.retain(|t| t[0].fact.rule != Rule::Reason);
+    }
+    thin(DECISIONS_HEAD, render(&turns), DECISIONS_MAX, total)
 }
 
 /// 작업 폴더 기준 상대 경로와 "작업 폴더 밖" 여부.
@@ -792,17 +845,10 @@ pub fn build_map(md: &str, mut facts: WorkFacts, cut: usize, ctx: &MapContext<'_
         })
         .collect();
 
-    // 남은 것: 할 일 마지막 상태, 답을 기다리는 질문, 마지막 편집 뒤 실패, 결과 없는 호출.
-    let mut open = Vec::new();
-    if let Some((todo, _)) = joined.todos.last() {
-        for item in todo.items.iter().filter(|i| i.status != TodoStatus::Done) {
-            let state = if item.status == TodoStatus::InProgress { "진행 중" } else { "대기" };
-            open.push(format!("- 할 일: {} ({state})", one_line(&item.text, DECISION_TEXT)));
-        }
-    }
-    for (q, p) in &scanned.pending {
-        open.push(format!("- 답을 기다리는 질문: {}{}", one_line(q, DECISION_TEXT), cite(Some(p))));
-    }
+    // 남은 것: 결과 없는 호출, 답을 기다리는 질문, 마지막 편집 뒤 실패, 할 일 마지막 상태.
+    // 넘치면 앞부터 빼므로 오래된 결과 없는 호출이 먼저 빠지고 할 일이 끝까지 남는다.
+    let mut missing = Vec::new();
+    let mut failed = Vec::new();
     let last_edit = joined.edits.iter().filter_map(|e| index.pos(&e.key)).max();
     for r in &runs {
         let after = match (r.at, last_edit) {
@@ -810,19 +856,42 @@ pub fn build_map(md: &str, mut facts: WorkFacts, cut: usize, ctx: &MapContext<'_
             (Some(p), Some(e)) => index.ordinal(p) > e,
             (None, Some(_)) => false,
         };
-        let label = match r.outcome {
-            Outcome::Error if after => "실패한 실행",
-            Outcome::Missing => "결과 없는 호출",
+        let (label, out) = match r.outcome {
+            Outcome::Error if after => ("실패한 실행", &mut failed),
+            Outcome::Missing => ("결과 없는 호출", &mut missing),
             _ => continue,
         };
         let w = run_when(r);
         let w = if w.is_empty() { String::new() } else { format!(" {w}") };
-        open.push(format!("- {label}{w}: {}{}", one_line(&r.cmd, CMD_TEXT), cite(r.at)));
+        out.push(format!("- {label}{w}: {}{}", one_line(&r.cmd, CMD_TEXT), cite(r.at)));
+    }
+    let mut open = missing;
+    for (q, p) in &scanned.pending {
+        open.push(format!("- 답을 기다리는 질문: {}{}", one_line(q, DECISION_TEXT), cite(Some(p))));
+    }
+    open.append(&mut failed);
+    // 할 일: 에이전트마다(본 에이전트 None, 서브에이전트 이름) 항목이 있는 마지막 목록. 계획만 낸 호출은 건너뛴다.
+    let mut agents: Vec<Option<&str>> = Vec::new();
+    for (t, _) in &joined.todos {
+        if !agents.contains(&t.agent.as_deref()) {
+            agents.push(t.agent.as_deref());
+        }
+    }
+    for a in agents {
+        let Some((todo, _)) = joined.todos.iter().rev().find(|(t, _)| t.agent.as_deref() == a && !t.items.is_empty()) else {
+            continue;
+        };
+        let who = a.map_or_else(String::new, |a| format!("({})", one_line(a, 40)));
+        for item in todo.items.iter().filter(|i| i.status != TodoStatus::Done) {
+            let state = if item.status == TodoStatus::InProgress { "진행 중" } else { "대기" };
+            open.push(format!("- 할 일{who}: {} ({state})", one_line(&item.text, DECISION_TEXT)));
+        }
     }
 
+    let request_count = requests.len();
     WorkMap {
         head,
-        requests: thin(REQUESTS_HEAD, requests, REQUESTS_MAX),
+        requests: thin(REQUESTS_HEAD, requests, REQUESTS_MAX, request_count),
         decisions: decisions_section(&index, joined.decisions, cut, off),
         files: files_section(&joined.edits, &joined.reads, ctx),
         runs: keep_recent(RUNS_HEAD, run_lines, RUNS_MAX),
@@ -1084,10 +1153,47 @@ mod tests {
             map.decisions
         );
         assert!(utf16_len(&map.render()) <= 12_000);
+        // 질문이 줄인 마지막 턴(39)이면 답이 턴 40 이어도 승인이 남는다.
+        let edge = build_map(&md, WorkFacts::default(), 39, &ctx(false));
+        assert!(edge.decisions.contains("사용자: \"이메일도 남길까요?\" → \"응, 둘 다\""), "{}", edge.decisions);
         // 넘치지 않으면 턴당 마지막 셋과 이유가 남는다.
         let small = build_map(&md, WorkFacts::default(), 1, &ctx(false));
         assert_eq!(small.decisions.lines().count(), 4);
         assert!(small.decisions.contains("1-0 방식으로 바꿨다. 이유: 기존 경로가 느렸기 때문에 바꿨다."));
+    }
+
+    #[test]
+    fn work_map_decision_overflow_reason_only_thins() {
+        // 잘린 턴 40개, 턴마다 이유 글 하나. 규칙 4 뿐이어도 구간이 남고 생략 줄이 붙는다.
+        let mut d = Doc::new();
+        for t in 1..=40 {
+            d.head("user");
+            d.frame("user", "다음 거 해 줘");
+            d.head("assistant");
+            d.frame("assistant", &format!("{}{t} 방식으로 바꿨다. 기존 경로가 느렸기 때문에 바꿨다.", "가".repeat(120)));
+        }
+        let map = build_map(&d.prepared(), WorkFacts::default(), 40, &ctx(false));
+        assert!(utf16_len(&map.decisions) <= DECISIONS_MAX);
+        assert!(map.decisions.starts_with(DECISIONS_HEAD), "{}", map.decisions);
+        let last = map.decisions.lines().last().unwrap();
+        assert!(last.starts_with('(') && last.ends_with("개 생략)"), "{last}");
+    }
+
+    #[test]
+    fn work_map_call_shape_and_outcome() {
+        // `→ ` 로 시작해도 `→ 이름(` 꼴이 아니면 도구 호출이 아니다.
+        let mut d = Doc::new();
+        d.head("user");
+        d.frame("user", "정리해 줘");
+        d.head("assistant");
+        d.frame("assistant", "→ 다음 단계: 경로 정리(느린 쪽)");
+        let map = build_map(&d.prepared(), WorkFacts::default(), 0, &ctx(false));
+        assert!(map.runs.is_empty() && map.open.is_empty(), "{map:?}");
+        assert!(outcome("⇒ bash ok, 3줄") == Outcome::Ok);
+        assert!(outcome("⇒ not ok 1 - login test") == Outcome::Error);
+        assert!(outcome("⇒ bash 에러\n  fail") == Outcome::Error);
+        assert!(outcome("⇒ all good, okay") == Outcome::Unknown);
+        assert!(outcome("⇒ build looks ok") == Outcome::Unknown);
     }
 
     #[test]
@@ -1129,7 +1235,10 @@ mod tests {
             runs: vec![run(&kc1, Some(&kr1), "npm test"), run(&kc2, Some(&kr2), "npm test"), run(&kc3, None, "npm run build")],
             todos: vec![
                 todo(vec![("a", TodoStatus::Pending)]),
+                TodoFact { agent: Some("sub".into()), ..todo(vec![("x", TodoStatus::Pending)]) },
                 todo(vec![("a", TodoStatus::Done), ("b", TodoStatus::InProgress), ("c", TodoStatus::Pending)]),
+                // 마지막 호출이 계획만 있어도 앞선 목록이 남은 것이다.
+                TodoFact { plan: Some("계획".into()), ..todo(vec![]) },
             ],
             decisions: vec![],
         };
@@ -1150,7 +1259,13 @@ mod tests {
         let open: Vec<&str> = map.open.lines().map(|l| l.split(" [ref:").next().unwrap()).collect();
         assert_eq!(
             open,
-            ["남은 것", "- 할 일: b (진행 중)", "- 할 일: c (대기)", "- 결과 없는 호출 턴 1 (03-01 10:00): npm run build"]
+            [
+                "남은 것",
+                "- 결과 없는 호출 턴 1 (03-01 10:00): npm run build",
+                "- 할 일: b (진행 중)",
+                "- 할 일: c (대기)",
+                "- 할 일(sub): x (대기)"
+            ]
         );
         assert!(!map.head.contains("알 수 없어요"));
         assert_eq!(map.tail(), [map.files.as_str(), &map.runs, &map.open].join("\n"));
@@ -1182,7 +1297,11 @@ mod tests {
         for p in [".ENV", "a/.env.local", "x/id_rsa.pub", "k/server.PEM", "/h/.ssh/config", "my_secret.txt", "prod.tfstate.backup", "Credentials.json", "c:\\u\\.aws\\config", "token.json", "gh_token", "api-tokens.txt", ".npmrc", "db-password"] {
             assert!(is_secret_path(p), "{p}");
         }
-        for p in ["src/env.rs", "README.md", "src/keyboard.rs", "environment.ts", ".github/ci.yml", "src/tokenizer.rs", "token_stream.rs", "src/auth/password.ts", "secretary.md", "passwordless.ts"] {
+        // 검토 재현 사례와 이름 전체가 비밀 낱말인 소스 파일, 붙여 쓴 꼴(`secretary` 는 `secret` 으로 시작한다).
+        for p in ["config/credentials.py", "src/secrets.ts", "config/secret_key.rb", "clientSecret.json", "apitoken.txt", "credentialsbackup.json", "src/auth/password.ts", "APIToken.txt", "secretary.md"] {
+            assert!(is_secret_path(p), "{p}");
+        }
+        for p in ["src/env.rs", "README.md", "src/keyboard.rs", "environment.ts", ".github/ci.yml", "src/tokenizer.rs", "token_stream.rs", "password_reset.ts", "passwordless.ts", "clientSecret.ts", "key.rs"] {
             assert!(!is_secret_path(p), "{p}");
         }
     }
