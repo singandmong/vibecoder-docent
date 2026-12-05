@@ -895,7 +895,7 @@
   "tui.picker.hint": "↑↓ 이동  PgUp/PgDn 쪽  {keys}  Esc 닫기",
   "tui.picker.hint_short": "↑↓ 이동  Enter 선택  Esc 닫기",
   "tui.picker.model_scope.empty": "맞는 모델이 없어요. 글자를 지워 보세요.",
-  "tui.picker.model_scope.keys": "Enter 담기·빼기, 맨 위 항목으로 저장",
+  "tui.picker.model_scope.keys": "Enter 담기와 빼기, 맨 위 항목으로 저장",
   "tui.picker.model_scope.placeholder": "제공자, 모델 이름으로 찾기",
   "tui.picker.model_scope.title": "모델 범위",
   "tui.picker.profiles.empty": "맞는 프로필이 없어요.",

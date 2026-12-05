@@ -339,7 +339,7 @@ fn t_fills_placeholders_falls_back_to_ko_and_picks_plural_forms() {
     assert_eq!(t_with(Lang::Ko, "herdr.workspace", &[("number", "3")]), "작업 공간 3");
     assert_eq!(tn(Lang::En, "tg.options_more", 1, &[]), "and 1 more");
     assert_eq!(tn(Lang::Ko, "tg.options_more", 1, &[]), "외 1개");
-    assert_eq!(tn(Lang::ZhCn, "tg.options_more", 2, &[]), "等另外 2 个");
+    assert_eq!(tn(Lang::ZhCn, "tg.options_more", 2, &[]), "另外 2 个");
 }
 
 #[test]

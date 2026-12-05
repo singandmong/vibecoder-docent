@@ -14,14 +14,14 @@ async fn the_terminal_follows_the_server_language_and_changes_it_from_settings()
     until("영어 세션 선택창", || ui.screen().contains("Choose session")).await;
     assert!(ui.screen().contains("Vibecoder Docent"), "{}", ui.screen());
     ui.key("\r").await;
-    until("영어 대화 선택창", || ui.screen().contains("Choose conversation")).await;
+    until("영어 대화 선택창", || ui.screen().contains("Choose chat")).await;
     ui.key("\r").await;
     until("영어 입력창", || ui.screen().contains("Type your question")).await;
 
     // 다른 화면이 언어를 바꿨다. 질문을 보낼 때 서버 언어를 보고 화면 글을 바꾼다.
     assert_eq!(post_json(&f.url, "/api/language", r#"{"language":"zh-CN"}"#).await.0, 200);
     ui.key("what changed?\r").await;
-    until("중국어로 바뀐 화면", || ui.screen().contains("解释已完成")).await;
+    until("중국어로 바뀐 화면", || ui.screen().contains("讲解已完成")).await;
     assert!(!ui.screen().contains("Type your question"), "{}", ui.screen());
 
     // `$` 설정의 언어 항목은 서버 언어를 바꾸고 이 화면도 바로 바꾼다.

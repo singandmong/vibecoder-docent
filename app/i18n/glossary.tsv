@@ -1,21 +1,35 @@
 ko	en	zh-CN	memo
 바이브코더 도슨트	Vibecoder Docent	Vibecoder Docent	제품 이름(ADR 0095 4절)
-도슨트	Docent	讲解员	역할어(ADR 0095 4절)
+도슨트	Docent	讲解员	역할어(ADR 0095 4절). en 은 관사 없이 고유 이름처럼 쓴다
 세션	session	会话
 작업 내용	work	工作内容
-대화	conversation	对话
+대화	chat	对话	en 은 chat 으로 확정. 웹 탭과 좁은 칸에 맞고 터미널, 텔레그램도 같은 말(conversation 은 쓰지 않는다). 두 검토가 갈렸고(Fable chat, Agy 는 탭만 Chat) 화면 전체에서 한 말이 우선
 근거	evidence	依据	답 표식은 2절 표대로 바꾸지 않는다
 원문 보기	View original	查看原文
+원문	original	原文	en 은 original 로 확정. 터미널, 텔레그램, 서버도 source 를 쓰지 않는다. 같은 버튼이 화면마다 다른 이름이면 안 된다
+출처	source	来源	원문(original)과 구분. 검색 칸 안내처럼 출처 자체를 가리킬 때만 쓴다
+기록	record	记录	en 의 log 는 서버 로그 파일(docent.log)에만 쓴다
+맥락	context	上下文	zh 는 前后背景 대신 上下文 로 확정. 일상 중국어에서도 통하고 짧다
 깊이	depth	深度	EASY, NORMAL, HARD 는 그대로
-설명 모드	explanation mode	解释模式
-미리 설명	pre-explanation	预先解释
+설명	explanation	讲解	zh 는 解释 가 아니라 讲解 로 확정(역할어 讲解员 과 한 뿌리, 웹 설정 제목과 같은 말). 낱말 뜻풀이만 释义
+설명 모드	explanation mode	讲解模式
+미리 설명, 자동 설명	Auto explain	自动讲解	en 은 Pre-explanation 을 버리고 Auto explain 으로 확정(사전에 없는 말, 웹 설정 제목과 서버가 이미 Auto explain). 동사 auto-explain, 진행 auto-explaining, 완료 auto-explained. zh 는 预先解释, 预先讲解, 提前讲解, 自动解释 를 모두 自动讲解 로. ko 원문은 두 말이 섞였으나 ko 는 바꾸지 않았다
 바로잡기	correction	纠正
 즐겨찾기	favorites	收藏
-용어집	glossary	术语表
-프로필	profile	配置档
+용어집, 용어 사전	glossary	术语表	zh 는 术语词典 을 버리고 术语表
+용어 정리	organize terms	整理术语	en 은 Organize terms 로 확정(ko 정리와 맞고 Sort 는 정렬과 겹친다). Collect terms 는 쓰지 않는다
+용어 뜻, 풀이	meaning	释义	낱말 뜻풀이는 释义, 세션 설명은 讲解
+프로필	profile	档案	zh 는 配置档(설정 파일로 읽힘), 资料(자료로 읽힘)를 버리고 档案. 웹이 이미 学习档案
 질문 대상	question topic	提问对象
-구동환경	agent	运行环境	세션을 돌리는 코딩 에이전트
+질문(사건 카드 종류)	question	提问	zh 사건 카드 종류는 提问. 问题 는 문제나 이슈로도 읽혀 쓰지 않는다
+구동환경	agent	运行环境	세션을 돌리는 코딩 에이전트. en 은 둘 다 agent 라서 합성 문구에서 겹치지 않게 쓴다
 기기	device	设备
+다른 기기에서 열기	Open from other devices	在其他设备上打开	설정 항목 이름이라 한 글자도 다르면 안 된다. 텔레그램과 서버 안내문도 같은 이름으로 따옴표로 가리킨다. 두 검토가 from 과 on 으로 갈렸고 웹 설정 제목(settings.share.title)이 정본이라 from
 작업 공간	workspace	工作区	Herdr 작업 공간
 서브에이전트	subagent	子智能体
-에이전트	agent	智能体
+에이전트	agent	智能体	zh 代理 를 쓰지 않는다(언어 파일 포함)
+업데이트	update	更新	zh 升级 를 쓰지 않는다
+자동 실행	automated run	自动运行	Auto explain 과 헷갈리지 않게 automatic 이 아니라 automated
+지켜보기, 따라가기	watch, follow	实时查看, 跟随	zh 关注 는 SNS 팔로우로 읽혀 쓰지 않는다. 실시간 지켜보기는 实时查看
+범위 해제	clear scope	清除范围	zh 取消范围 를 쓰지 않는다
+배운 내용 다시보기	Review what you learned	回顾学过的内容	en 은 2인칭. zh 复习 는 시험 공부 느낌이라 回顾

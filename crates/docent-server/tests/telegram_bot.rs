@@ -796,7 +796,7 @@ async fn the_language_button_switches_bot_text_and_registers_commands_again() {
     assert_eq!(rig.config().get("language"), &JsValue::str("en"));
     let (_, settings) = rig.fake.shown().unwrap();
     let text = text_of(settings.get("text"));
-    assert!(text.starts_with("Language changed: English.") && text.contains("\nSettings\nOpen on other devices: off\n"), "{text}");
+    assert!(text.starts_with("Language changed to English.") && text.contains("\nSettings\nOpen from other devices: off\n"), "{text}");
     assert!(text.contains("\nLanguage: English"), "{text}");
     until("명령 다시 등록", || rig.fake.count("setMyCommands") == 2).await;
     let commands = rig.fake.calls("setMyCommands")[1].get("commands").as_array().cloned().unwrap();

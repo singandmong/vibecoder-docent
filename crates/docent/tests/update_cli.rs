@@ -96,7 +96,7 @@ fn the_output_follows_the_configured_language() {
     let api = fake_github("v99.0.0");
     let out = docent_in("en", &["update", "--port", "1"], &api);
     assert_eq!(out.status.code(), Some(1));
-    assert!(text(&out.stdout).contains(&format!("docent: A new version is available v{CURRENT} → v99.0.0")), "{}", text(&out.stdout));
+    assert!(text(&out.stdout).contains(&format!("docent: A new version is available: v{CURRENT} → v99.0.0")), "{}", text(&out.stdout));
     assert!(text(&out.stderr).contains(t(Lang::En, "server.update.not_installable")), "{}", text(&out.stderr));
     let out = docent_in("zh-CN", &["update", "--port", "70000"], &api);
     assert!(text(&out.stderr).contains(t(Lang::ZhCn, "cli.port_error")), "{}", text(&out.stderr));
