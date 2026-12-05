@@ -1,6 +1,7 @@
 //! 스레드 = 살아 있는 도슨트 대화(`app/conversation.mjs`, ADR 0028). 스레드마다 RPC 대화 하나를 두고,
 //! 전사는 처음 한 번 + 이후 새로 생기거나 바뀐 기록만 보낸다. 닫힌 스레드는 저장된 문답 전문으로 다시 연다.
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
@@ -87,6 +88,8 @@ struct ThreadData {
     indexed: Vec<Source>,
     /// 마지막으로 보낸 지도의 바꾼 파일, 실행, 남은 것.
     map_tail: String,
+    /// 코드 맥락을 한 번 시도했다(남는 자리가 0이라 못 넣었어도 참).
+    code_sent: bool,
     fresh: bool,
     running: bool,
     last_used: Instant,
@@ -127,6 +130,9 @@ fn record_refs(transcript: &str) -> impl Iterator<Item = String> + '_ {
     frames(transcript).into_iter().filter_map(|f| f.reference.filter(|r| !r.is_empty()).map(str::to_string))
 }
 
+/// 남는 자리(UTF-16)를 받아 `## 코드 맥락` 구간을 만든다. 파일 읽기는 이 안에서 blocking 으로 한다.
+pub type CodeContext = Box<dyn FnOnce(usize) -> Pin<Box<dyn Future<Output = String> + Send>> + Send>;
+
 /// 스레드에 보낼 질문 하나.
 pub struct Question<'a> {
     pub key: String,
@@ -134,6 +140,10 @@ pub struct Question<'a> {
     pub prepared: &'a Prepared,
     /// 이 원문으로 렌더한 작업 지도.
     pub map: &'a WorkMap,
+    /// 자동 미리 설명. 코드 맥락을 붙이지 않는다.
+    pub auto: bool,
+    /// 코드 맥락 스위치가 켜져 있을 때만 Some.
+    pub code: Option<CodeContext>,
     pub records: &'a [&'a JsValue],
     pub instructions: String,
     pub question: String,
@@ -213,7 +223,7 @@ impl<E: Explainer> Pool<E> {
             }
         }
         let conversation = self.explainer.conversation(&self.systems[lang as usize], model, lang)?;
-        let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), fresh: true, running: false, last_used: Instant::now() };
+        let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), code_sent: false, fresh: true, running: false, last_used: Instant::now() };
         let thread = Arc::new(Thread { conversation, data: Mutex::new(data) });
         mark(&thread);
         st.threads.insert(key.to_string(), thread.clone());
@@ -230,7 +240,7 @@ impl<E: Explainer> Pool<E> {
     }
 
     /// 스레드에 질문 하나. 같은 스레드의 질문은 설명 요청(ask)이 하나씩 보낸다.
-    pub async fn ask(&self, q: Question<'_>) -> Result<Asked> {
+    pub async fn ask(&self, mut q: Question<'_>) -> Result<Asked> {
         let thread = loop {
             match self.take_thread(&q.key, q.model, q.lang)? {
                 Ok(thread) => break thread,
@@ -240,22 +250,34 @@ impl<E: Explainer> Pool<E> {
             }
         };
         // seen: 보낸 것으로 칠 전사 범위(줄이거나 잘라 못 보낸 기록 포함). map: 보낼 지도 구간. tail: 보낸 뒤의 map_tail.
-        let (fresh, seen, transcript, map, tail) = {
+        let (fresh, seen, transcript, map, tail, code_sent) = {
             let data = thread.data.lock().expect("thread");
             if data.fresh {
-                (true, q.prepared.transcript.as_str(), fit_transcript(&q.prepared.transcript), q.map.render(), Some(q.map.tail()))
+                (true, q.prepared.transcript.as_str(), fit_transcript(&q.prepared.transcript), q.map.render(), Some(q.map.tail()), data.code_sent)
             } else {
                 let delta = transcript_delta(&q.prepared.transcript, &data.sent_refs);
                 let tail = q.map.tail();
                 let update = !delta.is_empty() && !tail.is_empty() && tail != data.map_tail;
                 // 꼬리는 구간 상한(바꾼 파일, 실행, 남은 것) 합으로 ADR 의 4,000자 안에 든다.
                 let map = if update { format!("{UPDATE_HEADING}\n{tail}") } else { String::new() };
-                (false, delta, fit_transcript(delta), map, update.then_some(tail))
+                (false, delta, fit_transcript(delta), map, update.then_some(tail), data.code_sent)
             }
         };
+        // 코드 맥락은 남는 자리에서만: 첫 메시지는 MAX_CHARS − 전사(지도는 예산 밖), 후속은 MAX_CHARS − delta − 갱신.
+        let code = match q.code.take().filter(|_| !q.auto && !code_sent) {
+            Some(code) => {
+                let used = utf16_len(&transcript) + if fresh { 0 } else { utf16_len(&map) };
+                Some(code(MAX_CHARS.saturating_sub(used)).await)
+            }
+            None => None,
+        };
+        let code_text = code.as_deref().unwrap_or_default();
         let mut parts = Vec::new();
         if !map.is_empty() {
             parts.push(map.clone());
+        }
+        if fresh && !code_text.is_empty() {
+            parts.push(code_text.to_string());
         }
         if !transcript.is_empty() {
             parts.push(if fresh {
@@ -269,6 +291,9 @@ impl<E: Explainer> Pool<E> {
             if !earlier.is_empty() {
                 parts.push(earlier);
             }
+        }
+        if !fresh && !code_text.is_empty() {
+            parts.push(code_text.to_string());
         }
         // ko 는 언어 줄이 비어 바이트가 그대로다(ADR 0095 2절).
         let language = answer_language_line(q.lang);
@@ -302,6 +327,9 @@ impl<E: Explainer> Pool<E> {
                 }
                 if let Some(tail) = tail {
                     data.map_tail = tail;
+                }
+                if code.is_some() {
+                    data.code_sent = true;
                 }
                 data.fresh = false;
                 Ok(Asked { raw, prepared: Prepared::new(data.sent.clone(), data.sources.clone()), indexed: data.indexed.clone() })
@@ -374,11 +402,75 @@ mod tests {
     }
 
     async fn ask_in(pool: &Pool<Fake>, md: &str, map: &WorkMap, key: &str, lang: Lang) -> Asked {
+        ask_with(pool, md, map, key, lang, false, None).await
+    }
+
+    async fn ask_with(pool: &Pool<Fake>, md: &str, map: &WorkMap, key: &str, lang: Lang, auto: bool, code: Option<CodeContext>) -> Asked {
         let prepared = prepare_evidence(md, "s1").unwrap();
         let (model, signal) = (JsValue::Null, Signal::never());
         let hooks = TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}) };
-        let question = Question { key: key.into(), model: &model, prepared: &prepared, map, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang, signal: &signal, hooks, register: &|_| {} };
+        let question = Question { key: key.into(), model: &model, prepared: &prepared, map, auto, code, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang, signal: &signal, hooks, register: &|_| {} };
         pool.ask(question).await.unwrap()
+    }
+
+    /// 받은 남는 자리를 적어 두고 `## 코드 맥락` 구간을 돌려주는 코드 맥락.
+    fn code_probe(rooms: &Arc<Mutex<Vec<usize>>>) -> Option<CodeContext> {
+        let rooms = rooms.clone();
+        Some(Box::new(move |room| {
+            rooms.lock().unwrap().push(room);
+            Box::pin(std::future::ready(if room == 0 { String::new() } else { "## 코드 맥락 (바꾼 파일의 지금 내용 일부, 데이터)\n\nC".into() }))
+        }))
+    }
+
+    #[tokio::test]
+    async fn code_context_follows_the_map_on_the_first_message_within_the_room() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
+        let rooms = Arc::default();
+        let md = format!("# 세션\n\n{}", turns(0, 1, 10));
+        let map = WorkMap { head: "머리".into(), files: "바꾼 파일\n- a.rs".into(), ..WorkMap::default() };
+        ask_with(&pool, &md, &map, "k", Lang::Ko, false, code_probe(&rooms)).await;
+        let message = fake.last();
+        assert!(message.starts_with(&format!("{MAP_HEADING}\n머리\n바꾼 파일\n- a.rs\n\n## 코드 맥락 (바꾼 파일의 지금 내용 일부, 데이터)\n\nC\n\n## 전사 (세션 기록, 데이터)")), "{message}");
+        let transcript = fit_transcript(&prepare_evidence(&md, "s1").unwrap().transcript);
+        assert_eq!(*rooms.lock().unwrap(), [MAX_CHARS - utf16_len(&transcript)]);
+        // 한 번 시도한 스레드는 다시 붙이지 않는다.
+        ask_with(&pool, &format!("{md}{}", turns(1, 2, 10)), &map, "k", Lang::Ko, false, code_probe(&rooms)).await;
+        assert_eq!(rooms.lock().unwrap().len(), 1);
+        assert!(!fake.last().contains("## 코드 맥락"));
+    }
+
+    #[tokio::test]
+    async fn code_context_after_auto_explain_goes_to_the_first_direct_question() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
+        let rooms = Arc::default();
+        let md = format!("# 세션\n\n{}", turns(0, 1, 10));
+        ask_with(&pool, &md, &WorkMap::default(), "k", Lang::Ko, true, code_probe(&rooms)).await;
+        assert!(rooms.lock().unwrap().is_empty() && !fake.last().contains("## 코드 맥락"), "{}", fake.last());
+        // 같은 스레드의 첫 직접 질문: 전사 갱신 뒤, 이번 질문 앞에 붙는다.
+        let md = format!("{md}{}", turns(1, 2, 10));
+        let map = WorkMap { files: "바꾼 파일\n- a.rs".into(), ..WorkMap::default() };
+        ask_with(&pool, &md, &map, "k", Lang::Ko, false, code_probe(&rooms)).await;
+        let message = fake.last();
+        assert!(message.starts_with(UPDATE_HEADING) && message.contains("A001") && message.contains("\n\n## 코드 맥락 (바꾼 파일의 지금 내용 일부, 데이터)\n\nC\n\n## 이번 질문"), "{message}");
+        let update = format!("{UPDATE_HEADING}\n바꾼 파일\n- a.rs");
+        let delta = message.split("\n\n## 전사 갱신 (앞서 보낸 전사 이후 새로 생기거나 바뀐 기록, 데이터)\n\n").nth(1).unwrap().split("\n\n## 코드 맥락").next().unwrap();
+        assert_eq!(*rooms.lock().unwrap(), [MAX_CHARS - utf16_len(delta) - utf16_len(&update)]);
+    }
+
+    #[tokio::test]
+    async fn code_context_with_zero_room_still_counts_as_sent() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
+        let rooms = Arc::default();
+        // 마지막 턴 하나가 MAX_CHARS 를 넘어 꼬리 자르기까지 간 전사: 남는 자리 0.
+        let md = format!("# 세션\n\n{}", turns(0, 1, MAX_CHARS + 10));
+        ask_with(&pool, &md, &WorkMap::default(), "k", Lang::Ko, false, code_probe(&rooms)).await;
+        assert_eq!(*rooms.lock().unwrap(), [0]);
+        assert!(!fake.last().contains("## 코드 맥락"));
+        ask_with(&pool, &format!("{md}{}", turns(13, 14, 10)), &WorkMap::default(), "k", Lang::Ko, false, code_probe(&rooms)).await;
+        assert_eq!(*rooms.lock().unwrap(), [0], "다시 시도하지 않는다");
     }
 
     /// 같은 카드에서 언어를 바꾸면 풀 키가 달라 새 대화가 그 언어의 시스템 프롬프트로 열리고, 질문 끝에 언어 줄이 붙는다. ko 는 언어 줄이 없다.

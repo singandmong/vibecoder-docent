@@ -107,6 +107,7 @@
   "server.peers.url_tailscale": "Tailscale 주소(100.x.x.x 나 이름.ts.net)를 적어 주세요.",
   "server.peers.url_type": "url 은 문자열이나 null 이어야 해요.",
   "server.peers.url_unknown_device": "Tailscale에서 '{host}' 기기를 찾지 못했어요. Tailscale 기기 이름이나 100.x.x.x 주소를 적어 주세요.",
+  "server.profile.code_context_bool": "바꾼 파일 내용 같이 보내기는 참/거짓이어야 해요.",
   "server.routes.apply_true": "apply 는 참이어야 해요.",
   "server.routes.cross_site": "다른 사이트에서 보낸 요청은 받지 않아요.",
   "server.routes.failed": "요청을 처리하지 못했어요.",

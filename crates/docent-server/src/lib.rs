@@ -5,6 +5,7 @@ pub mod ask;
 mod assets;
 pub mod capacity;
 pub mod catalog;
+mod code_context;
 pub mod conversation;
 pub mod error;
 mod http;

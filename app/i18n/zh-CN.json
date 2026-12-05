@@ -107,6 +107,7 @@
   "server.peers.url_tailscale": "请输入 Tailscale 地址（100.x.x.x 或 名称.ts.net）。",
   "server.peers.url_type": "url 必须是字符串或 null。",
   "server.peers.url_unknown_device": "在 Tailscale 中找不到设备“{host}”。请输入 Tailscale 设备名称或 100.x.x.x 地址。",
+  "server.profile.code_context_bool": "“一并发送修改过的文件内容”必须为 true 或 false。",
   "server.routes.apply_true": "apply 必须是 true。",
   "server.routes.cross_site": "不接受来自其他网站的请求。",
   "server.routes.failed": "无法处理该请求。",

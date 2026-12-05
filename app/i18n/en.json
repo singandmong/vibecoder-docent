@@ -107,6 +107,7 @@
   "server.peers.url_tailscale": "Enter a Tailscale address (100.x.x.x or name.ts.net).",
   "server.peers.url_type": "url must be a string or null.",
   "server.peers.url_unknown_device": "Couldn't find the device '{host}' in Tailscale. Enter a Tailscale device name or a 100.x.x.x address.",
+  "server.profile.code_context_bool": "Send changed file contents must be true or false.",
   "server.routes.apply_true": "apply must be true.",
   "server.routes.cross_site": "Requests sent from other sites are not accepted.",
   "server.routes.failed": "The request could not be handled.",

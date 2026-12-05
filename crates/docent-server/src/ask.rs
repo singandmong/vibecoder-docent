@@ -17,12 +17,13 @@ use docent_core::review::extract_term_spans;
 use docent_core::slots::parse_answer;
 use docent_core::thread::thread_of;
 use docent_core::trim::{MAX_CHARS, trim_plan};
-use docent_core::work_map::{MapContext, WorkMap, build_map};
+use docent_core::work_map::{MapContext, WorkFacts, WorkMap, build_map};
 use tokio::sync::{oneshot, watch};
 
 use crate::capacity::Capacity;
 use crate::catalog::Catalog;
-use crate::conversation::{Pool, Question};
+use crate::code_context;
+use crate::conversation::{CodeContext, Pool, Question};
 use crate::error::{Error, Result};
 use crate::jev::{Jev, filter_terms};
 use crate::jobs::{Job, Jobs, Meta};
@@ -220,6 +221,27 @@ struct Source {
     prepared: Arc<Prepared>,
     /// 첫 메시지의 작업 지도. 같은 원문이면 cut 도 같으므로 렌더한 그대로 둔다.
     map: Arc<WorkMap>,
+    /// 코드 맥락 재료. 코드 맥락 자체는 캐시하지 않는다(ADR 0094 3절).
+    facts: Option<Arc<WorkFacts>>,
+    cwd: Option<String>,
+    remote: bool,
+}
+
+impl Source {
+    /// 지금 디스크에서 읽는 코드 맥락. 파일 읽기는 blocking 에서 한다.
+    fn code_context(self: Arc<Self>) -> CodeContext {
+        Box::new(move |room| {
+            Box::pin(async move {
+                tokio::task::spawn_blocking(move || {
+                    let home = std::env::home_dir();
+                    let inputs = code_context::Inputs { cwd: self.cwd.as_deref(), home: home.as_deref(), remote: self.remote, facts: self.facts.as_deref() };
+                    code_context::render(&inputs, room)
+                })
+                .await
+                .unwrap_or_default()
+            })
+        })
+    }
 }
 
 struct Input {
@@ -303,7 +325,7 @@ impl<E: Explainer> Ask<E> {
             let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64);
             let ctx = MapContext { cwd: cwd.as_deref(), offset_min: docent_core::js::local_offset_min(now_ms), adapter: facts.is_some(), remote };
             let map = build_map(&prepared.transcript, facts.as_deref().cloned().unwrap_or_default(), cut, &ctx);
-            Ok(Source { prepared: Arc::new(prepared), map: Arc::new(map), original: md })
+            Ok(Source { prepared: Arc::new(prepared), map: Arc::new(map), original: md, facts, cwd, remote })
         })
         .await
         .map_err(|_| Error::internal(t(self.store.lang(), "server.ask.source_failed")))??;
@@ -408,6 +430,9 @@ impl<E: Explainer> Ask<E> {
                 model: &model,
                 prepared: &source.prepared,
                 map: &source.map,
+                auto: ask.auto,
+                // 프로필 스위치(기본 켬). 자동 미리 설명과 이미 시도한 스레드는 `Pool::ask` 가 거른다.
+                code: matches!(context.get("profile").get("codeContext"), JsValue::Bool(true)).then(|| source.clone().code_context()),
                 records: &own,
                 instructions: format!("{}\n{}{}", learning::explanation_hints(&context, &difficulty, difficulty_source), style_instruction(ask.style.as_deref()), question_context(ask.focus.as_ref())),
                 question: format!("{}{early}", ask.question.to_utf8_lossy()),

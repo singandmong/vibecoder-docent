@@ -43,6 +43,7 @@ pub async fn create_profile(store: &Store, name: &JsValue) -> Result<JsValue> {
                 ("model", JsValue::Null),
                 ("modelScope", JsValue::Null),
                 ("autoExplain", JsValue::Bool(false)),
+                ("codeContext", JsValue::Bool(true)),
             ]);
             state.get_mut("profiles").and_then(JsValue::as_array_mut).expect("validated profiles").push(item.clone());
             Ok(item)
@@ -50,7 +51,7 @@ pub async fn create_profile(store: &Store, name: &JsValue) -> Result<JsValue> {
         .await
 }
 
-const PATCHABLE: [&str; 6] = ["name", "defaultDifficulty", "domainDifficulties", "model", "modelScope", "autoExplain"];
+const PATCHABLE: [&str; 7] = ["name", "defaultDifficulty", "domainDifficulties", "model", "modelScope", "autoExplain", "codeContext"];
 
 /// 프로필 설정을 고친다. 모르는 필드는 400 으로 거절한다(API 입력은 엄격하다). 검증이 프로필 조회보다 먼저다.
 pub async fn update_profile(store: &Store, id: &JsValue, patch: &JsValue) -> Result<JsValue> {
@@ -62,6 +63,9 @@ pub async fn update_profile(store: &Store, id: &JsValue, patch: &JsValue) -> Res
     let present = |key: &str| !matches!(patch.get(key), JsValue::Undefined);
     if present("autoExplain") && !matches!(patch.get("autoExplain"), JsValue::Bool(_)) {
         return Err(Error::new(400, t(lang, "server.learning.auto_bool")));
+    }
+    if present("codeContext") && !matches!(patch.get("codeContext"), JsValue::Bool(_)) {
+        return Err(Error::new(400, t(lang, "server.profile.code_context_bool")));
     }
     let name = if present("name") { Some(name_of(patch.get("name"), lang)?) } else { None };
     if present("defaultDifficulty") && !DIFFICULTIES.iter().any(|d| is_str(patch.get("defaultDifficulty"), d)) {
@@ -99,6 +103,9 @@ pub async fn update_profile(store: &Store, id: &JsValue, patch: &JsValue) -> Res
             }
             if present("autoExplain") {
                 jv::set(item, "autoExplain", patch.get("autoExplain").clone());
+            }
+            if present("codeContext") {
+                jv::set(item, "codeContext", patch.get("codeContext").clone());
             }
             Ok(item.clone())
         })
@@ -731,5 +738,24 @@ mod tests {
         assert_eq!(plan(&title, Lang::ZhCn), s(""));
         assert_eq!(plan(&title, Lang::En), s(&title));
         assert_eq!(plan(&"a".repeat(61), Lang::En), s(""));
+    }
+
+    /// 코드 맥락 스위치(ADR 0094 2절): 새 설치, 새 프로필, 옛 프로필 모두 켬. 참/거짓이 아니면 400.
+    #[tokio::test]
+    async fn code_context_defaults_on_and_rejects_non_bool() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path().join("state"));
+        let profile = |state: &JsValue, i: usize| state.get("profiles").as_array().unwrap()[i].get("codeContext").clone();
+        assert_eq!(profile(&store.read_state().await.unwrap(), 0), JsValue::Bool(true), "새 설치");
+        assert_eq!(create_profile(&store, &s("둘")).await.unwrap().get("codeContext"), &JsValue::Bool(true), "새 프로필");
+        for bad in [s("false"), JsValue::Null, JsValue::Number(0.0)] {
+            let e = update_profile(&store, &s("default"), &object([("codeContext", bad)])).await.unwrap_err();
+            assert_eq!((e.status, e.message.as_str()), (400, t(Lang::Ko, "server.profile.code_context_bool")));
+        }
+        let off = update_profile(&store, &s("default"), &object([("codeContext", JsValue::Bool(false))])).await.unwrap();
+        assert_eq!(off.get("codeContext"), &JsValue::Bool(false));
+        let old = r#"{"version":1,"profiles":[{"id":"default","name":"기본","defaultDifficulty":"NORMAL","domainDifficulties":{}}],"items":[],"records":[],"requests":{}}"#;
+        std::fs::write(store.home().join("learning.json"), old).unwrap();
+        assert_eq!(profile(&store.read_state().await.unwrap(), 0), JsValue::Bool(true), "옛 프로필");
     }
 }

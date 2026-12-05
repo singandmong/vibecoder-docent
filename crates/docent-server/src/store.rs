@@ -46,6 +46,7 @@ fn empty_state(lang: Lang) -> JsValue {
                 ("model", JsValue::Null),
                 ("modelScope", JsValue::Null),
                 ("autoExplain", JsValue::Bool(false)),
+                ("codeContext", JsValue::Bool(true)),
             ])]),
         ),
         ("items", arr(vec![])),
@@ -136,6 +137,8 @@ fn parse_state(text: &str, lang: Lang) -> Result<JsValue> {
             set_default(profile, "model", JsValue::Null);
             set_default(profile, "modelScope", JsValue::Null);
             set_default(profile, "autoExplain", JsValue::Bool(true));
+            // 코드 맥락(ADR 0094 2절)은 기본 켬. 이전에 만든 프로필도 켜진 채로 읽는다.
+            set_default(profile, "codeContext", JsValue::Bool(true));
         }
     }
     compact_answer_copies(&mut state)?;
