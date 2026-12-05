@@ -282,8 +282,8 @@ mod tests {
         let fx = Fx::new();
         fx.write("src/a.rs", &numbered(100));
         let out = fx.render(vec![edit("src/a.rs", Change::Modify, &["  }", "line 050"], "")]);
-        let real = fx.root.canonicalize().unwrap().join("src/a.rs");
-        assert!(out.starts_with(&format!("{CODE_HEADING}\n\n{}:30-70 (지금 디스크)\n```\nline 030\n", real.display())), "{out}");
+        let real = shown_path(&fx.root.join("src/a.rs").canonicalize().unwrap());
+        assert!(out.starts_with(&format!("{CODE_HEADING}\n\n{real}:30-70 (지금 디스크)\n```\nline 030\n")), "{out}");
         assert!(out.ends_with("line 070\n```") && !out.contains("line 029") && !out.contains("line 071"), "{out}");
     }
 

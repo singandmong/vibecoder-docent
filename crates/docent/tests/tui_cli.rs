@@ -71,9 +71,11 @@ fn the_docent_tui_name_runs_the_same_command() {
     let dir = tempfile::tempdir().unwrap();
     let alias = dir.path().join("docent-tui");
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_docent"), &alias).unwrap();
-    let out = Command::new(&alias).arg("--bogus").output().unwrap();
+    // 출력 언어는 ko(`docent` 와 같이 기존 사용자 기록으로 정한다).
+    std::fs::write(dir.path().join("learning.json"), "{}").unwrap();
+    let out = Command::new(&alias).arg("--bogus").env("DOCENT_HOME", dir.path()).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
     assert!(text(&out.stderr).starts_with("docent-tui: 알 수 없는 인자예요: --bogus"), "{}", text(&out.stderr));
-    let help = Command::new(&alias).arg("--help").output().unwrap();
+    let help = Command::new(&alias).arg("--help").env("DOCENT_HOME", dir.path()).output().unwrap();
     assert!(text(&help.stdout).starts_with("사용법: docent-tui"));
 }

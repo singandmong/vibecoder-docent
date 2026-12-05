@@ -117,7 +117,7 @@ fn port_arg(port: u16) -> String {
 
 #[test]
 fn help_prints_the_usage_and_exits_zero() {
-    let out = Command::new(env!("CARGO_BIN_EXE_docent")).args(["mobile", "--help"]).output().unwrap();
+    let out = Sandbox::new().mobile(&["--help"]);
     assert_eq!(out.status.code(), Some(0));
     assert!(text(&out.stdout).starts_with("사용법: docent-mobile [--port 4747] [--enable]"));
 }
@@ -250,10 +250,10 @@ fn a_missing_tailscale_binary_is_explained() {
 #[cfg(unix)]
 #[test]
 fn the_docent_mobile_name_runs_the_same_command() {
-    let dir = tempfile::tempdir().unwrap();
-    let alias: PathBuf = dir.path().join("docent-mobile");
+    let sandbox = Sandbox::new();
+    let alias: PathBuf = sandbox.path().join("docent-mobile");
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_docent"), &alias).unwrap();
-    let out = Command::new(&alias).arg("--help").output().unwrap();
+    let out = Command::new(&alias).arg("--help").env("DOCENT_HOME", sandbox.path().join("state")).output().unwrap();
     assert_eq!(out.status.code(), Some(0));
     assert!(text(&out.stdout).starts_with("사용법: docent-mobile"));
 }

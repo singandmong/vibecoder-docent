@@ -1,7 +1,7 @@
 //! 어댑터 층 사실 수집(ADR 0094 1절, S2). 전사 순회가 틀을 쓸 때 그 틀의 `key` 로 사실을 적는다.
 //! 도구 이름 표는 이 파일에만 둔다. 지도 렌더, 상대 경로, 표시(flag)는 코어(S1)가 한다.
 use std::collections::HashSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 use std::sync::LazyLock;
 
 use docent_core::js::JsValue;
@@ -365,6 +365,7 @@ fn is_uri(path: &str) -> bool {
 }
 
 /// `.` 과 `..` 를 글자 수준으로 접는다(디스크 접근 없음). 루트 위의 `..` 는 버리고, 상대 경로 앞의 `..` 는 남긴다.
+/// 전사 속 경로는 기록된 글이라 OS 구분자로 바꾸지 않는다. Windows 에서 `\` 로 먼저 나뉜 경로만 `\` 로 잇는다.
 fn fold(path: &Path) -> String {
     let mut out: Vec<Component<'_>> = Vec::new();
     for c in path.components() {
@@ -383,7 +384,19 @@ fn fold(path: &Path) -> String {
     if out.is_empty() {
         return ".".into();
     }
-    out.iter().collect::<PathBuf>().to_string_lossy().into_owned()
+    let raw = path.to_string_lossy();
+    let sep = if cfg!(windows) && raw.find(['/', '\\']).is_some_and(|i| raw[i..].starts_with('\\')) { '\\' } else { '/' };
+    let mut s = String::new();
+    for (i, c) in out.iter().enumerate() {
+        if i > 0 && !matches!(out[i - 1], Component::Prefix(_) | Component::RootDir) {
+            s.push(sep);
+        }
+        match c {
+            Component::RootDir => s.push(sep),
+            _ => s.push_str(&c.as_os_str().to_string_lossy()),
+        }
+    }
+    s
 }
 
 /// 이동 줄을 만나면 지금 파일을 삭제로 바꾸고, 그 글을 새 경로의 생성으로 옮긴다.
@@ -814,7 +827,7 @@ mod tests {
         let f = c.finish();
         assert_eq!(Path::new(&f.edits[0].path), Path::new("/work/other/lib.ts"));
         assert_eq!(Path::new(&f.edits[1].path), Path::new("/work/demo/src/a.rs"));
-        assert_eq!(fold(Path::new("../x/./y/..")), Path::new("../x").to_string_lossy());
+        assert_eq!(fold(Path::new("../x/./y/..")), "../x");
     }
 
     #[test]
