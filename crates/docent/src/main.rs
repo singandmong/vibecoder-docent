@@ -21,7 +21,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use docent_transcripts::Host;
 
-/// 숨은 하위 명령(`serve`, `__transcript`)만 clap 이 읽는다. 나머지는 0.x 의 옵션 검사와 문구를 지키려고 직접 해석한다.
+/// 숨은 하위 명령(`serve`, `__transcript`, `__work-map`)만 clap 이 읽는다. 나머지는 0.x 의 옵션 검사와 문구를 지키려고 직접 해석한다.
 #[derive(Parser)]
 #[command(name = "docent", about)]
 struct Cli {
@@ -34,6 +34,9 @@ enum Command {
     /// 전사 한 건을 찍는다(parity-diff 파일 방식이 쓴다).
     #[command(name = "__transcript", hide = true)]
     Transcript { host: String, file: PathBuf },
+    /// 줄이지 않은 작업 지도 전체를 찍는다(ADR 0094 확인용).
+    #[command(name = "__work-map", hide = true)]
+    WorkMap { host: String, file: PathBuf },
     /// 서버를 앞에서 실행한다(시험 도우미 `DOCENT_BIN` 이 쓴다).
     #[command(hide = true)]
     Serve,
@@ -58,8 +61,9 @@ fn main() -> ExitCode {
     }
     let rest = args.get(1..).unwrap_or_default();
     match args.first().map(String::as_str) {
-        Some("serve" | "__transcript") => match Cli::parse().command {
+        Some("serve" | "__transcript" | "__work-map") => match Cli::parse().command {
             Command::Transcript { host, file } => transcript(&host, &file),
+            Command::WorkMap { host, file } => work_map(&host, &file),
             Command::Serve => serve(),
         },
         Some("start") => server_process::start(rest),
@@ -104,20 +108,45 @@ fn serve() -> ExitCode {
 }
 
 const TRANSCRIPT_USAGE: &str = "usage: docent __transcript <omp|pi|claude|codex|gemini|antigravity> <file>";
+const WORK_MAP_USAGE: &str = "usage: docent __work-map <omp|pi|claude|codex|gemini|antigravity> <file>";
 
 /// 대화 DB 경로(`<home>/.gemini/antigravity[-cli]/conversations/<uuid>.db`)의 전사. 지원하지 않는 입력(경로 모양, 본문 없음, 너무 큼)은 stdout 없이 2.
-fn antigravity(file: &Path) -> ExitCode {
+fn antigravity(cmd: &str, file: &Path) -> Result<String, ExitCode> {
     use docent_transcripts::antigravity::{Target, transcript};
-    let md = file.to_str().and_then(Target::detect).map(|t| transcript(&t));
-    let Some(Ok(md)) = md else {
-        eprintln!("docent __transcript: 지원하지 않는 Antigravity 입력이에요");
-        return ExitCode::from(2);
+    match file.to_str().and_then(Target::detect).map(|t| transcript(&t)) {
+        Some(Ok(md)) => Ok(md),
+        _ => {
+            eprintln!("docent {cmd}: 지원하지 않는 Antigravity 입력이에요");
+            Err(ExitCode::from(2))
+        }
+    }
+}
+
+/// 호스트 이름, 파일 본문, UTF-8 경로. 잘못된 인자는 usage 와 2, 읽지 못하는 파일은 1.
+fn session_input(cmd: &str, usage: &str, host: &str, file: &Path) -> Result<(Host, String, String), ExitCode> {
+    let Some(host) = Host::parse(host).filter(|_| !file.as_os_str().is_empty()) else {
+        eprintln!("{usage}");
+        return Err(ExitCode::from(2));
     };
-    match std::io::stdout().lock().write_all(md.as_bytes()) {
+    let bytes = fs::read(file).map_err(|e| {
+        eprintln!("docent {cmd}: {}: {e}", file.display());
+        ExitCode::from(1)
+    })?;
+    let Some(path) = file.to_str() else {
+        eprintln!("docent {cmd}: 경로가 UTF-8 이 아니에요");
+        return Err(ExitCode::from(1));
+    };
+    let text = String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
+    Ok((host, text, path.to_string()))
+}
+
+/// stdout 에 쓴다. 읽는 쪽이 먼저 닫으면(파이프) 성공으로 본다.
+fn emit(cmd: &str, out: &str) -> ExitCode {
+    match std::io::stdout().lock().write_all(out.as_bytes()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("docent __transcript: {e}");
+            eprintln!("docent {cmd}: {e}");
             ExitCode::from(1)
         }
     }
@@ -125,37 +154,62 @@ fn antigravity(file: &Path) -> ExitCode {
 
 /// `node scripts/transcript-<host>.mjs <file>` 과 바이트가 같은 stdout. 읽지 못하는 파일이나 0.x 가 던지던 입력은 1.
 fn transcript(host: &str, file: &Path) -> ExitCode {
+    const CMD: &str = "__transcript";
     if host == "antigravity" && !file.as_os_str().is_empty() {
-        return antigravity(file);
+        return antigravity(CMD, file).map_or_else(|code| code, |md| emit(CMD, &md));
     }
-    let Some(host) = Host::parse(host).filter(|_| !file.as_os_str().is_empty()) else {
-        eprintln!("{TRANSCRIPT_USAGE}");
-        return ExitCode::from(2);
+    let (host, text, path) = match session_input(CMD, TRANSCRIPT_USAGE, host, file) {
+        Ok(input) => input,
+        Err(code) => return code,
     };
-    let bytes = match fs::read(file) {
-        Ok(b) => b,
+    match host.transcript(&text, &path) {
+        Ok(md) => emit(CMD, &md),
         Err(e) => {
-            eprintln!("docent __transcript: {}: {e}", file.display());
-            return ExitCode::from(1);
-        }
-    };
-    let text = String::from_utf8_lossy(&bytes);
-    let Some(path) = file.to_str() else {
-        eprintln!("docent __transcript: 경로가 UTF-8 이 아니에요");
-        return ExitCode::from(1);
-    };
-    match host.transcript(&text, path) {
-        Ok(md) => match std::io::stdout().lock().write_all(md.as_bytes()) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("docent __transcript: {e}");
-                ExitCode::from(1)
-            }
-        },
-        Err(e) => {
-            eprintln!("docent __transcript: {e}");
+            eprintln!("docent {CMD}: {e}");
             ExitCode::from(1)
         }
     }
+}
+
+/// 줄이지 않은 작업 지도 전체(ADR 0094 3절). 입력과 오류는 `__transcript` 와 같다. Gemini, Antigravity 는 전사 층만. 지도가 비면 빈 출력과 0.
+fn work_map(host: &str, file: &Path) -> ExitCode {
+    use docent_core::work_map::{FrameIndex, MapContext, build_map};
+    const CMD: &str = "__work-map";
+    let (md, facts) = if host == "antigravity" && !file.as_os_str().is_empty() {
+        match antigravity(CMD, file) {
+            Ok(md) => (md, None),
+            Err(code) => return code,
+        }
+    } else {
+        let (parsed, text, path) = match session_input(CMD, WORK_MAP_USAGE, host, file) {
+            Ok(input) => input,
+            Err(code) => return code,
+        };
+        match parsed.transcript_and_facts(&text, &path) {
+            Ok(pair) => pair,
+            Err(e) => {
+                eprintln!("docent {CMD}: {e}");
+                return ExitCode::from(1);
+            }
+        }
+    };
+    let name = file.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
+    let prepared = match docent_core::evidence::prepare_evidence(&md, &format!("{host}:{name}")) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("docent {CMD}: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    // 줄이지 않은 지도: 요청과 결정을 세션 전체 턴에서 뽑도록 cut 을 전체 턴 수로 둔다.
+    let cut = FrameIndex::new(&prepared.transcript).turns;
+    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64);
+    let ctx = MapContext { cwd: transcript_cwd(&md), offset_min: docent_core::js::local_offset_min(now_ms), adapter: facts.is_some(), remote: false };
+    emit(CMD, &build_map(&prepared.transcript, facts.unwrap_or_default(), cut, &ctx).render())
+}
+
+/// `/^- 작업 폴더: (.+)$/m` 의 첫 줄(다듬은 것). `?` 이거나 비었으면 None. `learning.rs` 의 같은 이름 함수와 같은 규칙.
+fn transcript_cwd(md: &str) -> Option<&str> {
+    let line = md.split(['\n', '\r', '\u{2028}', '\u{2029}']).find_map(|line| line.strip_prefix("- 작업 폴더: ").filter(|rest| !rest.is_empty()))?;
+    Some(docent_core::js::trim(line)).filter(|cwd| !cwd.is_empty() && *cwd != "?")
 }

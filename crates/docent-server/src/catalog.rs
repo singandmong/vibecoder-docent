@@ -13,6 +13,7 @@ use docent_core::js::{JsObject, JsValue, cmp_utf16, js_round, parse, to_iso_stri
 use docent_core::session_place::{auto_kind_of, clean_session_rules};
 use docent_core::session_recent::recent_line;
 use docent_core::session_view::is_auto;
+use docent_core::work_map::WorkFacts;
 use docent_transcripts::{Host, antigravity, paths};
 
 use crate::error::{Error, Result};
@@ -104,9 +105,18 @@ struct Meta {
 struct Caches {
     metas: HashMap<PathBuf, Meta>,
     recents: HashMap<PathBuf, (Option<SystemTime>, String)>,
-    /// 최근에 쓴 것이 뒤. (경로, 판, 전사)
-    transcripts: Vec<(PathBuf, String, Arc<String>)>,
+    /// 최근에 쓴 것이 뒤. (경로, 판, 전사와 어댑터 층 사실)
+    transcripts: Vec<(PathBuf, String, SessionText)>,
     places: HashMap<String, Option<Place>>,
+}
+
+/// 세션 전사와 어댑터 층 사실(ADR 0094). `facts` 는 이 컴퓨터의 omp, pi, Claude, Codex 세션에만 있다.
+#[derive(Clone)]
+pub struct SessionText {
+    pub md: Arc<String>,
+    pub facts: Option<Arc<WorkFacts>>,
+    /// 다른 컴퓨터 세션.
+    pub remote: bool,
 }
 
 struct Inner {
@@ -438,8 +448,13 @@ impl Catalog {
 
     /// 정규화 전사 markdown. 같은 파일(크기, 수정 시각, 서브에이전트 표시)이면 다시 쓴다.
     pub async fn transcript(&self, sid: &str) -> Result<Arc<String>> {
+        self.session_text(sid).await.map(|t| t.md)
+    }
+
+    /// 전사와 어댑터 층 사실. 파일 읽기와 해석은 한 번이고 같은 캐시 항목에 둔다.
+    pub async fn session_text(&self, sid: &str) -> Result<SessionText> {
         if let Some(peer) = self.peer_of(sid) {
-            return peer.transcript(sid).await.map(Arc::new);
+            return peer.transcript(sid).await.map(|md| SessionText { md: Arc::new(md), facts: None, remote: true });
         }
         self.inner.provider_of(sid)?;
         let (inner, sid) = (self.inner.clone(), sid.to_string());
@@ -794,14 +809,14 @@ impl Inner {
         Ok(line)
     }
 
-    fn transcript(&self, sid: &str) -> Result<Arc<String>> {
+    fn transcript(&self, sid: &str) -> Result<SessionText> {
         let (kind, root) = match self.provider_of(sid)? {
             Provider::File { kind, root } => (*kind, root),
             Provider::Antigravity => {
                 let (source, uuid) = antigravity::parse_sid(sid)?;
                 let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source).map_or("", |(_, d)| d);
                 let target = antigravity::Target { source, uuid: uuid.to_string(), root: lossy(&self.home_path.join(dir)) };
-                return Ok(Arc::new(antigravity::transcript(&target)?));
+                return Ok(SessionText { md: Arc::new(antigravity::transcript(&target)?), facts: None, remote: false });
             }
         };
         let path = path_of(kind, root, sid)?;
@@ -811,12 +826,13 @@ impl Inner {
         }
         let stamp = if kind.host == Host::Claude { subagent_stamp(&path) } else { String::new() };
         let version = format!("{}:{:?}:{stamp}", st.len(), st.modified().ok());
-        if let Some(md) = self.caches.lock().ok().and_then(|c| c.transcripts.iter().find(|(p, v, _)| *p == path && *v == version).map(|(_, _, md)| md.clone())) {
-            return Ok(md);
+        if let Some(hit) = self.caches.lock().ok().and_then(|c| c.transcripts.iter().find(|(p, v, _)| *p == path && *v == version).map(|(_, _, t)| t.clone())) {
+            return Ok(hit);
         }
         let bytes = fs::read(&path).map_err(|e| node_io(e, "open", &path))?;
         let text = String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
-        let md = Arc::new(kind.host.transcript(&text, &lossy(&path)).map_err(|e| Error::internal(e.0))?);
+        let (md, facts) = kind.host.transcript_and_facts(&text, &lossy(&path)).map_err(|e| Error::internal(e.0))?;
+        let md = SessionText { md: Arc::new(md), facts: facts.map(Arc::new), remote: false };
         if let Ok(mut c) = self.caches.lock() {
             c.transcripts.retain(|(p, ..)| *p != path);
             c.transcripts.push((path, version, md.clone()));
