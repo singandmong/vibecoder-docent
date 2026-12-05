@@ -278,25 +278,33 @@ impl<E: Explainer> Ask<E> {
         })
     }
 
-    /// 정규화 전사, 근거 표식, 작업 지도. 같은 전사면 다시 계산하지 않는다.
+    /// 정규화 전사, 근거 표식, 작업 지도. 같은 전사면 다시 계산하지 않는다. 계산은 잠금 밖 blocking 에서 한다.
     async fn session_source(&self, id: &str) -> Result<Arc<Source>> {
         let text = self.catalog.session_text(id).await?;
         let original = text.md;
-        let mut cache = self.sources.lock().expect("sources");
-        if let Some(at) = cache.iter().position(|(key, _)| key == id) {
-            let (_, cached) = cache.remove(at).expect("found");
-            if cached.original == original {
-                cache.push_back((id.to_string(), cached.clone()));
-                return Ok(cached);
+        {
+            let mut cache = self.sources.lock().expect("sources");
+            if let Some(at) = cache.iter().position(|(key, s)| key == id && s.original == original) {
+                let hit = cache.remove(at).expect("found");
+                cache.push_back(hit.clone());
+                return Ok(hit.1);
             }
         }
-        let prepared = prepare_evidence(&original, id)?;
-        let cut = trim_plan(&prepared.transcript, MAX_CHARS).0;
-        let cwd = learning::transcript_cwd(&original);
-        let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64);
-        let ctx = MapContext { cwd: cwd.as_deref(), offset_min: docent_core::js::local_offset_min(now_ms), adapter: text.facts.is_some(), remote: text.remote };
-        let map = build_map(&prepared.transcript, text.facts.as_deref().cloned().unwrap_or_default(), cut, &ctx);
-        let entry = Arc::new(Source { prepared: Arc::new(prepared), map: Arc::new(map), original });
+        let (sid, md, facts, remote) = (id.to_string(), original.clone(), text.facts, text.remote);
+        let built = tokio::task::spawn_blocking(move || -> Result<Source> {
+            let prepared = prepare_evidence(&md, &sid)?;
+            let cut = trim_plan(&prepared.transcript, MAX_CHARS).0;
+            let cwd = learning::transcript_cwd(&md);
+            let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64);
+            let ctx = MapContext { cwd: cwd.as_deref(), offset_min: docent_core::js::local_offset_min(now_ms), adapter: facts.is_some(), remote };
+            let map = build_map(&prepared.transcript, facts.as_deref().cloned().unwrap_or_default(), cut, &ctx);
+            Ok(Source { prepared: Arc::new(prepared), map: Arc::new(map), original: md })
+        })
+        .await
+        .map_err(|_| Error::internal("세션 기록을 준비하지 못했어요."))??;
+        let entry = Arc::new(built);
+        let mut cache = self.sources.lock().expect("sources");
+        cache.retain(|(key, _)| key != id);
         cache.push_back((id.to_string(), entry.clone()));
         while cache.len() > SOURCE_CACHE {
             cache.pop_front();

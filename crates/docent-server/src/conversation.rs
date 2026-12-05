@@ -18,8 +18,6 @@ use crate::runner::{Dialog, Explainer, Signal, TurnHooks};
 const MAX_LIVE: usize = 4;
 const IDLE: Duration = Duration::from_secs(10 * 60);
 const REHYDRATE_MAX: usize = 40_000;
-/// 후속 질문의 작업 지도 갱신 상한(UTF-16).
-const UPDATE_MAX: usize = 4_000;
 
 fn fit_transcript(text: &str) -> String {
     let trimmed = trim_transcript(text, MAX_CHARS);
@@ -118,9 +116,9 @@ pub struct Asked {
     pub indexed: Vec<Source>,
 }
 
-/// 지도 글의 `[ref:ID]` 들.
+/// 지도 글의 줄 끝 `[ref:ID]` 들. 줄 본문에 옮겨 온 ref 글은 받지 않는다.
 fn map_refs(text: &str) -> impl Iterator<Item = &str> {
-    text.split("[ref:").skip(1).filter_map(|rest| rest.split_once(']').map(|(id, _)| id)).filter(|id| is_ref_id(id))
+    text.lines().filter_map(|line| line.trim_end().strip_suffix(']')?.rsplit_once("[ref:").map(|(_, id)| id)).filter(|id| is_ref_id(id))
 }
 
 fn record_refs(transcript: &str) -> impl Iterator<Item = String> + '_ {
@@ -246,7 +244,8 @@ impl<E: Explainer> Pool<E> {
                 let delta = transcript_delta(&q.prepared.transcript, &data.sent_refs);
                 let tail = q.map.tail();
                 let update = !delta.is_empty() && !tail.is_empty() && tail != data.map_tail;
-                let map = if update { format!("{UPDATE_HEADING}\n{}", if utf16_len(&tail) > UPDATE_MAX { slice16(&tail, -(UPDATE_MAX as i64), None) } else { tail.clone() }) } else { String::new() };
+                // 꼬리는 구간 상한(바꾼 파일, 실행, 남은 것) 합으로 ADR 의 4,000자 안에 든다.
+                let map = if update { format!("{UPDATE_HEADING}\n{tail}") } else { String::new() };
                 (false, delta, fit_transcript(delta), map, update.then_some(tail))
             }
         };
