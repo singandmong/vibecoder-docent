@@ -484,11 +484,18 @@ fn anchors(new: &str) -> Vec<String> {
         .collect()
 }
 
-/// 새 글 앞쪽 `SNIPPET_MAX_BYTES` 이하(글자 경계).
+/// 새 글 앞쪽 `SNIPPET_MAX_BYTES` 이하. 줄 가운데서 잘리면 그 줄은 버린다
+/// (닫는 따옴표가 없는 줄은 코드 줄 가림을 피하므로).
 fn snippet(new: &str) -> &str {
-    let mut end = new.len().min(SNIPPET_MAX_BYTES);
+    if new.len() <= SNIPPET_MAX_BYTES {
+        return new;
+    }
+    let mut end = SNIPPET_MAX_BYTES;
     while !new.is_char_boundary(end) {
         end -= 1;
+    }
+    if new.as_bytes()[end] != b'\n' {
+        end = new[..end].rfind('\n').map_or(0, |i| i + 1);
     }
     &new[..end]
 }
@@ -772,9 +779,10 @@ mod tests {
     fn anchors_and_snippet_bounds() {
         let new = "}\nimport x;\nlet value_one = compute();\nlet value_two = compute();\nlet value_three = compute();\nlet value_four = compute();\n";
         assert_eq!(anchors(new), ["let value_one = compute();", "let value_two = compute();", "let value_three = compute();"]);
-        let long = "가".repeat(400);
-        let s = snippet(&long);
-        assert_eq!(s.len(), 1023, "글자 경계(3바이트)에서 자름");
+        // 한 줄이 상한을 넘으면 통째로 버린다. 여러 줄이면 상한 안의 온전한 줄까지.
+        assert_eq!(snippet(&"가".repeat(400)), "");
+        let two = format!("{}\n{}\nconst dbPassword = \"correct horse battery\";\n", "가".repeat(300), "x".repeat(100));
+        assert_eq!(snippet(&two), format!("{}\n{}\n", "가".repeat(300), "x".repeat(100)));
     }
 
     fn call<'a>(key: &str, name: &'a str, args: &'a JsValue) -> Call<'a> {

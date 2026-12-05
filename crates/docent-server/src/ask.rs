@@ -432,7 +432,7 @@ impl<E: Explainer> Ask<E> {
                 map: &source.map,
                 auto: ask.auto,
                 // 프로필 스위치(기본 켬). 자동 미리 설명과 이미 시도한 스레드는 `Pool::ask` 가 거른다.
-                code: matches!(context.get("profile").get("codeContext"), JsValue::Bool(true)).then(|| source.clone().code_context()),
+                code: code_for(context.get("profile"), &source),
                 records: &own,
                 instructions: format!("{}\n{}{}", learning::explanation_hints(&context, &difficulty, difficulty_source), style_instruction(ask.style.as_deref()), question_context(ask.focus.as_ref())),
                 question: format!("{}{early}", ask.question.to_utf8_lossy()),
@@ -685,5 +685,43 @@ impl<E: Explainer> Ask<E> {
         };
         let updated = self.store.save_keywords(profile_id, &by_id).await?;
         Ok(object([("updated", JsValue::Number(updated as f64))]))
+    }
+}
+
+/// 프로필 스위치(`codeContext`, 기본 켬)가 참일 때만 코드 맥락을 만든다.
+fn code_for(profile: &JsValue, source: &Arc<Source>) -> Option<CodeContext> {
+    matches!(profile.get("codeContext"), JsValue::Bool(true)).then(|| source.clone().code_context())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use docent_core::work_map::{Change, EditFact};
+
+    /// 조립: 스위치가 꺼지면 `code` 가 없고, 다른 컴퓨터 세션 표시는 코드 맥락까지 전달된다.
+    #[tokio::test]
+    async fn code_context_switch_and_remote_reach_render() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.rs"), "fn a() {}\n").unwrap();
+        let edit = EditFact { key: "k".into(), ts: None, agent: None, path: "a.rs".into(), change: Change::Create, anchors: vec![], snippet: String::new() };
+        let source = |remote| {
+            Arc::new(Source {
+                original: Arc::new(String::new()),
+                prepared: Arc::new(Prepared::new(String::new(), vec![])),
+                map: Arc::new(WorkMap::default()),
+                facts: Some(Arc::new(WorkFacts { edits: vec![edit.clone()], ..WorkFacts::default() })),
+                cwd: Some(dir.path().to_string_lossy().into_owned()),
+                remote,
+            })
+        };
+        let on = object([("codeContext", JsValue::Bool(true))]);
+        assert!(code_for(&object([("codeContext", JsValue::Bool(false))]), &source(false)).is_none());
+        assert!(code_for(&JsValue::Null, &source(false)).is_none());
+        assert_eq!(code_for(&on, &source(true)).unwrap()(16_000).await, "", "다른 컴퓨터");
+        // 임시 폴더가 홈이거나 그 위인 환경에서는 만들지 않는 것이 맞으므로 이 확인을 건너뛴다.
+        let home = std::env::home_dir().and_then(|h| h.canonicalize().ok());
+        if home.is_some_and(|h| !h.starts_with(dir.path().canonicalize().unwrap())) {
+            assert!(code_for(&on, &source(false)).unwrap()(16_000).await.contains("fn a() {}"));
+        }
     }
 }
