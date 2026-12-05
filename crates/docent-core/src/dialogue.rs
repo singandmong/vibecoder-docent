@@ -1,6 +1,6 @@
 //! 스레드와 질문 대상 중 순수한 부분(`app/dialogue.mjs`, ADR 0022·0028·0053). 요청문 표, 질문 대상 읽기, 카드 목록, 설명 호출의 질문 맥락.
 use crate::ask_request::Focus;
-use crate::conversations::{FOCUS_MAX, FOLLOWUP_ACTIONS, block_title16, excerpt16, explain_style};
+use crate::conversations::{EXPLAIN_ACTIONS, FOCUS_MAX, FOLLOWUP_ACTIONS, block_title16, excerpt16, explain_style};
 use crate::errors::HttpError;
 use crate::js::{JsObject, JsStr, JsValue, slice16, stringify, to_js_string, trim, utf16_len};
 use crate::thread::thread_key;
@@ -13,14 +13,35 @@ pub const EVENT_REQUEST: [&str; 3] = [
 ];
 const EVENT_DISPLAY: &str = "쉽게 설명해줘";
 
-/// 앱이 만든 요청문이면 화면에 보일 행동 이름. `question` 은 `String(question ?? "").trim()` 으로 비교한다.
-pub fn display_of(question: &JsValue) -> Option<&'static str> {
+/// `String(question ?? "").trim()`.
+fn question_text(question: &JsValue) -> String {
     let text = if question.is_nullish() { String::new() } else { to_js_string(question).to_utf8_lossy() };
-    let text = trim(&text);
+    trim(&text).to_string()
+}
+
+/// 앱이 만든 요청문이면 화면에 보일 행동 이름(ko). 학습 분류에 보내는 모델용 요약(`recent_dialogue`)만 쓴다.
+pub fn display_of(question: &JsValue) -> Option<&'static str> {
+    let text = question_text(question);
+    let text = text.as_str();
     if EVENT_REQUEST.contains(&text) {
         return Some(EVENT_DISPLAY);
     }
     FOLLOWUP_ACTIONS.iter().find(|a| a.prompt == text).map(|a| a.name)
+}
+
+/// 앱이 만든 요청문이면 행동 id(`action.<id>` 카탈로그 키). 미리 설명 요청문은 `explain`, 설명 방식은 `simple`, `quick`, `context`,
+/// 덧붙여 묻기는 `simpler`, `summarize`, `background`. 요청문은 언어와 상관없이 같아 옛 기록과 새 기록이 같은 id 로 풀린다.
+pub fn action_of(question: &JsValue) -> Option<&'static str> {
+    let text = question_text(question);
+    let text = text.as_str();
+    if EVENT_REQUEST.contains(&text) {
+        return Some("explain");
+    }
+    EXPLAIN_ACTIONS
+        .iter()
+        .find(|a| a.prompt == text)
+        .map(|a| a.name[1])
+        .or_else(|| FOLLOWUP_ACTIONS.iter().find(|a| a.prompt == text).map(|a| a.id))
 }
 
 const RECENT: usize = 6;
@@ -163,6 +184,14 @@ mod tests {
         assert_eq!(display_of(&JsValue::str("방금 설명을 핵심 결론과 이유만 2~3개의 짧은 문장으로 요약해줘.")), Some("요약하기"));
         assert_eq!(display_of(&JsValue::str("x")), None);
         assert_eq!(display_of(&JsValue::Undefined), None);
+    }
+
+    #[test]
+    fn action_ids_cover_all_three_request_lists() {
+        assert_eq!(action_of(&JsValue::str(&format!(" {}\n", EVENT_REQUEST[2]))), Some("explain"));
+        let ids: Vec<_> = EXPLAIN_ACTIONS.iter().map(|a| a.prompt).chain(FOLLOWUP_ACTIONS.iter().map(|a| a.prompt)).map(|p| action_of(&JsValue::str(p))).collect();
+        assert_eq!(ids, ["simple", "quick", "context", "simpler", "summarize", "background"].map(Some));
+        assert_eq!(action_of(&JsValue::str("x")), None);
     }
 
     fn record(n: &str, extra: &[(&str, JsValue)]) -> JsValue {

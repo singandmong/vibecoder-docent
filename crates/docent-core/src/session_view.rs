@@ -1,8 +1,7 @@
 //! 세션 목록을 보는 규칙(`app/session-view.mjs`, ADR 0085). 웹, 텔레그램 봇, 터미널, 서버가 함께 쓴다.
 //! 세션은 서버가 보낸 느슨한 JSON 이라 `JsValue` 로 받는다. 단계 열쇠(host, provider, repo)는 글이라고 본다(글이 아니면 JS 문자열로 바꾼다).
-use crate::js::{
-    JsValue, date_parse, locale_compare_ko, object_prototype_member, to_js_string,
-};
+use crate::i18n::{Lang, locale_compare, t};
+use crate::js::{JsValue, date_parse, object_prototype_member, to_js_string};
 
 static NULL: JsValue = JsValue::Null;
 
@@ -37,6 +36,26 @@ pub(crate) fn lookup(table: &[(&str, &str)], key: &JsValue) -> Option<String> {
     }
 }
 
+/// `lookup` 의 값 자리가 카탈로그 키인 표. 표에 없는 이름은 `lookup` 과 같이 Object.prototype 멤버.
+pub(crate) fn lookup_t(table: &[(&str, &str)], key: &JsValue, lang: Lang) -> Option<String> {
+    let name = to_js_string(key).to_utf8_lossy();
+    match table.iter().find(|(k, _)| *k == name) {
+        Some((_, k)) => Some(t(lang, k).to_string()),
+        None => object_prototype_member(&name),
+    }
+}
+
+/// 단계 이름(`LEVEL_LABEL`)을 `lang` 으로.
+pub fn level_label(level: Level, lang: Lang) -> &'static str {
+    t(lang, ["session.level.host", "session.level.agent", "session.level.project"][level as usize])
+}
+
+/// 자동 실행 종류 이름(`AUTO_LABEL`)을 `lang` 으로. 모르는 종류는 None.
+pub fn auto_label(kind: &str, lang: Lang) -> Option<&'static str> {
+    const KEYS: [&str; 4] = ["session.auto.bot", "session.auto.worker", "session.auto.orchestration", "session.auto.probe"];
+    AUTO_KINDS.iter().position(|k| *k == kind).map(|at| t(lang, KEYS[at]))
+}
+
 /// `String(v ?? "")`.
 pub(crate) fn text_of(v: &JsValue) -> String {
     if v.is_nullish() { String::new() } else { to_js_string(v).to_utf8_lossy() }
@@ -69,7 +88,10 @@ pub fn host_key(s: &JsValue) -> String {
     key_of(s.get("host"))
 }
 pub fn host_label(key: &str) -> String {
-    if key.is_empty() { LOCAL_HOST_LABEL.into() } else { key.into() }
+    host_label_in(key, Lang::Ko)
+}
+pub fn host_label_in(key: &str, lang: Lang) -> String {
+    if key.is_empty() { t(lang, "session.local_host").into() } else { key.into() }
 }
 pub fn agent_key(s: &JsValue) -> String {
     key_of(s.get("provider"))
@@ -78,7 +100,10 @@ pub fn project_key(s: &JsValue) -> String {
     key_of(s.get("repo"))
 }
 pub fn project_label(key: &str) -> String {
-    if key.is_empty() { NO_PROJECT_LABEL.into() } else { key.into() }
+    project_label_in(key, Lang::Ko)
+}
+pub fn project_label_in(key: &str, lang: Lang) -> String {
+    if key.is_empty() { t(lang, "session.no_project").into() } else { key.into() }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,10 +133,14 @@ pub fn level_key(level: Level, s: &JsValue) -> String {
 }
 
 pub fn level_value_label(level: Level, key: &str) -> String {
+    level_value_label_in(level, key, Lang::Ko)
+}
+
+pub fn level_value_label_in(level: Level, key: &str, lang: Lang) -> String {
     match level {
-        Level::Host => host_label(key),
+        Level::Host => host_label_in(key, lang),
         Level::Agent => agent_label(&JsValue::str(key)),
-        Level::Project => project_label(key),
+        Level::Project => project_label_in(key, lang),
     }
 }
 
@@ -158,8 +187,8 @@ impl Choice {
     }
 }
 
-fn order(level: Level, a: &Choice, b: &Choice) -> std::cmp::Ordering {
-    let by_label = || locale_compare_ko(&a.label, &b.label);
+fn order(level: Level, a: &Choice, b: &Choice, lang: Lang) -> std::cmp::Ordering {
+    let by_label = || locale_compare(lang, &a.label, &b.label);
     match level {
         Level::Host => (!a.key.is_empty()).cmp(&!b.key.is_empty()).then_with(by_label),
         Level::Agent => {
@@ -179,6 +208,11 @@ fn order(level: Level, a: &Choice, b: &Choice) -> std::cmp::Ordering {
 
 /// 한 단계의 선택지: 열쇠, 이름, 세션 수, 작업 중 수, 최근 활동 시각(ms).
 pub fn choices_at(level: Level, sessions: &[&JsValue], now: f64) -> Vec<Choice> {
+    choices_at_in(level, sessions, now, Lang::Ko)
+}
+
+/// `choices_at` 의 이름과 이름 정렬을 `lang` 으로.
+pub fn choices_at_in(level: Level, sessions: &[&JsValue], now: f64, lang: Lang) -> Vec<Choice> {
     // ponytail: 열쇠 찾기는 선형이다. 한 단계의 선택지가 수백을 넘으면 해시 색인.
     let mut list: Vec<Choice> = Vec::new();
     for s in sessions {
@@ -186,7 +220,7 @@ pub fn choices_at(level: Level, sessions: &[&JsValue], now: f64) -> Vec<Choice> 
         let at = match list.iter().position(|c| c.key == key) {
             Some(at) => at,
             None => {
-                list.push(Choice { label: level_value_label(level, &key), key, count: 0, working: 0, latest: 0.0 });
+                list.push(Choice { label: level_value_label_in(level, &key, lang), key, count: 0, working: 0, latest: 0.0 });
                 list.len() - 1
             }
         };
@@ -197,7 +231,7 @@ pub fn choices_at(level: Level, sessions: &[&JsValue], now: f64) -> Vec<Choice> 
         }
         entry.latest = entry.latest.max(time(s.get("updated")));
     }
-    list.sort_by(|a, b| order(level, a, b));
+    list.sort_by(|a, b| order(level, a, b, lang));
     list
 }
 
@@ -245,6 +279,11 @@ impl Drill<'_> {
 /// 고르지 않았고 선택지가 하나뿐이면 저절로 들어간다(skipped). 둘 이상이면 그 단계가 지금 고를 단계다.
 /// 다른 컴퓨터 세션이 없으면 기기 단계는 늘 건너뛴다.
 pub fn drill<'a>(sessions: &'a [JsValue], scope: &JsValue, enabled: &JsValue, now: f64) -> Drill<'a> {
+    drill_in(sessions, scope, enabled, now, Lang::Ko)
+}
+
+/// `drill` 의 이름을 `lang` 으로.
+pub fn drill_in<'a>(sessions: &'a [JsValue], scope: &JsValue, enabled: &JsValue, now: f64, lang: Lang) -> Drill<'a> {
     let mut next: [Option<String>; 3] = [None, None, None];
     let mut steps = Vec::new();
     let mut rest: Vec<&JsValue> = sessions.iter().collect();
@@ -254,7 +293,7 @@ pub fn drill<'a>(sessions: &'a [JsValue], scope: &JsValue, enabled: &JsValue, no
         if *enabled.get(level.name()) == JsValue::Bool(false) || (level == Level::Host && !other_hosts) {
             continue;
         }
-        let choices = choices_at(level, &rest, now);
+        let choices = choices_at_in(level, &rest, now, lang);
         let picked = if cleared { &NULL } else { scope.get(level.name()).or(&NULL) };
         let found = if *picked == NULL {
             None
@@ -280,8 +319,12 @@ pub fn drill<'a>(sessions: &'a [JsValue], scope: &JsValue, enabled: &JsValue, no
 
 /// 세션 정보 한 줄 조각: 기기(다른 컴퓨터가 있을 때만), 구동환경, 프로젝트, 브랜치. 빈 칸은 뺀다.
 pub fn session_place(s: &JsValue, show_host: bool) -> Vec<String> {
+    session_place_in(s, show_host, Lang::Ko)
+}
+
+pub fn session_place_in(s: &JsValue, show_host: bool, lang: Lang) -> Vec<String> {
     [
-        if show_host { host_label(&host_key(s)) } else { String::new() },
+        if show_host { host_label_in(&host_key(s), lang) } else { String::new() },
         agent_label(&JsValue::str(&agent_key(s))),
         text_of(s.get("repo")),
         text_of(s.get("branch")),

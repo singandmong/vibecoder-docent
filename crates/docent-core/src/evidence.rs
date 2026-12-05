@@ -7,10 +7,12 @@ use fancy_regex::Regex;
 use sha2::{Digest, Sha256};
 
 use crate::errors::HttpError;
+use crate::i18n::{Lang, t, t_with};
 use crate::js::{
     JS_WS_CLASS, JsObject, JsStr, JsValue, object_prototype_member, parse, stringify, to_js_string,
     trim, trim_start, utf16_len,
 };
+use crate::slots::is_evidence_line;
 
 const CLOSE: &str = "\n<!-- /docent-source -->";
 const OPEN_PREFIX: &str = "<!-- docent-source {";
@@ -638,14 +640,15 @@ pub fn retain_evidence(prepared: &Prepared, transcript: &str) -> Prepared {
 static CITED_REF: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!(r"\[ref:([^\]{JS_WS_CLASS}]+)\]")).expect("valid regex"));
 
-/// 답 끝의 `근거: [ref:…]` 한 줄을 인용으로 떼어 낸다. 코드 울타리 안과 중간 줄은 건드리지 않는다.
+/// 답 끝의 근거 푸터(`근거: [ref:…]`, `Evidence: …`, `依据：…`) 한 줄을 인용으로 떼어 낸다. 코드 울타리 안과 중간 줄은 건드리지 않는다.
 pub struct Citations<'a> {
     pub raw: String,
     pub citations: Vec<&'a Source>,
 }
 
-/// 답 끝의 `근거:` 줄(코드 울타리 밖, 마지막 비지 않은 줄)을 찾는다. (그 줄을 뺀 본문, 줄에 적힌 근거 id 들).
-/// 인용 뽑기 두 가지가 함께 쓴다. 표식 글을 바꿀 때는 여기만 고친다.
+/// 답 끝의 근거 푸터 줄(코드 울타리 밖, 마지막 비지 않은 줄)을 찾는다. (그 줄을 뺀 본문, 줄에 적힌 근거 id 들).
+/// 인용 뽑기 두 가지가 함께 쓴다. 표식 글을 바꿀 때는 여기와 `slots::is_evidence_line` 만 고친다.
+/// ko 의 `근거:` 는 0.x 처럼 뒤가 무엇이든 받고(반각 콜론만), en, zh-CN 표식은 반각, 전각 콜론 뒤에 `[ref:` 나 없음 표식이 올 때만 받는다.
 fn citation_footer(raw: &str) -> (String, Vec<&str>) {
     let mut lines: Vec<&str> = raw.split('\n').collect();
     let mut fence: Option<&str> = None;
@@ -674,9 +677,10 @@ fn citation_footer(raw: &str) -> (String, Vec<&str>) {
     let mut ids = Vec::new();
     if let Some(end) = end.filter(|&e| {
         eligible[e]
-            && trim_start(lines[e])
+            && (trim_start(lines[e])
                 .strip_prefix("근거")
                 .is_some_and(|r| trim_start(r).starts_with(':'))
+                || is_evidence_line(lines[e]))
     }) {
         ids = CITED_REF
             .captures_iter(lines[end])
@@ -735,15 +739,17 @@ pub fn extract_citations_indexed<'a>(
 
 /// 호출자가 준 세션 안에서만 찾는다. 경로나 URL 은 열지 않는다.
 pub fn resolve_evidence(md: &str, session_id: &str, reference: &str) -> Result<JsValue, HttpError> {
+    resolve_evidence_in(md, session_id, reference, Lang::Ko)
+}
+
+/// `resolve_evidence` 의 안내 글(`message`)을 `lang` 으로.
+pub fn resolve_evidence_in(md: &str, session_id: &str, reference: &str, lang: Lang) -> Result<JsValue, HttpError> {
     let mut missing = JsObject::new();
     missing.set("available", JsValue::Bool(false));
     missing.set("selected", JsValue::Null);
     missing.set("before", JsValue::Array(vec![]));
     missing.set("after", JsValue::Array(vec![]));
-    missing.set(
-        "message",
-        JsValue::str("이 원문 기록을 찾을 수 없어요. 기록이 바뀌었거나 줄어들었을 수 있어요."),
-    );
+    missing.set("message", JsValue::str(t(lang, "evidence.missing")));
     let missing = JsValue::Object(missing);
     if !is_ref_id(reference) {
         return Ok(missing);
@@ -771,10 +777,10 @@ pub fn resolve_evidence(md: &str, session_id: &str, reference: &str) -> Result<J
     );
     let mut message = None;
     if source.legacy {
-        message = Some("메시지 ID가 없는 이전 기록이라 내용과 등장 순서로 찾았어요. 동일한 기록이 재배치되면 위치를 구별할 수 없어요.".to_string());
+        message = Some(t(lang, "evidence.legacy").to_string());
     }
     if utf16_len(&source.text) > SELECTED_MAX {
-        let long = format!("선택한 기록이 길어 앞 {SELECTED_MAX}자만 보여요.");
+        let long = t_with(lang, "evidence.long", &[("max", &SELECTED_MAX.to_string())]);
         message = Some(match message {
             Some(m) => format!("{m} {long}"),
             None => long,

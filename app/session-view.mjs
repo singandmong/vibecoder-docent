@@ -20,6 +20,16 @@ export const agentLabel = (id) => AGENT_LABEL[id] ?? String(id ?? "");
 export const LOCAL_HOST_LABEL = "이 컴퓨터";
 export const NO_PROJECT_LABEL = "프로젝트 없음";
 
+// 화면 글 묶음(ADR 0095). 함수의 마지막 인자 `ui` 는 `{ lang, t }` 이고, 웹은 지금 언어의 것을 넘긴다. 없으면 ko.
+// 값은 `app/i18n/ko.json` 과 같아야 한다(`crates/docent-core/tests/i18n.rs` 가 대조한다).
+const KO = {
+	"session.local_host": "이 컴퓨터",
+	"session.no_project": "프로젝트 없음",
+};
+export const KO_UI = { lang: "ko", t: (key) => KO[key] };
+/** 이름 정렬 로캘: ko `ko`, en `en`, zh-CN `zh`. */
+const COLLATION = { ko: "ko", en: "en", "zh-CN": "zh" };
+
 /** "작업 중"으로 보는 시간. 마지막 출력이 이 안이어야 한다. */
 export const WORKING_MS = 2 * 60 * 1000;
 
@@ -40,17 +50,17 @@ export function isWorking(s, now = Date.now()) {
 }
 
 export const hostKey = (s) => s?.host ?? "";
-export const hostLabel = (key) => key || LOCAL_HOST_LABEL;
+export const hostLabel = (key, ui = KO_UI) => key || ui.t("session.local_host");
 export const agentKey = (s) => s?.provider ?? "";
 export const projectKey = (s) => s?.repo ?? "";
-export const projectLabel = (key) => key || NO_PROJECT_LABEL;
+export const projectLabel = (key, ui = KO_UI) => key || ui.t("session.no_project");
 
 const KEY = { host: hostKey, agent: agentKey, project: projectKey };
 const LABEL = { host: hostLabel, agent: agentLabel, project: projectLabel };
 
 /** 단계 값으로 세션 하나의 열쇠. */
 export const levelKey = (level, s) => KEY[level](s);
-export const levelValueLabel = (level, key) => LABEL[level](key);
+export const levelValueLabel = (level, key, ui = KO_UI) => LABEL[level](key, ui);
 
 /** 경로를 `~` 로 줄인다. 서버가 붙인 `home`(그 세션을 가진 컴퓨터의 HOME)을 쓴다. Windows 구분자도 `/` 로 본다. */
 export function shortPath(s) {
@@ -64,28 +74,29 @@ export function shortPath(s) {
 /** 다른 컴퓨터 세션이 하나라도 있는가. 없으면 기기 단계와 기기 표시를 뺀다. */
 export const hasOtherHosts = (sessions) => sessions.some((s) => Boolean(s?.host));
 
-function order(level, a, b) {
-	if (level === "host") return Number(Boolean(a.key)) - Number(Boolean(b.key)) || a.label.localeCompare(b.label, "ko");
+function order(level, a, b, ui) {
+	const byLabel = () => a.label.localeCompare(b.label, COLLATION[ui.lang] ?? "ko");
+	if (level === "host") return Number(Boolean(a.key)) - Number(Boolean(b.key)) || byLabel();
 	if (level === "agent") {
 		const rank = (key) => { const i = AGENT_ORDER.indexOf(key); return i < 0 ? AGENT_ORDER.length : i; };
-		return rank(a.key) - rank(b.key) || a.label.localeCompare(b.label, "ko");
+		return rank(a.key) - rank(b.key) || byLabel();
 	}
 	// 프로젝트: 작업 중이 있는 것, 최근 활동 순. "프로젝트 없음"은 맨 뒤.
-	return Number(!a.key) - Number(!b.key) || Number(b.working > 0) - Number(a.working > 0) || b.latest - a.latest || a.label.localeCompare(b.label, "ko");
+	return Number(!a.key) - Number(!b.key) || Number(b.working > 0) - Number(a.working > 0) || b.latest - a.latest || byLabel();
 }
 
 /** 한 단계의 선택지: 열쇠, 이름, 세션 수, 작업 중 수, 최근 활동 시각(ms). */
-export function choicesAt(level, sessions, now = Date.now()) {
+export function choicesAt(level, sessions, now = Date.now(), ui = KO_UI) {
 	const map = new Map();
 	for (const s of sessions) {
 		const key = levelKey(level, s);
-		const entry = map.get(key) ?? { key, label: levelValueLabel(level, key), count: 0, working: 0, latest: 0 };
+		const entry = map.get(key) ?? { key, label: levelValueLabel(level, key, ui), count: 0, working: 0, latest: 0 };
 		entry.count++;
 		if (isWorking(s, now)) entry.working++;
 		entry.latest = Math.max(entry.latest, time(s.updated));
 		map.set(key, entry);
 	}
-	return [...map.values()].sort((a, b) => order(level, a, b));
+	return [...map.values()].sort((a, b) => order(level, a, b, ui));
 }
 
 /**
@@ -96,14 +107,14 @@ export function choicesAt(level, sessions, now = Date.now()) {
  * @returns {{ steps: {level: string, key: string, label: string, skipped: boolean}[], level: string|null, choices: object[], sessions: object[], scope: object }}
  *   level 이 null 이면 모든 단계를 지났고 sessions 가 보여 줄 세션이다.
  */
-export function drill(sessions, { scope = {}, enabled = {}, now = Date.now() } = {}) {
+export function drill(sessions, { scope = {}, enabled = {}, now = Date.now() } = {}, ui = KO_UI) {
 	const next = { host: null, agent: null, project: null };
 	const steps = [];
 	let rest = sessions;
 	let cleared = false;
 	for (const level of LEVELS) {
 		if (enabled[level] === false || (level === "host" && !hasOtherHosts(sessions))) continue;
-		const choices = choicesAt(level, rest, now);
+		const choices = choicesAt(level, rest, now, ui);
 		const picked = cleared ? null : scope[level] ?? null;
 		const found = picked !== null ? choices.find((c) => c.key === picked) : null;
 		if (picked !== null && !found) cleared = true;
@@ -124,6 +135,6 @@ export function drill(sessions, { scope = {}, enabled = {}, now = Date.now() } =
 }
 
 /** 세션 정보 한 줄 조각: 기기(다른 컴퓨터가 있을 때만), 구동환경, 프로젝트, 브랜치. 빈 칸은 뺀다. */
-export function sessionPlace(s, { showHost = true } = {}) {
-	return [showHost ? hostLabel(hostKey(s)) : "", agentLabel(agentKey(s)), s?.repo ?? "", s?.branch ?? ""].filter(Boolean);
+export function sessionPlace(s, { showHost = true } = {}, ui = KO_UI) {
+	return [showHost ? hostLabel(hostKey(s), ui) : "", agentLabel(agentKey(s)), s?.repo ?? "", s?.branch ?? ""].filter(Boolean);
 }

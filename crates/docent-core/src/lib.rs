@@ -10,6 +10,7 @@ pub mod errors;
 pub mod event_text;
 pub mod evidence;
 pub mod herdr;
+pub mod i18n;
 pub mod js;
 pub mod live;
 pub mod questions;

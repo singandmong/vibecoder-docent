@@ -1,6 +1,7 @@
 //! Herdr 작업 공간 자리와 목록 정렬(`app/herdr-workspaces.mjs` 의 순수한 부분). 명령 실행은 서버가 한다.
 use std::cmp::Ordering;
 
+use crate::i18n::{Lang, t_with};
 use crate::js::{JsValue, cmp_utf16, number_to_string, trim, utf16_len};
 
 const ID_PREFIX: &str = "id:";
@@ -29,6 +30,11 @@ fn pane_number(pane: &JsValue) -> f64 {
 /// 두 명령(`herdr agent list`, `herdr workspace list`)의 JSON 을 자리 표로. 모양이 다른 항목은 건너뛴다.
 /// 목록이 배열이 아니면 0.x 는 던지고 빈 표가 되므로 여기서도 빈 표다. `resolve` 는 Node `path.resolve`.
 pub fn map_sessions(agents: &JsValue, workspaces: &JsValue, resolve: impl Fn(&str) -> String) -> OpenMap {
+    map_sessions_in(agents, workspaces, resolve, Lang::Ko)
+}
+
+/// `map_sessions` 의 이름 없는 작업 공간 이름을 `lang` 으로.
+pub fn map_sessions_in(agents: &JsValue, workspaces: &JsValue, resolve: impl Fn(&str) -> String, lang: Lang) -> OpenMap {
     let list = |v: &JsValue, key: &str| -> Option<Vec<JsValue>> {
         match v.get("result").get(key) {
             JsValue::Array(items) => Some(items.clone()),
@@ -65,7 +71,7 @@ pub fn map_sessions(agents: &JsValue, workspaces: &JsValue, resolve: impl Fn(&st
         let Some(meta) = workspace.as_ref().and_then(|w| known.iter().find(|(k, _)| k == w)).map(|(_, m)| m) else { continue };
         let label = meta.get("label").as_str().map(|l| trim(&l.to_utf8_lossy()).to_string()).unwrap_or_default();
         let number = meta.get("number").clone();
-        let label = if label.is_empty() { format!("작업 공간 {}", number_to_string(finite(&number).unwrap_or(f64::NAN))) } else { label };
+        let label = if label.is_empty() { t_with(lang, "herdr.workspace", &[("number", &number_to_string(finite(&number).unwrap_or(f64::NAN)))]) } else { label };
         let entry = JsValue::object([
             ("workspace", JsValue::str(workspace.as_deref().unwrap_or(""))),
             ("label", JsValue::str(&label)),

@@ -5,12 +5,12 @@ use std::sync::LazyLock;
 use fancy_regex::Regex;
 
 use crate::conversations::{block_title, date_ms, split_sentences, summary_sentences};
+use crate::i18n::{Lang, t, tn};
 use crate::js::{JS_WS_CLASS, JsValue, collapse_whitespace, local_fields, trim, trim_end, utf16_len};
-use crate::session_view::{lookup, session_place, text_of};
+use crate::session_view::{lookup_t, session_place_in, text_of};
 use crate::slots::{Answer, parse_answer};
 
-const KIND: [(&str, &str); 3] = [("question", "질문"), ("result", "결과"), ("plan", "계획")];
-const DETAIL_TITLE: &str = "더 자세히";
+const KIND: [(&str, &str); 3] = [("question", "tg.kind.question"), ("result", "tg.kind.result"), ("plan", "tg.kind.plan")];
 pub const MAX_DEFAULT: usize = 3800;
 /// 카드 알림의 요약 한 줄 길이. 넘으면 "…" 로 줄인다.
 const LINE_MAX: usize = 90;
@@ -308,6 +308,12 @@ fn wrap_expandable(body: &str, title: &str) -> String {
 
 /// 모델 답 원문을 텔레그램 HTML 메시지 배열로 바꾼다. 조각마다 <b>, <pre>, <blockquote> 가 닫혀 있고 길이는 max 이하다.
 pub fn answer_messages(raw: &str, max: usize) -> Vec<String> {
+    answer_messages_in(raw, max, Lang::Ko)
+}
+
+/// `answer_messages` 의 자세히 제목을 `lang` 으로. 답의 표식은 언어와 상관없이 읽는다.
+pub fn answer_messages_in(raw: &str, max: usize, lang: Lang) -> Vec<String> {
+    let detail_title = t(lang, "tg.detail");
     let answer = parse_answer(raw);
     let mut main_blocks = Vec::new();
     if !answer.headline.is_empty() || answer.status.is_some() {
@@ -334,12 +340,12 @@ pub fn answer_messages(raw: &str, max: usize) -> Vec<String> {
         })
         .collect();
     if !detail_blocks.is_empty() {
-        let overhead = utf16_len(&wrap_expandable("", DETAIL_TITLE));
+        let overhead = utf16_len(&wrap_expandable("", detail_title));
         let budget = max.saturating_sub(overhead).max(1);
         let mut chunks: Vec<String> = pack(units(&detail_blocks, budget, true), budget)
             .iter()
             .enumerate()
-            .map(|(i, body)| wrap_expandable(body, if i > 0 { "" } else { DETAIL_TITLE }))
+            .map(|(i, body)| wrap_expandable(body, if i > 0 { "" } else { detail_title }))
             .collect();
         if let Some(last) = messages.last_mut()
             && utf16_len(last) + 2 + utf16_len(&chunks[0]) <= max
@@ -451,6 +457,11 @@ fn option_groups(block: &str) -> Vec<String> {
 /// 질문(`sub` 가 question)이고 선택지가 있으면 물음 문장 한 줄과 선택지 최대 3개("외 N개"), 최대 4줄이다.
 /// 그 밖에는 제목(label)과 text 에서 label 과 다른 첫 의미 있는 줄의 첫 문장이다.
 pub fn focus_summary(focus: &JsValue, sub: &JsValue) -> Vec<String> {
+    focus_summary_in(focus, sub, Lang::Ko)
+}
+
+/// `focus_summary` 의 "외 N개" 를 `lang` 으로.
+pub fn focus_summary_in(focus: &JsValue, sub: &JsValue, lang: Lang) -> Vec<String> {
     let label = clip_line(&plain_line(&text_of(focus.get("label"))));
     let text = text_of(focus.get("text"));
     let mark = if sub.as_str().is_some_and(|s| s.eq_str("question")) {
@@ -471,7 +482,7 @@ pub fn focus_summary(focus: &JsValue, sub: &JsValue) -> Vec<String> {
             );
             let rest = options.len().saturating_sub(OPTIONS_MAX);
             let shown = options.iter().take(OPTIONS_MAX).enumerate().map(|(i, line)| {
-                let suffix = if rest > 0 && i == OPTIONS_MAX - 1 { format!(" 외 {rest}개") } else { String::new() };
+                let suffix = if rest > 0 && i == OPTIONS_MAX - 1 { format!(" {}", tn(lang, "tg.options_more", rest as u64, &[])) } else { String::new() };
                 option_line(line, &suffix)
             });
             return std::iter::once(question).chain(shown).filter(|l| !l.is_empty()).collect();
@@ -523,20 +534,25 @@ fn clock_of(value: &JsValue) -> String {
 /// `card` 는 `{sub?, focus?, ts?, at?}`, `session` 은 `{title?, host?, provider?, repo?, branch?}`.
 /// `show_host` 는 다른 컴퓨터가 있을 때만 참이다.
 pub fn card_text(card: &JsValue, lines: Option<&[String]>, session: &JsValue, show_host: bool) -> String {
+    card_text_in(card, lines, session, show_host, Lang::Ko)
+}
+
+/// `card_text` 의 화면 글을 `lang` 으로.
+pub fn card_text_in(card: &JsValue, lines: Option<&[String]>, session: &JsValue, show_host: bool, lang: Lang) -> String {
     let summary: Vec<String> = match lines {
         Some(lines) => lines.iter().take(2).cloned().collect(),
-        None => focus_summary(card.get("focus"), card.get("sub")).into_iter().take(4).collect(),
+        None => focus_summary_in(card.get("focus"), card.get("sub"), lang).into_iter().take(4).collect(),
     };
     let title = clip_line(&text_of(session.get("title")));
     let has_place = session.get("provider").truthy()
         || session.get("repo").truthy()
         || session.get("branch").truthy()
         || (show_host && *session.get("host") != JsValue::Undefined);
-    let place = if has_place { clip_line(&session_place(session, show_host).join(" / ")) } else { String::new() };
+    let place = if has_place { clip_line(&session_place_in(session, show_host, lang).join(" / ")) } else { String::new() };
     let sub = card.get("sub");
-    let kind_word = if sub.is_nullish() { None } else { lookup(&KIND, sub) };
+    let kind_word = if sub.is_nullish() { None } else { lookup_t(&KIND, sub, lang) };
     let stamp = card.get("ts").or(card.get("at"));
-    let kind = [kind_word.unwrap_or_else(|| "새 카드".to_string()), clock_of(stamp)]
+    let kind = [kind_word.unwrap_or_else(|| t(lang, "tg.kind.new").to_string()), clock_of(stamp)]
         .into_iter()
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()

@@ -7,6 +7,35 @@ const LABEL_MAX = 200;
 const CARDS_MAX = 40;
 const THREAD_ID = /^[a-f0-9]{16}$/;
 
+// 화면 글 묶음(ADR 0095). 함수의 마지막 인자 `ui` 는 `{ lang, t }` 이고, 웹은 지금 언어의 것을 넘긴다. 없으면 ko.
+// 값은 `app/i18n/ko.json` 과 같아야 한다(`crates/docent-core/tests/i18n.rs` 가 대조한다).
+const KO = {
+	"conv.all": "세션 전체 대화",
+	"conv.focus": "질문 대상",
+	"conv.recent": "최근 설명",
+	"conv.untitled": "주제 없는 저장 대화",
+	"meta.depth.domain": "영역별 설정",
+	"meta.depth.profile": "기본값",
+	"meta.depth.question": "바로 질문",
+	"meta.mode": "설명 모드 {difficulty}",
+	"meta.mode_source": "설명 모드 {difficulty} ({source})",
+	"meta.model": "요청 모델: {model}",
+	"meta.model.default": "omp 기본 모델",
+	"meta.model.default_unknown": "omp 기본 모델 (세션 모델을 알 수 없음)",
+	"meta.model.session": "{model} (세션 모델)",
+	"meta.took": "{seconds}초 걸림",
+	"source.role.assistant": "에이전트가 쓴 메시지",
+	"source.role.record": "기록",
+	"source.role.system": "시스템 기록",
+	"source.role.tool": "도구 실행 결과",
+	"source.role.user": "사용자가 보낸 메시지",
+	"source.subagent": "서브에이전트 {agent}의 {role}",
+};
+export const KO_UI = { lang: "ko", t: (key, vars = {}) => KO[key].replace(/\{(\w+)\}/g, (whole, name) => (Object.hasOwn(vars, name) ? String(vars[name]) : whole)) };
+
+/** `{표}[key]` 처럼 읽되 값 자리가 카탈로그 키다. 표에 없는 이름은 0.x 처럼 Object.prototype 멤버가 그대로 나온다. */
+const lookupT = (table, key, ui) => (Object.hasOwn(table, String(key)) ? ui.t(table[key]) : table[key]);
+
 /** 글의 첫 의미 있는 줄. 카드와 답의 제목으로 쓴다. */
 export function blockTitle(text) {
 	const lines = String(text ?? "").split("\n").map((line) => line.replace(/^\s*(?:[#>*+-]+\s*|\d+[.)]\s+)*/, "").replace(/[*_`]/g, "").replace(/^\s*[✅⏳⛔]\s*/u, "").trim()).filter(Boolean);
@@ -45,9 +74,9 @@ export function excerpt(text, max = FOCUS_MAX) {
 }
 
 /** 답 하나를 질문 대상으로 삼을 때(설명 방식 메뉴로 다시 설명)의 모양. 서버는 이 내용으로 원래 답이 있던 스레드를 찾는다. */
-export function answerFocus(answer) {
+export function answerFocus(answer, ui = KO_UI) {
 	const details = Array.isArray(answer?.details) ? answer.details : [];
-	return { label: blockTitle(answer?.headline) || "최근 설명", text: excerpt([answer?.headline, answer?.explain, ...details].filter(Boolean).join("\n\n")) };
+	return { label: blockTitle(answer?.headline) || ui.t("conv.recent"), text: excerpt([answer?.headline, answer?.explain, ...details].filter(Boolean).join("\n\n")) };
 }
 
 /** 문답이 이 스레드에 속하는지. "" 는 세션 전체 대화. */
@@ -63,7 +92,7 @@ export const threadRows = (rows, thread) => rows.filter((row) => inThread(row, t
  * @param {{thread?: string, focus?: {label: string, text: string}}[]} cards 서버가 질문 대상과 스레드를 붙인 카드
  * @returns {{kind: "all"|"card"|"saved", thread: string, focus: {label: string, text: string}|null, card: object|null, label: string, count: number, lastTs: string|null, answer: object|null}[]} answer 는 그 스레드의 마지막 문답의 답
  */
-export function conversationList(rows, cards) {
+export function conversationList(rows, cards, ui = KO_UI) {
 	const byThread = new Map();
 	for (const row of rows) {
 		const thread = row.thread || "";
@@ -74,7 +103,7 @@ export function conversationList(rows, cards) {
 		const own = byThread.get(thread) ?? [];
 		return { count: own.length, lastTs: own.at(-1)?.ts ?? null, answer: own.at(-1)?.answer ?? null };
 	};
-	const list = [{ kind: "all", thread: "", focus: null, card: null, label: "세션 전체 대화", ...activity("") }];
+	const list = [{ kind: "all", thread: "", focus: null, card: null, label: ui.t("conv.all"), ...activity("") }];
 	const seen = new Set([""]);
 	for (const card of cards) {
 		if (!card?.thread || !card.focus?.text || seen.has(card.thread)) continue;
@@ -85,9 +114,9 @@ export function conversationList(rows, cards) {
 		const last = byThread.get(thread).at(-1);
 		return {
 			kind: "saved", thread,
-			focus: last?.focus?.text ? { label: last.focus.label || "질문 대상", text: last.focus.text } : null,
+			focus: last?.focus?.text ? { label: last.focus.label || ui.t("conv.focus"), text: last.focus.text } : null,
 			card: null,
-			label: last?.focus?.label || "주제 없는 저장 대화",
+			label: last?.focus?.label || ui.t("conv.untitled"),
 			...activity(thread),
 		};
 	});
@@ -127,19 +156,36 @@ export const FOLLOWUP_ACTIONS = [
 	{ name: "앞뒤 맥락도", prompt: "방금 설명한 내용 앞에 무슨 일이 있었고 왜 이 이야기가 나왔는지, 다음 단계와 어떻게 이어지는지 덧붙여 설명해줘. 현재 전사로 확인한 사실과 추측을 구분해줘.", difficulty: "EASY" },
 ];
 
-const SOURCE_ROLE = { user: "사용자가 보낸 메시지", assistant: "에이전트가 쓴 메시지", tool: "도구 실행 결과", system: "시스템 기록" };
+const SOURCE_ROLE = { user: "source.role.user", assistant: "source.role.assistant", tool: "source.role.tool", system: "source.role.system" };
 const SOURCE_TIME = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** 원문 출처를 사람이 읽는 말로. 예: "에이전트가 쓴 메시지 (9월 26일 오전 11:30)". 서브에이전트면 이름을 앞에 붙인다. */
-export function sourceLabel(entry) {
-	const who = `${entry.agent ? `서브에이전트 ${entry.agent}의 ` : ""}${SOURCE_ROLE[entry.role] ?? "기록"}`;
-	const time = entry.timestamp ? new Date(entry.timestamp) : null;
-	return time && Number.isFinite(time.getTime()) ? `${who} (${SOURCE_TIME.format(time)})` : who;
+/** 짧은 시각. ko 는 Intl 그대로 "9월 26일 오전 11:30", en "Sep 26, 11:30 AM", zh-CN "9月26日 上午11:30"(Rust `i18n::short_time` 과 같은 손 표). */
+function shortTime(time, lang) {
+	if (lang !== "en" && lang !== "zh-CN") return SOURCE_TIME.format(time);
+	const hour = time.getHours(), h12 = hour % 12 || 12, minute = String(time.getMinutes()).padStart(2, "0");
+	return lang === "en"
+		? `${MONTHS[time.getMonth()]} ${time.getDate()}, ${h12}:${minute} ${hour < 12 ? "AM" : "PM"}`
+		: `${time.getMonth() + 1}月${time.getDate()}日 ${hour < 12 ? "上午" : "下午"}${h12}:${minute}`;
 }
 
+/** 원문 출처를 사람이 읽는 말로. 예: "에이전트가 쓴 메시지 (9월 26일 오전 11:30)". 서브에이전트면 이름을 앞에 붙인다. */
+export function sourceLabel(entry, ui = KO_UI) {
+	const role = lookupT(SOURCE_ROLE, entry.role, ui) ?? ui.t("source.role.record");
+	const who = entry.agent ? ui.t("source.subagent", { agent: entry.agent, role }) : `${role}`;
+	const time = entry.timestamp ? new Date(entry.timestamp) : null;
+	return time && Number.isFinite(time.getTime()) ? `${who} (${shortTime(time, ui.lang)})` : who;
+}
+
+const DEPTH_SOURCE = { question: "meta.depth.question", domain: "meta.depth.domain", profile: "meta.depth.profile" };
+
 /** 답 아래 메타 줄: 설명 모드(어디서 정했는지), 요청 모델(어디서 왔는지), 걸린 시간 (ADR 0069). */
-export function answerMeta(r) {
-	const depthSource = { question: "바로 질문", domain: "영역별 설정", profile: "기본값" }[r?.difficultySource];
-	const model = typeof r?.model === "string" ? `${r.model}${r.modelSource === "session" ? " (세션 모델)" : ""}` : r?.model === null ? (r.modelSource === "default" ? "omp 기본 모델 (세션 모델을 알 수 없음)" : "omp 기본 모델") : null;
-	return [r?.difficulty ? `설명 모드 ${r.difficulty}${depthSource ? ` (${depthSource})` : ""}` : "", model ? `요청 모델: ${model}` : "", Number.isFinite(r?.ms) ? `${Math.round(r.ms / 1000)}초 걸림` : ""].filter(Boolean).join(", ");
+export function answerMeta(r, ui = KO_UI) {
+	const depthSource = lookupT(DEPTH_SOURCE, r?.difficultySource, ui);
+	const model = typeof r?.model === "string" ? (r.modelSource === "session" ? ui.t("meta.model.session", { model: r.model }) : r.model) : r?.model === null ? ui.t(r.modelSource === "default" ? "meta.model.default_unknown" : "meta.model.default") : null;
+	return [
+		r?.difficulty ? (depthSource ? ui.t("meta.mode_source", { difficulty: r.difficulty, source: depthSource }) : ui.t("meta.mode", { difficulty: r.difficulty })) : "",
+		model ? ui.t("meta.model", { model }) : "",
+		Number.isFinite(r?.ms) ? ui.t("meta.took", { seconds: Math.round(r.ms / 1000) }) : "",
+	].filter(Boolean).join(", ");
 }

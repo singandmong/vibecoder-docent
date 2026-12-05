@@ -1,14 +1,26 @@
-//! 답 속 용어(한국어 풀이) 규칙과 용어집(`app/review.mjs` 의 `extractTerms`, `glossary`). 용어는 `(` 바로 앞 토큰, 풀이는 괄호 안, 중첩 없음.
+//! 답 속 용어(풀이) 규칙과 용어집(`app/review.mjs` 의 `extractTerms`, `glossary`). 용어는 `(` 바로 앞 토큰, 풀이는 괄호 안, 중첩 없음.
+//! 규칙은 답의 언어(ADR 0095 2절)로 고른다. ko 는 0.x 와 같고, en 은 괄호 앞 공백 하나를 허용하고, zh-CN 은 한자 용어와 전각 괄호를 받는다.
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use fancy_regex::Regex;
 
+use crate::i18n::Lang;
 use crate::js::{JS_WS_CLASS, JsValue, trim, utf16_len};
 
 // ponytail: JS 정규식(u 없음)은 `{0,23}`, `{2,80}` 을 UTF-16 단위로 센다. 여기서는 글자로 센다. 풀이 안에 BMP 밖 글자(이모지)가 있을 때만 경계가 다르다.
 static TERM: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(r#"(?:^|[{JS_WS_CLASS}"“'(,·])([가-힣A-Za-z][가-힣A-Za-z0-9._/\-]{{0,23}})\(([^()\n]{{2,80}})\)"#)).expect("term regex")
+});
+static TERM_EN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(r#"(?:^|[{JS_WS_CLASS}"“'(,·])([가-힣A-Za-z][가-힣A-Za-z0-9._/\-]{{0,23}}) ?\(([^()\n]{{2,80}})\)"#)).expect("term regex")
+});
+// 중국어는 띄어쓰기가 없어 한자 용어의 앞 경계를 문장부호로만 본다. 라틴 용어는 앞이 라틴 글자만 아니면 된다.
+static TERM_ZH: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r#"(?:(?<![A-Za-z0-9._/\-])([A-Za-z][A-Za-z0-9._/\-]{{0,23}})|(?:^|(?<=[{JS_WS_CLASS}"“”'‘’(（,，、。：:；;「」《》!！?？]))([\u{{4E00}}-\u{{9FFF}}]{{1,12}})) ?[(（]([^()（）\n]{{2,80}})[)）]"#
+    ))
+    .expect("term regex")
 });
 
 /// `/(요|다|죠)[.!?]?$/`.
@@ -21,32 +33,69 @@ fn hangul(text: &str) -> bool {
     text.chars().any(|c| ('가'..='힣').contains(&c))
 }
 
-/// 숫자로 시작하거나(100명 데이터…), 화살표·쉼표 둘 이상·가운뎃점 셋 이상이면 나열이지 풀이가 아니다.
-fn is_list(gloss: &str) -> bool {
-    gloss.starts_with(|c: char| c.is_ascii_digit()) || gloss.contains('→') || gloss.matches(',').count() >= 2 || gloss.matches('·').count() >= 3
+fn han(c: char) -> bool {
+    ('\u{4E00}'..='\u{9FFF}').contains(&c)
 }
 
-/// raw 답에서 `(term, gloss)` 후보를 규칙으로 뽑는다. 같은 용어(소문자)는 처음 것만.
-pub fn extract_terms(raw: &str) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    let mut seen: Vec<String> = Vec::new();
-    for m in TERM.captures_iter(raw).filter_map(Result::ok) {
-        let term = &m[1];
-        let gloss = trim(&m[2]);
-        if !hangul(gloss) || is_list(gloss) || sentence_end(gloss) {
+/// 풀이가 답 언어의 글자를 담는가.
+fn gloss_in(gloss: &str, lang: Lang) -> bool {
+    match lang {
+        Lang::Ko => hangul(gloss),
+        Lang::En => gloss.chars().any(|c| c.is_ascii_alphabetic()),
+        Lang::ZhCn => gloss.chars().any(han),
+    }
+}
+
+/// 숫자로 시작하거나(100명 데이터…), 화살표, 쉼표 둘 이상, 가운뎃점 셋 이상이면 나열이지 풀이가 아니다. zh-CN 은 `，` `、` 도 쉼표로 센다.
+fn is_list(gloss: &str, lang: Lang) -> bool {
+    let commas = if lang == Lang::ZhCn { gloss.matches([',', '，', '、']).count() } else { gloss.matches(',').count() };
+    gloss.starts_with(|c: char| c.is_ascii_digit()) || gloss.contains('→') || commas >= 2 || gloss.matches('·').count() >= 3
+}
+
+/// 답에서 뽑은 용어 하나. `surface` 는 답에 적힌 겉모양 그대로(용어부터 닫는 괄호까지, 괄호 앞 공백과 전각 괄호 포함).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Term {
+    pub term: String,
+    pub gloss: String,
+    pub surface: String,
+}
+
+/// raw 답에서 `lang` 규칙으로 용어 후보를 뽑는다. 같은 용어(소문자)는 처음 것만.
+pub fn extract_term_spans(raw: &str, lang: Lang) -> Vec<Term> {
+    let re = match lang {
+        Lang::Ko => &TERM,
+        Lang::En => &TERM_EN,
+        Lang::ZhCn => &TERM_ZH,
+    };
+    let mut out: Vec<Term> = Vec::new();
+    for m in re.captures_iter(raw).filter_map(Result::ok) {
+        // 용어는 첫 용어 묶음(zh-CN 은 라틴 또는 한자 쪽), 풀이는 마지막 묶음이다.
+        let (Some(whole), Some(term), Some(gloss)) = (m.get(0), m.get(1).or_else(|| m.get(2)), m.iter().flatten().last()) else { continue };
+        let surface = &raw[term.start()..whole.end()];
+        let (term, gloss) = (term.as_str(), trim(gloss.as_str()));
+        if !gloss_in(gloss, lang) || is_list(gloss, lang) {
             continue;
         }
-        if utf16_len(term) >= 3 && sentence_end(term) {
+        if lang == Lang::Ko && (sentence_end(gloss) || (utf16_len(term) >= 3 && sentence_end(term))) {
             continue;
         }
         let key = term.to_lowercase();
-        if seen.contains(&key) {
+        if out.iter().any(|t| t.term.to_lowercase() == key) {
             continue;
         }
-        seen.push(key);
-        out.push((term.to_string(), gloss.to_string()));
+        out.push(Term { term: term.to_string(), gloss: gloss.to_string(), surface: surface.to_string() });
     }
     out
+}
+
+/// `extract_term_spans` 의 `(term, gloss)`.
+pub fn extract_terms_in(raw: &str, lang: Lang) -> Vec<(String, String)> {
+    extract_term_spans(raw, lang).into_iter().map(|t| (t.term, t.gloss)).collect()
+}
+
+/// ko 규칙(0.x `extractTerms`). 다른 crate 가 언어를 넘기기 전까지의 입구.
+pub fn extract_terms(raw: &str) -> Vec<(String, String)> {
+    extract_terms_in(raw, Lang::Ko)
 }
 
 /// JS `a < b`: 둘 다 문자열이면 UTF-16 순, 둘 다 숫자면 수, 그 밖(undefined 등)은 거짓.
@@ -67,7 +116,9 @@ fn terms_of(r: &JsValue) -> Vec<(JsValue, JsValue)> {
         out.extend(r.get("terms").as_array().into_iter().flatten().map(pair));
     } else {
         let raw = r.get("answer").get("raw").as_str().map(|raw| raw.to_utf8_lossy()).unwrap_or_default();
-        out.extend(extract_terms(&raw).into_iter().map(|(t, g)| (JsValue::str(&t), JsValue::str(&g))));
+        // 기록의 `lang`(만든 때 언어, 없으면 ko) 규칙으로 다시 뽑는다.
+        let lang = r.get("lang").as_str().and_then(|l| Lang::parse(&l.to_utf8_lossy())).unwrap_or_default();
+        out.extend(extract_terms_in(&raw, lang).into_iter().map(|(t, g)| (JsValue::str(&t), JsValue::str(&g))));
     }
     out
 }

@@ -1,0 +1,21 @@
+ko	en	zh-CN	memo
+바이브코더 도슨트	Vibecoder Docent	Vibecoder Docent	제품 이름(ADR 0095 4절)
+도슨트	Docent	讲解员	역할어(ADR 0095 4절)
+세션	session	会话
+작업 내용	work	工作内容
+대화	conversation	对话
+근거	evidence	依据	답 표식은 2절 표대로 바꾸지 않는다
+원문 보기	View original	查看原文
+깊이	depth	深度	EASY, NORMAL, HARD 는 그대로
+설명 모드	explanation mode	解释模式
+미리 설명	pre-explanation	预先解释
+바로잡기	correction	纠正
+즐겨찾기	favorites	收藏
+용어집	glossary	术语表
+프로필	profile	配置档
+질문 대상	question topic	提问对象
+구동환경	agent	运行环境	세션을 돌리는 코딩 에이전트
+기기	device	设备
+작업 공간	workspace	工作区	Herdr 작업 공간
+서브에이전트	subagent	子智能体
+에이전트	agent	智能体
