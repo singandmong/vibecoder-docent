@@ -1,0 +1,3 @@
+{"type":"user","uuid":"su1","timestamp":"2026-03-01T09:07:00.000Z","sessionId":"fx-claude-1","cwd":"/work/app","isSidechain":true,"message":{"role":"user","content":"문서를 정리해"}}
+{"type":"assistant","uuid":"sa1","timestamp":"2026-03-01T09:07:00.000Z","sessionId":"fx-claude-1","cwd":"/work/app","isSidechain":true,"message":{"role":"assistant","content":[{"type":"text","text":"안내서를 새로 쓴다."},{"type":"tool_use","id":"w1","name":"Write","input":{"file_path":"docs/guide.md","content":"# 안내서\n로그인 흐름을 설명하는 문서입니다.\n"}}]}}
+{"type":"user","uuid":"sr1","timestamp":"2026-03-01T09:08:00.000Z","sessionId":"fx-claude-1","cwd":"/work/app","isSidechain":true,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"w1","content":"ok","is_error":false}]}}
