@@ -85,3 +85,5 @@
 - [0091 컴팩트 세션 목록과 모양 설정](docs/decisions/0091-compact-session-list.md)
 - [0092 작업 내용 카드와 영역 이름](docs/decisions/0092-work-pane-cards-and-pane-labels.md)
 - [0093 설정창 영역별 탭과 질문 원문 보기](docs/decisions/0093-settings-area-tabs.md)
+- [0094 작업 지도와 코드 맥락](docs/decisions/0094-work-map-and-code-context.md)
+- [0095 언어팩 (영어, 중국어 간체)](docs/decisions/0095-language-pack.md)
