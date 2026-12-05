@@ -39,6 +39,7 @@ fn check(file: &Path, host_dir: &str) {
     };
 
     let raw = host.transcript(&body, &session_path).unwrap_or_else(|e| panic!("{label}: {e}"));
+    assert_eq!(host.transcript_and_facts(&body, &session_path).unwrap_or_else(|e| panic!("{label}: {e}")).0, raw, "{label}: 사실 수집 길 전사 불변");
     let markdown = if has_files { raw.replacen(&format!("- 원본: {session_path}\n"), &format!("- 원본: {source}\n"), 1) } else { raw };
     assert_eq!(markdown, text(expected.get("markdown")), "{label}: markdown");
 

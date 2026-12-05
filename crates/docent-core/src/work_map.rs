@@ -286,7 +286,7 @@ const DECISION_TEXT: usize = 160;
 const CMD_TEXT: usize = 100;
 const APPROVAL_MAX: usize = 40;
 /// 규칙 4 이유 표지. 세션 언어와 화면 언어가 다를 수 있어 세 언어를 늘 함께 본다.
-const REASON_MARKERS: [&str; 14] = [
+pub const REASON_MARKERS: [&str; 14] = [
     "때문에", "대신", "하기로", "로 정했", "이유는", "because", "instead", "decided", "rather than", "so that", "因为", "改为",
     "决定", "而不是",
 ];

@@ -10,8 +10,10 @@ pub mod omp;
 pub mod paths;
 pub mod source;
 pub mod val;
+pub mod work_facts;
 
 use docent_core::js::JsValue;
+use docent_core::work_map::WorkFacts;
 pub use val::{R, Thrown};
 
 /// 파일 하나로 전사를 찍는 호스트. Antigravity 는 DB 라서 `antigravity` 모듈이 따로 맡는다.
@@ -50,6 +52,18 @@ impl Host {
             Host::Codex => codex::transcript(text, path),
             Host::Gemini => gemini::transcript(text, path),
         }
+    }
+
+    /// 전사와 어댑터 층 사실(ADR 0094). 전사는 `transcript` 와 바이트까지 같다. 어댑터 층이 없는 호스트(Gemini)는 None.
+    pub fn transcript_and_facts(self, text: &str, path: &str) -> R<(String, Option<WorkFacts>)> {
+        let some = |(t, f): (String, WorkFacts)| (t, Some(f));
+        Ok(match self {
+            Host::Omp => some(omp::transcript_and_facts(omp::OMP, text, path)?),
+            Host::Pi => some(omp::transcript_and_facts(omp::PI, text, path)?),
+            Host::Claude => some(claude::transcript_and_facts(text, path)?),
+            Host::Codex => some(codex::transcript_and_facts(text, path)?),
+            Host::Gemini => (gemini::transcript(text, path)?, None),
+        })
     }
 
     /// 목록 메타 `{title, cwd, started, first}`. 숨길 세션이면 `null`. `head_full` 은 omp 계열만 쓴다.

@@ -4,17 +4,19 @@ use std::path::{Path, PathBuf};
 
 use docent_core::evidence::{MarkOpts, SourceWriter};
 use docent_core::js::{JsValue, collapse_whitespace, parse, prefix16, trim};
+use docent_core::work_map::WorkFacts;
 
 use docent_core::event_text::{error_summary, question_event};
 
 use crate::event_text::{ask_lines, is_question, read_questions};
 use crate::jsonl::{json_lines, title_of, transcript_header};
 use crate::paths::{basename, dirname};
-use crate::source::{bound_source_blocks, mark};
+use crate::source::{bound_source_blocks, mark, mark_keyed};
 use crate::val::{
-    Doc, KeyMap, R, UNDEF, array_or_empty, clip, ellipsize, elem_str, find_string_value, is_s,
+    Doc, KeyMap, R, UNDEF, array_or_empty, as_string, clip, ellipsize, elem_str, find_string_value, is_s,
     iter_or_empty, js_le, js_lt, p, squash, stable_sort_by, strict_eq, throw, trim_js, trim_of, ts,
 };
+use crate::work_facts::{Call, Collector};
 
 const ERROR_LINES: usize = 8;
 const USER_MAX: usize = 4000;
@@ -189,40 +191,59 @@ fn prefixed(prefix: &str, text: &str) -> String {
     text.split('\n').map(|l| format!("{prefix}{l}")).collect::<Vec<_>>().join("\n")
 }
 
+/// 호출과 결과 틀을 쓰고, 사실 수집기가 켜져 있으면 그 key 로 사실을 적는다.
 fn tool_blocks(
     w: &mut SourceWriter,
     results: &Results<'_>,
     entry: &JsValue,
     call: &JsValue,
     prefix: &str,
+    c: &mut Collector,
 ) -> R<Vec<String>> {
     let name = call.get("name");
     let mut lines = vec![format!("{prefix}→ {}({})", ts(name), summarize_input(call.get("input")))];
     lines.extend(ask_lines("claude", name, call.get("input")).into_iter().map(|l| format!("{prefix}{l}")));
     let id = ts(call.get("id"));
-    let mut out = vec![mark(w, entry, &lines.join("\n"), "assistant", Some(&format!("tool:{id}")))];
-    let Some(&(found_entry, r)) = results.get(call.get("id")) else {
-        out.push(format!("{prefix}  (결과 없음)"));
-        return Ok(out);
-    };
-    let body = block_text(r.get("content"))?;
-    let n = if body.is_empty() { 0 } else { body.split('\n').count() };
-    let summary = if r.get("is_error").truthy() {
-        format!("⇒ {} 에러\n  {}", ts(name), body.split('\n').take(ERROR_LINES).collect::<Vec<_>>().join("\n  "))
-    } else if is_question("claude", name) {
-        format!("⇒ {} 사용자 답:\n  {}", ts(name), clip(&body, USER_MAX).split('\n').collect::<Vec<_>>().join("\n  "))
-    } else {
-        format!("⇒ {} ok, {n}줄", ts(name))
-    };
-    out.push(w.mark(
-        found_entry,
-        &prefixed(prefix, &summary),
-        MarkOpts { role: Some("tool"), part: Some(&format!("result:{id}")), original: Some(r), ..MarkOpts::default() },
-    ));
+    let part = format!("tool:{id}");
+    let opts = MarkOpts { role: Some("assistant"), part: Some(&part), ..MarkOpts::default() };
+    let (block, key) = mark_keyed(w, entry, &lines.join("\n"), opts);
+    let mut out = vec![block];
+    let found = results.get(call.get("id"));
+    let mut result_key = None;
+    match found {
+        None => out.push(format!("{prefix}  (결과 없음)")),
+        Some(&(found_entry, r)) => {
+            let body = block_text(r.get("content"))?;
+            let n = if body.is_empty() { 0 } else { body.split('\n').count() };
+            let summary = if r.get("is_error").truthy() {
+                format!("⇒ {} 에러\n  {}", ts(name), body.split('\n').take(ERROR_LINES).collect::<Vec<_>>().join("\n  "))
+            } else if is_question("claude", name) {
+                format!("⇒ {} 사용자 답:\n  {}", ts(name), clip(&body, USER_MAX).split('\n').collect::<Vec<_>>().join("\n  "))
+            } else {
+                format!("⇒ {} ok, {n}줄", ts(name))
+            };
+            let part = format!("result:{id}");
+            let opts = MarkOpts { role: Some("tool"), part: Some(&part), original: Some(r), ..MarkOpts::default() };
+            let (block, k) = mark_keyed(w, found_entry, &prefixed(prefix, &summary), opts);
+            out.push(block);
+            result_key = k;
+        }
+    }
+    if c.is_on() {
+        let name = elem_str(name);
+        c.claude(&Call {
+            key,
+            result_key,
+            ts: as_string(entry.get("timestamp")),
+            name: &name,
+            args: call.get("input"),
+            result: found.map(|&(_, r)| r),
+        });
+    }
     Ok(out)
 }
 
-fn subagent_block(sub: &Subagent, namespace: &str) -> R<Vec<String>> {
+fn subagent_block(sub: &Subagent, namespace: &str, parent: &mut Collector) -> R<Vec<String>> {
     let entries: Vec<JsValue> = json_lines(&sub.jsonl, |e| e).collect();
     let refs: Vec<&JsValue> = entries.iter().collect();
     let results = tool_results(&refs)?;
@@ -233,10 +254,14 @@ fn subagent_block(sub: &Subagent, namespace: &str) -> R<Vec<String>> {
     let (agent_type, description, model) = (meta.get("agentType"), meta.get("description"), meta.get("model"));
     let kind = if agent_type.is_nullish() { "서브에이전트".to_string() } else { ts(agent_type) };
     let who = format!("{kind}{}", if model.truthy() { format!("({})", ts(model)) } else { String::new() });
-    let mut w = SourceWriter::new(
-        &format!("{namespace}:agent:{}", sub.source_id),
-        Some(&format!("{kind} ({})", sub.id)),
-    );
+    let agent = format!("{kind} ({})", sub.id);
+    let mut w = SourceWriter::new(&format!("{namespace}:agent:{}", sub.source_id), Some(&agent));
+    let mut c = if parent.is_on() {
+        let cwd = entries.iter().find_map(|e| as_string(e.get("cwd")));
+        Collector::new(cwd, Some(agent.clone()))
+    } else {
+        Collector::off()
+    };
     let mut blocks = Vec::new();
     let mut first = true;
     for e in &entries {
@@ -249,6 +274,7 @@ fn subagent_block(sub: &Subagent, namespace: &str) -> R<Vec<String>> {
             if t.is_empty() {
                 continue;
             }
+            c.boundary();
             let body = if first {
                 format!("(지시) {}", clip(&squash(&t), SUB_PROMPT_MAX))
             } else {
@@ -263,12 +289,16 @@ fn subagent_block(sub: &Subagent, namespace: &str) -> R<Vec<String>> {
                     let t = trim_of(p(b, "text")?)?;
                     if !t.is_empty() {
                         let body = prefixed(SUB_PREFIX, &clip(&t, SUB_TEXT_MAX));
-                        blocks.push(mark(&mut w, e, &body, "assistant", Some(&format!("text:{index}"))));
+                        let part = format!("text:{index}");
+                        let opts = MarkOpts { role: Some("assistant"), part: Some(&part), ..MarkOpts::default() };
+                        let (block, key) = mark_keyed(&mut w, e, &body, opts);
+                        blocks.push(block);
+                        c.text(key, &t);
                         continue;
                     }
                 }
                 if is_s(bt, "tool_use") {
-                    blocks.extend(tool_blocks(&mut w, &results, e, b, SUB_PREFIX)?);
+                    blocks.extend(tool_blocks(&mut w, &results, e, b, SUB_PREFIX, &mut c)?);
                 }
             }
         }
@@ -276,6 +306,9 @@ fn subagent_block(sub: &Subagent, namespace: &str) -> R<Vec<String>> {
     let desc = if description.truthy() { format!(" 「{}」", ts(description)) } else { String::new() };
     let mut out = vec![format!("{SUB_PREFIX}서브에이전트 {who}{desc} 이 한 일:")];
     out.extend(bound_source_blocks(blocks, SUB_MAX, SUB_HEAD, SUB_TAIL));
+    if c.is_on() {
+        parent.absorb(c.finish());
+    }
     Ok(out)
 }
 
@@ -288,7 +321,7 @@ fn first_timestamp(jsonl: &str) -> JsValue {
     }
 }
 
-fn transcript_of(jsonl: &str, source: &str, subagents: &[Subagent]) -> R<String> {
+fn transcript_of(jsonl: &str, source: &str, subagents: &[Subagent], c: &mut Collector) -> R<String> {
     let all: Vec<JsValue> = json_lines(jsonl, |e| e).collect();
     let owned: Vec<&JsValue> = all.iter().filter(|e| !e.get("isSidechain").truthy()).collect();
     let results = tool_results(&owned)?;
@@ -321,14 +354,18 @@ fn transcript_of(jsonl: &str, source: &str, subagents: &[Subagent]) -> R<String>
 
     let meta = session_meta(&all)?;
     let mut doc = Doc::new(transcript_header(meta.get("title"), source, meta.get("cwd"), meta.get("started")));
-    let flush_timed = |doc: &mut Doc, timed: &mut std::collections::VecDeque<(JsValue, &Subagent)>, before: Option<&JsValue>| -> R<()> {
+    let flush_timed = |doc: &mut Doc,
+                       timed: &mut std::collections::VecDeque<(JsValue, &Subagent)>,
+                       before: Option<&JsValue>,
+                       c: &mut Collector|
+     -> R<()> {
         while let Some((at, _)) = timed.front() {
             if before.is_some_and(|b| !js_le(at, b)) {
                 break;
             }
             let (_, sub) = timed.pop_front().expect("front");
             doc.section("assistant");
-            doc.out.extend(subagent_block(sub, &namespace)?);
+            doc.out.extend(subagent_block(sub, &namespace, c)?);
         }
         Ok(())
     };
@@ -336,7 +373,7 @@ fn transcript_of(jsonl: &str, source: &str, subagents: &[Subagent]) -> R<String>
     let mut last_model = JsValue::Null;
     for &e in &owned {
         if e.get("timestamp").truthy() {
-            flush_timed(&mut doc, &mut timed, Some(e.get("timestamp")))?;
+            flush_timed(&mut doc, &mut timed, Some(e.get("timestamp")), c)?;
         }
         let ty = e.get("type");
         if is_s(ty, "user") {
@@ -347,12 +384,14 @@ fn transcript_of(jsonl: &str, source: &str, subagents: &[Subagent]) -> R<String>
             if t.is_empty() {
                 continue;
             }
+            c.boundary();
             doc.section("user");
             doc.out.push(mark(&mut w, e, &clip(&t, USER_MAX), "user", None));
         } else if is_s(ty, "assistant") {
             let m = e.get("message");
             if m.get("model").truthy() && !strict_eq(m.get("model"), &last_model) {
                 last_model = m.get("model").clone();
+                c.boundary();
                 doc.section("system");
                 let original = JsValue::object([("model", m.get("model").clone())]);
                 doc.out.push(w.mark(
@@ -362,6 +401,7 @@ fn transcript_of(jsonl: &str, source: &str, subagents: &[Subagent]) -> R<String>
                 ));
             }
             if e.get("isApiErrorMessage").truthy() {
+                c.boundary();
                 doc.section("system");
                 let status = e.get("apiErrorStatus");
                 let body = format!("(API 오류{})", if status.truthy() { format!(" {}", ts(status)) } else { String::new() });
@@ -374,20 +414,24 @@ fn transcript_of(jsonl: &str, source: &str, subagents: &[Subagent]) -> R<String>
                 if is_s(bt, "text") {
                     let t = trim_of(p(b, "text")?)?;
                     if !t.is_empty() {
-                        doc.out.push(mark(&mut w, e, &t, "assistant", Some(&format!("text:{index}"))));
+                        let part = format!("text:{index}");
+                        let opts = MarkOpts { role: Some("assistant"), part: Some(&part), ..MarkOpts::default() };
+                        let (block, key) = mark_keyed(&mut w, e, &t, opts);
+                        doc.out.push(block);
+                        c.text(key, &t);
                         continue;
                     }
                 }
                 if is_s(bt, "tool_use") {
-                    doc.out.extend(tool_blocks(&mut w, &results, e, b, "")?);
+                    doc.out.extend(tool_blocks(&mut w, &results, e, b, "", c)?);
                     if let Some(sub) = linked.get(b.get("id")) {
-                        doc.out.extend(subagent_block(sub, &namespace)?);
+                        doc.out.extend(subagent_block(sub, &namespace, c)?);
                     }
                 }
             }
         }
     }
-    flush_timed(&mut doc, &mut timed, None)?;
+    flush_timed(&mut doc, &mut timed, None, c)?;
     Ok(doc.finish())
 }
 
@@ -447,7 +491,16 @@ fn events_of(entries: impl Iterator<Item = JsValue>) -> R<Vec<JsValue>> {
 
 pub fn transcript(text: &str, path: &str) -> R<String> {
     let subs = if path.is_empty() { vec![] } else { read_subagents(path)? };
-    transcript_of(text, path, &subs)
+    transcript_of(text, path, &subs, &mut Collector::off())
+}
+
+/// 전사와 어댑터 층 사실. 서브에이전트 사실은 `agent` 이름을 붙여 합친다.
+pub fn transcript_and_facts(text: &str, path: &str) -> R<(String, WorkFacts)> {
+    let subs = if path.is_empty() { vec![] } else { read_subagents(path)? };
+    let cwd = json_lines(text, |e| e).find_map(|e| as_string(e.get("cwd")));
+    let mut c = Collector::new(cwd, None);
+    let md = transcript_of(text, path, &subs, &mut c)?;
+    Ok((md, c.finish()))
 }
 
 pub fn meta(head: &str) -> R<JsValue> {

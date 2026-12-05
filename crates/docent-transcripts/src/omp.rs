@@ -1,16 +1,18 @@
 //! `scripts/transcript-omp.mjs` + `transcript-pi.mjs`: omp 모양 엔트리(omp, pi) → 전사, 목록 메타, 사건.
-use docent_core::evidence::SourceWriter;
+use docent_core::evidence::{MarkOpts, SourceWriter};
+use docent_core::work_map::WorkFacts;
 use docent_core::js::{JsStr, JsValue, collapse_whitespace, prefix16, trim};
 
 use docent_core::event_text::{error_summary, question_event};
 
 use crate::event_text::{ask_lines, is_question, read_questions};
 use crate::jsonl::{json_lines, title_of, transcript_header};
-use crate::source::mark;
+use crate::source::{mark, mark_keyed};
 use crate::val::{
-    Doc, KeyMap, R, UNDEF, clip, elem_str, ellipsize, find_string_value, is_s, iter_or_empty,
-    array_or_empty, p, squash, trim_js, trim_of, ts,
+    Doc, KeyMap, R, UNDEF, array_or_empty, as_string, clip, elem_str, ellipsize, find_string_value, is_s,
+    iter_or_empty, p, squash, trim_js, trim_of, ts,
 };
+use crate::work_facts::{Call, Collector};
 
 const ERROR_LINES: usize = 8;
 const USER_MAX: usize = 4000;
@@ -93,6 +95,9 @@ fn first_user(entries: &[JsValue]) -> R<Option<&JsValue>> {
     Ok(None)
 }
 
+/// 호출 틀과 결과 틀을 쓰고 (블록들, 호출 key, 결과 key).
+type Marked = (Vec<String>, Option<String>, Option<String>);
+
 fn tool_lines(
     w: &mut SourceWriter,
     results: &KeyMap<&JsValue>,
@@ -100,14 +105,16 @@ fn tool_lines(
     entry: &JsValue,
     call: &JsValue,
     part: &str,
-) -> R<Vec<String>> {
+) -> R<Marked> {
     let name = call.get("name");
     let mut head = vec![format!("→ {}({})", ts(name), summarize_args(call.get("arguments")))];
     head.extend(ask_lines(host, name, call.get("arguments")));
-    let mut out = vec![mark(w, entry, &head.join("\n"), "assistant", Some(part))];
+    let opts = MarkOpts { role: Some("assistant"), part: Some(part), ..MarkOpts::default() };
+    let (block, call_key) = mark_keyed(w, entry, &head.join("\n"), opts);
+    let mut out = vec![block];
     let Some(result) = results.get(call.get("id")) else {
         out.push("  (결과 없음)".into());
-        return Ok(out);
+        return Ok((out, call_key, None));
     };
     let r = result.get("message");
     let body = text(r.get("content"))?;
@@ -121,15 +128,17 @@ fn tool_lines(
     };
     let id = call.get("id");
     let part = if id.is_nullish() { "result".to_string() } else { ts(id) };
-    out.push(mark(w, result, &summary, "tool", Some(&part)));
-    Ok(out)
+    let (block, result_key) =
+        mark_keyed(w, result, &summary, MarkOpts { role: Some("tool"), part: Some(&part), ..MarkOpts::default() });
+    out.push(block);
+    Ok((out, call_key, result_key))
 }
 
 fn after_user_marker(body: &str) -> &str {
     body.find("\nUser: ").map_or(body, |i| &body[i + 7..])
 }
 
-fn transcript_of(entries: &[JsValue], source: &str, host: &str) -> R<String> {
+fn transcript_of(entries: &[JsValue], source: &str, host: &str, c: &mut Collector) -> R<String> {
     let header = entries.iter().find(|e| is_s(e.get("type"), "session"));
     let h = |k: &str| header.map_or(&UNDEF, |h| h.get(k));
     let id = h("id").or(h("sessionId"));
@@ -167,6 +176,11 @@ fn transcript_of(entries: &[JsValue], source: &str, host: &str) -> R<String> {
 
     for e in entries {
         let ty = e.get("type");
+        let is_assistant = is_s(ty, "message") && is_s(e.get("message").get("role"), "assistant");
+        let is_result = is_s(ty, "message") && is_s(e.get("message").get("role"), "toolResult");
+        if !is_assistant && !is_result {
+            c.boundary();
+        }
         if is_s(ty, "message") {
             let m = p(e, "message")?;
             let role = p(m, "role")?;
@@ -181,14 +195,30 @@ fn transcript_of(entries: &[JsValue], source: &str, host: &str) -> R<String> {
                     if is_s(bt, "text") {
                         let t = trim_of(p(b, "text")?)?;
                         if !t.is_empty() {
-                            doc.out.push(mark(&mut w, e, &t, "assistant", Some(&format!("text:{index}"))));
+                            let part = format!("text:{index}");
+                            let opts = MarkOpts { role: Some("assistant"), part: Some(&part), ..MarkOpts::default() };
+                            let (block, key) = mark_keyed(&mut w, e, &t, opts);
+                            doc.out.push(block);
+                            c.text(key, &t);
                             continue;
                         }
                     }
                     if is_s(bt, "toolCall") {
                         let bid = b.get("id");
                         let part = format!("tool:{}", if bid.is_nullish() { index.to_string() } else { ts(bid) });
-                        doc.out.extend(tool_lines(&mut w, &results, host, e, b, &part)?);
+                        let (out, key, result_key) = tool_lines(&mut w, &results, host, e, b, &part)?;
+                        doc.out.extend(out);
+                        if c.is_on() {
+                            let name = elem_str(b.get("name"));
+                            c.omp(&Call {
+                                key,
+                                result_key,
+                                ts: as_string(e.get("timestamp")),
+                                name: &name,
+                                args: b.get("arguments"),
+                                result: results.get(bid).map(|r| r.get("message")),
+                            });
+                        }
                     }
                 }
             }
@@ -325,7 +355,17 @@ fn events_of(entries: impl Iterator<Item = JsValue>, host: &str) -> R<Vec<JsValu
 
 pub fn transcript(shape: Shape, text: &str, path: &str) -> R<String> {
     let entries: Vec<JsValue> = json_lines(text, shape.adapt).collect();
-    transcript_of(&entries, path, shape.id)
+    transcript_of(&entries, path, shape.id, &mut Collector::off())
+}
+
+/// 전사와 어댑터 층 사실. 상대 경로는 세션 머리의 `cwd` 로 푼다.
+pub fn transcript_and_facts(shape: Shape, text: &str, path: &str) -> R<(String, WorkFacts)> {
+    let entries: Vec<JsValue> = json_lines(text, shape.adapt).collect();
+    let header = entries.iter().find(|e| is_s(e.get("type"), "session"));
+    let field = |k: &str| header.and_then(|h| as_string(h.get(k)));
+    let mut c = Collector::new(field("cwd"), field("agentId"));
+    let md = transcript_of(&entries, path, shape.id, &mut c)?;
+    Ok((md, c.finish()))
 }
 
 /// 목록 메타 {title, cwd, started, first}. 숨길 세션이면 Null.

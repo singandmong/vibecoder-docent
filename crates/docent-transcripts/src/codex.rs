@@ -1,7 +1,8 @@
 //! `scripts/transcript-codex.mjs`: Codex CLI 세션 → 전사, 목록 메타, 사건.
 use std::sync::LazyLock;
 
-use docent_core::evidence::SourceWriter;
+use docent_core::evidence::{MarkOpts, SourceWriter};
+use docent_core::work_map::WorkFacts;
 use docent_core::js::{JS_WS_CLASS, JsStr, JsValue, collapse_whitespace, parse, prefix16, trim, utf16_len};
 use fancy_regex::{Regex, RegexBuilder};
 
@@ -10,11 +11,12 @@ use docent_core::js::ci;
 
 use crate::event_text::{ask_lines, is_question, read_questions};
 use crate::jsonl::{json_lines, title_of, transcript_header};
-use crate::source::mark;
+use crate::source::{mark, mark_keyed};
 use crate::val::{
-    Doc, KeyMap, R, UNDEF, array_or_empty, clip, ellipsize, elem_js, elem_str, empty_object,
+    Doc, KeyMap, R, UNDEF, array_or_empty, as_string, clip, ellipsize, elem_js, elem_str, empty_object,
     find_string_value, is_s, iter_or_empty, join_js, p, squash, throw, trim_of, ts,
 };
+use crate::work_facts::{Call, Collector};
 
 const ERROR_LINES: usize = 8;
 const USER_MAX: usize = 4000;
@@ -208,26 +210,51 @@ fn tool_lines(
     entry: &JsValue,
     call: &JsValue,
     part: &str,
+    c: &mut Collector,
 ) -> R<Vec<String>> {
     let name = call.get("name");
     let mut head = vec![format!("→ {}({})", ts(name), summarize_call(call)?)];
     head.extend(ask_lines("codex", name, call.get("arguments")));
-    let mut out = vec![mark(w, entry, &head.join("\n"), "assistant", Some(part))];
-    let Some(result) = results.get(call_id(call)) else {
-        out.push("  (결과 없음)".into());
-        return Ok(out);
-    };
-    let output = p(result, "payload")?.get("output");
-    let body = output_text(output)?;
-    let n = if body.is_empty() { 0 } else { body.split('\n').count() };
-    let summary = if is_error_output(output)? {
-        format!("⇒ {} 에러\n  {}", ts(name), body.split('\n').take(ERROR_LINES).collect::<Vec<_>>().join("\n  "))
-    } else if is_ask(call) {
-        format!("⇒ {} 사용자 답:\n  {}", ts(name), clip(&body, USER_MAX).split('\n').collect::<Vec<_>>().join("\n  "))
-    } else {
-        format!("⇒ {} ok, {n}줄", ts(name))
-    };
-    out.push(mark(w, result, &summary, "tool", Some(&format!("result:{}", ts(call_id(call))))));
+    let opts = MarkOpts { role: Some("assistant"), part: Some(part), ..MarkOpts::default() };
+    let (block, key) = mark_keyed(w, entry, &head.join("\n"), opts);
+    let mut out = vec![block];
+    let found = results.get(call_id(call));
+    let mut result_key = None;
+    match found {
+        None => out.push("  (결과 없음)".into()),
+        Some(result) => {
+            let output = p(result, "payload")?.get("output");
+            let body = output_text(output)?;
+            let n = if body.is_empty() { 0 } else { body.split('\n').count() };
+            let summary = if is_error_output(output)? {
+                format!("⇒ {} 에러\n  {}", ts(name), body.split('\n').take(ERROR_LINES).collect::<Vec<_>>().join("\n  "))
+            } else if is_ask(call) {
+                format!("⇒ {} 사용자 답:\n  {}", ts(name), clip(&body, USER_MAX).split('\n').collect::<Vec<_>>().join("\n  "))
+            } else {
+                format!("⇒ {} ok, {n}줄", ts(name))
+            };
+            let part = format!("result:{}", ts(call_id(call)));
+            let (block, k) =
+                mark_keyed(w, result, &summary, MarkOpts { role: Some("tool"), part: Some(&part), ..MarkOpts::default() });
+            out.push(block);
+            result_key = k;
+        }
+    }
+    if c.is_on() {
+        let input = call.get("input").or(call.get("arguments"));
+        let raw = as_string(input).unwrap_or_default();
+        let args = parse_args(call.get("arguments"));
+        let name = elem_str(name);
+        let fact = Call {
+            key,
+            result_key,
+            ts: as_string(entry.get("timestamp")),
+            name: &name,
+            args: &args,
+            result: found.map(|r| r.get("payload")),
+        };
+        c.codex(&fact, &raw, || exec_cmd(input).ok().flatten());
+    }
     Ok(out)
 }
 
@@ -248,7 +275,7 @@ fn session_meta_payload(entries: &[JsValue]) -> &JsValue {
     entries.iter().find(|e| is_s(e.get("type"), "session_meta")).map_or(&UNDEF, |e| e.get("payload"))
 }
 
-fn transcript_of(entries: &[JsValue], source: &str) -> R<String> {
+fn transcript_of(entries: &[JsValue], source: &str, c: &mut Collector) -> R<String> {
     let empty = empty_object();
     let meta = Some(session_meta_payload(entries)).filter(|m| !m.is_nullish()).unwrap_or(&empty);
     let sid = meta.get("session_id").or(meta.get("id"));
@@ -282,6 +309,7 @@ fn transcript_of(entries: &[JsValue], source: &str) -> R<String> {
         if is_s(ty, "turn_context") {
             if pl.get("model").truthy() && !crate::val::strict_eq(pl.get("model"), &last_model) {
                 last_model = pl.get("model").clone();
+                c.boundary();
                 doc.section("system");
                 let id = e.get("ordinal").or(pl.get("turn_id"));
                 let part = format!("model:{}", if id.is_nullish() { String::new() } else { ts(id) });
@@ -291,6 +319,7 @@ fn transcript_of(entries: &[JsValue], source: &str) -> R<String> {
             let role = pl.get("role");
             if is_s(role, "user") {
                 let Some(t) = user_text(pl)? else { continue };
+                c.boundary();
                 doc.section("user");
                 doc.out.push(mark(&mut w, e, &clip(&t, USER_MAX), "user", None));
             } else if is_s(role, "assistant") {
@@ -299,18 +328,22 @@ fn transcript_of(entries: &[JsValue], source: &str) -> R<String> {
                     continue;
                 }
                 doc.section("assistant");
-                doc.out.push(mark(&mut w, e, &t, "assistant", None));
+                let (block, key) = mark_keyed(&mut w, e, &t, MarkOpts { role: Some("assistant"), ..MarkOpts::default() });
+                doc.out.push(block);
+                c.text(key, &t);
             }
         } else if is_s(ty, "response_item") && (is_s(pty, "custom_tool_call") || is_s(pty, "function_call")) {
             doc.section("assistant");
             let part = format!("tool:{}", ts(call_id(pl)));
-            doc.out.extend(tool_lines(&mut w, &results, e, pl, &part)?);
+            doc.out.extend(tool_lines(&mut w, &results, e, pl, &part, c)?);
         } else if is_s(ty, "compacted") {
+            c.boundary();
             doc.section("system");
             let o = e.get("ordinal");
             let part = format!("compacted:{}", if o.is_nullish() { String::new() } else { ts(o) });
             doc.out.push(mark(&mut w, e, "(여기서 이전 대화가 요약되고 압축됨)", "system", Some(&part)));
         } else if is_s(ty, "event_msg") && is_s(pty, "turn_aborted") {
+            c.boundary();
             doc.section("system");
             let reason = pl.get("reason");
             let body = format!("(사용자가 실행을 중단함{})", if reason.truthy() { format!(": {}", ts(reason)) } else { String::new() });
@@ -383,7 +416,15 @@ fn events_of(entries: impl Iterator<Item = JsValue>) -> R<Vec<JsValue>> {
 
 pub fn transcript(text: &str, path: &str) -> R<String> {
     let entries: Vec<JsValue> = json_lines(text, |e| e).collect();
-    transcript_of(&entries, path)
+    transcript_of(&entries, path, &mut Collector::off())
+}
+
+/// 전사와 어댑터 층 사실. 패치의 상대 경로는 호출의 `workdir`, 없으면 세션 `cwd` 로 푼다.
+pub fn transcript_and_facts(text: &str, path: &str) -> R<(String, WorkFacts)> {
+    let entries: Vec<JsValue> = json_lines(text, |e| e).collect();
+    let mut c = Collector::new(as_string(session_meta_payload(&entries).get("cwd")), None);
+    let md = transcript_of(&entries, path, &mut c)?;
+    Ok((md, c.finish()))
 }
 
 pub fn meta(head: &str) -> R<JsValue> {
