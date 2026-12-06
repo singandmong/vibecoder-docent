@@ -18,6 +18,8 @@
     html:not([data-theme="light"]) { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; }
   }
   :root { --platform:light-dark(#2456a6,#93b8f5); --project:light-dark(#725095,#c3a6e2); --host:light-dark(#286a6a,#85c9c6); --activity:light-dark(#876014,#e4be72); --branch:light-dark(#2c7339,#8fd19e); --workspace:light-dark(#a0395a,#f0a3bb); }
+  /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 강조 영역(경로 줄)만 그레이. */
+  :root { --surface:light-dark(#fafaf9,#1e1e1e) }
   /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 shadcn 이 쓰는 lucide.
      움직임은 beUI 의 Action Swap(흐림 전환), Switch(튀는 손잡이), Tabs(미끄러지는 표시)를 CSS 로 옮겼다. */
   :root { --radius:8px; --shadow-xs:0 1px 2px 0 rgb(0 0 0 / .05); --shadow-sm:0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); --muted:light-dark(#ecebe6,#262626); --spring:cubic-bezier(.3,1.35,.5,1) }
@@ -35,10 +37,10 @@
   html:lang(zh-CN) body { font-family:"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, "Pretendard Variable", Pretendard, sans-serif }
   /* 기본으로 굵게 나오는 제목, 굵은 글씨, 표 머리도 한 단계 가볍게(700 → 600). 명시한 굵기는 각 규칙에서 정한다. */
   h1, h2, h3, h4, h5, h6, b, strong, th { font-weight:600 }
-  aside { background:var(--panel); overflow:auto }
+  aside { background:var(--surface); overflow:auto }
   :root { --bar-top:64px; --bar-sub:56px }
   aside h1 { display:flex; align-items:center; box-sizing:border-box; height:var(--bar-top); font-size:15px; margin:0; padding:0 16px; border-bottom:1px solid var(--line) }
-  #mainHeader { background:var(--panel) }
+  #mainHeader { background:var(--surface) }
   /* 화면 로고는 노란 판 없이 도트 글자만(favicon, PWA, macOS 아이콘은 노란 판 그대로). 다크는 노란 도트, 라이트는 검정 도트. */
   .logo { display:block; flex:none; width:auto; height:20px; color:light-dark(var(--ink), var(--accent)) }
   .brand { position:relative; display:flex; align-items:center; gap:9px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
@@ -267,7 +269,7 @@
   .a.err { border-color:var(--blk); color:var(--blk) }
   .wait { color:var(--mute) } .wait::after { content:""; animation:dots 1.2s steps(4,end) infinite }
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
-  footer { border-top:1px solid var(--line); background:var(--panel); padding:14px 22px 22px }
+  footer { border-top:1px solid var(--line); background:var(--surface); padding:14px 22px 22px }
   #askStatus:not(:empty) { margin-bottom:12px }
   /* 버튼 아래 결과 문구는 버튼과 붙어 보이지 않게 띄운다. */
   #profileNotice:not(:empty), #modelNotice:not(:empty), #preferencesNotice:not(:empty) { margin-top:12px }
@@ -568,7 +570,7 @@
   .draft-notice .control { min-height:24px; padding:0 8px; font-size:12px }
   .steer-btn { flex:none; white-space:nowrap }
   /* 카테고리 색과 아이콘 */
-  :root { --cat-question:light-dark(#b45309,#f3a64d); --cat-result:light-dark(#15803d,#6fd08f); --cat-plan:light-dark(#4f46e5,#a9a6f8); --pane-work:light-dark(#fff,#111111) }
+  :root { --cat-question:light-dark(#b45309,#f3a64d); --cat-result:light-dark(#15803d,#6fd08f); --cat-plan:light-dark(#4f46e5,#a9a6f8); --pane-work:light-dark(#fafaf9,#111111) }
   .cat { --cat:var(--mute); display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; font-size:12px; line-height:1; font-weight:500; color:var(--cat); background:color-mix(in srgb, var(--cat) 13%, transparent); border-radius:999px; padding:0 9px 0 7px; white-space:nowrap }
   .cat svg { display:block }
   .cat svg { width:14px; height:14px; flex:none }
@@ -623,7 +625,7 @@
   /* 작업 내용 칸은 overflow:hidden 이라 테두리 위에 얹은 선이 잘린다. 표시선 대신 칸 테두리(넓으면 오른쪽, 위아래 배치면 아래) 색을 바꾼다. */
   #workResizer::after { content:none }
   #flowPane:has(> #workResizer:is(:hover, :focus-visible)), #workspace.resizing #flowPane { border-color:var(--accent) }
-  #chatPane { background:var(--panel); overflow:hidden }
+  #chatPane { background:var(--surface); overflow:hidden }
   .pane-title h2 { margin:0; font:inherit; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pane-title { gap:8px }
   /* 세 영역 이름(세션, 작업 내용, 대화)은 같은 높이의 줄 맨 왼쪽에 같은 색으로 둔다 (ADR 0092). 다크는 노란 글자, 라이트는 검정. */
