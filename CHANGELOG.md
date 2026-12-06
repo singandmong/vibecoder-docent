@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.5] - 2026-12-06
+
+시험판을 쓰고 있다면: 앱 안의 업데이트 확인은 시험판을 고르지 않아 rc.5 를 알려 주지 않습니다. 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.5-macos-universal.dmg`를 받아 설치하거나, 아래 명령으로 설치하세요.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.5/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.5/install.ps1 | iex
+```
+
 ### 바뀜
 
 - 라이트 테마에서 창 맨 위부터 영역 이름 줄(세션, 작업 내용, 대화)까지가 은은한 노란 띠가 되고, 영역 이름은 검정 글자로 보인다. 다크 테마는 그대로다.
