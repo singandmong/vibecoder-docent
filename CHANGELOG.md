@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.8] - 2026-12-06
+
+rc.6 이상을 쓰고 있다면 웹 설정 > 연결 > 업데이트, 텔레그램 `/update`, `docent update`, macOS 앱의 업데이트 확인으로 rc.8 을 받을 수 있습니다. rc.5 이하는 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.8-macos-universal.dmg`를 받거나 아래 명령으로 설치하세요.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.8/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.8/install.ps1 | iex
+```
+
 ### 바뀜
 
 - 현재 세션 이름, 세션 정보, 경로 칩이 머리줄에서 작업 내용 칸 위쪽으로 옮겨 고정된다. 작업 카드를 스크롤해도 따라온다. 머리줄에는 갱신 시각, PiP, 새로고침만 남는다.
