@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.6] - 2026-12-06
+
+rc.5 이전 시험판의 앱 안 업데이트 확인은 시험판을 고르지 않아 rc.6 을 알려 주지 않습니다. 이번 한 번은 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.6-macos-universal.dmg`를 받거나 아래 명령으로 설치하세요. rc.6 부터는 다음 시험판을 앱 안에서 받을 수 있습니다.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.6/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.6/install.ps1 | iex
+```
+
 ### 바뀜
 
 - 시험판(`1.0.0-rc.N`)을 쓰고 있으면 웹 업데이트 버튼, 텔레그램 `/update`, `docent update`, macOS 앱의 업데이트 확인이 더 새 시험판과 정식 릴리스를 찾아 올려 준다. 정식 버전을 쓰는 사람은 지금처럼 정식 릴리스만 본다. 시험판 번호는 숫자로 비교한다(`rc.9 < rc.10`). 자동 업데이트는 없다.
