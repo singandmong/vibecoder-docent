@@ -12,8 +12,8 @@
 
 - 새로 설치: macOS, Linux 는 아래 첫 명령, Windows 는 둘째 명령을 실행하거나, macOS 는 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-macos-universal.dmg`를 받습니다. 이제 `latest` 주소가 1.0.0 을 가리킵니다.
 - 1.0.0-rc.6 이상: 웹 설정 > 연결 > 업데이트, 텔레그램 `/update`, `docent update`, macOS 앱의 업데이트 확인으로 받습니다. 정식 버전을 받은 뒤에는 시험판을 더 제안하지 않습니다.
-- 1.0.0-rc.5 이하: 앱 안 업데이트가 정식 버전을 찾지 못할 수 있습니다. 아래 명령이나 DMG 로 한 번 다시 설치하세요.
-- 0.x(npm 으로 설치한 도슨트): 0.x 의 업데이트 확인은 1.0.0 을 새 버전으로 보이지만 "릴리스에 설치 파일이 없어요"라며 받지 않고 릴리스 페이지를 안내합니다. 1.0 은 npm 으로 배포하지 않습니다. `npm uninstall -g vibecoder-docent videcoder-docent` 로 예전 도슨트를 지운 뒤 아래 명령으로 설치하고 `docent setup` 을 실행하세요. 설명 기록과 설정은 `~/.docent` 에 그대로 남습니다.
+- 1.0.0-rc.5 이하: macOS 앱 안 업데이트는 정식 버전을 찾지 못하고, 서버 쪽 업데이트(웹, 텔레그램, `docent update`)는 완료 확인이 어긋날 수 있습니다. 아래 명령이나 DMG 로 한 번 다시 설치하세요.
+- 0.x(npm 으로 설치한 도슨트, macOS 앱): 0.x 의 업데이트 확인은 1.0.0 을 새 버전으로 보이지만 "릴리스에 설치 파일이 없어요"라며 받지 않습니다(0.x macOS 앱은 릴리스 페이지 열기를 함께 안내합니다). 1.0 은 npm 으로 배포하지 않습니다. npm 으로 깐 도슨트는 `npm uninstall -g vibecoder-docent videcoder-docent` 로 지운 뒤 아래 명령으로 설치하고 `docent setup` 을 실행하세요. 0.x macOS 앱은 릴리스 페이지에서 DMG 를 받아 바꾸세요. 설명 기록과 설정은 `~/.docent` 에 그대로 남습니다.
 
 ```sh
 curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.sh | sh
@@ -25,16 +25,16 @@ irm https://github.com/singandmong/vibecoder-docent/releases/latest/download/ins
 
 ### 0.38 과 달라진 점
 
-- 터미널과 macOS 앱이 Rust 로 다시 만들어져 설치 파일이 하나(`docent` 실행 파일, macOS 는 DMG)이고 Node.js 가 필요 없습니다. macOS, Linux(musl 정적 빌드), Windows 를 지원하고, macOS 앱은 macOS 14.5 이상에서 열립니다.
+- 서버, CLI, 텔레그램 봇, 터미널, macOS 앱이 Rust 로 다시 만들어져 설치 파일이 하나(`docent` 실행 파일, macOS 는 DMG)이고 Node.js 가 필요 없습니다. macOS, Linux(musl 정적 빌드), Windows 를 지원하고, macOS 앱은 macOS 14.5 이상에서 열립니다.
 - 언어를 한국어, English, 简体中文 중에서 고르면 웹, 터미널, 텔레그램, CLI, macOS 앱, 도슨트 설명이 함께 바뀝니다.
-- 설명할 때 긴 세션의 "작업 지도"와 바꾼 파일 내용 일부를 함께 보내 설명이 덜 단편적입니다(설정 도슨트 탭에서 끌 수 있고, 비밀값 파일은 보내지 않습니다).
+- 설명할 때 긴 세션의 "작업 지도"와 바꾼 파일 내용 일부를 함께 보내 설명이 덜 단편적입니다(바꾼 파일 내용 보내기는 설정 도슨트 탭에서 끌 수 있고, 비밀값 파일은 보내지 않습니다).
 - 화면: 세션 목록이 검색 한 줄과 목록 설정 버튼으로 줄었고, 설정창은 일반, 세션, 작업 내용, 대화, 도슨트, 연결 여섯 탭입니다. 작업 내용 카드는 한 줄 요약과 흐린 출력 두 줄을 보이고 펼치면 원문 앞부분과 선택지가 나옵니다. 현재 세션 정보와 경로 칩은 작업 내용 칸 위에 고정됩니다. 아이콘은 Lucide 로 통일했습니다.
 - 시험판을 쓰는 사람은 앱 안에서 더 새 시험판과 정식 버전을 받을 수 있습니다. 정식 버전을 쓰는 사람은 정식 버전만 봅니다.
 - 비밀값(Jev 키, 텔레그램 토큰)은 환경변수를 먼저 읽고, 없으면 OS 키체인을 읽습니다. `docent secret set <jev|telegram>` 으로 저장합니다.
 
 ### 잃은 것
 
-- macOS 앱 창에서 Picture-in-Picture(Document PiP) 작은 창을 열 수 없습니다. 0.x Electron 앱에서는 열렸습니다. 앱 메뉴의 "브라우저에서 열기"로 Chrome 에서 열면 PiP 버튼이 그대로 동작합니다.
+- macOS 앱 창에서 Picture-in-Picture(Document PiP) 작은 창을 열 수 없습니다. 0.x Electron 앱에서는 열렸습니다. 앱 메뉴의 "브라우저에서 열기"는 기본 브라우저로 엽니다. Document PiP 는 Chrome 계열 브라우저에서만 되니, 기본 브라우저가 Safari 라면 같은 주소를 Chrome 에서 여세요.
 - 앱 창의 브라우저 저장소(입력 초안, 화면 설정)가 한 번 초기화됩니다. 설명 기록은 `~/.docent` 에 있어 그대로입니다.
 
 ### 알아 둘 것

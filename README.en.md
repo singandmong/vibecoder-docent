@@ -51,15 +51,13 @@ On Windows, run this in PowerShell:
 irm https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.ps1 | iex
 ```
 
-During release candidate (rc) periods, use the versioned address from the release notes (`releases/download/v1.0.0-rc.N/`) instead of `latest`.
-
 On macOS you can also install the app from `Vibecoder-Docent-<version>-macos-universal.dmg` (see [macOS app](#macos-app)).
 
 The install script downloads the `docent-<version>-<target>.tar.gz` (`.zip` on Windows) for your OS and CPU, and installs only if it matches `SHA256SUMS` from the same release. If it does not match, nothing is installed. The install location is `~/.local/bin` on macOS and Linux and `%LOCALAPPDATA%\Programs\docent` on Windows, and the `docent-tui` and `docent-mobile` commands are created too. If the folder is not on your PATH, the script prints the line to add and does not edit any config file. When it finishes, run `docent setup` for first-time setup. Environment variables change the behavior:
 
 | Variable | Meaning |
 | --- | --- |
-| `DOCENT_VERSION` | Version to download, for example `1.0.0-rc.1`. Defaults to the release the script belongs to |
+| `DOCENT_VERSION` | Version to download, for example `1.0.0`. Defaults to the release the script belongs to |
 | `DOCENT_INSTALL_DIR` | Install folder |
 | `DOCENT_RELEASE_BASE` | Address to download files from (for testing) |
 | `DOCENT_SETUP=yes` | Also run `docent setup --yes` after installing |

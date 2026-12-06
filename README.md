@@ -57,7 +57,7 @@ macOS는 `Vibecoder-Docent-<버전>-macos-universal.dmg`로 앱을 설치해도 
 
 | 환경변수 | 뜻 |
 | --- | --- |
-| `DOCENT_VERSION` | 받을 버전. 예: `1.0.0-rc.1`. 없으면 스크립트가 들어 있는 릴리스의 버전 |
+| `DOCENT_VERSION` | 받을 버전. 예: `1.0.0`. 없으면 스크립트가 들어 있는 릴리스의 버전 |
 | `DOCENT_INSTALL_DIR` | 설치 폴더 |
 | `DOCENT_RELEASE_BASE` | 파일을 받을 주소(시험용) |
 | `DOCENT_SETUP=yes` | 설치 뒤 `docent setup --yes`까지 실행 |
