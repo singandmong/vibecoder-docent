@@ -90,3 +90,4 @@
 - [0094 작업 지도와 코드 맥락](docs/decisions/0094-work-map-and-code-context.md)
 - [0095 언어팩 (영어, 중국어 간체)](docs/decisions/0095-language-pack.md)
 - [0096 시험판 업데이트 채널](docs/decisions/0096-prerelease-update-channel.md)
+- [0097 현재 세션은 작업 내용 칸 위에, 세션 창은 고르기만](docs/decisions/0097-current-session-in-work-pane.md)

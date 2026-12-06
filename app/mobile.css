@@ -11,20 +11,22 @@
   body:not([data-mobile-view="sessions"]) > aside { display:none }
   body[data-mobile-view="sessions"] > main { display:none }
   body.side-collapsed aside { overflow:hidden }
-  body.side-collapsed aside h1 { display:flex; justify-content:space-between; padding:8px 12px; border-bottom:1px solid var(--line) }
+  body.side-collapsed aside h1 { display:flex; justify-content:space-between; border-bottom:1px solid var(--line) }
   body.side-collapsed .brand { display:flex }
-  body.side-collapsed .filter-row { display:flex }
+  body.side-collapsed :is(.filter-row, .search-row) { display:flex }
   body.side-collapsed #sessions, body.side-collapsed #sessionNotice:not(:empty) { display:block }
   body.side-collapsed .aside-tools { flex-direction:row; margin-left:auto }
   #sideToggle, #pipBtn, .resizer { display:none }
   aside h1 { flex-wrap:nowrap; gap:6px }
+  /* 머리줄(갱신 시각과 새로고침만 남음)과 앱 이름 줄은 같은 44px, 영역 이름 줄(세션, 작업 내용, 대화)은 같은 52px. */
+  #mainHeader, aside h1, body.side-collapsed aside h1 { box-sizing:border-box; height:44px; min-height:44px; padding:0 12px }
+  .filter-row, .pane-title { box-sizing:border-box; height:52px; min-height:52px }
   /* 버튼은 36px로 보이고 손가락이 닿는 영역은 44px. 오른쪽 아이콘(새로고침, 즐겨찾기만 보기, 카드 별)은 한 세로줄에 선다. */
   :root { --tool:36px; --pin:36px; --star:36px; --side-pad:12px }
   .icon-btn, .icon-btn.small { width:36px; height:36px; flex:none }
   .icon-btn::before { content:""; position:absolute; inset:-4px }
+  .search-row .icon-btn { width:40px; height:40px }
   .thread-source-head .icon-btn { width:36px; height:36px }
-  #mainHeader { min-height:56px; padding:10px 16px }
-  #mainHeader > .t { font-size:14px }
   .header-status { font-size:12px }
   #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) }
   #workspace > section { grid-row:1; grid-column:1 }
@@ -32,11 +34,12 @@
   body[data-mobile-view="chat"] #flowPane { display:none }
   body[data-mobile-view="work"] #workspace[data-stage="none"] #flowPane { display:flex }
   #flowPane { border:0 }
-  .pane-title { min-height:52px; padding:4px 16px }
+  .pane-title { padding:0 16px }
   .sess-pin svg { width:18px; height:18px }
   .choice { min-height:56px }
-  .crumb { min-height:32px }
-  .current-fold > summary { min-height:44px; font-size:14px }
+  /* 경로 칩은 보이는 크기 그대로, 닿는 영역만 위아래 44px. */
+  .crumb { position:relative; min-height:28px }
+  .crumb::before { content:""; position:absolute; inset:-8px 0 }
   .sess-auto { min-height:44px; font-size:14px }
   /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나. 목록 줄은 손가락에 맞게 위아래 12px. */
   .search-box { --search-h:40px }
@@ -66,7 +69,7 @@
   #settings .profile-row, #settings .depth-row { flex-wrap:wrap }
   #settings .depth-row select { min-width:0; max-width:100% }
   #settings .profile-row select { min-width:0 }
-  .session-pop { position:fixed; left:12px; right:12px; top:130px; width:auto; max-height:60dvh; overflow:auto }
+  .session-pop { left:12px; right:12px; width:auto; max-height:min(60dvh, calc(var(--mobile-height, 100dvh) - var(--pop-top, 0px) - 12px)); overflow:auto }
   #evidencePanel { left:0; right:0; top:0; bottom:0; width:100%; max-width:none; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px) }
   #review { min-height:0 }
   .review-head { gap:8px; padding:12px }

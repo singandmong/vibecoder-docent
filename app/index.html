@@ -18,7 +18,7 @@
     html:not([data-theme="light"]) { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; }
   }
   :root { --platform:light-dark(#2456a6,#93b8f5); --project:light-dark(#725095,#c3a6e2); --host:light-dark(#286a6a,#85c9c6); --activity:light-dark(#876014,#e4be72); --branch:light-dark(#2c7339,#8fd19e); --workspace:light-dark(#a0395a,#f0a3bb); }
-  /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 강조 영역(경로 줄)만 그레이. */
+  /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 목록 머리도 같은 한 톤. */
   :root { --surface:light-dark(#fafaf9,#1e1e1e) }
   /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 shadcn 이 쓰는 lucide.
      움직임은 beUI 의 Action Swap(흐림 전환), Switch(튀는 손잡이), Tabs(미끄러지는 표시)를 CSS 로 옮겼다. */
@@ -46,7 +46,7 @@
   .brand { position:relative; display:flex; align-items:center; gap:9px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
   aside { container:side / inline-size }
-  @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .filter-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:4px } }
+  @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .search-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:4px } body:not(.side-collapsed) .search-box kbd { display:none } body:not(.side-collapsed) #filter { padding-right:10px } }
   .brand[data-tip]:hover::after, .brand[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); left:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
   .icon-btn { position:relative; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid var(--line); border-radius:var(--radius); background:var(--btn); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
@@ -58,8 +58,9 @@
   :root { --icon-stroke:1.5px }
   svg.lc { stroke-width:var(--icon-stroke) } svg.lc * { vector-effect:non-scaling-stroke }
   .icon-btn[data-tip]:hover::after, .icon-btn[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); right:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
-  /* 검색 줄: 작업 내용 제목 줄과 같은 높이라 두 칸의 가로선이 맞는다. 오른쪽 목록 설정 버튼은 위쪽 도구 버튼과 같은 세로줄. */
+  /* 영역 이름 줄(세션): 작업 내용, 대화 제목 줄과 같은 높이라 세 칸의 가로선이 맞는다. 그 아래 한 줄은 뒤로가기, 검색칸, 목록 설정이고 목록 설정 버튼은 위쪽 도구 버튼과 같은 세로줄. */
   .filter-row { display:flex; align-items:center; gap:8px; height:var(--bar-sub); padding:0 var(--side-pad); border-bottom:1px solid var(--line) }
+  .search-row { display:flex; align-items:center; gap:8px; padding:10px var(--side-pad) 4px }
   .search-box { position:relative; flex:1; min-width:0; display:flex; align-items:center }
   .search-box svg { position:absolute; left:10px; width:14px; height:14px; color:var(--mute); pointer-events:none }
   /* `/` 표시는 오른쪽 여백이 위아래 여백과 같다: (검색칸 높이 - 20px) / 2. 모바일은 --search-h 가 40px. */
@@ -142,31 +143,17 @@
   .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
   #sessionNotice:not(:empty) { margin:0; padding:8px var(--side-pad) 0 }
   #sessionNotice:empty { display:none }
-  /* 드릴다운: 위에 경로 줄(기기 › 구동환경 › 프로젝트), 그 아래 현재 세션(접힘)과 세션 수, 작업 중만 보기. 경로가 목록의 머리라 크게, 단계마다 아이콘과 색. 글은 자르지 않고 줄을 바꾼다.
-     머리 영역은 패널보다 한 단계 밝은(밝은 테마는 어두운) 바탕에 아주 엷은 노랑을 섞고, 위아래에 진한 선을 둔다. 검색 줄의 아래 선은 바로 붙을 때 지운다. */
-  .drill-bar { --path-bg:color-mix(in srgb, var(--accent) 3%, color-mix(in srgb, var(--ink) 9%, var(--panel))); --path-line:color-mix(in srgb, var(--ink) 24%, var(--panel)); position:sticky; top:0; z-index:2; display:grid; grid-template-columns:minmax(0, 1fr); gap:4px; padding:8px var(--side-pad) 6px; background:var(--path-bg); border-block:1px solid var(--path-line) }
-  aside:has(#sessionNotice:empty + #sessions > .drill-bar:first-child) .filter-row { border-bottom-color:transparent }
-  /* 경로 줄은 단계마다 둥근 테두리 칩, 단계 사이 꺾쇠 아이콘. 칩 안 아이콘과 글 묶음은 양옆 여백이 같아 칩 가운데에 선다. 긴 이름은 칩 안에서 줄을 바꾼다. */
-  .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:100%; font-size:12px; line-height:1.35 }
-  .crumbs .crumb-back { flex:none; margin-right:2px } .crumbs .crumb-back[data-tip]:hover::after, .crumbs .crumb-back[data-tip]:focus-visible::after { left:0; right:auto }
-  .crumb { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; min-height:26px; padding:3px 9px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius:999px; background:color-mix(in srgb, currentColor 8%, var(--panel)); font:inherit; font-weight:500; color:var(--ink); text-align:left; overflow-wrap:anywhere; cursor:pointer }
+  /* 드릴다운: 검색 줄 아래에 세션 수와 작업 중만 보기가 스크롤해도 위에 붙는다(사이드바와 같은 한 톤). 그 아래 흐린 한 줄이 지금 위치: 고르는 중이면 "OMP › 프로젝트 고르기", 세션 목록이면 기기 › 구동환경 › 프로젝트. */
+  .drill-bar { position:sticky; top:0; z-index:2; padding:0 var(--side-pad) 6px; background:var(--surface); border-bottom:1px solid var(--line) }
+  .crumb-back { flex:none } .crumb-back[data-tip]:hover::after, .crumb-back[data-tip]:focus-visible::after { left:0; right:auto }
+  .list-head.where { display:flex; flex-wrap:wrap; align-items:center; gap:2px 4px } .list-head.where span { min-width:0; overflow-wrap:anywhere }
+  .drill-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 8px; min-height:28px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums }
+  /* 경로 칩(작업 내용 칸의 현재 세션): 여백을 줄여 한 줄에 들어가게 하고, 넘치면 칩 안 글을 말줄임으로 줄인다. 단계마다 아이콘과 색, 단계 사이 꺾쇠 아이콘. 누르면 사이드바가 그 세션의 그 단계로 간다. */
+  .crumb { display:inline-flex; align-items:center; gap:4px; flex:0 1 auto; min-width:44px; max-width:100%; min-height:22px; padding:2px 8px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius:999px; background:color-mix(in srgb, currentColor 8%, var(--panel)); font:inherit; font-weight:500; color:var(--ink); text-align:left; cursor:pointer }
   .crumb svg { flex:none; width:13px; height:13px }
+  .crumb span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .crumb.host { color:var(--host) } .crumb.agent { color:var(--platform) } .crumb.project { color:var(--project) }
-  .crumb.unset { color:var(--mute); font-weight:400; border-style:dashed }
-  .crumb[aria-current] { color:var(--ink); background:var(--panel); border-color:currentColor }
-  .crumb:disabled { cursor:default }
-  .crumb-sep { display:grid; place-items:center; color:var(--mute) } .crumb-sep svg { width:12px; height:12px }
-  .drill-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:28px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums }
-  /* 현재 세션이 아래 목록에 없을 때 경로 아래에 접어 둔다. 펼친 카드는 목록 줄과 같은 가로 위치(고정 버튼 정렬)다. */
-  .current-fold { --row-py:12px; padding-bottom:4px }
-  .current-fold > summary { list-style:none; display:flex; align-items:center; gap:8px; min-height:40px; font-size:13px; color:var(--mute); cursor:pointer }
-  .current-fold > summary::-webkit-details-marker { display:none }
-  .current-fold > summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px; border-radius:var(--radius) }
-  .current-fold .current-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink) }
-  .current-fold > summary svg { flex:none; width:14px; height:14px; transition:transform .15s }
-  .current-fold[open] > summary svg { transform:rotate(180deg) }
-  .current-fold > :is(.sess-row, .sess-auto) { margin-inline:calc(var(--row-inset) - var(--side-pad)) }
-  .current-fold > .sess-auto { width:calc(100% + 2 * (var(--side-pad) - var(--row-inset))) }
+  .crumb-sep { flex:none; display:grid; place-items:center; color:var(--mute) } .crumb-sep svg { width:12px; height:12px }
   .working-only { min-height:28px; color:var(--ink) }
   .working-only b { font-weight:500; color:var(--activity) }
   .list-head { margin:0; padding:10px var(--side-pad) 4px; font-size:12px; font-weight:500; color:var(--mute) }
@@ -196,19 +183,25 @@
   main { display:flex; flex-direction:column; min-width:0; min-height:0 }
   header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:var(--panel) }
   header .t { font-weight:400; font-size:20px; letter-spacing:-.025em } header .m { color:var(--mute); font-size:12px; margin-top:4px }
-  header a { color:var(--accent-ink); font-size:13px }
   #mainHeader { justify-content:flex-start; box-sizing:border-box; height:var(--bar-top); padding:0 16px }
-  #mainHeader > .t { flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:16px; font-weight:400 }
-  .header-status { flex:1 1 auto; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; color:var(--mute); font-size:13px }
-  #sub { overflow-wrap:anywhere }
-  #refreshed { white-space:nowrap } #refreshed:not(:empty) { margin-left:4px }
-  .session-info { position:relative; font-size:13px }
+  .header-status { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:flex-end; gap:4px 8px; color:var(--mute); font-size:13px }
+  #refreshed { white-space:nowrap }
+  /* 현재 세션: 작업 내용 칸 위쪽에 고정되어 카드만 스크롤한다. 이름표와 이름, 세션 정보, 경로 칩, 보조 줄. */
+  .current-session { flex:none; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; padding:10px 16px; border-bottom:1px solid var(--line) }
+  .current-head { display:flex; align-items:center; gap:8px; min-height:26px }
+  .current-label { flex:none; font-size:12px; font-weight:400; color:var(--mute) }
+  .current-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:500 }
+  .session-path { display:flex; align-items:center; gap:4px; min-width:0; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
+  .current-sub { color:var(--mute); font-size:12px; overflow-wrap:anywhere } .current-sub:empty { display:none }
+  .session-info { font-size:13px }
   .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:5px; height:26px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:13px; font-weight:500; color:var(--ink); border:1px solid var(--accent); background:var(--soft); border-radius:999px; padding:0 11px 0 8px }
   .session-info > summary svg { display:block }
   .session-info > summary::-webkit-details-marker { display:none }
   .session-info[open] > summary { background:var(--accent); color:var(--on-accent) }
   .session-info > summary svg { width:15px; height:15px; flex:none }
-  .session-pop { position:absolute; z-index:15; top:calc(100% + 8px); left:0; width:min(460px, 70vw); padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 24px #0002 }
+  /* 팝업은 작업 내용 칸(overflow:hidden) 밖으로 나가야 하므로 화면 기준으로 둔다. 자리(--pop-top, --pop-left)는 열 때 placeSessionPop 이 정한다. */
+  .session-pop { position:fixed; z-index:15; top:var(--pop-top, 0px); left:var(--pop-left, 0px); width:min(460px, calc(100vw - 16px)); max-height:calc(100dvh - var(--pop-top, 0px) - 12px); overflow:auto; padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 24px #0002 }
+  .session-pop a { color:var(--accent-ink); font-size:13px }
   .session-info dl { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:6px 16px; margin:0 0 10px }
   .session-info dt { color:var(--mute) }
   .session-info dd { margin:0; color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap }
@@ -450,7 +443,6 @@
     .q { max-width:95% }
     aside h1 { flex-wrap:wrap; gap:5px; padding:12px }
     #sideResizer { display:none }
-    .session-pop { left:auto; right:0 }
   }
   aside { display:flex; flex-direction:column; overflow:hidden }
   /* 사이드바 하단 작은 정보 줄: 버전, 제작자, GitHub 링크 */
@@ -461,7 +453,7 @@
   .side-foot .foot-github { margin-left:auto; display:inline-flex; align-items:center }
   .side-foot svg { width:12px; height:12px; display:block }
   body.side-collapsed .side-foot { display:none }
-  aside > h1, .filter-row { flex:0 0 auto }
+  aside > h1, .filter-row, .search-row { flex:0 0 auto }
   #sessions { flex:1; min-height:0; overflow:auto }
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
      본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
@@ -596,14 +588,14 @@
   body.side-collapsed { grid-template-columns:64px minmax(0, 1fr) }
   body.side-collapsed aside { overflow:visible }
   body.side-collapsed aside h1 { height:auto; justify-content:center; padding:12px 0; border-bottom:0 }
-  body.side-collapsed .brand, body.side-collapsed .filter-row, body.side-collapsed #sessionNotice, body.side-collapsed #sessions { display:none }
-  /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 경로 줄, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
+  body.side-collapsed .brand, body.side-collapsed .filter-row, body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #sessions { display:none }
+  /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 목록 머리, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
   html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--platform) 30%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--project) 18%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
   html[data-material="glass"] aside { background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
-  html[data-material="glass"] .drill-bar { background:color-mix(in srgb, var(--path-bg) 80%, transparent); border-color:color-mix(in srgb, var(--path-line) 85%, transparent); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
+  html[data-material="glass"] .drill-bar { background:transparent; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
   html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
   html[data-material="glass"] aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn) 50%, transparent) }
-  html[data-material="glass"] aside :is(h1, .filter-row, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
+  html[data-material="glass"] aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
   html[data-material="glass"] :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
   html[data-material="glass"] :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
@@ -641,7 +633,7 @@
   @media (min-width:1001px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
   @media (max-width:1000px) {
     /* 위아래 배치: 두 칸 사이 경계를 위아래로 끌어 작업 내용 높이를 정한다. 대화 칸은 160px 이상 남긴다. */
-    #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(140px, min(var(--work-h, 35%), calc(100% - 160px))) minmax(0, 1fr); transition:none }
+    #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(240px, min(var(--work-h, 35%), calc(100% - 160px))) minmax(0, 1fr); transition:none }
     #workspace[data-stage="none"] { grid-template-rows:minmax(0, 1fr) }
     #workspace[data-stage="none"] #flowPane { display:none }
     #sideResizer { display:none }
@@ -653,12 +645,6 @@
   @media (min-width:601px) and (max-width:1000px) {
     #flow .ev:not(.on) :is(.event-lead, .event-state, .event-error, .event-more, .card-more) { display:none }
     #flow .ev:not(.on) .event-title { margin:0 }
-  }
-  /* 태블릿과 좁은 창: 머리줄은 제목과 버튼 한 줄, 그 아래 상태 줄. 위아래 여백을 둬 창 위쪽과 아래 칸에 붙지 않게 한다. */
-  @media (max-width:1000px) {
-    #mainHeader { height:auto; min-height:var(--bar-top); flex-wrap:wrap; gap:6px 12px; padding:12px 16px }
-    #mainHeader > .t { flex:1 1 0 }
-    .header-status { flex-basis:100%; order:2 }
   }
   @media (max-width:760px) { :root { --side-pad:12px } }
 </style>
@@ -683,6 +669,9 @@
   </h1>
   <div class="filter-row">
     <h2 class="pane-label" title="{{t:web.sessions.list}}">{{t:web.pane.sessions}}</h2>
+  </div>
+  <div class="search-row">
+    <button id="crumbBack" class="icon-btn crumb-back" type="button" disabled aria-label="{{t:web.crumb.back}}" data-tip="{{t:web.crumb.back}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="search-box"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd></div>
     <details id="listMenu" class="list-menu">
       <summary class="icon-btn" aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg><span class="menu-dot" hidden></span></summary>
@@ -723,11 +712,8 @@
 </aside>
 <main>
   <header id="mainHeader">
-    <div class="t" id="title">{{t:web.header.pick}}</div>
     <div class="header-status">
-      <span id="sub">{{t:web.header.hint}}</span>
       <span id="refreshed" role="status"></span>
-      <span id="sessionInfo"></span>
     </div>
     <div class="header-actions">
       <button id="pipBtn" class="icon-btn" type="button" aria-describedby="pipNotice" aria-label="{{t:web.pip}}" data-tip="{{t:web.pip}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg></button>
@@ -737,6 +723,11 @@
   <div id="workspace">
     <section id="flowPane" aria-labelledby="flowTitle">
       <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" data-tip="{{t:web.fav.only}}"></button></div>
+      <section id="currentSession" class="current-session" aria-label="{{t:web.sessions.current}}" hidden>
+        <div class="current-head"><span class="current-label">{{t:web.sessions.current}}</span><div id="title" class="current-name"></div><span id="sessionInfo"></span></div>
+        <nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav>
+        <div id="sub" class="current-sub"></div>
+      </section>
       <div id="liveNotice" class="notice pane-notice" role="status"></div>
       <div id="workResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.work_width}}" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
       <div id="flow"><p class="empty flow-empty">{{t:web.flow.empty}}</p></div>
@@ -989,7 +980,7 @@ import { initMobile, mobileView } from "/mobile.mjs";
 import { DOMAINS, EXPLAIN_ACTIONS, actionOf, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel, summarySentences } from "/conversations.mjs";
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
-import { AUTO_LABEL, LEVELS, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, shortPath } from "/session-view.mjs";
+import { AUTO_LABEL, LEVELS, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, levelKey, levelValueLabel, shortPath } from "/session-view.mjs";
 const $ = (s) => document.querySelector(s);
 // 화면 글(ADR 0095 4절): 서버가 지금 언어의 카탈로그를 #i18n 에 넣는다. 키 완전성은 crates/docent-core/tests/i18n.rs 가 지킨다.
 const I18N = JSON.parse($("#i18n").textContent);
@@ -1702,9 +1693,12 @@ async function loadSessions() {
   try {
     const entries = await server.json("/api/sessions");
     if (request !== sessionsRequest) return;
-    sessions = entries.map((s) => ({ ...s, title: webTitle(s.title) })); renderSessions();
+    sessions = entries.map((s) => ({ ...s, title: webTitle(s.title) }));
+    // 열린 세션은 새로 받은 값(이름, 브랜치 등)으로 바꿔 둔다. current 를 === 로 견주는 곳은 없고 모두 id 로 본다.
     const fresh = current && sessions.find((s) => s.id === current.id);
-    if (fresh) { renderSessionInfo(fresh, { keepOpen: true }); syncHeaderSub(fresh); }
+    if (fresh) current = fresh;
+    renderSessions();
+    if (fresh) { syncHeaderTitle(); renderSessionInfo(fresh, { keepOpen: true }); }
     refreshedAt = new Date().toISOString(); refreshFailed = false;
   } catch { if (request === sessionsRequest) refreshFailed = true; }
   renderRefreshed();
@@ -1740,7 +1734,6 @@ const AGENT_FALLBACK = lucide('<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rec
 const MACHINE_ICON = lucide('<path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/>');
 const FOLDER_ICON = lucide('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>');
 const CHEVRON_RIGHT_SVG = lucide('<path d="m9 18 6-6-6-6"/>');
-const CHEVRON_LEFT_SVG = lucide('<path d="m15 18-6-6 6-6"/>');
 const agentIcon = (provider) => AGENT_ICONS[provider] ?? AGENT_FALLBACK;
 const autoLabel = (s) => (Object.hasOwn(AUTO_LABEL, String(s.auto)) ? t(`session.auto.${s.auto}`) : t("web.auto"));
 
@@ -1814,7 +1807,7 @@ function sessionNotice(text) {
 const sessionName = (s) => sessionPrefMap.get(s.id)?.name || s.title;
 const isPinned = (s) => Boolean(sessionPrefMap.get(s.id)?.pinned);
 
-/** 목록, 머리글 제목, 세션 정보를 이름과 고정 상태에 맞춰 다시 그린다. */
+/** 목록, 현재 세션 묶음의 제목, 세션 정보를 이름과 고정 상태에 맞춰 다시 그린다. */
 function refreshSessionViews() {
   renderSessions();
   if (!current) return;
@@ -1825,13 +1818,34 @@ function refreshSessionViews() {
 function syncHeaderTitle() {
   if (!current) return;
   const name = sessionName(current);
+  $("#currentSession").hidden = false;
   $("#title").textContent = name; $("#title").title = name;
   syncPip();
 }
 
-/** 머리글 보조 줄: 폴더, 구동환경, 기기, 워크트리, 브랜치, 자동 실행이면 그 종류. */
-function syncHeaderSub(s) {
-  $("#sub").textContent = [s.project, agentLabel(s.provider), s.host, s.worktree && t("web.sub.worktree", { name: s.worktree }), s.branch && t("web.sub.branch", { name: s.branch }), isAuto(s) && t("web.sub.auto", { kind: autoLabel(s) })].filter(Boolean).join(t("punct.list_sep"));
+/**
+ * 작업 내용 칸 현재 세션 묶음의 경로 칩과 보조 줄. 칩은 켠 단계만(다른 컴퓨터가 없으면 기기 단계 없음), 보조 줄은 워크트리, 브랜치,
+ * 자동 실행이면 그 종류와 칩에 없는 기기, 구동환경, 프로젝트. 칩과 같은 글은 보조 줄에서 뺀다(워크트리와 같은 프로젝트 이름도 뺀다).
+ * 칩은 세션과 단계와 이름이 같으면 다시 만들지 않는다(15초마다 다시 그려도 초점과 호버가 그대로).
+ */
+function syncCurrentMeta(multiHost) {
+  const s = sessions.find((entry) => entry.id === current?.id) ?? current;
+  if (!s) return;
+  const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || multiHost)), path = $("#sessionPath");
+  const parts = levels.map((level) => { const value = levelKey(level, s); return { level, value, label: levelValueLabel(level, value, UI) }; });
+  const key = JSON.stringify([s.id, parts.map((part) => [part.level, part.value])]);
+  if (path.dataset.key !== key) {
+    path.dataset.key = key; path.replaceChildren();
+    for (const [i, part] of parts.entries()) {
+      if (i) { const sep = el("span", "crumb-sep"); sep.innerHTML = CHEVRON_RIGHT_SVG; sep.setAttribute("aria-hidden", "true"); path.append(sep); }
+      const node = button("", () => showInList(s, part.level), `crumb ${part.level}`);
+      node.innerHTML = CRUMB_ICON[part.level](part.value); node.append(el("span", "", part.label));
+      node.title = t("web.crumb.go", { level: t(`session.level.${part.level}`), value: part.label }); node.setAttribute("aria-label", node.title);
+      path.append(node);
+    }
+  }
+  const shown = new Set(parts.map((part) => part.label));
+  $("#sub").textContent = [s.project !== s.worktree && s.project, agentLabel(s.provider), s.host, s.worktree && t("web.sub.worktree", { name: s.worktree }), s.branch && t("web.sub.branch", { name: s.branch }), isAuto(s) && t("web.sub.auto", { kind: autoLabel(s) })].filter((part) => part && !shown.has(part)).join(t("punct.list_sep"));
 }
 
 /** 선택한 프로필의 세션 이름과 고정을 받는다. 프로필이 바뀌었거나 그 사이 설정을 썼으면 받은 값을 버린다. */
@@ -2007,11 +2021,10 @@ function isFinished(s) {
 
 /** 마지막 렌더에 실제로 반영된 범위. 저장은 하지 않고, 사용자가 이동할 때의 바탕으로만 쓴다. */
 let resolvedScope = scope;
-
-/** 드릴다운 이동. 고른 단계 아래의 범위는 비우고 목록 맨 위부터 보인다. 저장은 여기서만 한다. */
-function goTo(level, key) {
+/** 드릴다운 이동. 고른 단계 아래의 범위는 비우고 목록 맨 위부터 보인다. 저장은 여기서만 한다. base 는 윗 단계의 값(기본은 지금 목록의 범위). */
+function goTo(level, key, base = resolvedScope) {
   const at = LEVELS.indexOf(level);
-  scope = Object.fromEntries(LEVELS.map((name, i) => [name, i < at ? resolvedScope[name] : i === at ? key : null]));
+  scope = Object.fromEntries(LEVELS.map((name, i) => [name, i < at ? base[name] : i === at ? key : null]));
   remember("sessionScope", JSON.stringify(scope));
   workingOnly = false;
   const box = $("#sessions"), focused = box.contains(document.activeElement);
@@ -2020,33 +2033,35 @@ function goTo(level, key) {
   if (focused) box.querySelector(".choice, .sess, .sess-auto")?.focus({ preventScroll: true });
 }
 
+/**
+ * 작업 내용 칸 경로 칩: 사이드바를 열린 세션의 그 단계로 보낸다(그 단계까지 세션의 값으로 고른 상태). 검색어는 비우고, 접힌 사이드바는 펴고,
+ * 모바일은 세션 탭으로 넘어간다. 키보드 초점은 목록 첫 항목으로 간다. 세션이 지금 목록 설정에 가려져 목록에 없으면 한 줄로 알린다.
+ */
+function showInList(s, level) {
+  if ($("#filter").value) $("#filter").value = "";
+  if (document.body.classList.contains("side-collapsed") && !matchMedia("(max-width:600px)").matches) setSide(false);
+  const base = Object.fromEntries(LEVELS.map((name) => [name, levelKey(name, s)]));
+  goTo(level, base[level], base);
+  mobileView("sessions");
+  const box = $("#sessions");
+  box.querySelector(".choice, .sess, .sess-auto")?.focus({ preventScroll: true });
+  sessionNotice(!box.querySelector(".choice") && !box.querySelector(`[data-id="${CSS.escape(s.id)}"]`) ? t("web.session.hidden_by_filter") : "");
+}
+
 const CRUMB_ICON = { host: () => MACHINE_ICON, agent: (key) => agentIcon(key), project: () => FOLDER_ICON };
-/** 목록 머리: 경로 줄(단계마다 아이콘과 색), 그 아래 접어 둔 현재 세션(fold), 세션 수와 작업 중만 보기 스위치. */
-function drillBar(view, pool, total, fold) {
+/** 뒤로가기(검색 줄 맨 왼쪽): 고른 단계 가운데 가장 깊은 단계를 다시 고르게 한 단계 위로 간다. 고른 단계가 없거나 검색 중이면 비활성(자리는 유지). 눌러서 비활성이 되면 초점은 목록으로 간다. */
+function syncBack(view) {
+  const picked = view?.steps.filter((entry) => !entry.skipped).at(-1), back = $("#crumbBack");
+  back.disabled = !picked;
+  back.onclick = picked ? () => {
+    goTo(picked.level, null);
+    if (back.disabled) ($("#sessions").querySelector(".choice, .sess, .sess-auto") ?? $("#filter")).focus({ preventScroll: true });
+  } : null;
+}
+
+/** 목록 머리: 세션 수와 작업 중만 보기 스위치. 스크롤해도 위에 붙는다. */
+function drillBar(view, total) {
   const bar = el("div", "drill-bar");
-  const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || hasOtherHosts(pool)));
-  if (levels.length) {
-    const crumbs = el("nav", "crumbs"); crumbs.setAttribute("aria-label", t("web.crumbs"));
-    // 뒤로가기: 고른 단계 가운데 가장 깊은 단계를 다시 고르게 한 단계 위로 간다. 고른 단계가 없으면 비활성(자리는 유지).
-    const picked = view.steps.filter((entry) => !entry.skipped).at(-1), back = button("", () => goTo(picked.level, null), "icon-btn small crumb-back");
-    back.innerHTML = CHEVRON_LEFT_SVG; back.disabled = !picked; back.dataset.focus = "back";
-    back.setAttribute("aria-label", t("web.crumb.back")); back.dataset.tip = t("web.crumb.back"); crumbs.append(back);
-    for (const [i, level] of levels.entries()) {
-      if (i) { const sep = el("span", "crumb-sep"); sep.innerHTML = CHEVRON_RIGHT_SVG; sep.setAttribute("aria-hidden", "true"); crumbs.append(sep); }
-      const step = view.steps.find((entry) => entry.level === level);
-      // 고르지 않은 단계는 단계 이름(기기, 구동환경, 프로젝트)을 흐리게 보인다. 고른 단계를 누르면 그 단계부터 다시 고른다.
-      const node = button("", () => goTo(level, null), `crumb ${level}${step ? "" : " unset"}`);
-      node.innerHTML = CRUMB_ICON[level](step?.key);
-      const levelName = t(`session.level.${level}`);
-      node.append(el("span", "", step ? step.label : levelName));
-      node.title = step ? t("web.crumb.picked", { level: levelName, value: step.label }) : t("web.crumb.unset", { level: levelName }); node.setAttribute("aria-label", node.title);
-      node.disabled = !step || step.skipped; node.dataset.focus = `l:${level}`;
-      if (view.level === level) node.setAttribute("aria-current", "step");
-      crumbs.append(node);
-    }
-    bar.append(crumbs);
-  }
-  if (fold) bar.append(fold);
   const meta = el("div", "drill-meta"), working = view.sessions.filter((s) => isWorking(s)).length;
   const toggle = el("label", "sess-switch working-only"), box = el("input", "switch");
   box.type = "checkbox"; box.checked = workingOnly; box.disabled = !working && !workingOnly; box.dataset.focus = "working";
@@ -2055,6 +2070,19 @@ function drillBar(view, pool, total, fold) {
   meta.append(el("span", "", total), toggle);
   bar.append(meta);
   return bar;
+}
+
+/** 목록 위 흐린 한 줄: 지금 위치(건너뛴 단계 포함, 기기 › 구동환경 › 프로젝트). tail 은 고르는 중인 단계("프로젝트 고르기"). 둘 다 없으면 "이 범위의 세션". */
+function whereHead(steps, tail) {
+  const head = el("h3", "list-head where"), names = steps.map((step) => step.label);
+  if (tail) names.push(tail);
+  if (!names.length) names.push(t("web.sessions.in_scope"));
+  for (const [i, name] of names.entries()) {
+    if (i) { const sep = el("span", "crumb-sep"); sep.innerHTML = CHEVRON_RIGHT_SVG; sep.setAttribute("aria-hidden", "true"); head.append(sep); }
+    head.append(el("span", "", name));
+  }
+  head.setAttribute("aria-label", t("web.where", { path: names.join(t("punct.list_sep")) }));
+  return head;
 }
 
 function choiceCard(level, choice) {
@@ -2075,12 +2103,12 @@ function choiceCard(level, choice) {
 function renderSessions() {
   const box = $("#sessions"), top = box.scrollTop;
   const focus = box.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
-  renderSessionList(box);
+  syncCurrentMeta(renderSessionList(box));
   box.scrollTop = top;
   if (focus) box.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
-/** 검색어, 기간, 끝난 세션 숨기기, 자동 실행 보기에 맞는 세션을 드릴다운(session-view.mjs)으로 보여 준다. */
+/** 검색어, 기간, 끝난 세션 숨기기, 자동 실행 보기에 맞는 세션을 드릴다운(session-view.mjs)으로 보여 준다. 다른 컴퓨터 세션이 있는지(multiHost)를 돌려준다. */
 function renderSessionList(box) {
   const query = $("#filter").value.trim().toLowerCase();
   box.textContent = "";
@@ -2099,52 +2127,40 @@ function renderSessionList(box) {
     const matches = sessions.filter((s) => (poolSet.has(s) || kept(s)) && [sessionName(s), s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, agentLabel(s.provider), isAuto(s) ? autoLabel(s) : "", s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))).sort(sessionOrder);
     const bar = el("div", "drill-bar"), meta = el("div", "drill-meta");
     meta.append(el("span", "", t("web.sessions.found", { count: countText(matches.length) }))); bar.append(meta); box.append(bar);
+    syncBack(null);
     if (!matches.length) empty(t("web.sessions.not_found"));
     else box.append(sessionList(matches, `q:${query}`, show, first, allChips));
-    return;
+    return multiHost;
   }
   const view = drill(pool, { scope, enabled: levelsOn }, UI);
   // 화면에 반영된 범위만 기억한다. 저장(localStorage)은 사용자가 이동할 때(goTo)만 하므로, 15초 새로고침에 peer 가 잠깐 빠지거나
   // 필터를 잠깐 바꿔도 저장된 범위는 남아 있다가 돌아오면 원래 자리로 돌아온다.
   if (pool.length) resolvedScope = view.scope;
+  syncBack(view);
   const choosing = !workingOnly && view.level !== null;
   const items = (workingOnly ? view.sessions.filter((s) => isWorking(s)) : choosing ? [] : view.sessions.slice()).sort(sessionOrder);
-  // 고정한 세션과 현재 세션이 아래 목록에 없으면 어느 단계에서든 남긴다. 현재 세션은 경로 아래에 접어 두고, 고정 목록에는 다시 넣지 않는다.
-  const outside = sessions.filter((s) => kept(s) && !items.includes(s)).sort(sessionOrder);
-  const open = outside.find((s) => s.id === current?.id), pinnedOut = outside.filter((s) => s !== open);
-  const fold = open && currentFold(open, show, first, allChips);
-  if (pool.length) box.append(drillBar(view, pool, countText(workingOnly ? items.length : view.sessions.length), fold));
-  else if (fold) box.append(fold);
+  // 고정한 세션이 아래 목록에 없으면 어느 단계에서든 남긴다. 열린 세션은 작업 내용 칸의 현재 세션 묶음에 있으므로 목록 밖이어도 따로 넣지 않는다.
+  const pinnedOut = sessions.filter((s) => isPinned(s) && !items.includes(s)).sort(sessionOrder);
+  if (pool.length) box.append(drillBar(view, countText(workingOnly ? items.length : view.sessions.length)));
   if (pinnedOut.length) {
     const section = el("section", "pinned-list");
     section.append(el("h3", "list-head", t("web.sessions.pinned")));
     for (const s of pinnedOut) section.append(sessionRow(s, show, first, allChips));
     box.append(section);
   }
-  if (!pool.length) { empty(emptyAll); return; }
+  if (!pool.length) { empty(emptyAll); return multiHost; }
   if (choosing) {
     const section = el("section", "choice-list");
-    section.append(el("h3", "list-head", t("web.sessions.choose", { level: t(`session.level.${view.level}`) })));
+    section.append(whereHead(view.steps, t("web.sessions.choose", { level: t(`session.level.${view.level}`) })));
     for (const choice of view.choices) section.append(choiceCard(view.level, choice));
     box.append(section);
-    return;
+    return multiHost;
   }
-  if (!items.length) { empty(workingOnly ? t("web.sessions.none_working") : emptyAll); return; }
-  if (pinnedOut.length) box.append(el("h3", "list-head", workingOnly ? t("web.working") : t("web.sessions.in_scope")));
+  if (!items.length) { empty(workingOnly ? t("web.sessions.none_working") : emptyAll); return multiHost; }
+  box.append(whereHead(view.steps));
   const passed = new Set(view.steps.map((step) => step.level));
   box.append(sessionList(items, `${workingOnly ? "w" : "s"}:${JSON.stringify(view.steps.map((step) => step.key))}`, show, first, { agent: !passed.has("agent"), host: multiHost && !passed.has("host") }));
-}
-
-/** 현재 세션 접기. 요약 줄은 이름 한 줄, 펼치면 세션 카드. 열림은 기억해 15초 새로 그리기에도 그대로다. */
-function currentFold(s, show, first, chips) {
-  const fold = el("details", "current-fold"), summary = el("summary");
-  fold.open = saved("currentFold") === "1";
-  fold.ontoggle = () => remember("currentFold", fold.open ? "1" : "0");
-  summary.dataset.focus = "current";
-  summary.append(el("span", "", t("web.sessions.current")), el("span", "current-name", sessionName(s)));
-  summary.insertAdjacentHTML("beforeend", Q_MORE_SVG);
-  fold.append(summary, isAuto(s) && !isPinned(s) ? autoRow(s) : sessionRow(s, show, first, chips));
-  return fold;
+  return multiHost;
 }
 
 /** 세션 정보 팝업. 목록을 다시 받을 때마다 새 값(Herdr 작업 공간 이름 등)으로 다시 그린다. 그때 열려 있었으면 연 채로 둔다. 이름을 고치는 중에는 다시 그리지 않는다. */
@@ -2155,7 +2171,11 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   const info = el("details", "session-info");
   info.dataset.key = key;
   info.open = keepOpen && Boolean(shown?.open);
+  info.ontoggle = () => { if (info.open) placeSessionPop(info); };
   const infoSummary = el("summary");
+  // 열리기 전에 자리를 잡아 둬서 처음 열 때 (0, 0) 에서 한 프레임 깜빡이지 않는다.
+  infoSummary.addEventListener("pointerdown", () => placeSessionPop(info));
+  infoSummary.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") placeSessionPop(info); });
   infoSummary.innerHTML = '<svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
   infoSummary.append(t("web.info")); info.append(infoSummary);
   const fields = el("dl");
@@ -2189,7 +2209,20 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   const pop = el("div", "session-pop"), link = el("a", null, t("web.info.transcript"));
   link.href = `/api/transcript?id=${encodeURIComponent(s.id)}`; link.target = "_blank"; link.rel = "noopener";
   pop.append(fields, actions, link); info.append(pop); $("#sessionInfo").replaceChildren(info);
+  if (info.open) placeSessionPop(info);
 }
+
+/** 세션 정보 팝업은 화면 기준(position:fixed)이라, 열 때 버튼 아래 오른쪽 끝에 맞춰 자리를 정한다. 왼쪽 끝은 작업 내용 칸 안(사이드바를 덮지 않음)이고, 모자라면 오른쪽(대화 칸)으로 간다. 화면 밖으로는 나가지 않는다. */
+function placeSessionPop(info) {
+  const rect = info.querySelector("summary").getBoundingClientRect(), pane = $("#flowPane").getBoundingClientRect(), width = Math.min(460, innerWidth - 16);
+  const left = Math.max(8, Math.min(Math.max(rect.right - width, pane.left + 8), innerWidth - width - 8));
+  info.style.setProperty("--pop-top", `${Math.round(rect.bottom + 8)}px`);
+  info.style.setProperty("--pop-left", `${Math.round(left)}px`);
+}
+const replaceOpenPop = () => { const open = $("#sessionInfo details[open]"); if (open) placeSessionPop(open); };
+window.addEventListener("resize", replaceOpenPop);
+// 사이드바를 접거나 폭을 끌어 작업 내용 칸이 움직이면 열린 팝업도 따라간다.
+new ResizeObserver(replaceOpenPop).observe($("#flowPane"));
 
 async function select(s) {
   if (!profilesReady) return;
@@ -2197,7 +2230,6 @@ async function select(s) {
   client.open({ profileId, sessionId: s.id });
   const c = capture(); remember("session", s.id); renderSessions();
   syncHeaderTitle();
-  syncHeaderSub(s);
   renderSessionInfo(s);
   const log = $("#log"), flow = $("#flow"); clearSurface(log); clearSurface(flow);
   flow.append(el("p", "empty flow-empty", t("web.flow.waiting")));
@@ -3362,7 +3394,7 @@ function setSide(collapsed) {
   remember("side", collapsed ? "0" : "1");
 }
 /** 작업 내용 크기는 경계를 끌어 조절하고 기기에 기억한다. 넓으면 너비(좌우), 1000px 이하 위아래 배치면 높이. */
-const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380, WORK_H_MIN = 140, CHAT_H_MIN = 160;
+const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380, WORK_H_MIN = 240, CHAT_H_MIN = 160;
 const stacked = matchMedia("(max-width:1000px)");
 /** 끈 값은 `now` 로 받는다. 넓은 창은 너비가 .32초 동안 움직이므로 그 사이 잰 크기는 옛 값이다. 없으면 지금 크기를 잰다. */
 function syncWorkResizer(now) {
@@ -3578,12 +3610,18 @@ window.addEventListener("resize", () => { if (!$("#evidencePanel").hidden) fitEv
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if ($("#listMenu").open) { $("#listMenu").open = false; $("#listMenu > summary").focus(); return; }
+  const info = $("#sessionInfo details[open]");
+  if (info) { info.open = false; info.querySelector("summary").focus(); return; }
   if (!$("#evidencePanel").hidden) { closeEvidence(); return; }
   if (document.querySelector("dialog[open]")) return;
   if (busy()) { e.preventDefault(); cancelActiveAsk(); }
 });
-// 목록 설정 팝오버는 바깥을 누르면 닫힌다.
-document.addEventListener("pointerdown", (e) => { if ($("#listMenu").open && !$("#listMenu").contains(e.target)) $("#listMenu").open = false; });
+// 목록 설정 팝오버와 세션 정보 팝업은 바깥을 누르면 닫힌다.
+document.addEventListener("pointerdown", (e) => {
+  if ($("#listMenu").open && !$("#listMenu").contains(e.target)) $("#listMenu").open = false;
+  const info = $("#sessionInfo details[open]");
+  if (info && !info.contains(e.target)) info.open = false;
+});
 // "/" 는 어디서든(입력 중이 아닐 때) 세션 검색칸으로 간다. 검색칸이 안 보이는 화면에서는 아무것도 하지 않는다.
 document.addEventListener("keydown", (e) => {
   if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || !$("#filter").offsetParent) return;

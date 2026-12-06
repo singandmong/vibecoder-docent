@@ -220,7 +220,7 @@ async function layoutMeasure(side) {
 		document.body.style.setProperty("--side-size", "220px");
 		await wait(150);
 		const aside = $("aside");
-		for (const el of aside.querySelectorAll("h1 .brand, h1 .icon-btn, .filter-row > *, .filter-row .icon-btn")) {
+		for (const el of aside.querySelectorAll("h1 .brand, h1 .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn")) {
 			if (!shown(el)) continue;
 			if (outside(el, aside)) out.sidebar.push(`넘침 ${name(el)}`);
 		}
