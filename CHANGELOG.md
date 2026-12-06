@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.7] - 2026-12-06
+
+rc.6 을 쓰고 있다면 웹 설정 > 연결 > 업데이트, 텔레그램 `/update`, `docent update`, macOS 앱의 업데이트 확인으로 rc.7 을 받을 수 있습니다. rc.5 이하는 릴리스 페이지에서 `Vibecoder-Docent-1.0.0-rc.7-macos-universal.dmg`를 받거나 아래 명령으로 설치하세요.
+
+```sh
+curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.7/install.sh | sh
+```
+
+```powershell
+irm https://github.com/singandmong/vibecoder-docent/releases/download/v1.0.0-rc.7/install.ps1 | iex
+```
+
 ### 바뀜
 
 - "지금 연 세션"이 "현재 세션"으로 바뀌고, 펼친 현재 세션의 정보 줄은 알약 없이 일반 세션 카드처럼 글로 보인다.
