@@ -12,12 +12,10 @@
 <script type="application/json" id="i18n">__DOCENT_I18N__</script>
 <style>
   @font-face { font-family:"Pretendard Variable"; font-weight:45 920; font-style:normal; font-display:swap; src:url("/assets/PretendardVariable.woff2") format("woff2-variations") }
-  /* --band: 라이트 테마의 머리 띠(창 맨 위부터 영역 이름 줄 아래선까지 은은한 노랑). 다크 테마는 initial 이라 각 머리 줄이 원래 바탕(var 의 두 번째 값)을 쓴다.
-     --band-ink, --band-mute, --band-line 은 띠 위의 영역 이름과 로고, 흐린 글, 선. --accent-strong 은 이미 노란 강조 버튼의 호버. */
-  :root { color-scheme:light; --bg:#f6f6f4; --panel:#fff; --line:#e3e2dd; --ink:#1d1d1b; --mute:#6b6a66; --accent:#FFD000; --accent-ink:#8a6a00; --done:#1f8a4c; --run:#b7791f; --blk:#c62828; --hover:#fffae3; --soft:#fff3c2; --btn:#fff; --on-accent:#1d1d1b; --on-status:#fff; --accent-strong:#e6bb00; --band:#fff4c7; --band-ink:#1d1d1b; --band-mute:#5e5c55; --band-line:#ecd88c; }
-  html[data-theme="dark"] { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; --band:initial; --band-ink:initial; --band-mute:#9a9a94; --band-line:#333; }
+  :root { color-scheme:light; --bg:#f6f6f4; --panel:#fff; --line:#e3e2dd; --ink:#1d1d1b; --mute:#6b6a66; --accent:#FFD000; --accent-ink:#8a6a00; --done:#1f8a4c; --run:#b7791f; --blk:#c62828; --hover:#fffae3; --soft:#fff3c2; --btn:#fff; --on-accent:#1d1d1b; --on-status:#fff; --accent-strong:#e6bb00; }
+  html[data-theme="dark"] { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; }
   @media (prefers-color-scheme: dark) {
-    html:not([data-theme="light"]) { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; --band:initial; --band-ink:initial; --band-mute:#9a9a94; --band-line:#333; }
+    html:not([data-theme="light"]) { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; }
   }
   :root { --platform:light-dark(#2456a6,#93b8f5); --project:light-dark(#725095,#c3a6e2); --host:light-dark(#286a6a,#85c9c6); --activity:light-dark(#876014,#e4be72); --branch:light-dark(#2c7339,#8fd19e); --workspace:light-dark(#a0395a,#f0a3bb); }
   /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 shadcn 이 쓰는 lucide.
@@ -40,11 +38,9 @@
   aside { background:var(--panel); overflow:auto }
   :root { --bar-top:64px; --bar-sub:56px }
   aside h1 { display:flex; align-items:center; box-sizing:border-box; height:var(--bar-top); font-size:15px; margin:0; padding:0 16px; border-bottom:1px solid var(--line) }
-  /* 머리 띠: 사이드바 앱 이름 줄과 검색 줄, 본문 머리줄, 작업 내용과 대화 제목 줄. 띠 위의 흐린 글과 선, 버튼 호버 테두리를 띠에 맞춘다. */
-  aside h1, .filter-row, #mainHeader, .pane-title { background:var(--band, transparent); --mute:var(--band-mute); --line:var(--band-line); --hover-line:var(--band-ink, var(--accent)) }
-  #mainHeader { background:var(--band, var(--panel)) }
-  /* 화면 로고는 노란 판 없이 도트 글자만(favicon, PWA, macOS 아이콘은 노란 판 그대로). 다크는 노란 도트, 라이트는 노란 띠 위라 검정 도트. */
-  .logo { display:block; flex:none; width:auto; height:20px; color:var(--band-ink, var(--accent)) }
+  #mainHeader { background:var(--panel) }
+  /* 화면 로고는 노란 판 없이 도트 글자만(favicon, PWA, macOS 아이콘은 노란 판 그대로). 다크는 노란 도트, 라이트는 검정 도트. */
+  .logo { display:block; flex:none; width:auto; height:20px; color:light-dark(var(--ink), var(--accent)) }
   .brand { position:relative; display:flex; align-items:center; gap:9px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
   aside { container:side / inline-size }
@@ -144,12 +140,13 @@
   .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
   #sessionNotice:not(:empty) { margin:0; padding:8px var(--side-pad) 0 }
   #sessionNotice:empty { display:none }
-  /* 드릴다운: 위에 경로 줄(기기 › 구동환경 › 프로젝트), 그 아래 지금 연 세션(접힘)과 세션 수, 작업 중만 보기. 경로가 목록의 머리라 크게, 단계마다 아이콘과 색. 글은 자르지 않고 줄을 바꾼다.
+  /* 드릴다운: 위에 경로 줄(기기 › 구동환경 › 프로젝트), 그 아래 현재 세션(접힘)과 세션 수, 작업 중만 보기. 경로가 목록의 머리라 크게, 단계마다 아이콘과 색. 글은 자르지 않고 줄을 바꾼다.
      머리 영역은 패널보다 한 단계 밝은(밝은 테마는 어두운) 바탕에 아주 엷은 노랑을 섞고, 위아래에 진한 선을 둔다. 검색 줄의 아래 선은 바로 붙을 때 지운다. */
   .drill-bar { --path-bg:color-mix(in srgb, var(--accent) 3%, color-mix(in srgb, var(--ink) 9%, var(--panel))); --path-line:color-mix(in srgb, var(--ink) 24%, var(--panel)); position:sticky; top:0; z-index:2; display:grid; grid-template-columns:minmax(0, 1fr); gap:4px; padding:8px var(--side-pad) 6px; background:var(--path-bg); border-block:1px solid var(--path-line) }
   aside:has(#sessionNotice:empty + #sessions > .drill-bar:first-child) .filter-row { border-bottom-color:transparent }
   /* 경로 줄은 단계마다 둥근 테두리 칩, 단계 사이 꺾쇠 아이콘. 칩 안 아이콘과 글 묶음은 양옆 여백이 같아 칩 가운데에 선다. 긴 이름은 칩 안에서 줄을 바꾼다. */
   .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:100%; font-size:12px; line-height:1.35 }
+  .crumbs .crumb-back { flex:none; margin-right:2px } .crumbs .crumb-back[data-tip]:hover::after, .crumbs .crumb-back[data-tip]:focus-visible::after { left:0; right:auto }
   .crumb { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; min-height:26px; padding:3px 9px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius:999px; background:color-mix(in srgb, currentColor 8%, var(--panel)); font:inherit; font-weight:500; color:var(--ink); text-align:left; overflow-wrap:anywhere; cursor:pointer }
   .crumb svg { flex:none; width:13px; height:13px }
   .crumb.host { color:var(--host) } .crumb.agent { color:var(--platform) } .crumb.project { color:var(--project) }
@@ -158,7 +155,7 @@
   .crumb:disabled { cursor:default }
   .crumb-sep { display:grid; place-items:center; color:var(--mute) } .crumb-sep svg { width:12px; height:12px }
   .drill-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:28px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums }
-  /* 지금 연 세션이 아래 목록에 없을 때 경로 아래에 접어 둔다. 펼친 카드는 목록 줄과 같은 가로 위치(고정 버튼 정렬)다. */
+  /* 현재 세션이 아래 목록에 없을 때 경로 아래에 접어 둔다. 펼친 카드는 목록 줄과 같은 가로 위치(고정 버튼 정렬)다. */
   .current-fold { --row-py:12px; padding-bottom:4px }
   .current-fold > summary { list-style:none; display:flex; align-items:center; gap:8px; min-height:40px; font-size:13px; color:var(--mute); cursor:pointer }
   .current-fold > summary::-webkit-details-marker { display:none }
@@ -168,10 +165,6 @@
   .current-fold[open] > summary svg { transform:rotate(180deg) }
   .current-fold > :is(.sess-row, .sess-auto) { margin-inline:calc(var(--row-inset) - var(--side-pad)) }
   .current-fold > .sess-auto { width:calc(100% + 2 * (var(--side-pad) - var(--row-inset))) }
-  /* 펼친 지금 연 세션: 세션 제목이 1단, 그 아래 정보(경로, 브랜치, 기기, 시간 등)는 칩 줄이 2단. 칩은 길면 줄을 바꾸고 사이드바 밖으로 넘치지 않는다. */
-  .current-fold .sess .m { flex-wrap:wrap; gap:6px; margin-top:8px; overflow:visible; white-space:normal }
-  .current-fold .sess .m > * { display:inline-flex; align-items:center; gap:4px; flex:0 1 auto; min-width:0; max-width:100%; min-height:22px; padding:2px 8px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius:999px; background:color-mix(in srgb, currentColor 10%, transparent); font-size:12px; line-height:1.35; white-space:normal; overflow:visible; overflow-wrap:anywhere }
-  .current-fold .sess .m > * span { overflow:visible; white-space:normal }
   .working-only { min-height:28px; color:var(--ink) }
   .working-only b { font-weight:500; color:var(--activity) }
   .list-head { margin:0; padding:10px var(--side-pad) 4px; font-size:12px; font-weight:500; color:var(--mute) }
@@ -575,7 +568,7 @@
   .draft-notice .control { min-height:24px; padding:0 8px; font-size:12px }
   .steer-btn { flex:none; white-space:nowrap }
   /* 카테고리 색과 아이콘 */
-  :root { --cat-question:light-dark(#b45309,#f3a64d); --cat-result:light-dark(#15803d,#6fd08f); --cat-plan:light-dark(#4f46e5,#a9a6f8); --pane-work:light-dark(#efeee9,#111111) }
+  :root { --cat-question:light-dark(#b45309,#f3a64d); --cat-result:light-dark(#15803d,#6fd08f); --cat-plan:light-dark(#4f46e5,#a9a6f8); --pane-work:light-dark(#fff,#111111) }
   .cat { --cat:var(--mute); display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; font-size:12px; line-height:1; font-weight:500; color:var(--cat); background:color-mix(in srgb, var(--cat) 13%, transparent); border-radius:999px; padding:0 9px 0 7px; white-space:nowrap }
   .cat svg { display:block }
   .cat svg { width:14px; height:14px; flex:none }
@@ -633,8 +626,8 @@
   #chatPane { background:var(--panel); overflow:hidden }
   .pane-title h2 { margin:0; font:inherit; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pane-title { gap:8px }
-  /* 세 영역 이름(세션, 작업 내용, 대화)은 같은 높이의 줄 맨 왼쪽에 같은 색으로 둔다 (ADR 0092). 다크는 노란 글자, 라이트는 노란 띠 위라 검정. */
-  :is(.pane-title, .filter-row) .pane-label { flex:none; margin:0; font:inherit; font-size:14px; font-weight:600; color:var(--band-ink, var(--accent-ink)) }
+  /* 세 영역 이름(세션, 작업 내용, 대화)은 같은 높이의 줄 맨 왼쪽에 같은 색으로 둔다 (ADR 0092). 다크는 노란 글자, 라이트는 검정. */
+  :is(.pane-title, .filter-row) .pane-label { flex:none; margin:0; font:inherit; font-size:14px; font-weight:600; color:light-dark(var(--ink), var(--accent-ink)) }
   #flowTitle { flex:1 }
   .chat-sub { flex:1; min-width:0; color:var(--ink); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .chat-intro { margin:auto; padding:24px; display:flex; flex-direction:column; align-items:center; gap:12px; color:var(--mute); text-align:center }
@@ -1745,6 +1738,7 @@ const AGENT_FALLBACK = lucide('<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rec
 const MACHINE_ICON = lucide('<path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/>');
 const FOLDER_ICON = lucide('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>');
 const CHEVRON_RIGHT_SVG = lucide('<path d="m9 18 6-6-6-6"/>');
+const CHEVRON_LEFT_SVG = lucide('<path d="m15 18-6-6 6-6"/>');
 const agentIcon = (provider) => AGENT_ICONS[provider] ?? AGENT_FALLBACK;
 const autoLabel = (s) => (Object.hasOwn(AUTO_LABEL, String(s.auto)) ? t(`session.auto.${s.auto}`) : t("web.auto"));
 
@@ -2025,12 +2019,16 @@ function goTo(level, key) {
 }
 
 const CRUMB_ICON = { host: () => MACHINE_ICON, agent: (key) => agentIcon(key), project: () => FOLDER_ICON };
-/** 목록 머리: 경로 줄(단계마다 아이콘과 색), 그 아래 접어 둔 지금 연 세션(fold), 세션 수와 작업 중만 보기 스위치. */
+/** 목록 머리: 경로 줄(단계마다 아이콘과 색), 그 아래 접어 둔 현재 세션(fold), 세션 수와 작업 중만 보기 스위치. */
 function drillBar(view, pool, total, fold) {
   const bar = el("div", "drill-bar");
   const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || hasOtherHosts(pool)));
   if (levels.length) {
     const crumbs = el("nav", "crumbs"); crumbs.setAttribute("aria-label", t("web.crumbs"));
+    // 뒤로가기: 고른 단계 가운데 가장 깊은 단계를 다시 고르게 한 단계 위로 간다. 고른 단계가 없으면 비활성(자리는 유지).
+    const picked = view.steps.filter((entry) => !entry.skipped).at(-1), back = button("", () => goTo(picked.level, null), "icon-btn small crumb-back");
+    back.innerHTML = CHEVRON_LEFT_SVG; back.disabled = !picked; back.dataset.focus = "back";
+    back.setAttribute("aria-label", t("web.crumb.back")); back.dataset.tip = t("web.crumb.back"); crumbs.append(back);
     for (const [i, level] of levels.entries()) {
       if (i) { const sep = el("span", "crumb-sep"); sep.innerHTML = CHEVRON_RIGHT_SVG; sep.setAttribute("aria-hidden", "true"); crumbs.append(sep); }
       const step = view.steps.find((entry) => entry.level === level);
@@ -2109,7 +2107,7 @@ function renderSessionList(box) {
   if (pool.length) resolvedScope = view.scope;
   const choosing = !workingOnly && view.level !== null;
   const items = (workingOnly ? view.sessions.filter((s) => isWorking(s)) : choosing ? [] : view.sessions.slice()).sort(sessionOrder);
-  // 고정한 세션과 지금 연 세션이 아래 목록에 없으면 어느 단계에서든 남긴다. 지금 연 세션은 경로 아래에 접어 두고, 고정 목록에는 다시 넣지 않는다.
+  // 고정한 세션과 현재 세션이 아래 목록에 없으면 어느 단계에서든 남긴다. 현재 세션은 경로 아래에 접어 두고, 고정 목록에는 다시 넣지 않는다.
   const outside = sessions.filter((s) => kept(s) && !items.includes(s)).sort(sessionOrder);
   const open = outside.find((s) => s.id === current?.id), pinnedOut = outside.filter((s) => s !== open);
   const fold = open && currentFold(open, show, first, allChips);
@@ -2135,7 +2133,7 @@ function renderSessionList(box) {
   box.append(sessionList(items, `${workingOnly ? "w" : "s"}:${JSON.stringify(view.steps.map((step) => step.key))}`, show, first, { agent: !passed.has("agent"), host: multiHost && !passed.has("host") }));
 }
 
-/** 지금 연 세션 접기. 요약 줄은 이름 한 줄, 펼치면 세션 카드. 열림은 기억해 15초 새로 그리기에도 그대로다. */
+/** 현재 세션 접기. 요약 줄은 이름 한 줄, 펼치면 세션 카드. 열림은 기억해 15초 새로 그리기에도 그대로다. */
 function currentFold(s, show, first, chips) {
   const fold = el("details", "current-fold"), summary = el("summary");
   fold.open = saved("currentFold") === "1";
