@@ -195,7 +195,7 @@ macOS 14.5 이상에서 쓴다. 릴리스마다 GitHub Release에 `Vibecoder-Doc
 
 이후 업데이트는 앱 메뉴의 **업데이트 확인…**으로 한다. 받은 DMG는 sha256, 코드 서명, 묶음 식별자, 버전을 확인한 뒤에만 설치하고, 앱을 종료한 뒤 바꿔 다시 연다. 앱이 있는 폴더에 쓸 수 없으면 바꾸지 않고 릴리스 페이지를 안내하며, 설치 기록은 `~/Library/Logs/Vibecoder Docent/update.log`에 남는다. 0.x 앱에는 이 DMG를 고르는 기능이 없으므로 릴리스 페이지에서 DMG를 한 번 직접 받아 바꾼다 (ADR 0072, 0073, 0081, 0089).
 
-앱은 임시(ad-hoc) 서명만 되어 있고 Apple 공증을 받지 않았다. 처음 한 번은 Finder에서 앱을 우클릭해 "열기"를 고르거나, 터미널에서 다음을 실행한다. 업데이트마다 키체인 허용과 폴더 접근 허가를 다시 물을 수 있다.
+앱은 자체 서명 인증서로 서명되어 있고 Apple 공증을 받지 않았다. 처음 한 번은 Finder에서 앱을 우클릭해 "열기"를 고르거나, 터미널에서 다음을 실행한다. 서명 인증서가 버전마다 같아서 한 번 허락한 폴더 접근은 업데이트 뒤에도 남는다(1.0.0 이하에서 올라올 때 한 번 다시 묻는다, ADR 0098). 키체인 허용은 업데이트 뒤 다시 물을 수 있다.
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Vibecoder Docent.app"
@@ -213,7 +213,7 @@ open "dist/Vibecoder Docent.app"
 
 - 정상 도슨트 서버가 같은 로컬 포트에 있으면 재사용한다.
 - 앱은 `DOCENT_HOME`과 `DOCENT_PORT`(없으면 `config.json`의 `port`, 그것도 없으면 4747)를 따른다. omp 위치는 서버가 찾는다.
-- 로컬 빌드는 임시 서명 앱이다. Apple Developer ID 서명과 공증은 별도 절차이며 이 빌드 명령이 자동으로 수행하지 않는다.
+- 로컬 빌드는 임시 서명 앱이다. `DOCENT_CODESIGN_IDENTITY`(와 필요하면 `DOCENT_CODESIGN_KEYCHAIN`)를 주면 그 인증서로 서명한다. 릴리스는 CI 가 고정 자체 서명 인증서로 서명한다(ADR 0098). Apple Developer ID 서명과 공증은 하지 않는다.
 
 ## 화면 안내
 

@@ -213,3 +213,20 @@ async fn quiesce_holds_config_writes() {
     pending.await.unwrap().unwrap();
     assert_eq!(store.config().await.get("tailscale"), &JsValue::Bool(true));
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn update_config_refuses_unreadable_config_and_keeps_bytes() {
+    use std::os::unix::fs::PermissionsExt;
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.json");
+    std::fs::write(&path, r#"{"host":"x"}"#).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let store = docent_server::store::Store::new(dir.path().to_path_buf());
+    assert!(store.update_config(|_| {}).await.is_err());
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), r#"{"host":"x"}"#);
+}

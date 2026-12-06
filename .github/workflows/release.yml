@@ -107,6 +107,20 @@ jobs:
         shell: bash
       - if: matrix.zig
         run: cargo zigbuild --release --locked -p docent --target "$TARGET"
+      # macOS 실행 파일은 자체 서명 인증서로 서명한다. 임시 서명이면 업데이트마다 macOS 권한을 다시 묻는다.
+      - name: Import code signing certificate
+        if: runner.os == 'macOS'
+        env:
+          MACOS_CODESIGN_P12: ${{ secrets.MACOS_CODESIGN_P12 }}
+          MACOS_CODESIGN_PASSWORD: ${{ secrets.MACOS_CODESIGN_PASSWORD }}
+        run: sh scripts/ci-macos-codesign.sh
+      - name: Sign docent
+        if: runner.os == 'macOS'
+        run: |
+          exe="target/$TARGET/release/docent"
+          codesign --force --sign "$DOCENT_CODESIGN_IDENTITY" --keychain "$DOCENT_CODESIGN_KEYCHAIN" --identifier docent "$exe"
+          codesign --verify --strict "$exe"
+          grep -q 'certificate' <<< "$(codesign -d -r- "$exe")"
       - name: Package and upload (tar.gz)
         if: runner.os != 'Windows'
         run: |
@@ -137,7 +151,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: macos-dmg
-      - name: Build ad-hoc signed universal app and DMG
+      - name: Import code signing certificate
+        env:
+          MACOS_CODESIGN_P12: ${{ secrets.MACOS_CODESIGN_P12 }}
+          MACOS_CODESIGN_PASSWORD: ${{ secrets.MACOS_CODESIGN_PASSWORD }}
+        run: sh scripts/ci-macos-codesign.sh
+      - name: Build signed universal app and DMG
         run: node scripts/build-macos.mjs --tag "$RELEASE_TAG"
       - name: Upload DMG
         env:

@@ -203,7 +203,7 @@ The app is a Tauri window (system WebView) that connects to the Docent server on
 
 Later updates use **Check for Updates…** in the app menu. The downloaded DMG is installed only after its sha256, code signature, bundle identifier, and version are checked; the app quits, swaps itself, and reopens. If the folder holding the app is not writable, nothing is replaced and the release page is shown. The install log is kept at `~/Library/Logs/Vibecoder Docent/update.log`. The 0.x app has no feature to pick this DMG, so download the DMG once from the release page and replace it by hand (ADR 0072, 0073, 0081, 0089).
 
-The app has only an ad-hoc signature and is not Apple notarized. The first time, right-click the app in Finder and choose "Open", or run this in a terminal. Each update may ask again for keychain access and folder access permission.
+The app is signed with a self-signed certificate and is not Apple notarized. The first time, right-click the app in Finder and choose "Open", or run this in a terminal. The signing certificate is the same for every version, so folder access you allowed once stays after updates (coming from 1.0.0 or earlier asks once more, ADR 0098). Keychain access may be asked again after an update.
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Vibecoder Docent.app"
@@ -221,7 +221,7 @@ open "dist/Vibecoder Docent.app"
 
 - A healthy Docent server on the same local port is reused.
 - The app follows `DOCENT_HOME` and `DOCENT_PORT` (otherwise `port` in `config.json`, otherwise 4747). The server finds the omp location.
-- A local build is an ad-hoc signed app. Apple Developer ID signing and notarization are a separate process that this build command does not perform.
+- A local build is an ad-hoc signed app. Set `DOCENT_CODESIGN_IDENTITY` (and `DOCENT_CODESIGN_KEYCHAIN` if needed) to sign with that certificate. Releases are signed by CI with a fixed self-signed certificate (ADR 0098). Apple Developer ID signing and notarization are not done.
 
 ## Screens
 

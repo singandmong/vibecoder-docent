@@ -22,6 +22,8 @@ pub(crate) fn safe_int(v: &JsValue) -> Option<i64> {
 
 pub struct State {
     value: JsValue,
+    /// 파일이 있는데 읽지 못했다. 빈 상태를 실제 파일 위에 저장하지 않도록 `save` 를 막는다.
+    read_failed: bool,
 }
 
 fn is_plain_object(v: &JsValue) -> bool {
@@ -85,7 +87,7 @@ impl State {
     pub fn empty() -> Self {
         let mut obj = JsObject::new();
         normalize(&mut obj);
-        Self { value: JsValue::Object(obj) }
+        Self { value: JsValue::Object(obj), read_failed: false }
     }
 
     /// 파일을 읽는다. 없으면 빈 상태, 읽지 못하거나 깨졌으면 빈 상태와 로그에 쓸 이유(`config.json` 과 같이 물러난다).
@@ -93,14 +95,19 @@ impl State {
         let text = match tokio::fs::read(path).await {
             Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (Self::empty(), None),
-            Err(e) => return (Self::empty(), Some(format!("상태 파일을 읽지 못해 빈 상태로 시작해요: {e}"))),
+            Err(e) => {
+                // 읽지 못한 파일은 비어 있다고 보면 안 된다. 저장을 막아 실제 파일을 덮어쓰지 않는다.
+                let mut state = Self::empty();
+                state.read_failed = true;
+                return (state, Some(format!("상태 파일을 읽지 못해 저장하지 않고 빈 상태로 시작해요: {e}")));
+            }
         };
         match parse(&text) {
             Ok(mut value) if value.as_object().is_some() => {
                 if let Some(obj) = value.as_object_mut() {
                     normalize(obj);
                 }
-                (Self { value }, None)
+                (Self { value, read_failed: false }, None)
             }
             Ok(_) => (Self::empty(), Some("상태 파일이 망가져 빈 상태로 시작해요: 객체가 아니에요".to_string())),
             Err(e) => (Self::empty(), Some(format!("상태 파일이 망가져 빈 상태로 시작해요: {e}"))),
@@ -252,11 +259,41 @@ impl State {
         self.set("focuses", object([]));
     }
 
+    /// 파일이 있었는데 읽지 못했다. 이때 `save` 는 늘 실패한다.
+    pub fn read_failed(&self) -> bool {
+        self.read_failed
+    }
+
     /// 2칸 들여쓰기 + LF 로 원자적으로 교체한다(0600).
     pub async fn save(&self, path: &Path) -> std::io::Result<()> {
+        if self.read_failed {
+            return Err(std::io::Error::other("상태 파일을 읽지 못한 채라 저장하지 않아요"));
+        }
         let mut text = stringify_indent(&self.value, "  ").unwrap_or_default();
         text.push('\n');
         write_atomic(path, text.as_bytes()).await
+    }
+}
+
+#[cfg(all(test, unix))]
+mod unreadable_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[tokio::test]
+    async fn unreadable_file_is_never_overwritten() {
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("telegram.json");
+        std::fs::write(&path, r#"{"style":"x"}"#).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let (state, problem) = State::load(&path).await;
+        assert!(problem.is_some());
+        assert!(state.save(&path).await.is_err());
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), r#"{"style":"x"}"#);
     }
 }
 

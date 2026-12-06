@@ -170,6 +170,7 @@ crates/docent-server/src/secret.rs	docent: 비밀 저장소가 제때 답하지 
 crates/docent-server/src/secret.rs	docent: 비밀 저장소의 늦은 답으로 Jev 를 켰어요
 crates/docent-server/src/secret.rs	docent: 비밀 저장소에서 Jev 키를 읽어 켰어요
 crates/docent-server/src/secret.rs	docent: 비밀 저장소에서 {name} 을 읽지 못해 키 없이 가요 ({reason})
+crates/docent-server/src/server.rs	docent: 도슨트 기록 폴더({})를 읽을 수 없어 시작하지 않아요 ({e}). macOS 라면 시스템 설정 > 개인정보 보호 및 보안 에서 docent 의 접근을 허용하세요.
 crates/docent-server/src/server.rs	docent: 언어 설정을 저장하지 못했어요 ({}). 이번에는 한국어로 시작해요.
 crates/docent-server/src/server.rs	docent: 임시 폴더를 만들지 못했어요 ({e})
 crates/docent-server/src/server.rs	docent: 프롬프트를 쓰지 못했어요 ({e})
@@ -268,7 +269,8 @@ crates/docent-server/src/telegram/follow.rs	세션을 구독하지 못했어요
 crates/docent-server/src/telegram/follow.rs	미리 설명에 붙지 못했어요
 crates/docent-server/src/telegram/menu.rs	editMessageText 실패
 crates/docent-server/src/telegram/settings.rs	프로필을 읽지 못했어요
-crates/docent-server/src/telegram/state.rs	상태 파일을 읽지 못해 빈 상태로 시작해요: {e}
+crates/docent-server/src/telegram/state.rs	상태 파일을 읽지 못해 저장하지 않고 빈 상태로 시작해요: {e}
+crates/docent-server/src/telegram/state.rs	상태 파일을 읽지 못한 채라 저장하지 않아요
 crates/docent-server/src/telegram/state.rs	상태 파일이 망가져 빈 상태로 시작해요: 객체가 아니에요
 crates/docent-server/src/telegram/state.rs	상태 파일이 망가져 빈 상태로 시작해요: {e}
 crates/docent-server/src/telegram/update.rs	서버가 내려가는 중이에요

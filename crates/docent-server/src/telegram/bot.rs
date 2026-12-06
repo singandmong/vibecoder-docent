@@ -339,9 +339,13 @@ impl Bot {
         Duration::try_from_secs_f64(retry_after.unwrap_or(1.0) * self.timing.retry_unit.as_secs_f64()).unwrap_or(LONGEST_WAIT).min(LONGEST_WAIT)
     }
 
-    /// 실패는 로그만 남긴다.
+    /// 실패는 로그만 남긴다. 상태 파일을 읽지 못한 채면(시작할 때 이미 한 번 알림) 조용히 넘어간다.
     pub(super) async fn save(&self) {
-        if let Err(e) = self.save_checked().await {
+        let state = self.state.lock().await;
+        if state.read_failed() {
+            return;
+        }
+        if let Err(e) = state.save(&self.home.join("telegram.json")).await {
             self.log_error("상태 파일을 저장하지 못했어요", &e.to_string());
         }
     }

@@ -84,6 +84,47 @@ pub(crate) async fn accept_until(listener: TcpListener, router: Router, closed: 
     }
 }
 
+/// 기록 폴더나 `config.json` 이 있는데 읽을 수 없으면(macOS 개인정보 보호 거부 등) 빈 상태로 시작해 덮어쓰지 않도록 막는다. 없는 것은 처음 실행이라 괜찮다.
+/// Windows 의 잠깐 잠금(`store::locked`)은 짧게 다시 시도한다.
+fn check_home_readable(home: &std::path::Path) -> std::io::Result<()> {
+    let not_missing = |r: std::io::Result<()>| match r {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    };
+    not_missing(std::fs::read_dir(home).map(drop))?;
+    let mut attempt = 0u64;
+    loop {
+        match std::fs::read(home.join("config.json")) {
+            Err(e) if attempt < 20 && crate::store::locked(&e) => {
+                std::thread::sleep(std::time::Duration::from_millis(10 + attempt * 10));
+                attempt += 1;
+            }
+            other => return not_missing(other.map(drop)),
+        }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::check_home_readable;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn unreadable_config_refuses_and_missing_is_fine() {
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        assert!(check_home_readable(&dir.path().join("none")).is_ok());
+        assert!(check_home_readable(dir.path()).is_ok());
+        let cfg = dir.path().join("config.json");
+        std::fs::write(&cfg, "{}").unwrap();
+        std::fs::set_permissions(&cfg, std::fs::Permissions::from_mode(0o000)).unwrap();
+        assert!(check_home_readable(dir.path()).is_err());
+        std::fs::set_permissions(&cfg, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+}
+
 /// 이 컴퓨터에서 뜬 서버. 시험과 `docent serve` 가 쓴다. 신호를 받으면 0.x 와 같은 차례로 정리하고 끝낸다.
 pub async fn serve() -> ExitCode {
     let env = settings::process_env;
@@ -94,6 +135,10 @@ pub async fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let Err(e) = check_home_readable(&home) {
+        eprintln!("docent: 도슨트 기록 폴더({})를 읽을 수 없어 시작하지 않아요 ({e}). macOS 라면 시스템 설정 > 개인정보 보호 및 보안 에서 docent 의 접근을 허용하세요.", home.display());
+        return ExitCode::FAILURE;
+    }
     let store = Store::new(home.clone());
     // 처음 언어 정하기의 서버 쪽(ADR 0095 1절). 서비스로 뜬 서버는 고정한 LANG 을 믿지 않는다: macOS 는 사용자 기본 설정(AppleLanguages), 다른 OS 는 en.
     let os_language = || if crate::update::supervised() && !cfg!(target_os = "macos") { Some("en".to_string()) } else { docent_core::i18n::os_language() };

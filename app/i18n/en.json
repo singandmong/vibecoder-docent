@@ -387,6 +387,7 @@
   "server.settings.no_home": "Could not find the home folder. Set DOCENT_HOME.",
   "server.share.no_tailscale": "No Tailscale address was found. Check that Tailscale is running.",
   "server.store.answer_missing": "The original answer for this completed request was not found. It won't be generated again, to avoid running twice.",
+  "server.store.config_unreadable": "Could not read the settings file (config.json), so nothing was changed ({error}). On macOS, allow docent access in Privacy & Security.",
   "server.store.default_profile": "Default",
   "server.store.name_long": "The name must be {max} characters or fewer.",
   "server.store.name_string": "The name must be a string.",

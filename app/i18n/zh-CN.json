@@ -387,6 +387,7 @@
   "server.settings.no_home": "找不到主文件夹。请设置 DOCENT_HOME。",
   "server.share.no_tailscale": "找不到 Tailscale 地址。请确认 Tailscale 已开启。",
   "server.store.answer_missing": "找不到已完成请求的原始回答。为避免重复运行，不会重新生成。",
+  "server.store.config_unreadable": "无法读取设置文件(config.json)，未作更改（{error}）。在 macOS 上，请在隐私与安全性中允许 docent 访问。",
   "server.store.default_profile": "默认",
   "server.store.name_long": "名称不能超过 {max} 个字符。",
   "server.store.name_string": "名称必须是字符串。",

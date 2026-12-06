@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// macOS 앱 빌드(계획 §7, P5 계약 7): Tauri 앱과 `docent` 를 한 `.app` 에 담고 ad-hoc 서명한 뒤 DMG 를 만든다.
+// macOS 앱 빌드(계획 §7, P5 계약 7): Tauri 앱과 `docent` 를 한 `.app` 에 담고 서명한 뒤 DMG 를 만든다.
+// 서명은 DOCENT_CODESIGN_IDENTITY 가 있으면 그 인증서(릴리스 CI, ADR 0098), 없으면 ad-hoc.
 // Tauri CLI 없이 cargo 로 빌드하고 Info.plist 는 여기서 쓴다. 두 macOS target 이 있으면 `lipo` 로 universal.
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -21,7 +22,7 @@ const MAC_TARGETS = { "aarch64-apple-darwin": "arm64", "x86_64-apple-darwin": "x
 function usage() {
   console.log([
     "Usage: node scripts/build-macos.mjs [--output <path.app>] [--tag v1.0.0-rc.1]",
-    "Builds an ad-hoc signed (not notarized) macOS app bundle and DMG.",
+    "Builds a signed (not notarized) macOS app bundle and DMG: DOCENT_CODESIGN_IDENTITY (and DOCENT_CODESIGN_KEYCHAIN) if set, otherwise ad-hoc.",
     "Universal when both aarch64-apple-darwin and x86_64-apple-darwin targets are installed; otherwise one architecture (universal: false).",
   ].join("\n"));
 }
@@ -194,8 +195,17 @@ async function main() {
     await writeFile(join(app, "Contents/Info.plist"), infoPlist({ version }));
     run("/usr/bin/plutil", ["-lint", "-s", join(app, "Contents/Info.plist")]);
     // Developer ID 서명과 공증이 아니므로 내려받은 앱은 처음 한 번 Gatekeeper 확인이 필요하다 (ADR 0073). DMG 를 만들기 전에 서명한다.
-    run("codesign", ["--force", "--deep", "--sign", "-", app]);
+    // 릴리스 CI 는 DOCENT_CODESIGN_IDENTITY(자체 서명 인증서)로 서명해 macOS 권한이 업데이트 뒤에도 남게 한다. 없으면 임시(adhoc) 서명.
+    const identity = process.env.DOCENT_CODESIGN_IDENTITY || "-";
+    const keychain = identity !== "-" && process.env.DOCENT_CODESIGN_KEYCHAIN ? ["--keychain", process.env.DOCENT_CODESIGN_KEYCHAIN] : [];
+    run("codesign", ["--force", "--deep", "--sign", identity, ...keychain, app]);
     run("codesign", ["--verify", "--deep", "--strict", app]);
+    if (identity !== "-") {
+      for (const path of [app, join(app, "Contents/MacOS/docent")]) {
+        const requirement = execFileSync("codesign", ["-d", "-r-", path], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+        if (!requirement.includes("certificate")) throw new Error(`${path} is not signed with the certificate: ${requirement.trim()}`);
+      }
+    }
 
     if (await lstat(output).catch(() => null)) await rm(output, { recursive: true });
     await rename(app, output);

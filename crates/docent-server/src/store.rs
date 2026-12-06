@@ -55,19 +55,53 @@ fn empty_state(lang: Lang) -> JsValue {
     ])
 }
 
-/// 임시 파일로 원본을 바꾼다. Windows 는 대상 파일을 백신, 인덱서나 방금 읽은 핸들이 잠시 잡고 있으면 rename 이 실패한다.
-/// 잠금은 곧 풀리므로 짧게 다시 시도한다. 다른 오류와 POSIX 에서는 첫 실패를 그대로 돌려준다 (ADR 0062).
-async fn replace_file(temp: &Path, target: &Path) -> io::Result<()> {
+/// Windows 에서 백신, 인덱서나 방금 읽은 핸들이 파일을 잠시 잡고 있는 오류인가. POSIX 에서는 늘 거짓.
+pub fn locked(e: &io::Error) -> bool {
     // ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION, ERROR_BUSY
     const LOCKED: [i32; 4] = [5, 32, 33, 170];
+    cfg!(windows) && (e.kind() == io::ErrorKind::PermissionDenied || e.raw_os_error().is_some_and(|c| LOCKED.contains(&c)))
+}
+
+/// 임시 파일로 원본을 바꾼다. Windows 는 대상 파일이 잠시 잠겨 있으면 rename 이 실패한다.
+/// 잠금은 곧 풀리므로 짧게 다시 시도한다. 다른 오류와 POSIX 에서는 첫 실패를 그대로 돌려준다 (ADR 0062).
+async fn replace_file(temp: &Path, target: &Path) -> io::Result<()> {
     let mut attempt = 0u64;
     loop {
         match fs::rename(temp, target).await {
-            Err(e) if cfg!(windows) && attempt < 20 && (e.kind() == io::ErrorKind::PermissionDenied || e.raw_os_error().is_some_and(|c| LOCKED.contains(&c))) => {
+            Err(e) if attempt < 20 && locked(&e) => {
                 tokio::time::sleep(Duration::from_millis(10 + attempt * 10)).await;
                 attempt += 1;
             }
             other => return other,
+        }
+    }
+}
+
+/// 파일을 읽는다. Windows 의 잠깐 잠금은 `replace_file` 과 같이 짧게 다시 시도한다.
+async fn read_retrying(path: &Path) -> io::Result<Vec<u8>> {
+    let mut attempt = 0u64;
+    loop {
+        match fs::read(path).await {
+            Err(e) if attempt < 20 && locked(&e) => {
+                tokio::time::sleep(Duration::from_millis(10 + attempt * 10)).await;
+                attempt += 1;
+            }
+            other => return other,
+        }
+    }
+}
+
+/// `config.json` 글을 객체로. 비었거나 깨졌으면 `{}`.
+fn parse_config(text: &str) -> JsValue {
+    if text.trim().is_empty() {
+        return object([]);
+    }
+    match parse(text) {
+        Ok(value) if value.as_object().is_some() => value,
+        Ok(_) => object([]),
+        Err(e) => {
+            eprintln!("docent: config.json 을 읽지 못했어요 ({e}). 무시하고 계속해요.");
+            object([])
         }
     }
 }
@@ -659,24 +693,19 @@ impl Store {
 
     /// `config.json` — `{host, peers:{이름: URL}, ...}`. 없거나 읽을 수 없거나 깨졌으면 `{}`. 비밀값은 여기 두지 않는다.
     pub async fn config(&self) -> JsValue {
-        let text = fs::read(self.home.join(CONFIG_FILE)).await.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
-        if text.is_empty() {
-            return object([]);
-        }
-        match parse(&text) {
-            Ok(value) if value.as_object().is_some() => value,
-            Ok(_) => object([]),
-            Err(e) => {
-                eprintln!("docent: config.json 을 읽지 못했어요 ({e}). 무시하고 계속해요.");
-                object([])
-            }
-        }
+        read_retrying(&self.home.join(CONFIG_FILE)).await.map_or_else(|_| object([]), |b| parse_config(&String::from_utf8_lossy(&b)))
     }
 
     /// `config.json` 을 잠금 안에서 읽고, 고치고, 원자적으로 쓴다. 다른 쓰기와 섞여 서로의 항목을 지우지 않는다.
+    /// 파일이 있는데 읽지 못하면(macOS 개인정보 보호 거부 등) `{}` 에 덧씌워 기존 설정을 잃지 않도록 쓰지 않는다.
     pub async fn update_config(&self, change: impl FnOnce(&mut JsObject)) -> Result<JsValue> {
         let _turn = self.config_lock.lock().await;
-        let mut next = jv::spread(&self.config().await);
+        let current = match read_retrying(&self.home.join(CONFIG_FILE)).await {
+            Ok(bytes) => parse_config(&String::from_utf8_lossy(&bytes)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => object([]),
+            Err(e) => return Err(Error::internal(t_with(self.lang(), "server.store.config_unreadable", &[("error", &e.to_string())]))),
+        };
+        let mut next = jv::spread(&current);
         change(&mut next);
         let next = JsValue::Object(next);
         self.write_json(CONFIG_FILE, &next).await?;
