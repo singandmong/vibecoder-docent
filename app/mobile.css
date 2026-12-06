@@ -18,7 +18,6 @@
   body.side-collapsed .aside-tools { flex-direction:row; margin-left:auto }
   #sideToggle, #pipBtn, .resizer { display:none }
   aside h1 { flex-wrap:nowrap; gap:6px }
-  .brand-name { font-size:14px }
   /* 버튼은 36px로 보이고 손가락이 닿는 영역은 44px. 오른쪽 아이콘(새로고침, 즐겨찾기만 보기, 카드 별)은 한 세로줄에 선다. */
   :root { --tool:36px; --pin:36px; --star:36px; --side-pad:12px }
   .icon-btn, .icon-btn.small { width:36px; height:36px; flex:none }
