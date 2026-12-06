@@ -24,5 +24,6 @@ pub mod slots;
 pub mod telegram_format;
 pub mod thread;
 pub mod trim;
+pub mod version;
 pub mod watch;
 pub mod work_map;

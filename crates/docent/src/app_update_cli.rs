@@ -8,7 +8,7 @@ use docent_server::app_update::{self, Plan, RealOs, Tools};
 
 use crate::cli::lang;
 
-const CURRENT: &str = docent_core::VERSION;
+const CURRENT: &str = docent_core::RELEASE;
 const USAGE: &str = "usage: docent __app-update [--app-pid N]";
 
 pub fn update(args: &[String]) -> ExitCode {
@@ -30,7 +30,7 @@ pub fn update(args: &[String]) -> ExitCode {
         .enable_all()
         .build()
         .map_err(|e| t_with(lang(), "cli.runtime_failed", &[("error", &e.to_string())]))
-        .and_then(|runtime| runtime.block_on(app_update::start_app_only(env!("CARGO_PKG_VERSION"), app_pid, lang())).map_err(|e| e.message));
+        .and_then(|runtime| runtime.block_on(app_update::start_app_only(CURRENT, app_pid, lang())).map_err(|e| e.message));
     match started {
         Ok(Some(version)) => {
             println!("docent: {}", t_with(lang(), "cli.app_update.started", &[("version", &version)]));

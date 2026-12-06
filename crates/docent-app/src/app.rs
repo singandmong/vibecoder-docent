@@ -18,6 +18,8 @@ use tauri_plugin_opener::OpenerExt;
 use crate::policy::{self, Nav, Row, UpdateStep};
 
 const VERSION: &str = concat!(env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR"), ".", env!("CARGO_PKG_VERSION_PATCH"));
+/// 사람에게 보이는 전체 버전(`1.0.0-rc.N` 포함). 업데이트 확인은 이것으로 비교한다. 서버와 맞대는 `version` 은 `VERSION`.
+const RELEASE: &str = env!("CARGO_PKG_VERSION");
 const RELEASE_PAGE: &str = "https://github.com/singandmong/vibecoder-docent/releases/latest";
 /// 0.x `main.cjs:21-22`, `fetchUpdateInfo` 15초.
 const HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
@@ -403,8 +405,8 @@ fn update(app: &AppHandle) -> Result<(), String> {
     // 서버는 업데이트나 KeepAlive 로 다시 떴을 수 있으니 판정 직전에 지금 서버의 pid 를 묻는다.
     let server_exe = health(&a.base).and_then(|h| h.pid).and_then(pid_path);
     let row = policy::update_row(server_exe.as_deref(), &exe, lang);
-    let latest_note = || t_with(lang, "mac.update.latest", &[("version", VERSION)]);
-    let latest = match policy::update_step(&info, VERSION, row.as_ref().unwrap_or(&Row::AppOnly), lang)? {
+    let latest_note = || t_with(lang, "mac.update.latest", &[("version", RELEASE)]);
+    let latest = match policy::update_step(&info, RELEASE, row.as_ref().unwrap_or(&Row::AppOnly), lang)? {
         UpdateStep::Latest => {
             say(app, title(), &latest_note());
             return Ok(());
@@ -422,7 +424,7 @@ fn update(app: &AppHandle) -> Result<(), String> {
             return Ok(());
         }
     };
-    let detail = t_with(lang, "mac.update.offer_detail", &[("version", VERSION)]);
+    let detail = t_with(lang, "mac.update.offer_detail", &[("version", RELEASE)]);
     if !ask(app, &t_with(lang, "mac.update.offer_title", &[("version", &latest)]), &detail, t(lang, "mac.update.get"), t(lang, "mac.update.later")) {
         return Ok(());
     }

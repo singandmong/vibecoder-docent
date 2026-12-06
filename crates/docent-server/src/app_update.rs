@@ -285,7 +285,7 @@ pub trait Os {
     fn alive(&self, pid: u32) -> bool;
     fn terminate(&self, pid: u32);
     fn sleep(&self, d: Duration);
-    /// `/api/health` 의 (version, pid).
+    /// `/api/health` 의 (전체 버전, pid). 전체 버전은 `release`(시험판 꼬리 포함), 없는 옛 서버는 `version`.
     fn health(&self, port: u16) -> Option<(String, u32)>;
 }
 
@@ -327,7 +327,7 @@ impl Os for RealOs {
         stream.read_to_end(&mut raw).ok()?;
         let text = String::from_utf8_lossy(&raw);
         let json = docent_core::js::parse(text.split_once("\r\n\r\n")?.1).ok()?;
-        let version = json.get("version").as_str()?.to_utf8_lossy();
+        let version = json.get("release").as_str().or_else(|| json.get("version").as_str())?.to_utf8_lossy();
         let pid = match json.get("pid") {
             docent_core::js::JsValue::Number(n) if n.fract() == 0.0 && (2.0..=f64::from(i32::MAX)).contains(n) => *n as u32,
             _ => 0,

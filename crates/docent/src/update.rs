@@ -16,7 +16,7 @@ use crate::cli::{lang, parse_options};
 use crate::doctor::secret_state;
 use crate::server_process::{get_json, port_from, server_at};
 
-const CURRENT: &str = docent_core::VERSION;
+const CURRENT: &str = docent_core::RELEASE;
 /// 서비스 관리자(launchd)가 다시 켜는 서버는 Time Machine 백업 같은 디스크 부하 중에 몇 분 걸릴 수 있다.
 const RESTART_WAIT: Duration = Duration::from_secs(300);
 
@@ -55,8 +55,10 @@ fn post_apply(port: u16) -> Option<(u16, JsValue)> {
     Some((status, js::parse(body).unwrap_or(JsValue::Null)))
 }
 
+/// 서버가 지금 답하는 버전. 전체 버전(`release`, 시험판 꼬리 포함)이 있으면 그것을, 없는(옛) 서버는 `version` 을 쓴다.
 fn server_version(port: u16) -> Option<String> {
-    get_json(port, "/api/health", Duration::from_secs(1))?.get("version").as_str().map(|v| v.to_utf8_lossy())
+    let health = get_json(port, "/api/health", Duration::from_secs(1))?;
+    health.get("release").as_str().or_else(|| health.get("version").as_str()).map(|v| v.to_utf8_lossy())
 }
 
 /// 켜 둔 서버가 설치하고 다시 켜지기를 기다린다.
@@ -96,7 +98,7 @@ fn update_running_server(port: u16) -> Result<(), String> {
 fn check_and_install(port: u16, check_only: bool) -> Result<(), String> {
     let lang = lang();
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| t_with(lang, "cli.runtime_failed", &[("error", &e.to_string())]))?;
-    let info = runtime.block_on(update::check_latest(env!("CARGO_PKG_VERSION"), true, lang)).map_err(|e| e.message)?;
+    let info = runtime.block_on(update::check_latest(CURRENT, true, lang)).map_err(|e| e.message)?;
     if !info.available {
         println!("docent: {}", t_with(lang, "cli.update.latest", &[("version", CURRENT)]));
         return Ok(());

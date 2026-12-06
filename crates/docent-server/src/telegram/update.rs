@@ -51,7 +51,7 @@ impl AppUpdates {
 
 impl UpdatePort for AppUpdates {
     fn version(&self) -> String {
-        self.0.upgrade().map(|app| app.version.to_string()).unwrap_or_default()
+        self.0.upgrade().map(|_| docent_core::RELEASE.to_string()).unwrap_or_default()
     }
 
     fn check(&self, fresh: bool) -> BoxFuture<'_, Result<UpdateInfo, String>> {

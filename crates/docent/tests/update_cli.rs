@@ -9,7 +9,7 @@ use docent_core::i18n::{Lang, t};
 use docent_core::js::{JsValue, parse};
 use docent_server::update::{app_asset_name, binary_asset_name, target_triple};
 
-const CURRENT: &str = docent_core::VERSION;
+const CURRENT: &str = docent_core::RELEASE;
 
 /// 어떤 요청에도 릴리스 `tag` 하나를 답하는 가짜 서버. 주소를 돌려준다.
 fn fake_github(tag: &str) -> String {
@@ -64,6 +64,30 @@ fn check_reports_a_newer_release_without_installing() {
     let out = docent(&["update", "--check", "--port", "1"], &fake_github("v99.0.0"));
     assert!(out.status.success(), "{}", text(&out.stderr));
     assert!(text(&out.stdout).contains(&format!("docent: 새 버전이 있어요 v{CURRENT} → v99.0.0")), "{}", text(&out.stdout));
+}
+
+#[test]
+fn a_prerelease_build_reads_the_list_and_offers_the_newest_candidate_but_never_a_draft() {
+    // 정식 빌드는 목록이 아니라 releases/latest 를 읽으므로 이 경로가 없다(그 경로는 check_reports_a_newer_release_without_installing).
+    if !CURRENT.contains('-') {
+        return;
+    }
+    let (major, minor, patch) = (env!("CARGO_PKG_VERSION_MAJOR"), env!("CARGO_PKG_VERSION_MINOR"), env!("CARGO_PKG_VERSION_PATCH"));
+    let base = format!("{major}.{minor}.{patch}");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let api = format!("http://{}", listener.local_addr().unwrap());
+    let asset = |v: &str| format!(r#"{{"name":"{}","digest":"sha256:{}","browser_download_url":"{api}/asset"}}"#, binary_asset_name(v, target_triple().unwrap_or("none")), "a".repeat(64));
+    let item = |tag: &str, pre: bool, draft: bool| format!(r#"{{"tag_name":"v{tag}","draft":{draft},"prerelease":{pre},"assets":[{}]}}"#, asset(tag));
+    let body = format!("[{},{},{}]", item(&format!("{base}-rc.1000"), true, true), item(&format!("{base}-rc.999"), true, false), item("0.9.0", false, false));
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let _ = stream.read(&mut [0u8; 4096]);
+            let _ = stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes());
+        }
+    });
+    let out = docent(&["update", "--check", "--port", "1"], &api);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains(&format!("v{CURRENT} → v{base}-rc.999")), "{}", text(&out.stdout));
 }
 
 #[test]

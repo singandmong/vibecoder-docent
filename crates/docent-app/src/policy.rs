@@ -75,9 +75,9 @@ fn xyz(version: &str) -> Option<[u64; 3]> {
     parts.next().is_none().then_some(out)
 }
 
-/// `latest` 가 `current` 보다 새 X.Y.Z 인가(0.x `updater.isNewer`).
+/// `latest` 가 `current` 보다 새 버전인가. 시험판 순서를 따른다(`1.0.0-rc.5 < 1.0.0-rc.10 < 1.0.0`, 서버와 같은 규칙).
 pub fn is_newer(latest: &str, current: &str) -> bool {
-    matches!((xyz(latest), xyz(current)), (Some(l), Some(c)) if l > c)
+    docent_core::version::is_newer(latest, current)
 }
 
 /// 서버 버전이 앱과 다를 때 메뉴에 보일 비활성 줄.
@@ -165,8 +165,10 @@ pub enum UpdateStep {
 /// `GET /api/update?fresh=1` 응답으로 다음 단계를 정한다. 서버가 다른 버전일 수 있어 앱 버전과 비교한다(0.x `updateApp`).
 /// 행 1 은 서버가 바꾸므로 `canInstall`·`reason` 을, 행 3 은 앱 파일만 받으므로 `app`·`appReason` 을 본다.
 pub fn update_step(info: &Value, app_version: &str, row: &Row, lang: Lang) -> Result<UpdateStep, String> {
-    let latest = info.get("latest").and_then(Value::as_str).filter(|v| xyz(v).is_some()).ok_or(t(lang, "mac.update.check_failed"))?;
-    if !is_newer(latest, app_version) {
+    let latest = info.get("latest").and_then(Value::as_str).filter(|v| docent_core::version::parse(v).is_some()).ok_or(t(lang, "mac.update.check_failed"))?;
+    // 정식 앱에는 시험판을 제안하지 않는다.
+    let pre = |v: &str| docent_core::version::parse(v).is_some_and(|v| v.is_prerelease());
+    if !is_newer(latest, app_version) || (pre(latest) && !pre(app_version)) {
         return Ok(UpdateStep::Latest);
     }
     let text = |key: &str| info.get(key).and_then(Value::as_str).map(str::to_string);
@@ -324,5 +326,9 @@ mod tests {
         assert_eq!(step(&json!({"latest":"0.39.0"}), "0.38.4", &Row::Server), Ok(UpdateStep::Refuse(t(Lang::Ko, "mac.update.cannot_install").into())));
         assert_eq!(update_step(&json!({"latest":"0.39.0"}), "0.38.4", &Row::Server, Lang::ZhCn), Ok(UpdateStep::Refuse(t(Lang::ZhCn, "mac.update.cannot_install").into())));
         assert!(step(&json!({"error":"x"}), "0.38.4", &Row::Server).is_err());
+        // 시험판 앱은 더 새 시험판을 제안받고, 정식 앱은 시험판을 제안받지 않는다.
+        let rc = json!({"latest":"1.0.0-rc.6","canInstall":true});
+        assert_eq!(step(&rc, "1.0.0-rc.5", &Row::Server), Ok(UpdateStep::Offer("1.0.0-rc.6".into())));
+        assert_eq!(step(&json!({"latest":"1.0.1-rc.1","canInstall":true}), "1.0.0", &Row::Server), Ok(UpdateStep::Latest));
     }
 }

@@ -9,7 +9,7 @@ use docent_core::js::JsValue;
 use super::bot::{Bot, button, clip, keyboard, lock};
 use crate::jv::{is_str, object, s, string_or_empty};
 use crate::learning;
-use crate::update::is_newer;
+use docent_core::version::is_newer;
 
 /// 언어 버튼. 이름은 그 언어 자신의 이름이라 어느 화면 언어에서도 같다(웹 설정창과 같은 글).
 const LANGUAGES: [(Lang, &str); 3] = [(Lang::Ko, "한국어"), (Lang::En, "English"), (Lang::ZhCn, "简体中文")];

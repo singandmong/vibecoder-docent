@@ -2740,7 +2740,7 @@ const sleepMs = (ms) => new Promise((done) => setTimeout(done, ms));
 async function waitForVersion(version, status) {
   for (let i = 0; i < 300; i++) {
     await sleepMs(1000);
-    try { if ((await server.health()).version === version) return true; } catch { status.textContent = t("web.update.waiting"); }
+    try { const health = await server.health(); if ((health.release ?? health.version) === version) return true; } catch { status.textContent = t("web.update.waiting"); }
   }
   return false;
 }

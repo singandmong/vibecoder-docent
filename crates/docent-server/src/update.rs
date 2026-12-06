@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsValue, parse};
+use docent_core::version;
 use reqwest::Url;
 use sha2::{Digest, Sha256};
 
@@ -21,6 +22,8 @@ use crate::error::{Error, Result};
 use crate::jv::{object, s, set};
 
 pub const RELEASE_API: &str = "https://api.github.com/repos/singandmong/vibecoder-docent/releases/latest";
+/// 시험판 채널: 초안이 아닌 최근 릴리스 목록(시험판 포함).
+pub const PRERELEASE_API: &str = "https://api.github.com/repos/singandmong/vibecoder-docent/releases?per_page=20";
 /// 릴리스 자산 주소의 경로 접두(정규화한 뒤 비교한다).
 const DOWNLOAD_PATH: &str = "/singandmong/vibecoder-docent/releases/download/";
 const CHECK_CACHE: Duration = Duration::from_secs(5 * 60);
@@ -31,26 +34,25 @@ const MAX_API: u64 = 4 * 1024 * 1024;
 /// 압축 파일 안에서 찾는 실행 파일 이름.
 const EXE_NAME: &str = if cfg!(windows) { "docent.exe" } else { "docent" };
 
-/// `v1.2.3` 또는 `1.2.3` 을 `[1, 2, 3]` 으로. 시험판(`1.2.3-rc.1`)이나 다른 모양은 None.
-pub fn parse_version(text: &str) -> Option<[u64; 3]> {
-    let text = text.trim();
-    let mut parts = text.strip_prefix('v').unwrap_or(text).split('.');
-    let mut out = [0u64; 3];
-    for slot in &mut out {
-        let part = parts.next()?;
-        if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) {
-            return None;
-        }
-        *slot = part.parse().ok()?;
-    }
-    parts.next().is_none().then_some(out)
+/// 시험판(`1.0.0-rc.N`)을 쓰는 사람은 시험판도 업데이트 대상으로 본다(ADR 0096). 정식 버전은 그대로 정식 릴리스만 본다.
+fn is_prerelease(current: &str) -> bool {
+    version::parse(current).is_some_and(|v| v.is_prerelease())
 }
 
-/// `latest` 가 `current` 보다 새 버전인가. 읽을 수 없으면 거짓.
-pub fn is_newer(latest: &str, current: &str) -> bool {
-    // 현재 버전의 `-rc.N` 같은 꼬리는 같은 X.Y.Z 의 정식 버전보다 오래된 것으로 본다. 최신 쪽 시험판은 읽지 않는다.
-    let (base, pre) = current.split_once('-').map_or((current, false), |(base, _)| (base, true));
-    matches!((parse_version(latest), parse_version(base)), (Some(a), Some(b)) if a > b || (pre && a == b))
+/// GitHub `prerelease` 표시나 태그(`-rc.N`) 중 하나라도 시험판이면 시험판이다.
+fn release_is_pre(r: &JsValue) -> bool {
+    r.get("prerelease").truthy() || r.get("tag_name").as_str().is_some_and(|t| is_prerelease(&t.to_utf8_lossy()))
+}
+
+/// 릴리스 목록(또는 하나)에서 받을 만한 가장 새 릴리스. 초안과 읽을 수 없는 태그는 건너뛰고, 시험판은 `allow_pre` 일 때만 본다.
+fn pick_release(body: &JsValue, allow_pre: bool) -> Option<&JsValue> {
+    let items = body.as_array().map(Vec::as_slice).unwrap_or(std::slice::from_ref(body));
+    items
+        .iter()
+        .filter(|r| !r.get("draft").truthy() && (allow_pre || !release_is_pre(r)))
+        .filter_map(|r| Some((version::parse(&r.get("tag_name").as_str()?.to_utf8_lossy())?, r)))
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, r)| r)
 }
 
 /// 릴리스 자산 하나. 주소와 sha256 은 서버 안에만 있고 `/api/update` 응답의 맨 위에는 없다.
@@ -146,11 +148,16 @@ fn trusted_asset_url(raw: &str, trust_any: bool) -> Option<String> {
     (trust_any || github).then(|| url.to_string())
 }
 
-/// GitHub 릴리스 JSON 을 읽는다. 시험판과 초안, 읽을 수 없는 태그는 None(호출한 쪽이 502 로 알린다).
+/// GitHub 릴리스 JSON 을 읽는다. 초안과 읽을 수 없는 태그는 None(호출한 쪽이 502 로 알린다). 시험판은 현재 버전도 시험판일 때만 읽는다.
+/// `latest` 는 태그에서 `v` 를 뗀 전체 버전(`1.0.0-rc.6`)이고 자산 이름도 이것으로 만든다.
 pub fn parse_release(release: &JsValue, current: &str, trust_any_url: bool, target: Option<&str>) -> Option<Latest> {
-    let latest = release.get("tag_name").as_str().and_then(|t| parse_version(&t.to_utf8_lossy())).map(|[a, b, c]| format!("{a}.{b}.{c}"));
-    let latest = latest.filter(|_| !release.get("draft").truthy() && !release.get("prerelease").truthy())?;
-    let available = is_newer(&latest, current);
+    let tag = release.get("tag_name").as_str()?.to_utf8_lossy();
+    let latest = tag.trim().strip_prefix('v').unwrap_or(tag.trim()).to_string();
+    version::parse(&latest)?;
+    if release.get("draft").truthy() || (release_is_pre(release) && !is_prerelease(current)) {
+        return None;
+    }
+    let available = version::is_newer(&latest, current);
     let check = |name: &str| -> std::result::Result<Asset, &'static str> {
         let assets = release.get("assets").as_array().map(Vec::as_slice).unwrap_or_default();
         let asset = assets.iter().find(|a| a.get("name").as_str().is_some_and(|n| n.to_utf8_lossy() == name)).ok_or("server.update.no_asset")?;
@@ -223,12 +230,15 @@ pub fn test_mode() -> bool {
 
 static CACHE: Mutex<Option<(Instant, String, Latest)>> = Mutex::new(None);
 
-/// 가장 새 정식 릴리스를 확인한다. 같은 주소와 버전의 결과는 5분 동안 다시 쓴다(`fresh` 면 건너뛴다). 오류 글은 `lang`.
+/// 가장 새 릴리스를 확인한다. 현재 버전이 시험판이면 시험판 포함 목록(`releases?per_page=20`)에서, 아니면 `releases/latest`(정식)에서 고른다.
+/// 같은 주소, 채널, 버전의 결과는 5분 동안 다시 쓴다(`fresh` 면 건너뛴다). 오류 글은 `lang`.
 pub async fn check_latest(current: &str, fresh: bool, lang: Lang) -> Result<Latest> {
-    let api = std::env::var("DOCENT_UPDATE_API").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| RELEASE_API.to_string());
+    let pre = is_prerelease(current);
+    let default_api = if pre { PRERELEASE_API } else { RELEASE_API };
+    let api = std::env::var("DOCENT_UPDATE_API").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| default_api.to_string());
     let target = target_triple();
-    let trust_any_url = api != RELEASE_API;
-    let key = format!("{api}|{current}|{}", target.unwrap_or(""));
+    let trust_any_url = api != default_api;
+    let key = format!("{api}|{}|{current}|{}", if pre { "pre" } else { "stable" }, target.unwrap_or(""));
     if !fresh {
         let cache = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((_, _, value)) = cache.as_ref().filter(|(at, k, _)| *k == key && at.elapsed() < CHECK_CACHE) {
@@ -248,7 +258,9 @@ pub async fn check_latest(current: &str, fresh: bool, lang: Lang) -> Result<Late
     }
     let body = read_capped(response, MAX_API, lang).await.map_err(|why| unreachable(&why))?;
     let release = parse(&String::from_utf8_lossy(&body)).unwrap_or(JsValue::Null);
-    let value = parse_release(&release, current, trust_any_url, target).ok_or_else(|| Error::new(502, t(lang, "server.update.no_release")))?;
+    let value = pick_release(&release, pre)
+        .and_then(|release| parse_release(release, current, trust_any_url, target))
+        .ok_or_else(|| Error::new(502, t(lang, "server.update.no_release")))?;
     *CACHE.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), key, value.clone()));
     Ok(value)
 }
@@ -542,9 +554,9 @@ async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy, lang: 
         return install_app(app, expect, busy, bundle, lang).await;
     }
     let Some(exe) = installable_exe_blocking().await else { return Err(Error::new(403, t(lang, "server.update.not_installable"))) };
-    let latest = check_latest(env!("CARGO_PKG_VERSION"), true, lang).await?;
+    let latest = check_latest(docent_core::RELEASE, true, lang).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
-        return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
+        return Ok(object([("updated", JsValue::Bool(false)), ("current", s(docent_core::RELEASE)), ("latest", s(&latest.latest))]));
     }
     let Some(file) = latest.file.as_ref().filter(|_| latest.installable) else {
         return Err(Error::new(409, t(lang, latest.reason_key.unwrap_or("server.update.no_asset"))));
@@ -554,7 +566,7 @@ async fn install_latest(app: &App, expect: Option<&str>, busy: &mut Busy, lang: 
     let port = app.settings.port;
     let restart = tokio::task::spawn_blocking(move || schedule_restart(port, &exe)).await.unwrap_or("respawn");
     shutdown_soon(app);
-    Ok(object([("updated", JsValue::Bool(true)), ("from", s(app.version)), ("to", s(&latest.latest)), ("restart", s(restart))]))
+    Ok(object([("updated", JsValue::Bool(true)), ("from", s(docent_core::RELEASE)), ("to", s(&latest.latest)), ("restart", s(restart))]))
 }
 
 /// 행 1: 서버 실행 파일이 `.app` 안이면 DMG 로 앱 전체를 바꾼다. 실행자를 띄운 뒤 `restart: "supervisor"` 로 답하고, 실행자가 2초(`GRACE`) 뒤 서비스를 내린다.
@@ -562,14 +574,14 @@ async fn install_app(app: &App, expect: Option<&str>, busy: &mut Busy, bundle: P
     if let Some(reason) = app_update::block_reason(&bundle).await {
         return Err(Error::new(403, t(lang, reason)));
     }
-    let latest = check_latest(env!("CARGO_PKG_VERSION"), true, lang).await?;
+    let latest = check_latest(docent_core::RELEASE, true, lang).await?;
     if !latest.available || expect.is_some_and(|e| e != latest.latest) {
-        return Ok(object([("updated", JsValue::Bool(false)), ("current", s(app.version)), ("latest", s(&latest.latest))]));
+        return Ok(object([("updated", JsValue::Bool(false)), ("current", s(docent_core::RELEASE)), ("latest", s(&latest.latest))]));
     }
     let asset = latest.app.as_ref().ok_or_else(|| Error::new(409, t(lang, latest.app_reason_key.unwrap_or("server.app_update.no_asset"))))?;
     app_update::start_server_row(bundle, asset, &latest.latest, app.settings.port, lang).await?;
     busy.release = false;
-    Ok(object([("updated", JsValue::Bool(true)), ("from", s(app.version)), ("to", s(&latest.latest)), ("restart", s("supervisor"))]))
+    Ok(object([("updated", JsValue::Bool(true)), ("from", s(docent_core::RELEASE)), ("to", s(&latest.latest)), ("restart", s("supervisor"))]))
 }
 
 /// `POST /api/update {apply:true}`. 이 컴퓨터의 주소로 연 화면만 설치할 수 있다. 권한 검사가 먼저다.
@@ -583,7 +595,7 @@ pub async fn apply(app: &App, local: bool) -> Result<JsValue> {
 /// `GET /api/update`. 응답에는 받을 주소와 sha256 을 담지 않는다(서버 안에만 있다). 이유 글은 지금 언어.
 pub async fn status(app: &App, local: bool, fresh: bool) -> Result<JsValue> {
     let lang = app.store.lang();
-    let latest = check_latest(env!("CARGO_PKG_VERSION"), fresh, lang).await?;
+    let latest = check_latest(docent_core::RELEASE, fresh, lang).await?;
     // `.app` 안(행 1)은 DMG 자산과 `.app` 위치 규칙으로 판정한다(계획 §7). 응답 모양은 같다.
     let bundle = app_update::running_bundle();
     let (installable, reason) = if bundle.is_some() { (latest.available && latest.app.is_some(), latest.app_reason_key) } else { (latest.installable, latest.reason_key) };
@@ -652,19 +664,32 @@ mod tests {
     }
 
     #[test]
-    fn versions_compare_by_number_not_text_and_odd_tags_never_count_as_newer() {
-        assert!(is_newer("0.30.0", "0.29.9"));
-        assert!(is_newer("v0.10.0", "0.9.0"), "10 is newer than 9 although it sorts first as text");
-        assert!(!is_newer("0.29.2", "0.29.2"));
-        assert!(!is_newer("0.29.1", "0.29.2"), "an older release is never offered");
-        assert!(!is_newer("1.0.0-rc.1", "0.1.0"));
-        assert!(is_newer("1.0.0", "1.0.0-rc.1"), "a release candidate is older than its release");
-        assert!(!is_newer("1.0.0", "1.0.0"));
-        assert!(is_newer("1.0.1", "1.0.0-rc.1"));
-        assert_eq!(parse_version("latest"), None);
-        assert_eq!(parse_version("1.2"), None);
-        assert_eq!(parse_version("1.2.3.4"), None);
-        assert_eq!(parse_version("v1.2.3"), Some([1, 2, 3]));
+    fn a_candidate_user_sees_the_newest_non_draft_release_including_candidates_and_a_release_user_only_releases() {
+        let sum = sha(b"x");
+        let list = |tags: &[(&str, bool, bool)]| {
+            let items: Vec<String> = tags
+                .iter()
+                .map(|(tag, pre, draft)| {
+                    let v = tag.trim_start_matches('v');
+                    format!(r#"{{"tag_name":"{tag}","draft":{draft},"prerelease":{pre},"assets":[{{"name":"{}","digest":"sha256:{sum}","browser_download_url":"{}"}}]}}"#, binary_asset_name(v, TARGET), ok_url(tag))
+                })
+                .collect();
+            parse(&format!("[{}]", items.join(","))).unwrap()
+        };
+        let body = list(&[("v1.0.0-rc.9", true, false), ("v1.0.0-rc.10", true, false), ("v1.0.0-rc.11", true, true), ("v0.30.0", false, false)]);
+        let tag = |r: Option<&JsValue>| r.map(|r| r.get("tag_name").as_str().unwrap().to_utf8_lossy());
+        assert_eq!(tag(pick_release(&body, true)).as_deref(), Some("v1.0.0-rc.10"), "10 beats 9 as a number and drafts are skipped");
+        assert_eq!(tag(pick_release(&body, false)).as_deref(), Some("v0.30.0"));
+        let rc10 = parse_release(pick_release(&body, true).unwrap(), "1.0.0-rc.5", false, Some(TARGET)).unwrap();
+        assert_eq!((rc10.latest.as_str(), rc10.available, rc10.installable), ("1.0.0-rc.10", true, true), "asset name is built from the full tag version");
+        let one = release("v1.0.0-rc.6", &ok_url("v1.0.0-rc.6"), Some(&sum), r#","prerelease":true"#);
+        assert!(parse_release(&one, "1.0.0", false, Some(TARGET)).is_none(), "a release user never reads a candidate");
+        assert!(!parse_release(&one, "1.0.0-rc.6", false, Some(TARGET)).unwrap().available);
+        assert!(pick_release(&one, true).is_some(), "the test API may answer with a single object");
+        assert!(is_prerelease("1.0.0-rc.5") && !is_prerelease("1.0.0"));
+        let mislabeled = release("v1.0.1-rc.1", &ok_url("v1.0.1-rc.1"), Some(&sum), "");
+        assert!(parse_release(&mislabeled, "1.0.0", false, Some(TARGET)).is_none(), "a candidate tag is a candidate even when GitHub's prerelease flag is false");
+        assert!(pick_release(&mislabeled, false).is_none());
     }
 
     #[test]
