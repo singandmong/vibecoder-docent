@@ -36,11 +36,12 @@
   .pane-title { min-height:52px; padding:4px 16px }
   .sess-pin svg { width:18px; height:18px }
   .choice { min-height:56px }
-  .crumb, .current-fold > summary { min-height:36px }
-  .current-fold > summary { font-size:14px }
+  .crumb { min-height:32px }
+  .current-fold > summary { min-height:44px; font-size:14px }
   .sess-auto { min-height:44px; font-size:14px }
   /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나. 목록 줄은 손가락에 맞게 위아래 12px. */
-  #filter, .list-pop select { height:40px }
+  .search-box { --search-h:40px }
+  .list-pop select { height:40px }
   .list-pop select, .seg label { font-size:16px }
   .sess-switch { font-size:14px }
   aside { --row-py:12px }
