@@ -44,3 +44,26 @@ jobs:
       - name: Check committed assets
         run: git diff --exit-code -- app/assets
       - run: node --test tests/*.test.mjs
+
+  # 릴리스 서명(ADR 0098)이 태그 전에 깨진 것을 잡는다. 비밀값은 저장소 안 push 에만 있다.
+  codesign:
+    name: macOS code signing / macos-latest
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import code signing certificate
+        env:
+          MACOS_CODESIGN_P12: ${{ secrets.MACOS_CODESIGN_P12 }}
+          MACOS_CODESIGN_PASSWORD: ${{ secrets.MACOS_CODESIGN_PASSWORD }}
+        run: sh scripts/ci-macos-codesign.sh
+      - name: Sign a sample binary like the release does
+        run: |
+          security find-identity "$DOCENT_CODESIGN_KEYCHAIN" | sed -n '1,6p'
+          exe="$RUNNER_TEMP/docent"
+          cp /usr/bin/true "$exe"
+          codesign --remove-signature "$exe"
+          codesign --force --sign "$DOCENT_CODESIGN_IDENTITY" --keychain "$DOCENT_CODESIGN_KEYCHAIN" --identifier docent "$exe"
+          codesign --verify --strict "$exe"
+          grep -q 'certificate' <<< "$(codesign -d -r- "$exe")"

@@ -17,6 +17,10 @@ trap 'rm -f "$p12"' EXIT
 printf %s "$MACOS_CODESIGN_P12" | base64 --decode > "$p12"
 security import "$p12" -k "$kc" -f pkcs12 -P "$MACOS_CODESIGN_PASSWORD" -T /usr/bin/codesign >/dev/null
 security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpass" "$kc" >/dev/null
+# macOS 15 러너의 codesign 은 --keychain 만으로는 서명 주체를 못 찾는다("no identity found", 2026-12-07 v1.0.1). 검색 목록에도 넣는다.
+existing=$(security list-keychains -d user | sed 's/^ *"//; s/"$//')
+# shellcheck disable=SC2086
+security list-keychains -d user -s "$kc" $existing
 id=$(security find-certificate -a -Z "$kc" | awk '/^SHA-1 hash:/ { print $3; exit }')
 [ -n "$id" ] || { echo "no certificate in $kc" >&2; exit 1; }
 echo "DOCENT_CODESIGN_IDENTITY=$id" >> "$GITHUB_ENV"
