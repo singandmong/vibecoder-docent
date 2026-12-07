@@ -30,7 +30,7 @@ export const KO_UI = { lang: "ko", t: (key) => KO[key] };
 /** 이름 정렬 로캘: ko `ko`, en `en`, zh-CN `zh`. */
 const COLLATION = { ko: "ko", en: "en", "zh-CN": "zh" };
 
-/** "작업 중"으로 보는 시간. 마지막 출력이 이 안이어야 한다. */
+/** 열림을 알 수 없는 세션을 "작업 중"으로 보는 시간. 마지막 출력이 이 안이어야 한다. */
 export const WORKING_MS = 2 * 60 * 1000;
 
 export const isAuto = (s) => Boolean(s?.auto);
@@ -42,10 +42,12 @@ const time = (value) => {
 
 /**
  * 작업 중인가. 자동 실행은 아니다. 끝났거나(closed) 열려 있지 않다고 알려진(open === false) 세션도 아니다.
- * 열림을 알 수 없는 에이전트(Claude, Codex 와 옛 서버)는 마지막 출력이 2분 안이면 작업 중으로 본다.
+ * 에이전트가 세션을 열어 둔 것으로 알려지면(open === true) 조용히 기다리는 중이어도 작업 중이다(ADR 0100).
+ * 열림을 알 수 없는 세션(lsof 를 못 쓰는 컴퓨터, 옛 서버)은 마지막 출력이 2분 안이면 작업 중으로 본다.
  */
 export function isWorking(s, now = Date.now()) {
 	if (!s || isAuto(s) || s.closed === true || s.open === false) return false;
+	if (s.open === true) return true;
 	return now - time(s.updated) <= WORKING_MS;
 }
 

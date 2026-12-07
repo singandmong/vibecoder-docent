@@ -299,7 +299,7 @@
       },
       {
         "id": "open-true-stale",
-        "result": false
+        "result": true
       },
       {
         "id": "open-false-fresh",

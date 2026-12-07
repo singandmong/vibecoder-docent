@@ -24,7 +24,7 @@ const AGENT_LABEL: [(&str, &str); 6] = [
 ];
 pub const LOCAL_HOST_LABEL: &str = "이 컴퓨터";
 pub const NO_PROJECT_LABEL: &str = "프로젝트 없음";
-/// "작업 중"으로 보는 시간. 마지막 출력이 이 안이어야 한다.
+/// 열림을 알 수 없는 세션을 "작업 중"으로 보는 시간. 마지막 출력이 이 안이어야 한다.
 pub const WORKING_MS: f64 = 2.0 * 60.0 * 1000.0;
 
 /// `{표}[key]`: 표에 없는 이름은 Object.prototype 멤버가 글이 된다(0.x 가 객체로 둔 표의 특이 동작).
@@ -74,11 +74,13 @@ fn time(value: &JsValue) -> f64 {
 }
 
 /// 작업 중인가. 자동 실행은 아니다. 끝났거나(closed) 열려 있지 않다고 알려진(open === false) 세션도 아니다.
+/// 에이전트가 세션을 열어 둔 것으로 알려지면(open === true) 조용히 기다리는 중이어도 작업 중이다(ADR 0100).
+/// 열림을 알 수 없는 세션은 마지막 출력이 2분 안이면 작업 중으로 본다.
 pub fn is_working(s: &JsValue, now: f64) -> bool {
     if !s.truthy() || is_auto(s) || *s.get("closed") == JsValue::Bool(true) || *s.get("open") == JsValue::Bool(false) {
         return false;
     }
-    now - time(s.get("updated")) <= WORKING_MS
+    *s.get("open") == JsValue::Bool(true) || now - time(s.get("updated")) <= WORKING_MS
 }
 
 fn key_of(v: &JsValue) -> String {
