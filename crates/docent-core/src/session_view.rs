@@ -333,3 +333,38 @@ pub fn session_place_in(s: &JsValue, show_host: bool, lang: Lang) -> Vec<String>
     .filter(|p| !p.is_empty())
     .collect()
 }
+
+/// 화면에 보일 세션 제목. 폰에서 네모로 보이는 사설 영역 글자(nerd font 아이콘)를 빼고 공백을 하나로 줄인다.
+/// `keep_code` 가 거짓이면 맨 앞의 세션 코드(`T19R2: `, `CCC-204: ` 처럼 숫자가 든 대문자 조각과 쌍점)를 뗀다.
+/// 숫자가 없는 말머리(`API: `, `DISK: `)는 코드로 보지 않는다. 떼고 나서 비면 뗀 앞 글을 그대로 쓴다.
+pub fn display_title(title: &str, keep_code: bool) -> String {
+    let private = |c: char| matches!(c, '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..='\u{10FFFF}');
+    let plain = title.chars().filter(|c| !private(*c)).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
+    if keep_code {
+        return plain;
+    }
+    let Some((code, rest)) = plain.split_once(": ") else { return plain };
+    let is_code = (2..=12).contains(&code.len())
+        && code.starts_with(|c: char| c.is_ascii_uppercase())
+        && code.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
+        && code.bytes().any(|b| b.is_ascii_digit());
+    if is_code && !rest.is_empty() { rest.to_string() } else { plain }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::display_title;
+
+    #[test]
+    fn display_title_drops_icon_glyphs_and_only_codes_with_a_digit() {
+        assert_eq!(display_title("\u{F017F} T19R2: Windows 검토", false), "Windows 검토");
+        assert_eq!(display_title("\u{F017F} T19R2: Windows 검토", true), "T19R2: Windows 검토");
+        assert_eq!(display_title("CCC-204: 서비스 워커", false), "서비스 워커");
+        // 숫자 없는 말머리와 이모지 머리는 일반 제목으로 둔다.
+        assert_eq!(display_title("API: 정리", false), "API: 정리");
+        assert_eq!(display_title("💽 DISK: 디스크 경고", false), "💽 DISK: 디스크 경고");
+        // 코드만 있으면 비우지 않는다.
+        assert_eq!(display_title("T19R2:", false), "T19R2:");
+        assert_eq!(display_title("\u{E0A0}  두  칸 ", false), "두 칸");
+    }
+}

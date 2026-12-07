@@ -12,7 +12,6 @@ use docent_core::conversations::{FOLLOWUP_ACTIONS, explain_style};
 use docent_core::i18n::{Lang, t, t_with};
 use docent_core::dialogue::EVENT_REQUEST;
 use docent_core::js::{JsObject, JsValue, date_parse, trim};
-use docent_core::session_view::is_auto;
 use docent_core::telegram_format::{MAX_DEFAULT, source_text};
 use tokio::sync::Mutex as AsyncMutex;
 use tokio::task::JoinSet;
@@ -75,7 +74,7 @@ pub struct Timing {
     pub poll_timeout: u32,
     /// `getUpdates` 요청 시간 제한.
     pub request_timeout: Duration,
-    /// 따라가는 세션을 다시 보는 간격.
+    /// 고른 세션이 아직 붙지 않았을 때 다시 붙여 보는 간격.
     pub follow: Duration,
     /// 긴 답을 나눠 보낼 때 조각 사이 간격.
     pub chunk_gap: Duration,
@@ -131,11 +130,7 @@ pub(super) struct Cards {
     pub received: Vec<JsValue>,
     /// 열린 세션 고르기 메뉴(오래된 것부터, 최대 10).
     pub menus: Vec<Menu>,
-    pub failed_auto: HashSet<String>,
-    /// 마지막 세션 목록에 다른 컴퓨터가 있었는가.
-    pub multi_host: bool,
     pub started_at: f64,
-    pub last_check_at: f64,
 }
 
 pub(super) struct Command {
@@ -153,6 +148,8 @@ pub struct Bot {
     pub(super) stop: Stop,
     pub(super) updates: Arc<dyn UpdatePort>,
     pub(super) shown: Mutex<Shown>,
+    /// 서버를 켠 컴퓨터 이름. 이 컴퓨터 세션의 채널에 쓴다.
+    pub(super) machine: String,
     pub(super) state: AsyncMutex<State>,
     /// 따라가기를 바꾸는 일은 한 번에 하나(`followLock`). 구독은 여기에 산다.
     pub(super) follow: AsyncMutex<Option<Followed>>,
@@ -243,6 +240,7 @@ impl Bot {
             stop: Stop::new(),
             updates,
             shown: Mutex::new(Shown { username: None, last_error: None, owner: None, following: false, profile_id: "default".to_string() }),
+            machine: crate::peers::machine_name(),
             state: AsyncMutex::new(State::empty()),
             follow: AsyncMutex::default(),
             current: Mutex::default(),
@@ -370,11 +368,7 @@ impl Bot {
                 shown.profile_id = id.to_utf8_lossy();
             }
         }
-        {
-            let mut cards = lock(&self.cards);
-            cards.started_at = now();
-            cards.last_check_at = cards.started_at;
-        }
+        lock(&self.cards).started_at = now();
         let (state, problem) = State::load(&self.home.join("telegram.json")).await;
         *self.state.lock().await = state;
         self.loaded.store(true, Ordering::SeqCst);
@@ -595,6 +589,9 @@ impl Bot {
         if data.starts_with("m:") {
             return self.handle_menu(query, &data).await;
         }
+        if let Some(choice) = data.strip_prefix("h:") {
+            return self.card_settings_button(query, choice).await;
+        }
         let found = match parse_button(&data) {
             Some((kind, n)) => self.state.lock().await.button(n).filter(|b| is_str(b.get("kind"), &kind.to_string()) && BUTTON_KINDS.contains(&kind)).map(|b| (kind, b)),
             None => None,
@@ -683,6 +680,12 @@ impl Bot {
         if let Err(e) = pair::remove(&self.home).await {
             self.log_error("짝짓기 파일을 지우지 못했어요", &e.to_string());
         }
+        // 이전 주인이 고른 세션은 주인을 바꾸기 전에 놓는다. 처리 중이던 이전 세션 카드가 새 주인에게 가지 않고, 새 주인이 고를 때까지 카드를 보내지 않는다.
+        {
+            let mut slot = self.follow.lock().await;
+            self.release(&mut slot);
+            self.state.lock().await.set_following(None);
+        }
         let changed = self.owner() != Some(id);
         if changed {
             // 이전 주인의 작업은 멈추고, 그 출력은 epoch 가 달라 새 주인에게 가지 않는다.
@@ -706,24 +709,9 @@ impl Bot {
             }
         }
         lock(&self.shown).owner = Some(id);
-        self.state.lock().await.set_following(None);
-        let list = self.read_sessions().await;
-        let top = list.as_ref().and_then(|list| list.iter().find(|session| !is_auto(session)));
-        let lang = self.lang();
-        let text = match top {
-            Some(top) => {
-                let title = string_or_empty(top.get("title"));
-                let name = if title.is_empty() { string_or_empty(top.get("id")) } else { title };
-                t_with(lang, "tg.paired", &[("name", &name)])
-            }
-            None => t(lang, "tg.paired_none").to_string(),
-        };
-        self.send_to(message.get("chat").get("id"), &text, JsValue::Undefined).await;
-        {
-            let mut slot = self.follow.lock().await;
-            self.auto_follow(&mut slot, true, false, list).await;
-        }
+        self.send_to(message.get("chat").get("id"), t(self.lang(), "tg.paired"), JsValue::Undefined).await;
         self.save().await;
+        self.show_sessions().await;
     }
 
     // 보내기 ----------------------------------------------------------------

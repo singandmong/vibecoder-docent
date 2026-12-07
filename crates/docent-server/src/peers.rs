@@ -506,6 +506,12 @@ fn local_hostname() -> String {
     String::from_utf8_lossy(&buf[..end]).into_owned()
 }
 
+/// 화면에 보일 이 컴퓨터 이름. macOS 의 `.local` 은 뗀다(`q-mini.local` → `q-mini`).
+pub(crate) fn machine_name() -> String {
+    let name = local_hostname();
+    name.strip_suffix(".local").unwrap_or(&name).to_string()
+}
+
 /// 붙어 있는 다른 컴퓨터 장부. 환경변수(DOCENT_PEERS)로 정한 컴퓨터는 화면에서 바꿀 수 없고 config.json 의 같은 이름보다 앞선다(ADR 0080).
 pub struct Peers {
     env: JsObject,

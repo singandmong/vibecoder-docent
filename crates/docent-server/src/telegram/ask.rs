@@ -7,7 +7,7 @@ use docent_core::conversations::{EXPLAIN_ACTIONS, FOLLOWUP_ACTIONS, explain_styl
 use docent_core::dialogue::EVENT_REQUEST;
 use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsObject, JsValue};
-use docent_core::telegram_format::{MAX_DEFAULT, answer_messages_in, answer_summary, card_text_in, source_text};
+use docent_core::telegram_format::{MAX_DEFAULT, answer_messages_in, answer_summary, source_text};
 use tokio::sync::mpsc;
 
 use super::bot::{Bot, button, keyboard, lock};
@@ -48,7 +48,6 @@ pub(super) struct AutoCtx {
     /// `{inline_keyboard: [...]}`.
     pub markup: JsValue,
     pub session: JsValue,
-    pub show_host: bool,
 }
 
 /// 답을 어디로 어떻게 보내는지.
@@ -337,7 +336,7 @@ impl Bot {
             return;
         }
         let Some(owner) = self.owner() else { return };
-        let text = card_text_in(&auto.card, Some(&lines), &auto.session, auto.show_host, self.lang());
+        let text = self.card_text(&auto.card, Some(&lines), &auto.session).await;
         let params = object([
             ("chat_id", JsValue::Number(owner as f64)),
             ("message_id", JsValue::Number(message_id as f64)),

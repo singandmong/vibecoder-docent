@@ -62,9 +62,10 @@ async fn pairing_saves_the_owner_removes_the_file_and_answers_once() {
     assert_eq!(rig.config().get("telegram").get("owner"), &JsValue::Number(99.0));
     assert!(!rig.state_dir().join("telegram-pair.json").exists());
     let replies: Vec<String> = rig.fake.texts().into_iter().filter(|t| t.starts_with("연결했어요.")).collect();
-    assert_eq!(replies.len(), 1, "{:?}", rig.fake.texts());
-    assert!(replies[0].contains("지금 검색 상태를 설명해줘 세션을 따라가요"), "{}", replies[0]);
-    rig.following().await;
+    assert_eq!(replies, ["연결했어요. 알림 받을 세션을 골라 주세요. 고른 세션만 알려요."], "{:?}", rig.fake.texts());
+    // 바로 세션 메뉴를 띄우고, 고르기 전에는 아무 세션도 따라가지 않는다.
+    assert!(text_of(rig.fake.shown().unwrap().1.get("text")).starts_with("어떤 세션을 따라갈까요?"));
+    assert!(!rig.is_following());
     assert!(rig.status().get("paired").truthy());
 }
 
@@ -100,21 +101,76 @@ async fn pairing_again_hands_the_bot_to_the_new_account_and_clears_old_buttons()
 }
 
 #[tokio::test]
-async fn auto_follow_takes_the_first_human_session_and_skips_automatic_ones() {
-    let rig = rig(Opts { sessions: vec![Sess::new("a/s.jsonl", "/proj-a", 5), Sess::new("z/s.jsonl", "/scratch-zone/z", 1)], ..Opts::default() }).await;
-    rig.following().await;
-    let following = rig.saved().get("following").clone();
-    assert_eq!((following.get("sessionId"), following.get("explicit")), (&docent_server::jv::s(SESSION_A), &JsValue::Bool(false)));
+async fn without_a_choice_nothing_is_followed_and_no_card_is_sent() {
+    let lines = vec![question_line("q", &iso_in(1), QUESTION)];
+    let rig = rig(Opts { sessions: vec![Sess { extra: lines, ..Sess::new("a/s.jsonl", "/proj-a", 0) }], pin: false, ..Opts::default() }).await;
+    until("started", || rig.fake.count("getUpdates") > 0).await;
+    pause(600).await;
+    assert!(!rig.is_following());
+    assert!(cards(&rig).is_empty(), "{:?}", rig.fake.texts());
+    let id = rig.fake.say(OWNER, "지금 뭐 했어?");
+    rig.send(id).await;
+    assert_eq!(rig.fake.texts().last().unwrap(), "따라가는 세션이 없어요. /session 으로 골라 주세요.");
 }
 
 #[tokio::test]
-async fn auto_follow_moves_to_a_newer_session_and_says_so() {
+async fn an_old_automatic_choice_is_dropped_once_with_a_notice() {
+    let state = format!(r#"{{"following":{{"sessionId":"{SESSION_A}","explicit":false}}}}"#);
+    let rig = rig(Opts { state: Some(state), ..Opts::default() }).await;
+    until("안내", || rig.fake.texts().iter().any(|t| t == "이제 고른 세션만 알려요. 알림 받을 세션을 /session 으로 골라 주세요.")).await;
+    until("저장", || rig.saved().get("following") == &JsValue::Null).await;
+    assert!(!rig.is_following());
+}
+
+#[tokio::test]
+async fn a_newer_session_does_not_take_over_the_chosen_one() {
     let rig = rig(Opts::default()).await;
     rig.following().await;
-    assert!(rig.saved().get("following").get("sessionId") == &docent_server::jv::s(SESSION_A));
-    rig.add_session(&Sess { first: "새로 연 세션", ..Sess::new("b/s.jsonl", "/proj-b", 0) });
-    until("옮김 안내", || rig.fake.texts().iter().any(|t| t == "새로 연 세션 세션으로 옮겨 따라가요")).await;
-    until("저장", || rig.saved().get("following").get("sessionId") == &docent_server::jv::s(SESSION_B)).await;
+    rig.add_session(&Sess { first: "새로 연 세션", extra: vec![question_line("b-card", &iso_in(0), "다른 세션 질문?")], ..Sess::new("b/s.jsonl", "/proj-b", 0) });
+    pause(900).await;
+    assert_eq!(rig.saved().get("following").get("sessionId"), &docent_server::jv::s(SESSION_A));
+    assert!(cards(&rig).iter().all(|t| !t.contains("다른 세션 질문?")), "{:?}", rig.fake.texts());
+    assert!(rig.fake.texts().iter().all(|t| !t.contains("옮겨")), "{:?}", rig.fake.texts());
+}
+
+#[tokio::test]
+async fn questions_only_skips_result_cards_and_the_card_head_follows_the_settings() {
+    let answer = r#"{"type":"assistant","uuid":"r1","timestamp":"TS","message":{"role":"assistant","content":[{"type":"text","text":"작업을 끝냈어요. 시험도 통과했어요."}]}}"#.replace("TS", &iso_in(1));
+    let lines = vec![answer, question_line("q1", &iso_in(2), QUESTION)];
+    let sessions = vec![Sess { first: "\u{F017F} T19R2: 검토 왕복 구현", extra: lines, ..Sess::new("a/s.jsonl", "/proj-a", 5) }];
+    let rig = rig(Opts { sessions, state: Some(r#"{"notify":"questions"}"#.to_string()), ..Opts::default() }).await;
+    until("질문 카드", || !cards(&rig).is_empty()).await;
+    pause(600).await;
+    assert!(rig.fake.texts().iter().all(|t| !t.contains("작업을 끝냈어요")), "결과 카드는 알리지 않는다: {:?}", rig.fake.texts());
+    let card = &cards(&rig)[0];
+    let mut lines = card.lines();
+    assert_eq!(lines.next(), Some("<b>검토 왕복 구현</b>"), "아이콘 글자와 세션 코드를 뗀다: {card}");
+    let place = lines.next().unwrap();
+    assert!(place.starts_with("채널 ") && place.contains("Claude Code") && place.contains(" / 프로젝트 proj-a"), "{place}");
+    // 카드 설정: 질문만이 표시되고, 누르면 같은 메시지를 고치며 저장한다.
+    let id = rig.fake.say(OWNER, "/settings");
+    rig.send(id).await;
+    let id = rig.tap("카드 설정");
+    rig.send(id).await;
+    let (screen_id, screen) = rig.fake.shown().unwrap();
+    assert!(text_of(screen.get("text")).starts_with("카드 설정\n알림: 질문만"), "{}", text_of(screen.get("text")));
+    let id = rig.tap("세션 코드");
+    rig.send(id).await;
+    let id = rig.tap("전체 대화");
+    rig.send(id).await;
+    let (edited_id, edited) = rig.fake.shown().unwrap();
+    assert_eq!(edited_id, screen_id, "제자리에서 고친다");
+    let labels: Vec<String> = buttons_of(edited.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
+    assert!(labels.contains(&"✓ 전체 대화".to_string()) && labels.contains(&"✓ 세션 코드".to_string()) && labels.contains(&"✓ 채널".to_string()), "{labels:?}");
+    let saved = rig.saved();
+    assert_eq!((saved.get("notify"), saved.get("show").get("code")), (&docent_server::jv::s("all"), &JsValue::Bool(true)));
+    // 다시 보여 준 카드는 바뀐 설정(코드 보이기)을 따른다.
+    let id = rig.fake.say(OWNER, "/cards");
+    rig.send(id).await;
+    let id = rig.tap(&QUESTION.chars().take(5).collect::<String>());
+    rig.send(id).await;
+    until("다시 보기", || cards(&rig).len() == 2).await;
+    assert!(cards(&rig)[1].starts_with("<b>T19R2: 검토 왕복 구현</b>"), "{}", cards(&rig)[1]);
 }
 
 #[tokio::test]
@@ -154,13 +210,14 @@ async fn the_session_menu_drills_down_goes_back_and_pins_the_choice() {
     rig.add_session(&Sess { first: "더 새 세션", ..Sess::new("c/s.jsonl", "/proj-c", 0) });
     pause(900).await;
     assert_eq!(rig.saved().get("following").get("sessionId"), &pinned);
-    // "자동으로 따라가기" 로 돌아간다.
+    // "따라가기 멈추기" 로 멈춘다. 멈춘 뒤에는 아무 세션도 따라가지 않는다.
     let id = rig.fake.say(OWNER, "/세션");
     rig.send(id).await;
-    let id = rig.tap("자동으로 따라가기");
+    let id = rig.tap("따라가기 멈추기");
     rig.send(id).await;
-    until("자동", || rig.saved().get("following").get("explicit") == &JsValue::Bool(false)).await;
-    assert!(text_of(rig.fake.shown().unwrap().1.get("text")).starts_with("자동으로 따라가요. 지금은 더 새 세션 세션이에요."));
+    until("멈춤", || rig.saved().get("following") == &JsValue::Null).await;
+    assert!(text_of(rig.fake.shown().unwrap().1.get("text")).ends_with("세션 따라가기를 멈췄어요. 이제 카드를 보내지 않아요."));
+    assert!(!rig.is_following());
 }
 
 #[tokio::test]
@@ -222,14 +279,14 @@ async fn old_menus_get_a_notice_the_oldest_of_ten_expires_and_edit_failures_rese
     rig.send(id).await;
     let sent = rig.fake.count("sendMessage");
     rig.fake.fail("editMessageText", Failure::new(400, "Bad Request: message is not modified"));
-    let id = rig.tap("자동으로 따라가기");
+    let id = rig.tap("따라가기 멈추기");
     rig.send(id).await;
     assert_eq!(rig.fake.count("sendMessage"), sent, "같은 내용이면 새로 보내지 않는다");
     let id = rig.fake.say(OWNER, "/session");
     rig.send(id).await;
     let sent = rig.fake.count("sendMessage");
     rig.fake.fail("editMessageText", Failure::new(400, "Bad Request: message to edit not found"));
-    let id = rig.tap("자동으로 따라가기");
+    let id = rig.tap("분 전");
     rig.send(id).await;
     assert_eq!(rig.fake.count("sendMessage"), sent + 1, "고칠 수 없으면 새로 보낸다");
 }
@@ -323,13 +380,31 @@ async fn restart_resumes_the_pinned_session_and_the_saved_offset() {
 }
 
 #[tokio::test]
-async fn a_saved_pinned_session_that_is_gone_is_announced_and_auto_mode_takes_over() {
+async fn a_saved_choice_that_is_missing_is_kept_and_followed_again_when_it_appears() {
     let state = r#"{"following":{"sessionId":"claude:gone/x.jsonl","explicit":true}}"#;
     let rig = rig(Opts { state: Some(state.to_string()), ..Opts::default() }).await;
-    rig.following().await;
-    assert!(rig.fake.texts().iter().any(|t| t == "이 세션을 찾지 못했어요. /session 으로 다시 골라 주세요."), "{:?}", rig.fake.texts());
+    until("안내", || rig.fake.texts().iter().any(|t| t.starts_with("고른 세션을 아직 찾지 못했어요."))).await;
+    assert!(!rig.is_following());
     let saved = rig.saved().get("following").clone();
-    assert_eq!((saved.get("sessionId"), saved.get("explicit")), (&docent_server::jv::s(SESSION_A), &JsValue::Bool(false)));
+    assert_eq!((saved.get("sessionId"), saved.get("explicit")), (&docent_server::jv::s("claude:gone/x.jsonl"), &JsValue::Bool(true)), "다른 세션으로 옮기지 않고 고른 값을 지킨다");
+    rig.add_session(&Sess::new("gone/x.jsonl", "/proj-gone", 0));
+    rig.following().await;
+}
+
+#[tokio::test]
+async fn a_waiting_choice_is_shown_in_the_status_and_can_be_stopped() {
+    let state = r#"{"following":{"sessionId":"claude:gone/x.jsonl","explicit":true}}"#;
+    let rig = rig(Opts { state: Some(state.to_string()), ..Opts::default() }).await;
+    until("안내", || rig.fake.texts().iter().any(|t| t.starts_with("고른 세션을 아직 찾지 못했어요."))).await;
+    let id = rig.fake.say(OWNER, "/status");
+    rig.send(id).await;
+    assert!(rig.fake.texts().last().unwrap().contains("따라가는 세션: 고른 세션이 다시 보이기를 기다리는 중"), "{:?}", rig.fake.texts().last());
+    let id = rig.fake.say(OWNER, "/session");
+    rig.send(id).await;
+    let id = rig.tap("따라가기 멈추기");
+    rig.send(id).await;
+    assert_eq!(text_of(rig.fake.shown().unwrap().1.get("text")), "기다리던 세션 따라가기를 멈췄어요. 이제 카드를 보내지 않아요.");
+    assert_eq!(rig.saved().get("following"), &JsValue::Null);
 }
 
 #[tokio::test]
@@ -348,7 +423,7 @@ async fn status_aliases_and_non_text_messages() {
     let id = rig.fake.say(OWNER, "/상태");
     rig.send(id).await;
     let status = rig.fake.texts().pop().unwrap();
-    assert!(status.starts_with("버전: v0.33.0\n따라가는 세션: 검색 상태를 설명해줘 (자동)"), "{status}");
+    assert!(status.starts_with("버전: v0.33.0\n따라가는 세션: 검색 상태를 설명해줘\n세션 정보: 채널 "), "{status}");
     assert!(status.contains("프로필: 기본, 미리 설명 꺼짐") && status.contains("설명 방식: 기본") && status.contains("진행 중 0개, 대기 0개"), "{status}");
     let id = rig.fake.push(docent_server::jv::object([("message", docent_server::jv::object([("message_id", JsValue::Number(1.0)), ("from", docent_server::jv::object([("id", JsValue::Number(OWNER as f64))])), ("chat", docent_server::jv::object([("id", JsValue::Number(OWNER as f64)), ("type", docent_server::jv::s("private"))]))]))]));
     rig.send(id).await;
@@ -507,12 +582,14 @@ async fn stop_ends_quickly_even_while_waiting_on_a_rate_limit() {
 #[tokio::test]
 async fn a_broken_state_file_starts_empty_with_one_log_line_and_bad_fields_are_dropped() {
     let rig = rig(Opts { state: Some("{ nope".to_string()), ..Opts::default() }).await;
-    rig.following().await;
+    until("poll", || rig.fake.count("getUpdates") > 0).await;
     assert_eq!(rig.logs().iter().filter(|l| l.contains("상태 파일이 망가져")).count(), 1);
     assert_eq!(rig.fake.calls("getUpdates")[0].get("offset"), &JsValue::Number(0.0));
     let bad = r#"{"offset":"x","following":5,"style":"nope","lastCardAt":[],"messages":"m","focuses":3,"buttons":null,"next":0,"version":"v1","notifiedVersion":7,"update":{"from":"1.0.0"}}"#;
     let rig = self::rig(Opts { state: Some(bad.to_string()), ..Opts::default() }).await;
-    rig.following().await;
+    let id = rig.fake.say(OWNER, "/help");
+    rig.send(id).await;
+    until("저장", || rig.saved().get("offset") == &JsValue::Number((id + 1) as f64)).await;
     let saved = rig.saved();
     assert_eq!(rig.fake.calls("getUpdates")[0].get("offset"), &JsValue::Number(0.0));
     for key in ["style", "notifiedVersion", "update"] {
@@ -763,7 +840,7 @@ async fn the_settings_screens_show_the_share_state_and_the_connected_computers()
     let text = text_of(settings.get("text"));
     assert!(text.starts_with("설정\n다른 기기에서 열기: 꺼짐\n붙인 컴퓨터: 1대 book\n따라가는 세션: 검색 상태를 설명해줘"), "{text}");
     let labels: Vec<String> = buttons_of(settings.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
-    assert_eq!(labels, ["다른 기기에서 열기 켜기", "다른 컴퓨터 연결", "세션 고르기", "설명 방식", "언어"]);
+    assert_eq!(labels, ["다른 기기에서 열기 켜기", "다른 컴퓨터 연결", "세션 고르기", "설명 방식", "언어", "카드 설정"]);
     let id = rig.tap("다른 컴퓨터 연결");
     rig.send(id).await;
     let (_, peers) = rig.fake.shown().unwrap();
@@ -834,7 +911,7 @@ async fn a_peer_can_be_connected_and_disconnected_with_buttons() {
 }
 
 #[tokio::test]
-async fn an_old_pick_button_still_works_and_the_auto_button_goes_back_to_following_automatically() {
+async fn an_old_pick_button_still_works_and_the_old_auto_button_stops_following() {
     let sessions = vec![Sess { first: "오래된 세션", ..Sess::new("a/s.jsonl", "/proj-a", 20) }, Sess { first: "새 세션", ..Sess::new("b/s.jsonl", "/proj-b", 1) }];
     let state = format!(r#"{{"buttons":{{"3":{{"kind":"s","sessionId":"{SESSION_A}"}},"4":{{"kind":"s","action":"auto"}}}},"next":5}}"#);
     let rig = rig(Opts { sessions, state: Some(state), ..Opts::default() }).await;
@@ -843,13 +920,12 @@ async fn an_old_pick_button_still_works_and_the_auto_button_goes_back_to_followi
     let id = rig.fake.press(OWNER, "s:3", 5);
     rig.send(id).await;
     assert_eq!(rig.fake.texts().last().unwrap(), "오래된 세션 세션을 따라가요.");
-    pause(700).await;
     let pinned = rig.saved().get("following").clone();
-    assert_eq!((pinned.get("sessionId"), pinned.get("explicit")), (&docent_server::jv::s(SESSION_A), &JsValue::Bool(true)), "직접 고르면 고정되어 옮기지 않는다");
+    assert_eq!((pinned.get("sessionId"), pinned.get("explicit")), (&docent_server::jv::s(SESSION_A), &JsValue::Bool(true)));
     let id = rig.fake.press(OWNER, "s:4", 5);
     rig.send(id).await;
-    assert_eq!(rig.fake.texts().last().unwrap(), "자동으로 따라가요. 지금은 새 세션 세션이에요.");
-    assert_eq!(rig.saved().get("following").get("explicit"), &JsValue::Bool(false));
+    assert_eq!(rig.fake.texts().last().unwrap(), "오래된 세션 세션 따라가기를 멈췄어요. 이제 카드를 보내지 않아요.");
+    assert_eq!(rig.saved().get("following"), &JsValue::Null);
 }
 
 #[tokio::test]
@@ -870,16 +946,6 @@ async fn a_menu_with_only_automatic_sessions_says_so_and_a_list_that_emptied_say
     let id = rig.fake.say(OWNER, "/session");
     rig.send(id).await;
     assert_eq!(rig.fake.texts().last().unwrap(), "열려 있는 세션이 없어요.");
-}
-
-#[tokio::test]
-async fn a_card_from_a_session_opened_just_before_the_move_is_announced_after_the_move() {
-    let rig = rig(Opts::default()).await;
-    rig.following().await;
-    let lines = vec![question_line("fresh", &iso_in(0), "옮기기 직전에 생긴 질문?")];
-    rig.add_session(&Sess { first: "새로 연 세션", extra: lines, ..Sess::new("b/s.jsonl", "/proj-b", 0) });
-    until("옮김 안내", || rig.fake.texts().iter().any(|t| t == "새로 연 세션 세션으로 옮겨 따라가요")).await;
-    until("카드", || cards(&rig).iter().any(|t| t.contains("옮기기 직전에 생긴 질문?"))).await;
 }
 
 #[tokio::test]

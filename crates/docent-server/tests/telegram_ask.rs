@@ -245,7 +245,12 @@ async fn pairing_a_new_account_cancels_the_explanation_and_drops_its_output() {
     assert_eq!(answers(&rig), 0, "이전 주인의 설명이 새 주인에게 가면 안 돼요: {:?}", rig.fake.texts());
     assert!(!rig.fake.texts().iter().any(|t| t == "멈췄어요."), "{:?}", rig.fake.texts());
     assert_eq!(rig.fake.count("sendMessageDraft"), drafts);
-    // 새 주인의 질문은 처리된다.
+    // 새 주인은 세션을 고른 뒤에 묻는다(고른 세션만 따라간다).
+    let (menu_id, menu) = rig.fake.shown().unwrap();
+    let pick = buttons_of(menu.get("reply_markup")).into_iter().find(|(t, _)| t.contains("분 전")).expect("세션 버튼").1;
+    let id = rig.fake.press(99, &pick, menu_id);
+    rig.send(id).await;
+    rig.following().await;
     rig.fake.say(99, "새 주인의 질문");
     until("새 주인 답", || answers(&rig) == 1).await;
     assert_eq!(number(rig.fake.calls("sendMessage").last().unwrap().get("chat_id")), 99);

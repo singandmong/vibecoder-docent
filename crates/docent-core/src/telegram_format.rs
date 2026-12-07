@@ -5,9 +5,9 @@ use std::sync::LazyLock;
 use fancy_regex::Regex;
 
 use crate::conversations::{block_title, date_ms, split_sentences, summary_sentences};
-use crate::i18n::{Lang, t, tn};
+use crate::i18n::{Lang, t, t_with, tn};
 use crate::js::{JS_WS_CLASS, JsValue, collapse_whitespace, local_fields, trim, trim_end, utf16_len};
-use crate::session_view::{lookup_t, session_place_in, text_of};
+use crate::session_view::{agent_label, display_title, lookup_t, session_place_in, text_of};
 use crate::slots::{Answer, parse_answer};
 
 const KIND: [(&str, &str); 3] = [("question", "tg.kind.question"), ("result", "tg.kind.result"), ("plan", "tg.kind.plan")];
@@ -532,23 +532,98 @@ fn clock_of(value: &JsValue) -> String {
 /// 카드 알림 본문(ADR 0085). 1줄 세션명(굵게), 2줄 기기 / 구동환경 / 프로젝트 / 브랜치, 3줄 종류와 시각, 이어 요약 최대 4줄.
 /// 세션 정보가 없으면 있는 줄만 그린다. `lines` 가 있으면(답이 도착한 뒤) 요약 자리에 그 두 줄을 쓰고 1~3줄은 같다.
 /// `card` 는 `{sub?, focus?, ts?, at?}`, `session` 은 `{title?, host?, provider?, repo?, branch?}`.
-/// `show_host` 는 다른 컴퓨터가 있을 때만 참이다.
+/// `show_host` 는 다른 컴퓨터가 있을 때만 참이다. 0.x 골든과 같은 모양이고, 봇은 `card_text_with` 를 쓴다.
 pub fn card_text(card: &JsValue, lines: Option<&[String]>, session: &JsValue, show_host: bool) -> String {
-    card_text_in(card, lines, session, show_host, Lang::Ko)
-}
-
-/// `card_text` 의 화면 글을 `lang` 으로.
-pub fn card_text_in(card: &JsValue, lines: Option<&[String]>, session: &JsValue, show_host: bool, lang: Lang) -> String {
-    let summary: Vec<String> = match lines {
-        Some(lines) => lines.iter().take(2).cloned().collect(),
-        None => focus_summary_in(card.get("focus"), card.get("sub"), lang).into_iter().take(4).collect(),
-    };
-    let title = clip_line(&text_of(session.get("title")));
+    let lang = Lang::Ko;
     let has_place = session.get("provider").truthy()
         || session.get("repo").truthy()
         || session.get("branch").truthy()
         || (show_host && *session.get("host") != JsValue::Undefined);
-    let place = if has_place { clip_line(&session_place_in(session, show_host, lang).join(" / ")) } else { String::new() };
+    let place = if has_place { session_place_in(session, show_host, lang).join(" / ") } else { String::new() };
+    compose_card(card, lines, &text_of(session.get("title")), &place, lang)
+}
+
+/// 카드 머리에 보일 항목(ADR 0099). 텔레그램 `/설정` 의 카드 설정에서 켜고 끈다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CardHead {
+    /// 세션 이름(굵은 첫 줄).
+    pub title: bool,
+    /// 세션 이름 앞의 코드(`T19R2:`).
+    pub code: bool,
+    /// 채널: 기기, 구동환경, Herdr 작업 공간.
+    pub channel: bool,
+    /// 프로젝트: 레포(없으면 폴더 이름)와 작업 폴더.
+    pub project: bool,
+    pub branch: bool,
+}
+
+impl Default for CardHead {
+    fn default() -> Self {
+        Self { title: true, code: false, channel: true, project: true, branch: true }
+    }
+}
+
+impl CardHead {
+    /// 저장 이름과 설정 화면 순서.
+    pub const FIELDS: [&'static str; 5] = ["title", "code", "channel", "project", "branch"];
+
+    pub fn field_mut(&mut self, name: &str) -> Option<&mut bool> {
+        match name {
+            "title" => Some(&mut self.title),
+            "code" => Some(&mut self.code),
+            "channel" => Some(&mut self.channel),
+            "project" => Some(&mut self.project),
+            "branch" => Some(&mut self.branch),
+            _ => None,
+        }
+    }
+}
+
+/// 이름표 달린 세션 정보 줄 조각. `local_host` 는 서버를 켠 컴퓨터 이름이고, `host` 가 없는 세션(이 컴퓨터)에 쓴다.
+/// `session` 은 `{host?, provider?, herdr?: {label?}, repo?, project?, worktree?, branch?}`.
+pub fn card_place(session: &JsValue, head: CardHead, local_host: &str, lang: Lang) -> Vec<String> {
+    // 느슨한 JSON 이라 글이 아닌 값(객체 등)은 빈 글로 본다.
+    let field = |v: &JsValue| v.as_str().map(|s| s.to_utf8_lossy()).unwrap_or_default();
+    let mut parts = Vec::new();
+    let provider = field(session.get("provider"));
+    let herdr = field(session.get("herdr").get("label"));
+    // 세션 정보가 없는 카드(재시작 전에 만든 옛 버튼)에는 채널을 지어내지 않는다.
+    if head.channel && (!provider.is_empty() || !herdr.is_empty() || session.get("host").as_str().is_some()) {
+        let host = field(session.get("host"));
+        let host = if !host.is_empty() { host } else if !local_host.is_empty() { local_host.to_string() } else { t(lang, "session.local_host").to_string() };
+        let agent = if provider.is_empty() { String::new() } else { agent_label(&JsValue::str(&provider)) };
+        let channel = [host, agent, herdr].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ");
+        parts.push(t_with(lang, "tg.head.channel", &[("value", &channel)]));
+    }
+    if head.project {
+        let repo = field(session.get("repo"));
+        let name = if repo.is_empty() { field(session.get("project")) } else { repo };
+        let worktree = field(session.get("worktree"));
+        let value = if !worktree.is_empty() && worktree != name && !name.is_empty() { format!("{name} ({worktree})") } else { name };
+        if !value.is_empty() {
+            parts.push(t_with(lang, "tg.head.project", &[("value", &value)]));
+        }
+    }
+    let branch = field(session.get("branch"));
+    if head.branch && !branch.is_empty() {
+        parts.push(t_with(lang, "tg.head.branch", &[("value", &branch)]));
+    }
+    parts
+}
+
+/// 봇의 카드 알림 본문. `card_text` 와 같은 줄 순서이고, 머리는 `head` 가 고른 항목만 이름표를 달아 그린다.
+pub fn card_text_with(card: &JsValue, lines: Option<&[String]>, session: &JsValue, head: CardHead, local_host: &str, lang: Lang) -> String {
+    let title = if head.title { display_title(&text_of(session.get("title")), head.code) } else { String::new() };
+    compose_card(card, lines, &title, &card_place(session, head, local_host, lang).join(" / "), lang)
+}
+
+fn compose_card(card: &JsValue, lines: Option<&[String]>, title: &str, place: &str, lang: Lang) -> String {
+    let summary: Vec<String> = match lines {
+        Some(lines) => lines.iter().take(2).cloned().collect(),
+        None => focus_summary_in(card.get("focus"), card.get("sub"), lang).into_iter().take(4).collect(),
+    };
+    let title = clip_line(title);
+    let place = clip_line(place);
     let sub = card.get("sub");
     let kind_word = if sub.is_nullish() { None } else { lookup_t(&KIND, sub, lang) };
     let stamp = card.get("ts").or(card.get("at"));
@@ -574,4 +649,27 @@ pub fn source_text(text: &str, max: usize) -> Vec<String> {
     let budget = max.saturating_sub(overhead).max(1) + overhead;
     let block = Block::new(Kind::Source, text.split('\n').map(str::to_string).collect());
     pieces(&block, budget, false)
+}
+
+#[cfg(test)]
+mod card_place_tests {
+    use super::*;
+
+    fn session(json: &str) -> JsValue {
+        crate::js::parse(json).unwrap()
+    }
+
+    #[test]
+    fn card_place_labels_parts_and_follows_the_head_settings() {
+        let worker = session(r#"{"host":null,"provider":"omp","repo":"KISSMARK","worktree":"win-c19r2","branch":"main"}"#);
+        let head = CardHead::default();
+        assert_eq!(card_place(&worker, head, "q-mini", Lang::Ko), ["채널 q-mini OMP", "프로젝트 KISSMARK (win-c19r2)", "브랜치 main"]);
+        // 레포가 없으면 폴더 이름, 다른 컴퓨터는 그 이름, 작업 폴더가 레포와 같으면 한 번만.
+        let peer = session(r#"{"host":"book","provider":"claude","project":"tmp","worktree":"tmp"}"#);
+        assert_eq!(card_place(&peer, head, "q-mini", Lang::Ko), ["채널 book Claude Code", "프로젝트 tmp"]);
+        let off = CardHead { channel: false, branch: false, ..head };
+        assert_eq!(card_place(&worker, off, "q-mini", Lang::Ko), ["프로젝트 KISSMARK (win-c19r2)"]);
+        // 세션 정보가 없는 옛 카드에는 채널을 붙이지 않는다.
+        assert!(card_place(&session("{}"), head, "q-mini", Lang::Ko).is_empty());
+    }
 }

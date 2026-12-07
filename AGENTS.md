@@ -92,3 +92,4 @@
 - [0096 시험판 업데이트 채널](docs/decisions/0096-prerelease-update-channel.md)
 - [0097 현재 세션은 작업 내용 칸 위에, 세션 창은 고르기만](docs/decisions/0097-current-session-in-work-pane.md)
 - [0098 고정 자체 서명 인증서로 macOS 서명](docs/decisions/0098-stable-codesign-identity.md)
+- [0099 텔레그램은 고른 세션만, 카드 설정](docs/decisions/0099-telegram-requested-session-only.md)

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::JsValue;
+use docent_core::telegram_format::CardHead;
 
 use super::bot::{Bot, button, clip, keyboard, lock};
 use crate::jv::{is_str, object, s, string_or_empty};
@@ -42,7 +43,7 @@ impl Bot {
         t_with(lang, "tg.peer.online", &[("name", &name), ("version", &string_or_empty(peer.get("version"))), ("sessions", &sessions), ("env", env)])
     }
 
-    /// 설정 첫 화면. 버튼으로 다른 기기에서 열기, 컴퓨터 연결, 세션, 설명 방식을 고른다.
+    /// 설정 첫 화면. 버튼으로 다른 기기에서 열기, 컴퓨터 연결, 세션, 설명 방식, 카드 설정, 언어를 고른다.
     pub(super) async fn show_settings(&self, note: Option<&str>) {
         let lang = self.lang();
         self.read_sessions().await;
@@ -57,10 +58,10 @@ impl Bot {
         let names = peers.iter().map(|p| string_or_empty(p.get("name"))).collect::<Vec<_>>().join(", ");
         let attached = if peers.is_empty() { t(lang, "tg.settings.none").to_string() } else { t_with(lang, "tg.settings.peer_count", &[("n", &peers.len().to_string()), ("names", &names)]) };
         lines.push(t_with(lang, "tg.settings.peers", &[("peers", &attached)]));
-        let following = self.current_title().map_or_else(|| t(lang, "tg.settings.none").to_string(), |title| clip(&title, 60));
+        let following = self.following_label().await;
         lines.push(t_with(lang, "tg.settings.following", &[("title", &following)]));
         lines.push(t_with(lang, "tg.settings.language", &[("name", language_name(lang))]));
-        lines.extend(self.place_line());
+        lines.extend(self.place_line().await);
         let mut codes = Vec::new();
         for kind in ["t", "p", "v", "w", "i"] {
             let n = self.state.lock().await.add_button(object([("kind", s(kind))]));
@@ -70,8 +71,77 @@ impl Bot {
             vec![button(t(lang, if on { "tg.settings.share_off" } else { "tg.settings.share_on" }), &codes[0])],
             vec![button(t(lang, "tg.settings.connect"), &codes[1]), button(t(lang, "tg.settings.pick_session"), &codes[2])],
             vec![button(t(lang, "tg.settings.style"), &codes[3]), button(t(lang, "tg.settings.language_button"), &codes[4])],
+            vec![button(t(lang, "tg.settings.cards"), "h:open")],
         ];
         self.send_text(&lines.join("\n"), keyboard(rows)).await;
+    }
+
+    /// 카드 설정 화면의 글과 버튼. 알림 범위(전체 대화, 질문만)와 카드 머리 항목 다섯을 누를 때마다 켜고 끈다.
+    async fn card_settings_view(&self) -> (String, JsValue) {
+        let lang = self.lang();
+        let (questions, head) = {
+            let state = self.state.lock().await;
+            (state.questions_only(), state.card_head())
+        };
+        let mark = |on: bool, key: &str| if on { format!("✓ {}", t(lang, key)) } else { t(lang, key).to_string() };
+        let mut lines = vec![
+            t(lang, "tg.cards_settings.heading").to_string(),
+            t_with(lang, "tg.cards_settings.notify_now", &[("name", t(lang, if questions { "tg.cards_settings.questions" } else { "tg.cards_settings.all" }))]),
+            t(lang, "tg.cards_settings.notify_note").to_string(),
+            String::new(),
+            t(lang, "tg.cards_settings.head_note").to_string(),
+        ];
+        lines.extend(self.place_line().await);
+        let mut head_buttons = CardHead::FIELDS.iter().map(|name| {
+            let mut probe = head;
+            let on = probe.field_mut(name).is_some_and(|on| *on);
+            button(&mark(on, &format!("tg.cards_settings.{name}")), &format!("h:{name}"))
+        });
+        let mut rows = vec![vec![button(&mark(!questions, "tg.cards_settings.all"), "h:all"), button(&mark(questions, "tg.cards_settings.questions"), "h:questions")]];
+        while let Some(first) = head_buttons.next() {
+            rows.push([Some(first), head_buttons.next()].into_iter().flatten().collect());
+        }
+        (lines.join("\n"), keyboard(rows))
+    }
+
+    /// `h:<값>` 버튼. `open` 은 화면을 새로 보내고, 나머지는 값을 바꾼 뒤 누른 메시지를 제자리에서 고친다.
+    /// 바뀐 것이 없으면(이미 고른 범위, 모르는 값) 저장도 고치기도 하지 않는다. 고칠 수 없는 메시지면 새로 보낸다.
+    pub(super) async fn card_settings_button(&self, query: &JsValue, choice: &str) {
+        self.send("answerCallbackQuery", object([("callback_query_id", query.get("id").clone())])).await;
+        let changed = {
+            let mut state = self.state.lock().await;
+            match choice {
+                "open" => false,
+                "all" | "questions" if state.questions_only() == (choice == "questions") => false,
+                "all" | "questions" => {
+                    state.set_questions_only(choice == "questions");
+                    true
+                }
+                name => state.toggle_head(name),
+            }
+        };
+        let message_id = query.get("message").get("message_id");
+        if choice != "open" && !changed {
+            return;
+        }
+        if changed {
+            self.save().await;
+        }
+        let (text, markup) = self.card_settings_view().await;
+        if choice != "open"
+            && message_id.truthy()
+            && let Some(owner) = self.owner()
+        {
+            let mut params = docent_core::js::JsObject::new();
+            params.set("chat_id", JsValue::Number(owner as f64));
+            params.set("message_id", message_id.clone());
+            params.set("text", s(&text));
+            params.spread(&markup);
+            if self.send("editMessageText", JsValue::Object(params)).await.is_some() {
+                return;
+            }
+        }
+        self.send_text(&text, markup).await;
     }
 
     /// `i` 버튼: 세 언어 버튼. 지금 언어에는 표시를 단다.
@@ -221,12 +291,8 @@ impl Bot {
             }
         }
         self.read_sessions().await;
-        let explicit = self.state.lock().await.following().is_some_and(|(_, explicit)| explicit);
-        let mut lines = vec![match self.current_title() {
-            Some(title) => t_with(lang, "tg.status.following", &[("title", &title), ("how", t(lang, if explicit { "tg.status.explicit" } else { "tg.status.auto" }))]),
-            None => t_with(lang, "tg.settings.following", &[("title", t(lang, "tg.settings.none"))]),
-        }];
-        lines.extend(self.place_line());
+        let mut lines = vec![t_with(lang, "tg.settings.following", &[("title", &self.following_label().await)])];
+        lines.extend(self.place_line().await);
         let name = if profile.get("name").truthy() { string_or_empty(profile.get("name")) } else { self.profile_id() };
         let auto = t(lang, if profile.get("autoExplain").truthy() { "tg.status.on" } else { "tg.status.off" });
         lines.push(t_with(lang, "tg.status.profile", &[("name", &name), ("auto", auto)]));

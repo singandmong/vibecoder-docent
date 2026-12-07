@@ -1,9 +1,11 @@
 //! `telegram.json`(`app/telegram-bot.mjs` 의 `loadState`/`save`). 필드 이름과 배열 모양은 0.x 와 같다.
 //! 값은 `JsValue` 그대로 들고 있어 모르는 필드를 잃지 않는다. 읽을 때 모양이 틀린 알려진 필드만 기본값으로 되돌린다.
-//! 알려진 필드: `offset`, `following`, `style`, `lastCardAt`, `messages`, `focuses`, `buttons`, `next`, `version`, `notifiedVersion`, `update`.
+//! 알려진 필드: `offset`, `following`, `style`, `notify`, `show`, `lastCardAt`, `messages`, `focuses`, `buttons`, `next`, `version`, `notifiedVersion`, `update`.
+//! `notify`(알림 범위)와 `show`(카드 머리 항목)는 없으면 기본값으로 읽고, 기본값을 파일에 써 넣지 않는다.
 use std::path::Path;
 
 use docent_core::conversations::explain_style;
+use docent_core::telegram_format::CardHead;
 use docent_core::js::{JsObject, JsValue, parse, stringify_indent};
 
 use crate::jv::{object, s};
@@ -53,6 +55,13 @@ fn normalize(obj: &mut JsObject) {
     let style_ok = obj.get("style").and_then(JsValue::as_str).is_some_and(|id| explain_style(&id.to_utf8_lossy()).is_some());
     if !style_ok {
         obj.set("style", JsValue::Null);
+    }
+    // 알림 범위와 카드 머리는 없으면 기본값이라 키를 두지 않는다. 모양이 틀리면 지운다.
+    if obj.get("notify").is_some_and(|v| !matches!(v.as_str().map(|n| n.to_utf8_lossy()).as_deref(), Some("all" | "questions"))) {
+        obj.remove("notify");
+    }
+    if obj.get("show").is_some_and(|v| !is_plain_object(v)) {
+        obj.remove("show");
     }
     if !obj.get("notifiedVersion").is_some_and(is_version) {
         obj.set("notifiedVersion", JsValue::Null);
@@ -223,6 +232,37 @@ impl State {
 
     pub fn set_style(&mut self, id: Option<&str>) {
         self.set("style", id.map_or(JsValue::Null, s));
+    }
+
+    /// 알림 범위가 질문만(`notify: "questions"`)인가. 없거나 모르는 값이면 전체 대화.
+    pub fn questions_only(&self) -> bool {
+        text_of(self.get("notify")).as_deref() == Some("questions")
+    }
+
+    pub fn set_questions_only(&mut self, on: bool) {
+        self.set("notify", s(if on { "questions" } else { "all" }));
+    }
+
+    /// 카드 머리에 보일 항목. `show` 의 참/거짓만 기본값을 덮는다.
+    pub fn card_head(&self) -> CardHead {
+        let mut head = CardHead::default();
+        for name in CardHead::FIELDS {
+            if let (JsValue::Bool(on), Some(slot)) = (self.get("show").get(name), head.field_mut(name)) {
+                *slot = *on;
+            }
+        }
+        head
+    }
+
+    /// 항목 하나를 켜고 끈다. 모르는 이름이면 바꾸지 않고 거짓.
+    pub fn toggle_head(&mut self, name: &str) -> bool {
+        let mut head = self.card_head();
+        let Some(slot) = head.field_mut(name) else { return false };
+        let on = !*slot;
+        let mut show = self.get("show").as_object().cloned().unwrap_or_default();
+        show.set(name, JsValue::Bool(on));
+        self.set("show", JsValue::Object(show));
+        true
     }
 
     pub fn version(&self) -> Option<String> {

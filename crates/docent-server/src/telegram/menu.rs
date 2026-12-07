@@ -2,7 +2,7 @@
 //! 메뉴 상태(범위, 쪽, 그린 선택지)는 메모리에만 두고 최근 10개만 유지한다. 오래된 메뉴의 버튼은 안내만 한다.
 use docent_core::i18n::{Lang, t, t_with, tn};
 use docent_core::js::JsValue;
-use docent_core::session_view::{Level, auto_label, drill_in, is_auto, is_working, level_label};
+use docent_core::session_view::{Level, auto_label, display_title, drill_in, is_auto, is_working, level_label};
 use std::sync::Arc;
 
 use super::bot::{Bot, button, clip, keyboard, lock, now, valid_ms};
@@ -43,8 +43,8 @@ impl Bot {
         ((now - valid_ms(session.get("updated")).unwrap_or(now)) / 60_000.0).round().max(0.0) as i64
     }
 
-    /// 메뉴 상태로 지금 화면(글, 버튼)을 만든다. 그린 선택지 열쇠와 세션 id 는 `menu` 에 남긴다.
-    fn render_menu(menu: &mut Menu, list: &[JsValue], note: Option<&str>, lang: Lang) -> (String, JsValue) {
+    /// 메뉴 상태로 지금 화면(글, 버튼)을 만든다. 그린 선택지 열쇠와 세션 id 는 `menu` 에 남긴다. 따라가는 중이면 멈추기 버튼을 단다.
+    fn render_menu(menu: &mut Menu, list: &[JsValue], note: Option<&str>, following: bool, lang: Lang) -> (String, JsValue) {
         let now = now();
         let none = JsValue::Undefined;
         // 범위(고른 단계) 안의 자동 실행 수. 화면에 그릴 목록은 자동 실행 보기에 따라 거른다.
@@ -74,7 +74,7 @@ impl Bot {
                 let kind = string_or_empty(session.get("auto"));
                 let auto = if is_auto(session) { auto_label(&kind, lang).unwrap_or(t(lang, "tg.menu.auto")).to_string() } else { String::new() };
                 let info = [auto, tn(lang, "tg.menu.minutes_ago", Self::minutes_ago(session) as u64, &[])].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
-                let title = string_or_empty(session.get("title"));
+                let title = display_title(&string_or_empty(session.get("title")), true);
                 let title = if title.is_empty() { string_or_empty(session.get("id")) } else { title };
                 items.push(string_or_empty(session.get("id")));
                 rows.push(vec![button(&format!("{}{} ({info})", if is_working(session, now) { "● " } else { "" }, clip(&title, 40)), &data("s", i))]);
@@ -97,7 +97,9 @@ impl Bot {
         if menu.show_auto || view.steps.is_empty() || autos > 0 {
             rows.push(vec![button(&if menu.show_auto { t(lang, "tg.menu.hide_auto").to_string() } else { tn(lang, "tg.menu.show_auto", autos as u64, &[]) }, &data("a", 0))]);
         }
-        rows.push(vec![button(t(lang, "tg.menu.follow_auto"), &data("f", 0))]);
+        if following {
+            rows.push(vec![button(t(lang, "tg.menu.unfollow"), &data("f", 0))]);
+        }
         let path = view.steps.iter().map(|step| step.label.as_str()).collect::<Vec<_>>().join(" / ");
         let mut lines: Vec<String> = note.map(str::to_string).into_iter().collect();
         lines.push(t(lang, "tg.menu.title").to_string());
@@ -130,7 +132,8 @@ impl Bot {
         // 번호표는 보내기 전에 정해야 버튼에 넣을 수 있다. 저장되는 번호라 재시작 전 메뉴와 겹치지 않는다.
         let token = self.state.lock().await.take_next();
         let mut menu = Menu { token, message_id: None, scope: object([]), page: 0, show_auto: false, level: None, back: None, items: vec![] };
-        let (text, markup) = Self::render_menu(&mut menu, &list, None, self.lang());
+        let following = self.has_choice().await;
+        let (text, markup) = Self::render_menu(&mut menu, &list, None, following, self.lang());
         {
             let mut cards = lock(&self.cards);
             cards.menus.push(menu.clone());
@@ -201,7 +204,7 @@ impl Bot {
         let Some(message_id) = message_id else { return };
         if action == "f" {
             lock(&self.cards).menus.retain(|m| m.token != menu.token);
-            let text = self.follow_automatically().await;
+            let text = self.unfollow().await;
             return self.edit_menu(&mut menu, message_id, &text, JsValue::Undefined).await;
         }
         let Some(list) = self.read_sessions().await else {
@@ -218,7 +221,7 @@ impl Bot {
                     lock(&self.cards).menus.retain(|m| m.token != menu.token);
                     let ok = {
                         let mut slot = self.follow.lock().await;
-                        self.switch_to(&mut slot, session, true, now()).await
+                        self.switch_to(&mut slot, session, now()).await
                     };
                     let text = if ok { t_with(self.lang(), "tg.follow.following", &[("title", &self.current_title().unwrap_or_default())]) } else { t(self.lang(), UNFOLLOWABLE).to_string() };
                     return self.edit_menu(&mut menu, message_id, &text, JsValue::Undefined).await;
@@ -244,7 +247,8 @@ impl Bot {
                 menu.page = 0;
             }
         }
-        let (text, markup) = Self::render_menu(&mut menu, &list, note, self.lang());
+        let following = self.has_choice().await;
+        let (text, markup) = Self::render_menu(&mut menu, &list, note, following, self.lang());
         self.update_menu(&menu);
         self.edit_menu(&mut menu, message_id, &text, markup).await;
     }

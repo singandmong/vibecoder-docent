@@ -398,12 +398,36 @@ pub struct Opts {
     pub fail: Vec<(&'static str, Failure)>,
     /// `learning.json` 의 `records` 배열 글.
     pub records: String,
+    /// 주인이 있으면 가장 최근 사람 세션을 직접 고른 것으로 시작한다(`telegram.json` 의 `following` 이 없을 때만).
+    /// 봇은 고른 세션만 따라가므로(ADR 0099) 카드를 보는 시험의 출발점이다.
+    pub pin: bool,
 }
 
 impl Default for Opts {
     fn default() -> Self {
-        Self { owner: Some(OWNER), sessions: vec![Sess::new("a/s.jsonl", "/proj-a", 5)], state: None, pair: None, auto_explain: false, peers: None, timing: quick(), version: "0.33.0", fail: vec![], records: "[]".to_string() }
+        Self { owner: Some(OWNER), sessions: vec![Sess::new("a/s.jsonl", "/proj-a", 5)], state: None, pair: None, auto_explain: false, peers: None, timing: quick(), version: "0.33.0", fail: vec![], records: "[]".to_string(), pin: true }
     }
+}
+
+/// `pin` 이 고를 세션: 자동 실행 구역(`/scratch-zone`) 밖에서 가장 최근에 고쳐진 세션.
+fn pinned_state(opts: &Opts) -> Option<String> {
+    if !opts.pin || opts.owner.is_none() {
+        return opts.state.clone();
+    }
+    let Some(sess) = opts.sessions.iter().filter(|s| !s.cwd.starts_with("/scratch-zone")).min_by_key(|s| s.age_min) else { return opts.state.clone() };
+    let following = docent_server::jv::object([("sessionId", s(&format!("claude:{}", sess.rel))), ("explicit", JsValue::Bool(true))]);
+    let mut state = match &opts.state {
+        None => JsValue::Object(docent_core::js::JsObject::new()),
+        Some(text) => match parse(text) {
+            Ok(value @ JsValue::Object(_)) => value,
+            _ => return opts.state.clone(),
+        },
+    };
+    let obj = state.as_object_mut()?;
+    if obj.get("following").is_none() {
+        obj.set("following", following);
+    }
+    stringify(&state)
 }
 
 /// 사용자 줄 하나.
@@ -539,7 +563,7 @@ pub async fn rig(opts: Opts) -> Rig {
     }
     config.push('}');
     std::fs::write(state.join("config.json"), config).unwrap();
-    if let Some(text) = &opts.state {
+    if let Some(text) = pinned_state(&opts) {
         std::fs::write(state.join("telegram.json"), text).unwrap();
     }
     if let Some(text) = &opts.pair {
