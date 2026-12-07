@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use docent_core::i18n::{t, t_with, tn};
 use docent_core::js::{JsValue, to_iso_string};
-use docent_core::session_view::display_title;
+use docent_core::session_view::split_title;
 use docent_core::telegram_format::{card_place, card_text_with};
 use docent_core::watch::Sender;
 use tokio::sync::mpsc;
@@ -44,9 +44,9 @@ pub(super) struct SubShared {
 }
 
 impl SubShared {
-    /// 화면에 보일 제목. 아이콘 글자는 빼고 세션 코드는 남긴다(워커 세션끼리 구분된다).
+    /// 화면에 보일 제목. 아이콘 글자와 세션 코드를 뺀 이름이다(ADR 0101).
     pub fn title(&self) -> String {
-        display_title(&string_or_empty(lock(&self.info).get("title")), true)
+        split_title(&string_or_empty(lock(&self.info).get("title"))).title
     }
 }
 
@@ -104,14 +104,14 @@ impl Bot {
         let current = lock(&self.current).clone();
         let head = self.state.lock().await.card_head();
         let lang = self.lang();
-        let parts = current.map(|c| card_place(&lock(&c.info), head, &self.machine, lang)).unwrap_or_default();
+        let parts = current.map(|c| card_place(&lock(&c.info), head, lang)).unwrap_or_default();
         if parts.is_empty() { vec![] } else { vec![t_with(lang, "tg.place", &[("place", &parts.join(" / "))])] }
     }
 
     /// 카드 알림 본문. 카드 설정(보일 항목)을 그때그때 읽어, 미리 설명으로 고친 카드도 처음과 같은 머리를 쓴다.
     pub(super) async fn card_text(&self, card: &JsValue, lines: Option<&[String]>, session: &JsValue) -> String {
         let head = self.state.lock().await.card_head();
-        card_text_with(card, lines, session, head, &self.machine, self.lang())
+        card_text_with(card, lines, session, head, self.lang())
     }
 
     /// 따라가는 세션의 제목. 없으면 None.

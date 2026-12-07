@@ -140,3 +140,16 @@ export function drill(sessions, { scope = {}, enabled = {}, now = Date.now() } =
 export function sessionPlace(s, { showHost = true } = {}, ui = KO_UI) {
 	return [showHost ? hostLabel(hostKey(s), ui) : "", agentLabel(agentKey(s)), s?.repo ?? "", s?.branch ?? ""].filter(Boolean);
 }
+
+/**
+ * 세션 제목을 말머리(세션 코드)와 제목으로 나눈다. Rust `docent_core::session_view::split_title` 과 같은 규칙.
+ * 사설 영역 글자(Nerd Font 글리프)와 겹친 공백을 지운 뒤 `CODE: 나머지` 이고 CODE 가 `[A-Z][A-Z0-9-]{1,11}` 이며
+ * (원래 제목에 사설 영역 글자가 있었거나 CODE 에 숫자가 있으면) 코드로 뗀다. `API: 정리` 같은 평범한 말은 떼지 않는다.
+ */
+export function splitTitle(title) {
+	const raw = String(title ?? "");
+	const clean = raw.replace(/[\uE000-\uF8FF\u{F0000}-\u{10FFFF}]/gu, "").replace(/\s+/g, " ").trim();
+	const m = /^([A-Z][A-Z0-9-]{1,11}): (.+)$/.exec(clean);
+	if (m && (clean !== raw.replace(/\s+/g, " ").trim() || /\d/.test(m[1]))) return { code: m[1], title: m[2] };
+	return { code: null, title: clean };
+}

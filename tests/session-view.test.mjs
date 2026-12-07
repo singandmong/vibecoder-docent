@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { drill, isWorking, shortPath, sessionPlace, choicesAt } from "../app/session-view.mjs";
+import { drill, isWorking, shortPath, sessionPlace, choicesAt, splitTitle } from "../app/session-view.mjs";
 
 const NOW = Date.parse("2026-12-02T00:00:00Z");
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -59,4 +59,12 @@ test("경로 줄임: 홈 자체, 홈 아래, 다른 곳, Windows 구분자", () 
 test("세션 정보 조각: 빈 칸은 빼고 기기는 원할 때만", () => {
 	assert.deepEqual(sessionPlace({ provider: "omp", repo: "docent", branch: "main", host: "book" }), ["book", "OMP", "docent", "main"]);
 	assert.deepEqual(sessionPlace({ provider: "claude", host: null }, { showHost: false }), ["Claude Code"]);
+});
+
+test("splitTitle: 글리프나 숫자가 있는 코드만 말머리로 뗀다", () => {
+	assert.deepEqual(splitTitle("\u{F0B7B} GW: 카카오 게이트웨이"), { code: "GW", title: "카카오 게이트웨이" });
+	assert.deepEqual(splitTitle("CCC-204: 서비스 워커"), { code: "CCC-204", title: "서비스 워커" });
+	assert.deepEqual(splitTitle("API: 정리"), { code: null, title: "API: 정리" });
+	assert.deepEqual(splitTitle("💽 DISK: 경고"), { code: null, title: "💽 DISK: 경고" });
+	assert.deepEqual(splitTitle("\uE0B0 GW:"), { code: null, title: "GW:" });
 });

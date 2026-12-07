@@ -144,9 +144,10 @@ async fn questions_only_skips_result_cards_and_the_card_head_follows_the_setting
     assert!(rig.fake.texts().iter().all(|t| !t.contains("작업을 끝냈어요")), "결과 카드는 알리지 않는다: {:?}", rig.fake.texts());
     let card = &cards(&rig)[0];
     let mut lines = card.lines();
-    assert_eq!(lines.next(), Some("<b>검토 왕복 구현</b>"), "아이콘 글자와 세션 코드를 뗀다: {card}");
+    assert_eq!(lines.next(), Some("<b>검토 왕복 구현</b> <code>T19R2</code>"), "아이콘 글자를 빼고 세션 코드는 이름 뒤 작은 표식: {card}");
     let place = lines.next().unwrap();
     assert!(place.starts_with("채널 ") && place.contains("Claude Code") && place.contains(" / 프로젝트 proj-a"), "{place}");
+    assert!(card.contains(&format!("<blockquote>{QUESTION}")) && card.ends_with("</blockquote>"), "요약은 콜아웃에 담는다: {card}");
     // 카드 설정: 질문만이 표시되고, 누르면 같은 메시지를 고치며 저장한다.
     let id = rig.fake.say(OWNER, "/settings");
     rig.send(id).await;
@@ -161,16 +162,16 @@ async fn questions_only_skips_result_cards_and_the_card_head_follows_the_setting
     let (edited_id, edited) = rig.fake.shown().unwrap();
     assert_eq!(edited_id, screen_id, "제자리에서 고친다");
     let labels: Vec<String> = buttons_of(edited.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
-    assert!(labels.contains(&"✓ 전체 대화".to_string()) && labels.contains(&"✓ 세션 코드".to_string()) && labels.contains(&"✓ 채널".to_string()), "{labels:?}");
+    assert!(labels.contains(&"✓ 전체 대화".to_string()) && labels.contains(&"세션 코드".to_string()) && labels.contains(&"✓ 채널".to_string()), "{labels:?}");
     let saved = rig.saved();
-    assert_eq!((saved.get("notify"), saved.get("show").get("code")), (&docent_server::jv::s("all"), &JsValue::Bool(true)));
-    // 다시 보여 준 카드는 바뀐 설정(코드 보이기)을 따른다.
+    assert_eq!((saved.get("notify"), saved.get("show").get("code")), (&docent_server::jv::s("all"), &JsValue::Bool(false)));
+    // 다시 보여 준 카드는 바뀐 설정(코드 숨기기)을 따른다.
     let id = rig.fake.say(OWNER, "/cards");
     rig.send(id).await;
     let id = rig.tap(&QUESTION.chars().take(5).collect::<String>());
     rig.send(id).await;
     until("다시 보기", || cards(&rig).len() == 2).await;
-    assert!(cards(&rig)[1].starts_with("<b>T19R2: 검토 왕복 구현</b>"), "{}", cards(&rig)[1]);
+    assert!(cards(&rig)[1].starts_with("<b>검토 왕복 구현</b>\n"), "{}", cards(&rig)[1]);
 }
 
 #[tokio::test]

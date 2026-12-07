@@ -99,7 +99,7 @@
   .sess { display:block; width:100%; text-align:left; border:0; border-radius:var(--radius); background:none; padding:var(--row-py) calc(var(--side-pad) - var(--row-inset)); cursor:pointer; font:inherit }
   .sess-row:hover .sess { background:var(--hover) } .sess-row.on .sess { background:var(--soft) }
   .sess:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-3px }
-  .sess .t { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-right:calc((var(--tool) + var(--pin)) / 2 + 4px); font-size:var(--side-fs); line-height:1.45; font-weight:400; letter-spacing:-.02em }
+  .sess .t { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-right:calc((var(--tool) + var(--pin)) / 2 + 4px); font-size:var(--side-fs); line-height:1.45; font-weight:500; letter-spacing:-.02em }
   .sess:is(.one, .two) .t { -webkit-line-clamp:1 }
   .sess-line { display:flex; align-items:center; gap:6px; min-width:0 }
   .sess-line .t { flex:1; min-width:0 }
@@ -113,8 +113,18 @@
   .sess .m.line > * { flex:none }
   .sess .m.line > .project { flex:0 1 auto; min-width:6em }
   .sess .m.line > :is(.host, .workspace, .repo) { flex:0 100 auto; min-width:0 }
-  .sess-line:has(.sess-icon:not(:empty)) + .m.line { padding-left:22px } .sess-line:has(.sess-icon:empty) + .m.line { padding-left:14px }
-  .sess .r { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; line-height:1.6; margin-top:6px; color:var(--mute) }
+  .sess-line:has(.sess-icon:not(:empty)) ~ .m.line { padding-left:22px } .sess-line:has(.sess-icon:empty) ~ .m.line { padding-left:14px }
+  .sess-line:has(.sess-icon:not(:empty)) ~ .rc { margin-left:22px } .sess-line:has(.sess-icon:empty) ~ .rc { margin-left:14px }
+  .sess-line.head { align-items:flex-start }
+  /* 말머리(세션 코드)는 제목 앞의 작은 표식. 제목 줄 높이 안에서 세로 중앙. */
+  .sess-code { flex:none; box-sizing:border-box; height:18px; padding:0 5px; border:1px solid var(--line); border-radius:4px; font:500 11px/16px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.02em; color:var(--mute); white-space:nowrap }
+  .sess-line.head > .sess-code { margin-top:calc((var(--side-fs) * 1.45 - 18px) / 2) }
+  .sess .r { display:flex; align-items:center; gap:6px; font-size:12px; line-height:1.6; margin-top:6px; color:var(--mute) }
+  .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  /* 최근 작업 콜아웃: 왼쪽 강조 띠, 옅은 바탕, 두 줄을 넘으면 줄임(두 줄 카드는 한 줄). */
+  .rc { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding:3px 8px; border-left:2px solid var(--accent-ink); border-radius:0 6px 6px 0; background:color-mix(in srgb, var(--ink) 6%, transparent); font-size:12px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere }
+  .rc[hidden] { display:none }
+  .sess .rc { margin-top:6px } .sess.two .rc { -webkit-line-clamp:1 } .sess .rc + .m.line { margin-top:6px }
   .sess .m { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:calc(var(--side-fs) - 2px); margin-top:10px; line-height:1.6 }
   .sess .sess-chips + .m { margin-top:6px }
   .sess-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
@@ -166,6 +176,7 @@
   .choice-meta { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:2px; font-size:12px; line-height:1.6; color:var(--mute); font-variant-numeric:tabular-nums }
   .choice-meta .activity { color:var(--activity) }
   .sess-auto { display:flex; align-items:center; gap:8px; width:calc(100% - 2 * var(--row-inset)); min-height:32px; margin:0 var(--row-inset) 2px; padding:4px calc(var(--side-pad) - var(--row-inset)); border:0; border-radius:var(--radius); background:none; font:inherit; font-size:12px; text-align:left; cursor:pointer }
+  .sess-auto .sess-code { height:16px; font-size:10px; line-height:14px }
   .sess-auto:hover { background:var(--hover) } .sess-auto.on { background:var(--soft) }
   .sess-auto .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .sess-auto .k, .sess-auto .w { flex:none; color:var(--mute) }
@@ -190,7 +201,9 @@
   .current-session { flex:none; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; padding:10px 16px; border-bottom:1px solid var(--line) }
   .current-head { display:flex; align-items:center; gap:8px; min-height:26px }
   .current-label { flex:none; font-size:12px; font-weight:400; color:var(--mute) }
-  .current-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:500 }
+  .current-name { flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-size:16px; font-weight:500 }
+  #currentRecent { -webkit-line-clamp:2 }
+  @media (max-width:1000px) { #currentRecent { -webkit-line-clamp:1 } }
   .session-path { display:flex; align-items:center; gap:4px; min-width:0; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
   .current-sub { color:var(--mute); font-size:12px; overflow-wrap:anywhere } .current-sub:empty { display:none }
   .session-info { font-size:13px }
@@ -409,7 +422,7 @@
   /* 작은 창: 작업 내용(미니) + 선택 카드 대화. 좁으면 위/아래, 720px 이상이면 좌/우. 비중 35:65 */
   .pip-body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); height:100vh; padding:0; font-size:14px }
   .pip-head { display:flex; align-items:center; gap:8px; height:44px; padding:0 8px 0 12px; border-bottom:1px solid var(--line); background:var(--panel) }
-  .pip-title { flex:1; min-width:0; font-weight:500; font-size:14px; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .pip-title { flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-weight:500; font-size:14px; letter-spacing:-.01em }
   .pip-collapse svg { transition:transform .15s } .pip-collapse.collapsed svg { transform:rotate(180deg) }
   .pip-main { display:grid; min-height:0; grid-template-rows:minmax(0,35fr) minmax(0,65fr) }
   .pip-work, .pip-chat { display:flex; flex-direction:column; min-height:0; min-width:0 }
@@ -725,6 +738,7 @@
       <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" data-tip="{{t:web.fav.only}}"></button></div>
       <section id="currentSession" class="current-session" aria-label="{{t:web.sessions.current}}" hidden>
         <div class="current-head"><span class="current-label">{{t:web.sessions.current}}</span><div id="title" class="current-name"></div><span id="sessionInfo"></span></div>
+        <div id="currentRecent" class="rc" hidden></div>
         <nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav>
         <div id="sub" class="current-sub"></div>
       </section>
@@ -980,7 +994,7 @@ import { initMobile, mobileView } from "/mobile.mjs";
 import { DOMAINS, EXPLAIN_ACTIONS, actionOf, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel, summarySentences } from "/conversations.mjs";
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
-import { AUTO_LABEL, LEVELS, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, levelKey, levelValueLabel, shortPath } from "/session-view.mjs";
+import { AUTO_LABEL, LEVELS, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, levelKey, levelValueLabel, shortPath, splitTitle } from "/session-view.mjs";
 const $ = (s) => document.querySelector(s);
 // 화면 글(ADR 0095 4절): 서버가 지금 언어의 카탈로그를 #i18n 에 넣는다. 키 완전성은 crates/docent-core/tests/i18n.rs 가 지킨다.
 const I18N = JSON.parse($("#i18n").textContent);
@@ -1684,7 +1698,7 @@ function renderRefreshed() {
 }
 
 // omp 는 Nerd Font 기호 모드에서 세션 제목 맨 앞에 Nerd Font 아이콘(사용자 정의 영역 글자)을 넣는다.
-// 웹 글꼴에는 이 글자가 없어 빈 네모로 보이므로 웹에서만 빼고 "RECORD: 제목" 처럼 보여 준다 (ADR 0047).
+// 웹 글꼴에는 이 글자가 없어 빈 네모로 보이므로 웹에서만 빼고 "RECORD: 제목" 처럼 보여 준다 (ADR 0047). 말머리를 가르는 splitTitle 은 글리프가 있었는지 봐야 해서 원래 제목을 rawTitle 로 남긴다.
 const NERD_TITLE_ICON = /^[\u{E000}-\u{F8FF}\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]\uFE0F?\s+/u;
 const webTitle = (title) => (typeof title === "string" ? title.replace(NERD_TITLE_ICON, "") : title);
 
@@ -1693,7 +1707,7 @@ async function loadSessions() {
   try {
     const entries = await server.json("/api/sessions");
     if (request !== sessionsRequest) return;
-    sessions = entries.map((s) => ({ ...s, title: webTitle(s.title) }));
+    sessions = entries.map((s) => ({ ...s, rawTitle: s.title, title: webTitle(s.title) }));
     // 열린 세션은 새로 받은 값(이름, 브랜치 등)으로 바꿔 둔다. current 를 === 로 견주는 곳은 없고 모두 id 로 본다.
     const fresh = current && sessions.find((s) => s.id === current.id);
     if (fresh) current = fresh;
@@ -1753,12 +1767,9 @@ function syncCardSettings() {
   const show = cardShow(), layout = cardLayout();
   // 카드 모양 단추는 팝오버와 세션 탭에 하나씩(라디오 name 이 달라 서로 체크를 풀지 않는다). 둘 다 같은 저장 값을 따른다.
   for (const radio of document.querySelectorAll("input[data-card-layout]")) radio.checked = radio.value === layout;
-  // 한 줄은 정보를 보이지 않고(구동환경 아이콘만), 최근 작업 줄은 펼침에서만 보인다.
+  // 한 줄은 정보를 보이지 않고(구동환경 아이콘만), 최근 작업 콜아웃은 두 줄과 펼침에서 보인다.
   for (const fields of document.querySelectorAll("[data-card-fields]")) fields.disabled = layout === "one";
-  for (const box of document.querySelectorAll("[data-card-field]")) {
-    box.checked = show[box.dataset.cardField];
-    if (box.dataset.cardField === "recent") box.disabled = layout !== "full";
-  }
+  for (const box of document.querySelectorAll("[data-card-field]")) box.checked = show[box.dataset.cardField];
   for (const box of document.querySelectorAll("[data-level]")) box.checked = levelsOn[box.dataset.level];
 }
 for (const radio of document.querySelectorAll("input[data-card-layout]")) {
@@ -1768,7 +1779,7 @@ for (const radio of document.querySelectorAll("input[data-card-layout]")) {
 const syncListMenuDot = () => { $("#listMenu .menu-dot").hidden = sortMode === "recent" && period === "30" && hideEndedValue && !showAuto; };
 $("#cardFirst").onchange = () => { remember("cardFirst", $("#cardFirst").value); renderSessions(); };
 for (const box of document.querySelectorAll("[data-card-field]")) {
-  box.onchange = () => { const show = cardShow(); show[box.dataset.cardField] = box.checked; remember("cardShow", JSON.stringify(show)); syncCardSettings(); renderSessions(); };
+  box.onchange = () => { const show = cardShow(); show[box.dataset.cardField] = box.checked; remember("cardShow", JSON.stringify(show)); syncCardSettings(); renderSessions(); syncHeaderTitle(); };
 }
 for (const box of document.querySelectorAll("[data-level]")) {
   box.onchange = () => { levelsOn[box.dataset.level] = box.checked; remember("sessionLevels", JSON.stringify(levelsOn)); workingOnly = false; renderSessions(); };
@@ -1804,7 +1815,22 @@ function sessionNotice(text) {
   if (text) sessionNoticeTimer = setTimeout(() => { $("#sessionNotice").textContent = ""; }, 8000);
 }
 
-const sessionName = (s) => sessionPrefMap.get(s.id)?.name || s.title;
+/** 말머리(세션 코드)와 제목. 사용자가 붙인 이름은 그대로 제목이고 코드는 없다. */
+const sessionHead = (s) => { const name = sessionPrefMap.get(s.id)?.name; return name ? { code: null, title: name } : splitTitle(s.rawTitle ?? s.title); };
+const sessionName = (s) => sessionHead(s).title;
+const sessionTip = (s) => { const { code, title } = sessionHead(s); return code ? `${code}: ${title}` : title; };
+const codeChip = (code) => { const chip = el("span", "sess-code", code); chip.title = t("web.labeled", { label: t("web.card.code"), value: code }); return chip; };
+/** node 를 `[코드 표식] 제목` 으로 채운다. 제목만 말줄임을 받는다. */
+function fillTitle(node, s) {
+  const { code, title } = sessionHead(s);
+  node.replaceChildren(...(code ? [codeChip(code)] : []), el("span", "name", title));
+  return node;
+}
+function recentCallout(text) {
+  const box = el("span", "rc", text);
+  box.title = t("web.labeled", { label: t("web.card.field.recent"), value: text });
+  return box;
+}
 const isPinned = (s) => Boolean(sessionPrefMap.get(s.id)?.pinned);
 
 /** 목록, 현재 세션 묶음의 제목, 세션 정보를 이름과 고정 상태에 맞춰 다시 그린다. */
@@ -1817,9 +1843,11 @@ function refreshSessionViews() {
 
 function syncHeaderTitle() {
   if (!current) return;
-  const name = sessionName(current);
+  const fresh = sessions.find((entry) => entry.id === current.id) ?? current, recent = $("#currentRecent");
   $("#currentSession").hidden = false;
-  $("#title").textContent = name; $("#title").title = name;
+  fillTitle($("#title"), current).title = sessionTip(current);
+  const text = cardShow().recent ? fresh.recent ?? "" : "";
+  recent.hidden = !text; recent.textContent = text; recent.title = text && t("web.labeled", { label: t("web.card.field.recent"), value: text });
   syncPip();
 }
 
@@ -1910,15 +1938,19 @@ function folderMeta(s, meta, tail = false) {
 /** 세션 한 줄. 본문 버튼과 고정 버튼은 형제라서 버튼 안에 버튼이 들어가지 않는다. chips 는 이미 고른 단계가 아니라서 보여 줄 칩. */
 function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
   const name = sessionName(s), pinned = isPinned(s), working = isWorking(s);
+  const recentFirst = first === "recent" && Boolean(s.recent), code = recentFirst ? null : sessionHead(s).code;
   const row = el("div", `sess-row${current?.id === s.id ? " on" : ""}${pinned ? " pinned" : ""}`);
   row.dataset.id = s.id;
   const b = button("", () => select(s), `sess ${layout}`);
-  b.disabled = !profilesReady; b.title = name; b.dataset.focus = `s:${s.id}`;
-  const lead = first === "recent" && s.recent ? s.recent : name;
+  b.disabled = !profilesReady; b.title = sessionTip(s); b.dataset.focus = `s:${s.id}`;
+  const lead = recentFirst ? s.recent : name;
   if (layout === "full") {
-    const second = !show.recent ? "" : first === "recent" ? (s.recent ? name : "") : (s.recent ?? "");
-    b.append(el("span", "t", lead));
-    if (second) { const line = el("span", "r", second); line.title = t("web.labeled", { label: first === "recent" ? t("settings.card.first.name") : t("web.card.field.recent"), value: second }); b.append(line); }
+    const head = el("span", "sess-line head");
+    if (code) head.append(codeChip(code));
+    head.append(el("span", "t", lead)); b.append(head);
+    if (recentFirst) {
+      if (show.recent) { const line = fillTitle(el("span", "r"), s); line.title = t("web.labeled", { label: t("settings.card.first.name"), value: name }); b.append(line); }
+    } else if (show.recent && s.recent) b.append(recentCallout(s.recent));
     const chips = el("span", "sess-chips");
     if (show.provider && chipsOn.agent) { const label = agentLabel(s.provider); chips.append(chip("agent", agentIcon(s.provider), label, t("web.labeled", { label: t("web.card.field.provider"), value: label }))); }
     if (show.host && chipsOn.host) chips.append(chip("machine", MACHINE_ICON, hostLabel(s.host, UI), t("web.labeled", { label: t("web.card.field.host"), value: hostLabel(s.host, UI) })));
@@ -1942,10 +1974,12 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
     if (agent) icon.innerHTML = agentIcon(s.provider);
     icon.title = [agent && t("web.labeled", { label: t("web.card.field.provider"), value: agentLabel(s.provider) }), working && t("web.working")].filter(Boolean).join(t("punct.list_sep"));
     line.append(icon);
+    if (code) line.append(codeChip(code));
     line.append(el("span", "t", lead));
     if (working) line.append(el("span", "visually-hidden", t("web.working")));
     b.append(line);
     if (layout === "two") {
+      if (!recentFirst && show.recent && s.recent) b.append(recentCallout(s.recent));
       const meta = el("span", "m line");
       if (show.folder) folderMeta(s, meta, true);
       if (show.branch && s.branch) meta.append(branchChip(s));
@@ -1972,10 +2006,10 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
 
 /** 자동 실행 세션의 한 줄 짧은 카드: 제목, 종류, 시각. */
 function autoRow(s) {
-  const name = sessionName(s);
+  const { code } = sessionHead(s), name = sessionName(s);
   const b = button("", () => select(s), `sess-auto${current?.id === s.id ? " on" : ""}`);
-  b.disabled = !profilesReady; b.title = name; b.dataset.focus = `s:${s.id}`; b.dataset.id = s.id;
-  b.append(el("span", "t", name), el("span", "k", autoLabel(s)), el("span", "w", rel(s.updated)));
+  b.disabled = !profilesReady; b.title = sessionTip(s); b.dataset.focus = `s:${s.id}`; b.dataset.id = s.id;
+  b.append(...(code ? [codeChip(code)] : []), el("span", "t", name), el("span", "k", autoLabel(s)), el("span", "w", rel(s.updated)));
   return b;
 }
 
@@ -2124,7 +2158,7 @@ function renderSessionList(box) {
   const emptyAll = sessions.length ? t("web.sessions.none_match") : t("web.sessions.none");
   if (query) {
     // 검색은 단계를 건너뛰고 전체에서 찾는다. 고정했거나 열린 자동 실행 세션도 찾는다.
-    const matches = sessions.filter((s) => (poolSet.has(s) || kept(s)) && [sessionName(s), s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, agentLabel(s.provider), isAuto(s) ? autoLabel(s) : "", s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))).sort(sessionOrder);
+    const matches = sessions.filter((s) => (poolSet.has(s) || kept(s)) && [sessionName(s), s.title, s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, agentLabel(s.provider), isAuto(s) ? autoLabel(s) : "", s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))).sort(sessionOrder);
     const bar = el("div", "drill-bar"), meta = el("div", "drill-meta");
     meta.append(el("span", "", t("web.sessions.found", { count: countText(matches.length) }))); bar.append(meta); box.append(bar);
     syncBack(null);
@@ -3294,7 +3328,7 @@ async function togglePip() {
 function syncPip() {
   if (!pipWindow || !pipUI) return;
   const ui = pipUI, c = capture(), key = currentThread(), scope = `${profileId}\u0001${current?.id ?? ""}`;
-  ui.title.textContent = current ? sessionName(current) : t("web.header.pick");
+  if (current) fillTitle(ui.title, current).title = sessionTip(current); else { ui.title.textContent = t("web.header.pick"); ui.title.title = ""; }
   ui.status.textContent = state.status || (current ? "" : t("web.pip.pick"));
   if (ui.input.value !== state.draft) { ui.input.value = state.draft; fitComposer(ui.input); }
   setPlaceholder(ui.input, PLACEHOLDERS.idle);

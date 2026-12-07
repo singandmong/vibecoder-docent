@@ -148,8 +148,6 @@ pub struct Bot {
     pub(super) stop: Stop,
     pub(super) updates: Arc<dyn UpdatePort>,
     pub(super) shown: Mutex<Shown>,
-    /// 서버를 켠 컴퓨터 이름. 이 컴퓨터 세션의 채널에 쓴다.
-    pub(super) machine: String,
     pub(super) state: AsyncMutex<State>,
     /// 따라가기를 바꾸는 일은 한 번에 하나(`followLock`). 구독은 여기에 산다.
     pub(super) follow: AsyncMutex<Option<Followed>>,
@@ -240,7 +238,6 @@ impl Bot {
             stop: Stop::new(),
             updates,
             shown: Mutex::new(Shown { username: None, last_error: None, owner: None, following: false, profile_id: "default".to_string() }),
-            machine: crate::peers::machine_name(),
             state: AsyncMutex::new(State::empty()),
             follow: AsyncMutex::default(),
             current: Mutex::default(),

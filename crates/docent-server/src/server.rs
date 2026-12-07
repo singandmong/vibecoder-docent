@@ -191,6 +191,8 @@ pub async fn serve() -> ExitCode {
 /// `serve` 와 통합 시험이 같은 길을 쓴다. 듣기 실패 글은 그대로 오류로 돌려준다.
 pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, deadline: Duration) -> Result<(), String> {
     let _ = app.me.set(Arc::downgrade(app));
+    // 화면과 봇이 이 컴퓨터 세션의 기기를 "이 컴퓨터" 대신 이 이름으로 부른다(ADR 0101).
+    docent_core::session_view::set_local_host(&crate::peers::machine_name());
     let boot = secret::from_environment(app, env);
     if env(secret::TELEGRAM_TOKEN).is_some_and(|token| !token.is_empty()) {
         app.expect_bot();

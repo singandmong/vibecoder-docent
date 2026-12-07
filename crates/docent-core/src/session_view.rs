@@ -5,6 +5,22 @@ use crate::js::{JsValue, date_parse, object_prototype_member, to_js_string};
 
 static NULL: JsValue = JsValue::Null;
 
+/// 서버를 켠 컴퓨터 이름(ADR 0101). 정하면 `host` 없는 세션의 기기 이름이 "이 컴퓨터" 대신 이 이름이다.
+/// ponytail: 프로세스 하나에 컴퓨터 하나라 전역 한 번. 시험처럼 정하지 않으면 "이 컴퓨터" 그대로다.
+static LOCAL_HOST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// 서버가 시작할 때 한 번 부른다. 빈 이름은 무시한다.
+pub fn set_local_host(name: &str) {
+    if !name.is_empty() {
+        let _ = LOCAL_HOST.set(name.to_string());
+    }
+}
+
+/// 정해 둔 이 컴퓨터 이름.
+pub fn local_host() -> Option<&'static str> {
+    LOCAL_HOST.get().map(String::as_str)
+}
+
 /// 세션 목록 단계. 이 순서로 골라 들어간다.
 pub const LEVELS: [&str; 3] = ["host", "agent", "project"];
 pub const LEVEL_LABEL: [(&str, &str); 3] = [("host", "기기"), ("agent", "구동환경"), ("project", "프로젝트")];
@@ -93,7 +109,11 @@ pub fn host_label(key: &str) -> String {
     host_label_in(key, Lang::Ko)
 }
 pub fn host_label_in(key: &str, lang: Lang) -> String {
-    if key.is_empty() { t(lang, "session.local_host").into() } else { key.into() }
+    match (key, local_host()) {
+        ("", Some(name)) => name.into(),
+        ("", None) => t(lang, "session.local_host").into(),
+        _ => key.into(),
+    }
 }
 pub fn agent_key(s: &JsValue) -> String {
     key_of(s.get("provider"))
@@ -336,37 +356,51 @@ pub fn session_place_in(s: &JsValue, show_host: bool, lang: Lang) -> Vec<String>
     .collect()
 }
 
-/// 화면에 보일 세션 제목. 폰에서 네모로 보이는 사설 영역 글자(nerd font 아이콘)를 빼고 공백을 하나로 줄인다.
-/// `keep_code` 가 거짓이면 맨 앞의 세션 코드(`T19R2: `, `CCC-204: ` 처럼 숫자가 든 대문자 조각과 쌍점)를 뗀다.
-/// 숫자가 없는 말머리(`API: `, `DISK: `)는 코드로 보지 않는다. 떼고 나서 비면 뗀 앞 글을 그대로 쓴다.
-pub fn display_title(title: &str, keep_code: bool) -> String {
+/// 화면에 보일 세션 제목을 세션 코드와 제목으로 나눈 것(ADR 0101). `app/session-view.mjs` 의 `splitTitle` 과 같다.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SplitTitle {
+    /// 맨 앞의 세션 코드(`GW`, `T19R2`). 없으면 None.
+    pub code: Option<String>,
+    pub title: String,
+}
+
+/// 폰에서 네모로 보이는 사설 영역 글자(nerd font 아이콘)를 빼고 공백을 하나로 줄인 뒤, 맨 앞의 `CODE: ` 를 코드로 뗀다.
+/// CODE 는 대문자로 시작하는 2~12자 대문자, 숫자, 하이픈이다. omp 가 붙인 제목(아이콘 글자로 시작)이거나 CODE 에 숫자가 있을 때만 코드로 본다.
+/// 그래서 사람이 쓴 `API: 정리` 는 제목 그대로다. 떼고 나서 비면 코드로 보지 않는다.
+pub fn split_title(title: &str) -> SplitTitle {
     let private = |c: char| matches!(c, '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..='\u{10FFFF}');
+    let had_icon = title.chars().any(private);
     let plain = title.chars().filter(|c| !private(*c)).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
-    if keep_code {
-        return plain;
+    if let Some((code, rest)) = plain.split_once(": ") {
+        let is_code = (2..=12).contains(&code.len())
+            && code.starts_with(|c: char| c.is_ascii_uppercase())
+            && code.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
+            && (had_icon || code.bytes().any(|b| b.is_ascii_digit()));
+        if is_code && !rest.is_empty() {
+            return SplitTitle { code: Some(code.to_string()), title: rest.to_string() };
+        }
     }
-    let Some((code, rest)) = plain.split_once(": ") else { return plain };
-    let is_code = (2..=12).contains(&code.len())
-        && code.starts_with(|c: char| c.is_ascii_uppercase())
-        && code.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
-        && code.bytes().any(|b| b.is_ascii_digit());
-    if is_code && !rest.is_empty() { rest.to_string() } else { plain }
+    SplitTitle { code: None, title: plain }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::display_title;
+    use super::{SplitTitle, split_title};
+
+    fn split(code: Option<&str>, title: &str) -> SplitTitle {
+        SplitTitle { code: code.map(str::to_string), title: title.to_string() }
+    }
 
     #[test]
-    fn display_title_drops_icon_glyphs_and_only_codes_with_a_digit() {
-        assert_eq!(display_title("\u{F017F} T19R2: Windows 검토", false), "Windows 검토");
-        assert_eq!(display_title("\u{F017F} T19R2: Windows 검토", true), "T19R2: Windows 검토");
-        assert_eq!(display_title("CCC-204: 서비스 워커", false), "서비스 워커");
-        // 숫자 없는 말머리와 이모지 머리는 일반 제목으로 둔다.
-        assert_eq!(display_title("API: 정리", false), "API: 정리");
-        assert_eq!(display_title("💽 DISK: 디스크 경고", false), "💽 DISK: 디스크 경고");
+    fn split_title_takes_omp_codes_and_codes_with_a_digit() {
+        assert_eq!(split_title("\u{F0B7B} GW: 카카오 게이트웨이"), split(Some("GW"), "카카오 게이트웨이"));
+        assert_eq!(split_title("\u{F017F} T19R2: Windows 검토"), split(Some("T19R2"), "Windows 검토"));
+        assert_eq!(split_title("CCC-204: 서비스 워커"), split(Some("CCC-204"), "서비스 워커"));
+        // 아이콘 없이 숫자 없는 말머리와 이모지 머리는 제목 그대로다.
+        assert_eq!(split_title("API: 정리"), split(None, "API: 정리"));
+        assert_eq!(split_title("💽 DISK: 디스크 경고"), split(None, "💽 DISK: 디스크 경고"));
         // 코드만 있으면 비우지 않는다.
-        assert_eq!(display_title("T19R2:", false), "T19R2:");
-        assert_eq!(display_title("\u{E0A0}  두  칸 ", false), "두 칸");
+        assert_eq!(split_title("\u{F0B7B} GW:"), split(None, "GW:"));
+        assert_eq!(split_title("\u{E0A0}  두  칸 "), split(None, "두 칸"));
     }
 }

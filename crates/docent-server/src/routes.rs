@@ -336,7 +336,16 @@ fn render_index(html: &str, version: &str, lang: Lang) -> String {
     out.replace("__DOCENT_VERSION__", version)
         .replace("__DOCENT_RELEASE__", docent_core::RELEASE)
         .replace("__DOCENT_LANG__", lang.tag())
-        .replace("__DOCENT_I18N__", &catalog_json(catalog(lang)))
+        .replace("__DOCENT_I18N__", &catalog_json(&page_catalog(lang)))
+}
+
+/// 화면에 보낼 카탈로그. 이 컴퓨터 세션의 기기 이름(`session.local_host`)은 서버 컴퓨터 이름으로 바꾼다(ADR 0101).
+fn page_catalog(lang: Lang) -> std::collections::HashMap<String, String> {
+    let mut out = catalog(lang).clone();
+    if let Some(name) = docent_core::session_view::local_host() {
+        out.insert("session.local_host".to_string(), name.to_string());
+    }
+    out
 }
 
 /// `manifest.webmanifest` 의 이름, 짧은 이름, 설명, 언어를 지금 언어로 바꾼다. 나머지 항목은 파일 그대로.

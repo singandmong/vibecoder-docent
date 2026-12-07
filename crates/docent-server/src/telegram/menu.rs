@@ -2,7 +2,7 @@
 //! 메뉴 상태(범위, 쪽, 그린 선택지)는 메모리에만 두고 최근 10개만 유지한다. 오래된 메뉴의 버튼은 안내만 한다.
 use docent_core::i18n::{Lang, t, t_with, tn};
 use docent_core::js::JsValue;
-use docent_core::session_view::{Level, auto_label, display_title, drill_in, is_auto, is_working, level_label};
+use docent_core::session_view::{Level, auto_label, drill_in, is_auto, is_working, level_label, split_title};
 use std::sync::Arc;
 
 use super::bot::{Bot, button, clip, keyboard, lock, now, valid_ms};
@@ -73,9 +73,10 @@ impl Bot {
                 let session = sessions[index];
                 let kind = string_or_empty(session.get("auto"));
                 let auto = if is_auto(session) { auto_label(&kind, lang).unwrap_or(t(lang, "tg.menu.auto")).to_string() } else { String::new() };
-                let info = [auto, tn(lang, "tg.menu.minutes_ago", Self::minutes_ago(session) as u64, &[])].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
-                let title = display_title(&string_or_empty(session.get("title")), true);
-                let title = if title.is_empty() { string_or_empty(session.get("id")) } else { title };
+                // 이름을 먼저, 세션 코드는 괄호 안 정보로 뒤에 둔다(ADR 0101). 워커 세션끼리 코드로 구분된다.
+                let split = split_title(&string_or_empty(session.get("title")));
+                let info = [split.code.unwrap_or_default(), auto, tn(lang, "tg.menu.minutes_ago", Self::minutes_ago(session) as u64, &[])].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
+                let title = if split.title.is_empty() { string_or_empty(session.get("id")) } else { split.title };
                 items.push(string_or_empty(session.get("id")));
                 rows.push(vec![button(&format!("{}{} ({info})", if is_working(session, now) { "● " } else { "" }, clip(&title, 40)), &data("s", i))]);
             }
