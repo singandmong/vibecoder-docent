@@ -253,6 +253,15 @@ pub fn start(args: &[String]) -> ExitCode {
     }
 }
 
+/// `docent restart [--port N]`: 끄고 다시 켠다. 서비스로 켜 둔 서버는 서비스로 다시 켠다.
+pub fn restart(args: &[String]) -> ExitCode {
+    let stopped = stop(args);
+    if stopped != ExitCode::SUCCESS {
+        return stopped;
+    }
+    start(args)
+}
+
 /// `docent stop [--port N]`
 pub fn stop(args: &[String]) -> ExitCode {
     let (port, _) = match start_args("stop", args, &[]) {

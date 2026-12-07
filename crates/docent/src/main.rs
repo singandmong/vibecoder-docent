@@ -68,6 +68,7 @@ fn main() -> ExitCode {
         },
         Some("start") => server_process::start(rest),
         Some("stop") => server_process::stop(rest),
+        Some("restart") => server_process::restart(rest),
         Some("open") => server_process::open(rest),
         Some("update") => update::run(rest),
         Some("doctor") => doctor::run(rest),
