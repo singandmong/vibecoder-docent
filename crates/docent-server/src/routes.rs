@@ -495,6 +495,10 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             let id = to_js_string(id).to_utf8_lossy();
             return ok(store.set_favorite(&input_profile(&input), &id, focus, on).await?);
         }
+        "/api/session-about" if get => {
+            let Some(id) = ctx.session_id() else { return Err(Error::new(400, t(lang, "server.about.no_session"))) };
+            return ok(app.ask.session_about(&ctx.profile_id(), &id).await?);
+        }
         "/api/session-prefs" if get => return ok(arr(store.session_prefs(&ctx.profile_id()).await?)),
         "/api/session-prefs" if post => {
             let input = read_json_object(&ctx.headers, body, lang).await?;

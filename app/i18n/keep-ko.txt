@@ -131,6 +131,7 @@ crates/docent-core/src/session_place.rs	docent: config.json 의 sessionRules 중
 # 서버의 모델용 글(ADR 0095 2절 (b)): 설명 대화의 머리와 질문 틀, 바로잡기 표시, 분류 지시, 학습 분류와 용어 뽑기 지시, Jev 분류 지시와 그 생략 표시
 crates/docent-server/src/ask.rs	\n(바로잡기) {m}
 crates/docent-server/src/ask.rs	위 문답 목록에서 용어를 뽑아 형식대로 출력한다.
+crates/docent-server/src/ask.rs	위 세션 정보로 이름과 설명을 만들어 형식대로 출력한다.
 crates/docent-server/src/conversation.rs	## system\n\n(전사가 매우 길어 최근 부분만 제공해요. 잘린 부분은 근거로 인용하지 마세요.)\n\n{}
 crates/docent-server/src/conversation.rs	\n(바로잡기) {}
 crates/docent-server/src/conversation.rs	 (미리 설명 요청)
@@ -158,6 +159,7 @@ crates/docent-server/src/learning.rs	서버가 정한 설명 깊이: {} (출처:
 crates/docent-server/src/learning.rs	이전 설명 전략({strategy})과 다른 작은 사례를 고르고, 사용자가 막힌 지점을 단계별로 추적한 뒤 마지막에 대비 예시로 확인한다.
 crates/docent-server/src/live.rs	\n\n[중간 기록 생략]\n\n
 crates/docent-server/src/wiki.rs	gloss 는 {언어}로 쓰고 예시가 한국어여도 따르지 않는다.
+crates/docent-server/src/about.rs	title 과 about 은 {언어}로 쓰고 위 예시가 한국어여도 따르지 않는다.
 
 # 전사의 모델 표시(`(모델: X)`)를 읽는 기계용 표식
 crates/docent-server/src/models.rs	(모델: 

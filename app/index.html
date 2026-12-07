@@ -202,8 +202,8 @@
   .current-head { display:flex; align-items:center; gap:8px; min-height:26px }
   .current-label { flex:none; font-size:12px; font-weight:400; color:var(--mute) }
   .current-name { flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-size:16px; font-weight:500 }
-  #currentRecent { -webkit-line-clamp:2 }
-  @media (max-width:1000px) { #currentRecent { -webkit-line-clamp:1 } }
+  #currentAbout { -webkit-line-clamp:3 }
+  @media (max-width:1000px) { #currentAbout { -webkit-line-clamp:2 } }
   .session-path { display:flex; align-items:center; gap:4px; min-width:0; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
   .current-sub { color:var(--mute); font-size:12px; overflow-wrap:anywhere } .current-sub:empty { display:none }
   .session-info { font-size:13px }
@@ -741,7 +741,7 @@
       <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" data-tip="{{t:web.fav.only}}"></button></div>
       <section id="currentSession" class="current-session" aria-label="{{t:web.sessions.current}}" hidden>
         <div class="current-head"><span class="current-label">{{t:web.sessions.current}}</span><div id="title" class="current-name"></div><span id="sessionInfo"></span></div>
-        <div id="currentRecent" class="rc" hidden></div>
+        <div id="currentAbout" class="rc" hidden></div>
         <nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav>
         <div id="sub" class="current-sub"></div>
       </section>
@@ -1870,9 +1870,9 @@ const sessionName = (s) => sessionHead(s).title;
 const sessionTip = (s) => { const { code, title } = sessionHead(s); return code ? `${code}: ${title}` : title; };
 const codeChip = (code) => { const chip = el("span", "sess-code", code); chip.title = t("web.labeled", { label: t("web.card.code"), value: code }); return chip; };
 /** node 를 `[코드 표식] 제목` 으로 채운다. 제목만 말줄임을 받는다. */
-function fillTitle(node, s) {
-  const { code, title } = sessionHead(s);
-  node.replaceChildren(...(code ? [codeChip(code)] : []), el("span", "name", title));
+function fillTitle(node, s, title) {
+  const { code, title: own } = sessionHead(s);
+  node.replaceChildren(...(code ? [codeChip(code)] : []), el("span", "name", title ?? own));
   return node;
 }
 function recentCallout(text) {
@@ -1890,14 +1890,30 @@ function refreshSessionViews() {
   renderSessionInfo(sessions.find((s) => s.id === current.id) ?? current, { keepOpen: true });
 }
 
+/** 현재 세션 머리의 이름과 설명(ADR 0104). key 는 (프로필, 세션, 원래 제목). 서버가 만든 이름과 설명을 받은 뒤에만 쓰고, 못 받으면 원래 제목을 그대로 둔다. */
+let sessionAbout = { key: "", title: "", text: "" };
+const aboutKey = (s) => `${profileId}\n${s.id}\n${s.rawTitle ?? s.title}`;
 function syncHeaderTitle() {
   if (!current) return;
-  const fresh = sessions.find((entry) => entry.id === current.id) ?? current, recent = $("#currentRecent");
+  const fresh = sessions.find((entry) => entry.id === current.id) ?? current, key = aboutKey(fresh), ready = sessionAbout.key === key && sessionAbout.title;
   $("#currentSession").hidden = false;
-  fillTitle($("#title"), current).title = sessionTip(current);
-  const text = cardShow().recent ? fresh.recent ?? "" : "";
-  recent.hidden = !text; recent.textContent = text; recent.title = text && t("web.labeled", { label: t("web.card.field.recent"), value: text });
+  // 사용자가 붙인 이름이 먼저다. 세션 코드 표식은 그대로 두고 제목 본문만 바꾼다.
+  fillTitle($("#title"), current, !sessionPrefMap.get(current.id)?.name && ready ? sessionAbout.title : undefined).title = sessionTip(current);
+  const about = $("#currentAbout"), text = ready ? sessionAbout.text : "";
+  about.hidden = !text; about.textContent = text;
   syncPip();
+  if (sessionAbout.key !== key) void loadSessionAbout(fresh, key);
+}
+
+/** 서버에서 이름과 설명을 받는다. 같은 key 는 한 번만 묻고(실패해도 다시 묻지 않는다), 그 사이 세션이나 제목이 바뀌었으면 늦게 온 답을 버린다. */
+async function loadSessionAbout(s, key) {
+  sessionAbout = { key, title: "", text: "" };
+  try {
+    const made = await server.json(`/api/session-about?${new URLSearchParams({ id: s.id, profileId })}`);
+    if (sessionAbout.key !== key) return;
+    sessionAbout = { key, title: made.title, text: made.about ?? "" };
+    syncHeaderTitle();
+  } catch { /* 못 받으면 원래 제목이 그대로 보인다. */ }
 }
 
 /**

@@ -316,6 +316,7 @@ async function main() {
 		// 검사하는 컴퓨터의 OS 언어가 결과를 바꾸지 않게 언어를 늘 적어 둔다(ADR 0095 5절 2).
 		await writeFile(join(home, "state/config.json"), `${JSON.stringify({ language: LANGUAGE })}\n`);
 		const port = await freePort();
+		// OMP_BIN=/usr/bin/false 라 현재 세션 머리의 이름과 설명(ADR 0104) 요청은 모델을 부르지 않고 바로 실패해 원래 제목으로 잰다.
 		const server = spawn(process.env.DOCENT_BIN, ["serve"], { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", OMP_BIN: "/usr/bin/false" }, stdio: ["ignore", "pipe", "ignore"] });
 		children.push(server);
 		let log = "";

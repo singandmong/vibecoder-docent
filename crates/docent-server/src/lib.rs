@@ -1,5 +1,6 @@
 //! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진, D: 라이브, E: 다른 컴퓨터(peers)와 테일스케일 공유, P3: 비밀값, 업데이트, 텔레그램 봇.
 //! HTTP 계약은 0.x 와 같고 바깥 시험(`DOCENT_BIN serve`)으로 본다.
+pub mod about;
 pub mod app_update;
 pub mod ask;
 mod assets;

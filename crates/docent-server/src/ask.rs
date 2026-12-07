@@ -11,6 +11,7 @@ use docent_core::conversations::thread_rows;
 use docent_core::depth::{parse_domains, resolve, thinking};
 use docent_core::dialogue::{Card, action_of, parse_cards, question_context, recent_dialogue, steer_message, style_instruction};
 use docent_core::evidence::{Prepared, extract_citations_indexed, prepare_evidence};
+use docent_core::session_view::split_title;
 use docent_core::js::{JsObject, JsValue, stringify};
 use docent_core::i18n::{Lang, docent_prompt, t};
 use docent_core::review::extract_term_spans;
@@ -20,6 +21,7 @@ use docent_core::trim::{MAX_CHARS, trim_plan};
 use docent_core::work_map::{MapContext, WorkFacts, WorkMap, build_map};
 use tokio::sync::{oneshot, watch};
 
+use crate::about;
 use crate::capacity::Capacity;
 use crate::catalog::Catalog;
 use crate::code_context;
@@ -42,12 +44,13 @@ const MAX_JOBS: usize = 8;
 /// 뒤늦은 학습 분류가 보고 있는 화면에 알리는 곳 `(sessionId, profileId, payload)`. 라이브 허브(슬라이스 D)가 붙는다.
 pub type Notify = Box<dyn Fn(&str, &str, JsValue) + Send + Sync>;
 
-/// 프롬프트 파일 경로. 도슨트, 학습 분류, 용어 추출은 언어별로 셋(`Lang as usize` 차례), 분야 판정은 영어 열거값만 내므로 한 벌.
+/// 프롬프트 파일 경로. 도슨트, 학습 분류, 용어 추출, 세션 이름표는 언어별로 셋(`Lang as usize` 차례), 분야 판정은 영어 열거값만 내므로 한 벌.
 pub struct Prompts {
     pub docent: [String; 3],
     pub planner: [String; 3],
     pub domains: String,
     pub keywords: [String; 3],
+    pub about: [String; 3],
 }
 
 impl Prompts {
@@ -66,6 +69,7 @@ impl Prompts {
             docent: per_lang("docent", "md", docent_prompt)?,
             planner: per_lang("learning-planner", "txt", learning::planning_prompt)?,
             keywords: per_lang("keyword-extractor", "txt", wiki::keyword_prompt)?,
+            about: per_lang("session-about", "txt", about::prompt)?,
             domains: file("domain-classifier.txt", docent_core::depth::DOMAINS_PROMPT)?,
         })
     }
@@ -267,6 +271,8 @@ pub struct Ask<E: Explainer> {
     slots: Capacity,
     sources: Mutex<VecDeque<(String, Arc<Source>)>>,
     extracting: Mutex<HashMap<String, Extracting>>,
+    /// `session-about.json` 쓰기를 한 줄로 세운다.
+    about_file: tokio::sync::Mutex<()>,
     notify: Notify,
     jev: Arc<Jev>,
 }
@@ -300,6 +306,7 @@ impl<E: Explainer> Ask<E> {
             slots: Capacity::new(MAX_JOBS),
             sources: Mutex::default(),
             extracting: Mutex::default(),
+            about_file: tokio::sync::Mutex::default(),
             notify,
             jev,
         })
@@ -645,9 +652,8 @@ impl<E: Explainer> Ask<E> {
         }
     }
 
-    /// 아직 단어를 뽑지 않은 문답을 모델 호출 한 번으로 정리한다. 같은 프로필의 동시 요청은 하나로 합친다.
-    pub async fn extract_keywords(self: &Arc<Self>, profile_id: &JsValue) -> Result<JsValue> {
-        let key = jv::map_key(profile_id);
+    /// 같은 `key` 의 작업이 이미 돌고 있으면 그 결과를 같이 받고, 아니면 `work` 를 한 번 돌린다. 끝나면 키를 비운다.
+    async fn coalesce(self: &Arc<Self>, key: String, work: impl Future<Output = Result<JsValue>> + Send + 'static) -> Result<JsValue> {
         let mut rx = {
             let mut running = self.extracting.lock().expect("extracting");
             match running.get(&key) {
@@ -655,9 +661,9 @@ impl<E: Explainer> Ask<E> {
                 None => {
                     let (tx, rx) = watch::channel(None);
                     running.insert(key.clone(), rx.clone());
-                    let (this, profile_id) = (self.clone(), profile_id.clone());
+                    let this = self.clone();
                     tokio::spawn(async move {
-                        let out = this.extract_now(&profile_id).await;
+                        let out = work.await;
                         this.extracting.lock().expect("extracting").remove(&key);
                         tx.send_replace(Some(out));
                     });
@@ -667,6 +673,45 @@ impl<E: Explainer> Ask<E> {
         };
         let out = rx.wait_for(Option::is_some).await.map_err(|_| Error::internal(t(self.store.lang(), "server.ask.extract_unfinished")))?;
         out.clone().expect("checked")
+    }
+
+    /// 아직 단어를 뽑지 않은 문답을 모델 호출 한 번으로 정리한다. 같은 프로필의 동시 요청은 하나로 합친다.
+    pub async fn extract_keywords(self: &Arc<Self>, profile_id: &JsValue) -> Result<JsValue> {
+        let (this, profile_id) = (self.clone(), profile_id.clone());
+        self.coalesce(jv::map_key(&profile_id), async move { this.extract_now(&profile_id).await }).await
+    }
+
+    /// 세션 하나의 지금 화면 언어 이름과 짧은 설명 `{title, about}` (ADR 0104). 같은 (프로필, 언어, 세션) 의 동시 요청은 하나로 합친다.
+    pub async fn session_about(self: &Arc<Self>, profile_id: &JsValue, id: &str) -> Result<JsValue> {
+        let key = format!("about\n{}\n{}\n{id}", jv::map_key(profile_id), self.store.lang().tag());
+        let (this, profile_id, id) = (self.clone(), profile_id.clone(), id.to_string());
+        self.coalesce(key, async move { this.about_now(&profile_id, &id).await }).await
+    }
+
+    async fn about_now(&self, profile_id: &JsValue, id: &str) -> Result<JsValue> {
+        let lang = self.store.lang();
+        let current = learning::profile(&self.store, profile_id).await?;
+        let list = self.catalog.list(false).await?;
+        let Some(entry) = list.iter().find(|entry| is_str(entry.get("id"), id)) else {
+            return Err(Error::new(404, t(lang, "server.about.no_session")));
+        };
+        let title = split_title(&jv::string_or_empty(entry.get("title"))).title;
+        let first = jv::string_or_empty(entry.get("first"));
+        if title.is_empty() && first.trim().is_empty() {
+            return Err(Error::new(422, t(lang, "server.about.no_material")));
+        }
+        if let Some(saved) = about::lookup(&self.store, lang, id, &title).await {
+            return Ok(saved.to_js());
+        }
+        let model = models::selected_model(current.get("model"), lang).await?;
+        let input = about::input(&title, &jv::string_or_empty(entry.get("project")), &first);
+        let task = "위 세션 정보로 이름과 설명을 만들어 형식대로 출력한다.";
+        let call = Once { input: &input, lang, ..Once::new(&self.prompts.about[lang as usize], task, &model) };
+        let raw = self.explainer.once(call).await?;
+        let made = about::parse_about(&raw).ok_or_else(|| Error::new(502, t(lang, "server.about.unreadable")))?;
+        let _file = self.about_file.lock().await;
+        about::save(&self.store, lang, id, &title, &made).await?;
+        Ok(made.to_js())
     }
 
     async fn extract_now(&self, profile_id: &JsValue) -> Result<JsValue> {
