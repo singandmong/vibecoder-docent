@@ -471,21 +471,24 @@
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
      본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
      태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
-  #settings { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
-  @media (max-width:1024px), (pointer:coarse) { #settings { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
-  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child { font-size:var(--fs-body) }
-  #settings .notice, #settings .set-list { font-size:var(--fs-sub) }
+  #settings, #welcome { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
+  #welcome { width:min(520px, calc(100% - 32px)); margin-block:12vh auto }
+  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
+  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome select, #welcome input, #welcome .control, #welcome form button, #welcome label { font-size:var(--fs-body) }
+  #settings .notice, #settings .set-list, #welcome .notice { font-size:var(--fs-sub) }
   /* 세로로 쌓인 폼(flex 세로)에서 입력칸이 줄어들지 않게 최소 높이도 같이 둔다. */
-  #settings input:not([type=checkbox]), #settings select { height:var(--control-h); min-height:var(--control-h) }
-  #settings input:not([type=checkbox]) { padding:0 12px; box-shadow:var(--shadow-xs) }
+  #settings input:not([type=checkbox]), #settings select, #welcome input:not([type=checkbox]) { height:var(--control-h); min-height:var(--control-h) }
+  #settings input:not([type=checkbox]), #welcome input:not([type=checkbox]) { padding:0 12px; box-shadow:var(--shadow-xs) }
   /* 세션 탭의 카드 모양 단추: 팝오버의 .seg 를 설정창 본문 크기와 입력칸 높이로. 숨긴 라디오에는 입력칸 높이를 주지 않는다. */
   #settings .seg { flex:none; box-sizing:border-box; width:190px; height:var(--control-h) }
   #settings .seg label { display:grid; place-items:center; padding:0 }
   #settings .seg input { height:auto; min-height:0; padding:0; box-shadow:none }
-  #settings .notice .control { display:flex; width:max-content; margin-top:8px }
-  #settings::backdrop { background:#0006 }
-  #settings > header { position:sticky; top:0; z-index:1 }
-  #settings h2 { margin:0; font-size:var(--fs-title) }
+  :is(#settings, #welcome) .notice .control { display:flex; width:max-content; margin-top:8px }
+  :is(#settings, #welcome)::backdrop { background:#0006 }
+  :is(#settings, #welcome) > header { position:sticky; top:0; z-index:1 }
+  :is(#settings, #welcome) h2 { margin:0; font-size:var(--fs-title) }
+  .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
+  #welcomeFind { margin-top:10px }
   .settings-cards { display:flex; flex-direction:column; gap:14px; padding:14px 20px 20px }
   /* 설정창 탭(ADR 0093): shadcn Tabs 의 칸 모양. 고른 탭 자체에 바탕을 둬 탭 이름 길이와 상관없이 겹친다. 탭은 내용 폭보다 줄지 않고, 넘치면 탭 줄을 옆으로 민다. */
   .settings-tabs { flex:none; display:flex; gap:2px; height:36px; margin:4px 20px 0; padding:3px; box-sizing:border-box; border-radius:10px; background:var(--muted); overflow-x:auto; overscroll-behavior-x:contain; scroll-padding-inline:3px; scrollbar-width:none }
@@ -513,8 +516,8 @@
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .peer-form input { flex:1 1 140px; min-width:0 }
   #peerDiscover { margin-top:10px }
-  #settings h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
-  #settings .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
+  :is(#settings, #welcome) h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
+  :is(#settings, #welcome) .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
   #settings .depth-row { margin:0; gap:12px }
   #settings .depth-row > :first-child { min-width:96px }
   #settings .depth-row select { min-width:190px }
@@ -949,6 +952,15 @@
   </section>
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
     <section class="set-card">
+      <h3>{{t:web.machine.title}}</h3>
+      <p class="notice">{{t:web.machine.notice}}</p>
+      <form id="machineForm" class="peer-form">
+        <input id="machineName" aria-label="{{t:web.machine.title}}" maxlength="40" autocomplete="off" autocapitalize="off" disabled>
+        <button id="machineSave" class="control" type="submit" disabled>{{t:web.machine.save}}</button>
+      </form>
+      <p id="machineStatus" class="notice" role="status"></p>
+    </section>
+    <section class="set-card">
       <h3>{{t:settings.share.title}}</h3>
       <label class="auto"><input type="checkbox" class="switch" id="tailscaleShare"> {{t:settings.share.switch}}</label>
       <ul class="set-list">
@@ -982,7 +994,43 @@
       <button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button>
       <button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button>
     </section>
+    <section class="set-card">
+      <h3>{{t:web.welcome.again_title}}</h3>
+      <p class="notice">{{t:web.welcome.again_notice}}</p>
+      <button id="welcomeAgain" class="control" type="button">{{t:web.welcome.again}}</button>
+    </section>
   </section>
+</dialog>
+<dialog id="welcome" aria-labelledby="welcomeTitle">
+  <header><h2 id="welcomeTitle">{{t:web.welcome.title}}</h2><button id="welcomeClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+  <div class="settings-cards">
+    <section class="set-card" data-step>
+      <h3>{{t:web.welcome.link_title}}</h3>
+      <p class="notice">{{t:web.welcome.link_notice}}</p>
+      <label class="auto"><input type="checkbox" class="switch" id="welcomeShare" disabled> {{t:web.welcome.share}}</label>
+      <p id="welcomeShareStatus" class="notice" role="status"></p>
+      <button id="welcomeFind" class="control" type="button">{{t:settings.peers.discover}}</button>
+      <ul id="welcomeFound" class="peer-list" aria-label="{{t:settings.peers.found}}"></ul>
+      <p id="welcomeLinkNotice" class="notice" role="status"></p>
+    </section>
+    <section class="set-card" data-step hidden>
+      <h3>{{t:web.welcome.name_title}}</h3>
+      <p class="notice">{{t:web.welcome.name_notice}}</p>
+      <form id="welcomeMachineForm" class="peer-form">
+        <input aria-label="{{t:web.machine.title}}" maxlength="40" autocomplete="off" autocapitalize="off" disabled>
+        <button class="control" type="submit" disabled>{{t:web.machine.save}}</button>
+      </form>
+      <p class="notice" role="status"></p>
+    </section>
+    <section class="set-card" data-step hidden>
+      <h3>{{t:web.welcome.done_title}}</h3>
+      <p class="notice">{{t:web.welcome.done_notice}}</p>
+    </section>
+  </div>
+  <div class="welcome-actions">
+    <button id="welcomeSkip" class="control" type="button">{{t:web.welcome.skip}}</button>
+    <button id="welcomeNext" class="control" type="button">{{t:web.welcome.next}}</button>
+  </div>
 </dialog>
 <section id="evidencePanel" role="dialog" aria-modal="false" aria-labelledby="evidenceTitle" hidden>
   <header><div><div id="evidenceTitle" class="t">{{t:web.evidence.title}}</div><div class="m">{{t:web.evidence.sub}}</div></div><button id="evidenceClose" class="control" type="button">{{t:web.close}}</button></header>
@@ -1014,6 +1062,7 @@ $("#settingsBtn").onclick = () => {
   $("#settings").showModal(); revealSettingsTab();
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
   loadPrefetch();
+  loadMachine();
   loadTailscale();
   loadPeers();
 };
@@ -1861,7 +1910,7 @@ function syncCurrentMeta(multiHost) {
   if (!s) return;
   const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || multiHost)), path = $("#sessionPath");
   const parts = levels.map((level) => { const value = levelKey(level, s); return { level, value, label: levelValueLabel(level, value, UI) }; });
-  const key = JSON.stringify([s.id, parts.map((part) => [part.level, part.value])]);
+  const key = JSON.stringify([s.id, parts.map((part) => [part.level, part.value, part.label])]);
   if (path.dataset.key !== key) {
     path.dataset.key = key; path.replaceChildren();
     for (const [i, part] of parts.entries()) {
@@ -2199,7 +2248,7 @@ function renderSessionList(box) {
 
 /** 세션 정보 팝업. 목록을 다시 받을 때마다 새 값(Herdr 작업 공간 이름 등)으로 다시 그린다. 그때 열려 있었으면 연 채로 둔다. 이름을 고치는 중에는 다시 그리지 않는다. */
 function renderSessionInfo(s, { keepOpen = false } = {}) {
-  const key = JSON.stringify([s.id, s.cwd, s.repo, s.provider, s.worktree, s.branch, s.auto, s.host, s.ssh, s.herdr, s.started, s.updated, s.first, s.title, sessionPrefMap.get(s.id) ?? null, profilesReady]);
+  const key = JSON.stringify([s.id, s.cwd, s.repo, s.provider, s.worktree, s.branch, s.auto, s.host, hostLabel(s.host, UI), s.ssh, s.herdr, s.started, s.updated, s.first, s.title, sessionPrefMap.get(s.id) ?? null, profilesReady]);
   const shown = $("#sessionInfo details");
   if (keepOpen && (shown?.dataset.key === key || shown?.querySelector(".rename-form"))) return;
   const info = el("details", "session-info");
@@ -2706,32 +2755,81 @@ function renderAutoStatus() {
   $("#autoStatus").textContent = text;
 }
 
-/** 다른 기기에서 열기: 서버의 테일스케일 대기를 켜고 끈다. 이 창의 주소는 바뀌지 않는다. */
-async function loadTailscale() {
-  const box = $("#tailscaleShare"), status = $("#tailscaleStatus");
-  status.textContent = t("web.checking");
-  try {
-    const info = await server.json("/api/host");
-    box.checked = info.tailscale;
-    box.disabled = false;
-    status.textContent = info.tailscale && info.url ? t("web.share.on", { url: info.url }) : t("web.share.off");
-  } catch (e) {
-    box.disabled = true;
-    status.textContent = t("web.share.status_failed", { message: e.message });
+/** 이 컴퓨터 이름: 서버를 켠 컴퓨터의 화면에서만 바꿀 수 있다. 설정 연결 탭과 첫 실행 안내가 같은 모양의 폼(입력칸, 저장 버튼, 바로 뒤 상태 줄)을 쓴다. 저장하면 카탈로그의 기기 이름을 바꿔 목록을 바로 다시 그린다. */
+const machineForms = [$("#machineForm"), $("#welcomeMachineForm")];
+const machineParts = (form) => ({ input: form.querySelector("input"), save: form.querySelector("button"), status: form.nextElementSibling });
+function setMachineBusy(busy) { for (const form of machineForms) { const { input, save } = machineParts(form); input.disabled = save.disabled = busy; } }
+function showMachine(info) {
+  if (info.name) I18N["session.local_host"] = info.name;
+  const auto = info.auto ?? "";
+  for (const form of machineForms) {
+    const { input, status } = machineParts(form);
+    input.placeholder = auto;
+    input.value = info.custom ?? "";
+    status.textContent = !auto ? "" : info.custom ? t("web.machine.custom", { auto }) : t("web.machine.auto", { name: auto });
   }
 }
-$("#tailscaleShare").onchange = async () => {
-  const box = $("#tailscaleShare"), status = $("#tailscaleStatus"), on = box.checked;
-  box.disabled = true;
-  status.textContent = on ? t("web.share.opening") : t("web.share.closing");
+function lockMachine(message) {
+  setMachineBusy(true);
+  for (const form of machineForms) machineParts(form).status.textContent = message;
+}
+async function loadMachine() {
   try {
-    const info = await server.json("/api/host", { method: "POST", body: { tailscale: on } });
-    box.checked = info.tailscale;
-    status.textContent = info.tailscale && info.url ? t("web.share.on", { url: info.url }) : t("web.share.off");
+    const info = await server.json("/api/machine");
+    showMachine(info);
+    if (info.editable) setMachineBusy(false); else lockMachine(t("web.machine.not_editable"));
+    return info;
   } catch (e) {
-    status.textContent = t(on ? "web.share.open_failed" : "web.share.close_failed", { message: e.message });
+    lockMachine(e.status === 403 ? t("web.machine.not_editable") : t("web.machine.load_failed", { message: e.message }));
+    return null;
+  }
+}
+for (const form of machineForms) form.onsubmit = async (event) => {
+  event.preventDefault();
+  const { input, status } = machineParts(form);
+  setMachineBusy(true);
+  status.textContent = t("web.machine.saving");
+  try {
+    showMachine(await server.json("/api/machine", { method: "POST", body: { name: input.value.trim() } }));
+    refreshSessionViews();
+    setMachineBusy(false);
+  } catch (e) {
+    if (e.status === 403) return lockMachine(t("web.machine.not_editable"));
+    setMachineBusy(false);
+    status.textContent = t("web.machine.save_failed", { message: e.message });
+  }
+};
+
+/** 다른 기기에서 열기: 서버의 테일스케일 대기를 켜고 끈다. 이 창의 주소는 바뀌지 않는다. 설정창 스위치와 첫 실행 안내 스위치는 같은 서버 상태를 같이 보인다. */
+const shareViews = [[$("#tailscaleShare"), $("#tailscaleStatus")], [$("#welcomeShare"), $("#welcomeShareStatus")]];
+function showShare(info, message) {
+  for (const [box, status] of shareViews) {
+    if (info) box.checked = info.tailscale;
+    status.textContent = message ?? (info.tailscale && info.url ? t("web.share.on", { url: info.url }) : t("web.share.off"));
+  }
+}
+function setShareBusy(busy) { for (const [box] of shareViews) box.disabled = busy; }
+async function loadTailscale() {
+  showShare(null, t("web.checking"));
+  try {
+    showShare(await server.json("/api/host"));
+    setShareBusy(false);
+  } catch (e) {
+    setShareBusy(true);
+    showShare(null, t("web.share.status_failed", { message: e.message }));
+  }
+}
+for (const [box] of shareViews) box.onchange = async () => {
+  const on = box.checked;
+  setShareBusy(true);
+  showShare(null, on ? t("web.share.opening") : t("web.share.closing"));
+  try {
+    showShare(await server.json("/api/host", { method: "POST", body: { tailscale: on } }));
+  } catch (e) {
+    box.checked = !on;
+    showShare(null, t(on ? "web.share.open_failed" : "web.share.close_failed", { message: e.message }));
   } finally {
-    box.disabled = false;
+    setShareBusy(false);
   }
 };
 /** 다른 컴퓨터 연결 (ADR 0080). 붙이고 떼고 찾는 것은 서버를 켠 컴퓨터의 화면에서만 된다. */
@@ -2760,8 +2858,7 @@ async function loadPeers() {
   catch (e) { $("#peerNotice").textContent = t("web.peer.load_failed", { message: e.message }); }
 }
 /** url 이 null 이면 연결을 해제한다. 서버는 붙이기 전에 그쪽 도슨트가 답하는지 확인한다. */
-async function savePeer(name, url, busy) {
-  const notice = $("#peerNotice");
+async function savePeer(name, url, busy, notice = $("#peerNotice")) {
   busy.disabled = true;
   notice.textContent = url === null ? t("web.peer.removing") : t("web.peer.checking");
   try {
@@ -2780,25 +2877,65 @@ $("#peerForm").onsubmit = async (event) => {
   if (!name || !url) { $("#peerNotice").textContent = t("web.peer.need_both"); return; }
   if (await savePeer(name, url, $("#peerForm button"))) { $("#peerName").value = ""; $("#peerUrl").value = ""; }
 };
-$("#peerDiscover").onclick = async () => {
-  const find = $("#peerDiscover"), found = $("#peerFound"), notice = $("#peerNotice");
+/** Tailscale 에서 찾은 컴퓨터 목록(설정 연결 탭과 첫 실행 안내가 같이 쓴다). 그 컴퓨터가 알린 이름(machine)을 먼저 보이고, 연결하면 목록을 다시 그려 연결됨을 보인다. */
+async function discoverPeers(find, found, notice) {
   find.disabled = true; found.replaceChildren();
   notice.textContent = t("web.peer.discovering");
   try {
     const list = await server.json("/api/peers/discover");
     found.replaceChildren(...(list.length ? list.map((p) => {
       const row = el("li", "peer-row"), main = el("div", "peer-main");
-      main.append(el("span", "peer-name", p.host), el("span", "peer-sub", `${p.url}${t("punct.list_sep")}v${p.version}`));
+      const sub = [p.machine && p.machine !== p.host ? p.host : "", p.url, `v${p.version}`].filter(Boolean).join(t("punct.list_sep"));
+      main.append(el("span", "peer-name", p.machine || p.host), el("span", "peer-sub", sub));
       row.append(main);
       if (p.connected) row.append(el("span", "peer-tag", t("web.peer.connected")));
-      else { const add = button(t("settings.peers.connect"), async () => { if (await savePeer(p.name, p.url, add)) found.replaceChildren(); }); row.append(add); }
+      else {
+        const add = button(t("settings.peers.connect"), async () => {
+          if (!await savePeer(p.name, p.url, add, notice)) return;
+          const done = notice.textContent;
+          await discoverPeers(find, found, notice);
+          notice.textContent = done;
+        });
+        row.append(add);
+      }
       return row;
     }) : [el("li", "peer-empty", t("web.peer.none_found"))]));
     notice.textContent = "";
   } catch (e) {
     notice.textContent = t("web.peer.discover_failed", { message: e.message });
   } finally { find.disabled = false; }
-};
+}
+$("#peerDiscover").onclick = () => discoverPeers($("#peerDiscover"), $("#peerFound"), $("#peerNotice"));
+/** 첫 실행 안내(이름 확인, 컴퓨터 연결, 끝). 서버를 켠 컴퓨터의 화면에서 처음 열 때 한 번 뜨고, 닫거나 끝내면 이 브라우저에 완료 표시를 남긴다. 설정 연결 탭에서 다시 볼 수 있다. */
+const welcome = $("#welcome"), welcomeSteps = [...welcome.querySelectorAll("[data-step]")];
+let welcomeStep = 0;
+function showWelcomeStep(n) {
+  welcomeStep = n;
+  welcomeSteps.forEach((step, i) => { step.hidden = i !== n; });
+  const last = n === welcomeSteps.length - 1;
+  $("#welcomeSkip").hidden = last;
+  $("#welcomeNext").textContent = t(last ? "web.welcome.finish" : "web.welcome.next");
+}
+function openWelcome() {
+  showWelcomeStep(0);
+  $("#welcomeFound").replaceChildren(); $("#welcomeLinkNotice").textContent = "";
+  void loadTailscale();
+  welcome.showModal();
+}
+$("#welcomeNext").onclick = () => (welcomeStep === welcomeSteps.length - 1 ? welcome.close() : showWelcomeStep(welcomeStep + 1));
+$("#welcomeSkip").onclick = $("#welcomeClose").onclick = () => welcome.close();
+$("#welcomeFind").onclick = () => discoverPeers($("#welcomeFind"), $("#welcomeFound"), $("#welcomeLinkNotice"));
+welcome.addEventListener("close", () => { try { localStorage.setItem("docent.welcomeDone", "1"); } catch {} });
+$("#welcomeAgain").onclick = () => { $("#settings").close(); void loadMachine(); openWelcome(); };
+async function maybeWelcome() {
+  try { if (localStorage.getItem("docent.welcomeDone")) return; } catch { return; }
+  if (!(await loadMachine())?.editable) return;
+  // 이미 다른 컴퓨터를 연결한 사용자(업데이트로 처음 이 화면을 보는 경우)에게는 띄우지 않고 완료로 친다.
+  try {
+    if ((await server.json("/api/peers")).peers.length) { try { localStorage.setItem("docent.welcomeDone", "1"); } catch {} return; }
+  } catch { return; }
+  openWelcome();
+}
 /** 업데이트 (ADR 0072): GitHub 릴리스의 새 버전을 확인하고, 서버가 설치한 뒤 다시 켜지면 이 화면도 새로고침한다. */
 const PAGE_VERSION = "__DOCENT_VERSION__";
 $("#updateStatus").textContent = t("settings.update.now", { version: "__DOCENT_RELEASE__" });
@@ -3668,6 +3805,7 @@ async function initialize() {
   await Promise.all([loadProfiles(), loadSessions()]);
   renderSessions();
   if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) await select(s); }
+  void maybeWelcome();
 }
 initialize(); setInterval(() => { renderRefreshed(); loadSessions(); loadSessionPrefs(); loadPrefetch(); checkServerVersion(); }, 15000);
 </script>

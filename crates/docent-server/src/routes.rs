@@ -378,7 +378,7 @@ fn health(app: &App) -> JsValue {
         ("jev", JsValue::Bool(app.jev.enabled())),
         ("secretStore", object([("jev", reason(crate::secret::JEV_KEY)), ("telegram", reason(crate::secret::TELEGRAM_TOKEN))])),
         // 다른 컴퓨터가 이 컴퓨터 세션의 기기 이름으로 쓴다(ADR 0102). 앞 키의 순서는 그대로 두고 맨 뒤에 붙인다.
-        ("machine", docent_core::session_view::local_host().map_or(JsValue::Null, s)),
+        ("machine", docent_core::session_view::local_host().map_or(JsValue::Null, |name| s(&name))),
     ])
 }
 
@@ -413,6 +413,13 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             let input = read_json_object(&ctx.headers, body, lang).await?;
             let JsValue::Bool(on) = input.get("tailscale") else { return Err(Error::new(400, t(lang, "server.routes.tailscale_bool"))) };
             return ok(app.share.set(app, *on).await?);
+        }
+        "/api/machine" if get => return ok(crate::machine::status(app, ctx.local()).await),
+        // 이름 바꾸기는 서버를 켠 컴퓨터의 화면에서만 한다(다른 컴퓨터 연결과 같은 규칙).
+        "/api/machine" if post => {
+            peers::require_local(ctx.local(), lang)?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            return ok(crate::machine::set(app, &input).await?);
         }
         "/api/peers" if get => return ok(app.peers.status(app, ctx.local()).await),
         // 붙이기·떼기·찾기는 서버를 켠 컴퓨터의 화면에서만 한다. 테일스케일로 연 화면이 이 서버에게 아무 주소나 부르게 하면 안 된다.

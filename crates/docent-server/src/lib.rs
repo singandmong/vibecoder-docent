@@ -14,6 +14,7 @@ pub mod jobs;
 pub mod jv;
 pub mod learning;
 pub mod live;
+pub mod machine;
 pub mod models;
 pub mod peers;
 pub mod prefetch;

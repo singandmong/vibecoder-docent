@@ -99,13 +99,14 @@ fn setup_reports_a_refused_service_and_still_installs_the_rest() {
 #[test]
 fn setup_asks_one_question_at_a_time_and_enter_means_yes() {
     let sb = Sandbox::new();
-    // 질문 셋(omp 연동, 서비스, 브라우저)에 n, Enter(예), n. 서비스만 등록된다.
+    // 컴퓨터 이름에 my-box, 질문 셋(omp 연동, 서비스, 브라우저)에 n, Enter(예), n. 이름이 저장되고 서비스만 등록된다.
     let mut cmd = sb.docent("macos", free_port(), &["setup"]);
     let mut child = cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap();
-    std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"n\n\nn\n").unwrap();
+    std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"my-box\nn\n\nn\n").unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success(), "{}", text(&out.stderr));
     assert!(!sb.home().join(".omp").exists() && plist_path(&sb.home(), LABEL).is_file());
+    assert!(fs::read_to_string(sb.home().join(".docent/config.json")).unwrap().contains(r#""machineName": "my-box""#));
 }
 
 #[cfg(unix)]

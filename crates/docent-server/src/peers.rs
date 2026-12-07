@@ -98,26 +98,30 @@ async fn read_capped(name: &str, mut r: reqwest::Response, max: usize, lang: Lan
     Ok(String::from_utf8(out).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
 }
 
-/// 다른 컴퓨터 docent 의 /api/health 에서 버전만 읽는다. 읽지 못하거나 모양이 다르면 None.
-pub async fn peer_health(name: &str, base: &str, timeout: Duration) -> Option<String> {
+/// 다른 컴퓨터 docent 의 /api/health 에서 버전과 컴퓨터 이름(`machine`, ADR 0102)을 읽는다. 도슨트가 아니거나 모양이 다르면 None.
+/// 컴퓨터 이름은 믿을 수 없는 값이라 64자 이하, 제어 문자 없는 글만 받고, 옛 버전이면 None 이다.
+async fn peer_info(name: &str, base: &str, timeout: Duration) -> Option<(String, Option<String>)> {
     let r = get(name, &format!("{}/api/health", strip_slash(base)), Some(timeout)).await.ok()?;
     // 읽기 오류 글은 버리므로 언어는 상관없다.
     let body = parse(&read_capped(name, r, HEALTH_MAX_BYTES, Lang::Ko).await.ok()?).ok()?;
     let version = body.get("version").as_str()?.to_utf8_lossy();
     let parts: Vec<&str> = version.split('.').collect();
     let semver = parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
-    (is_str(body.get("app"), "vibecoder-docent") && semver).then_some(version)
+    if !(is_str(body.get("app"), "vibecoder-docent") && semver) {
+        return None;
+    }
+    let machine = body.get("machine").as_str().map(|m| m.to_utf8_lossy().trim().to_string());
+    let machine = machine.filter(|m| !m.is_empty() && m.chars().count() <= 64 && !m.chars().any(char::is_control));
+    Some((version, machine))
 }
 
-/// 다른 컴퓨터 docent 가 알린 자기 컴퓨터 이름(`/api/health` 의 `machine`, ADR 0102). 옛 버전이거나 모양이 이상하면 None.
-/// 믿을 수 없는 값이라 64자 이하, 제어 문자 없는 글만 받는다.
-async fn peer_machine(name: &str, base: &str) -> Option<String> {
-    let r = get(name, &format!("{}/api/health", strip_slash(base)), Some(HEALTH_TIMEOUT)).await.ok()?;
-    let body = parse(&read_capped(name, r, HEALTH_MAX_BYTES, Lang::Ko).await.ok()?).ok()?;
-    let machine = body.get("machine").as_str()?.to_utf8_lossy();
-    let machine = machine.trim();
-    (!machine.is_empty() && machine.chars().count() <= 64 && !machine.chars().any(char::is_control)).then(|| machine.to_string())
+/// 버전만. 읽지 못하거나 모양이 다르면 None.
+pub async fn peer_health(name: &str, base: &str, timeout: Duration) -> Option<String> {
+    peer_info(name, base, timeout).await.map(|(version, _)| version)
 }
+
+/// 다른 컴퓨터 이름을 다시 묻는 간격.
+const MACHINE_REFRESH: Duration = Duration::from_secs(60);
 
 const SESSION_TEXT_FIELDS: [&str; 13] = ["id", "provider", "title", "project", "repo", "cwd", "home", "started", "updated", "first", "worktree", "branch", "recent"];
 
@@ -178,8 +182,9 @@ pub struct PeerProvider {
     pub name: String,
     pub url: String,
     prefix: String,
-    /// 그쪽 컴퓨터가 알린 컴퓨터 이름. 받으면 세션의 기기 이름(`host`)으로 붙인 이름 대신 쓴다(ADR 0102).
-    machine: Mutex<Option<String>>,
+    /// 그쪽 컴퓨터가 알린 컴퓨터 이름과 마지막으로 물은 때. 받으면 세션의 기기 이름(`host`)으로 붙인 이름 대신 쓴다(ADR 0102).
+    /// 그쪽에서 이름을 바꿀 수 있어(ADR 0103) 1분마다 다시 묻는다.
+    machine: Mutex<(Option<String>, Option<std::time::Instant>)>,
     ssh: Arc<SshAliases>,
     last: Mutex<Last>,
     /// 지금 언어. 목록 오류(설정창에 보인다)와 끊김 알림의 이유를 만들 때 읽는다.
@@ -193,7 +198,7 @@ impl PeerProvider {
 
     /// 세션의 기기 이름: 그쪽이 알린 컴퓨터 이름, 모르면 붙인 이름.
     pub fn label(&self) -> String {
-        lock(&self.machine).clone().unwrap_or_else(|| self.name.clone())
+        lock(&self.machine).0.clone().unwrap_or_else(|| self.name.clone())
     }
 
     pub fn id(&self) -> String {
@@ -220,19 +225,21 @@ impl PeerProvider {
             let (ssh, name, url) = (self.ssh.clone(), self.name.clone(), self.url.clone());
             tokio::spawn(async move { ssh.alias_for(&name, &url).await })
         };
-        // 컴퓨터 이름은 한 번 받으면 기억한다. 옛 버전은 알리지 않으므로 붙인 이름을 쓴다.
-        let machine = lock(&self.machine).is_none().then(|| {
+        let stale = lock(&self.machine).1.is_none_or(|at| at.elapsed() >= MACHINE_REFRESH);
+        let machine = stale.then(|| {
             let (name, url) = (self.name.clone(), self.url.clone());
-            tokio::spawn(async move { peer_machine(&name, &url).await })
+            tokio::spawn(async move { peer_info(&name, &url, HEALTH_TIMEOUT).await })
         });
         let lang = (self.lang)();
         let result = async {
             let r = get(&self.name, &format!("{}/api/sessions?local=1", strip_slash(&self.url)), Some(LIST_TIMEOUT)).await?;
             let alias = found.await.ok().flatten();
+            // 도슨트가 답했을 때만 이름을 고친다. 이름을 알리지 않으면(그쪽 서버가 막 켜져 아직 모름) 아는 이름을 지우지 않는다.
             if let Some(task) = machine
-                && let Ok(Some(name)) = task.await
+                && let Ok(Some((_, name))) = task.await
             {
-                *lock(&self.machine) = Some(name);
+                let mut known = lock(&self.machine);
+                *known = (name.or_else(|| known.0.take()), Some(std::time::Instant::now()));
             }
             let label = self.label();
             let raw = parse(&read_capped(&self.name, r, MAX_LIST_BYTES, lang).await?).map_err(|e| e.to_string())?;
@@ -494,15 +501,17 @@ pub async fn discover_peers(status: &JsValue) -> Vec<JsValue> {
             let health = tokio::spawn(async move {
                 let url = format!("http://{host}:{DEFAULT_PORT}");
                 let label = host.split('.').next().unwrap_or("").to_string();
-                peer_health(&label, &url, DISCOVER_TIMEOUT).await.map(|version| (label, url, version))
+                peer_info(&label, &url, DISCOVER_TIMEOUT).await.map(|(version, machine)| (label, url, version, machine))
             });
             (health, ips)
         })
         .collect();
     let mut found = Vec::new();
     for (check, ips) in checks {
-        if let Ok(Some((label, url, version))) = check.await {
-            found.push(object([("name", s(&suggest_name(&label))), ("host", s(&label)), ("url", s(&url)), ("version", s(&version)), ("ips", JsValue::Array(ips))]));
+        if let Ok(Some((label, url, version, machine))) = check.await {
+            // 연결 이름은 테일스케일 이름이다. 직접 정한 컴퓨터 이름(ADR 0103)은 겹치거나 한글이라 연결 이름이 될 수 없어 보여 주기만 한다.
+            let machine = machine.as_deref().map_or(JsValue::Null, s);
+            found.push(object([("name", s(&suggest_name(&label))), ("host", s(&label)), ("url", s(&url)), ("version", s(&version)), ("machine", machine), ("ips", JsValue::Array(ips))]));
         }
     }
     found
@@ -537,7 +546,7 @@ fn local_hostname() -> String {
 /// 화면에 보일 이 컴퓨터 이름(ADR 0102). 테일스케일 기기 이름(`q-pc.xxx.ts.net` 의 `q-pc`)이 있으면 그것을 쓴다.
 /// 기기를 고르는 이름이 테일스케일 이름이라, Windows 의 COMPUTERNAME(`SINGANDMONG`)처럼 다른 이름보다 낫다.
 /// 테일스케일이 없으면 호스트 이름이고 macOS 의 `.local` 은 뗀다(`q-mini.local` → `q-mini`).
-pub(crate) async fn machine_name() -> String {
+pub async fn machine_name() -> String {
     let status = crate::share::tailscale_status().await;
     if let Some(name) = status.as_ref().and_then(|s| dns_name(s.get("Self"))).and_then(|dns| dns.split('.').next().map(str::to_string)).filter(|n| !n.is_empty()) {
         return name;

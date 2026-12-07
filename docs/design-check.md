@@ -77,6 +77,7 @@ DOCENT_BIN=target/debug/docent ~/SERVICES/docent/jev-env npm run check:design   
 
 - 1440x900 headless Chrome, 빈 임시 HOME과 표본 Claude Code 세션 하나로 `DOCENT_BIN serve` 를 띄운다. 모델 호출은 하지 않는다(`OMP_BIN=/usr/bin/false`). 화면의 `<html lang>` 이 `DOCENT_LANGUAGE` 와 다르면 검사를 멈춘다.
 - 세션 목록의 기본 필터(기간 30일, 끝난 세션 숨기기)에 표본이 걸려 목록이 비므로, 검사 동안만 숨기기를 끄고 기간을 전부로 저장한다 (ADR 0082). 세션이 하나라 드릴다운 단계는 저절로 지나가고 세션 카드가 바로 보인다 (ADR 0085).
+- 첫 실행 안내(`#welcome`, 이 컴퓨터 이름 확인, 다른 컴퓨터 연결, 끝)는 서버를 켠 컴퓨터의 화면에서 처음 열 때 뜨는 대화상자라, 검사는 `localStorage` 의 `docent.welcomeDone` 을 미리 넣어 막히지 않게 한다. 글자 크기와 입력칸 높이는 설정창과 같은 `--fs-*`, `--control-h` 변수를 쓴다.
 - 세션 전체 대화를 열고 실제 Markdown 렌더러(`mountMarkdown`)로 그 언어의 표본 답을 그린다: 결론, 문단, `###` 제목, 굵은 한 줄 소제목, 목록, 표가 든 자세히 보기, 행동 버튼, 메타 줄. 크기, 행간, 여백, 자간 0 기준은 세 언어가 같다.
 - 기하 규칙 넷(설정창 탭 줄, 220px 사이드바, 목록 설정 팝오버, 버튼 줄)은 같은 표본 답을 둔 채 1280x800, 820x1180, 390x844 에서 잰다 (ADR 0095 5절).
 - 입력창은 한 줄, 세 줄, 바로잡기 버튼이 보이는 상태를 각각 잰다.

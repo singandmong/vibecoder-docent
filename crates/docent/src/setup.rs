@@ -53,6 +53,11 @@ pub fn run(args: &[String]) -> ExitCode {
     println!("{}", t(lang(), if omp_missing() { "cli.setup.omp_missing" } else { "cli.setup.omp_found" }));
     println!("{}", t_with(lang(), "cli.setup.port", &[("port", &port.to_string())]));
 
+    // 이 컴퓨터 이름(ADR 0103). 다른 컴퓨터와 텔레그램이 이 이름으로 세션의 기기를 보인다. Enter 는 지금 이름 그대로.
+    if !yes {
+        failed |= !name_machine();
+    }
+
     if want(None, true, t(lang(), "cli.setup.ask_omp")) {
         match install_omp::install_user() {
             Ok(text) => println!("{text}"),
@@ -79,12 +84,49 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 
     println!("{}", t(lang(), "cli.setup.keys"));
+    println!("{}", t(lang(), "cli.setup.peers_hint"));
 
     if want(Some("--open"), false, t(lang(), "cli.setup.ask_open")) {
         failed |= !open_ui(port, service_on);
     }
     println!("{}", t(lang(), "cli.setup.check"));
     if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
+}
+
+/// 이 컴퓨터 이름을 묻고 config.json `machineName` 에 둔다. 자동 이름과 같거나 비우면 직접 정한 이름을 지운다.
+fn name_machine() -> bool {
+    let result = (|| -> Result<String, String> {
+        let home = docent_server::settings::docent_home(&process_env)?;
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
+        let store = docent_server::store::Store::new(home);
+        let auto = runtime.block_on(docent_server::peers::machine_name());
+        let current = docent_server::machine::custom_of(&runtime.block_on(store.config())).unwrap_or_else(|| auto.clone());
+        print!("{} ", t_with(lang(), "cli.setup.ask_machine", &[("name", &current)]));
+        let _ = io::stdout().flush();
+        let mut line = String::new();
+        let _ = io::stdin().read_line(&mut line);
+        let typed = if line.trim().is_empty() { current } else { line.trim().to_string() };
+        let custom = docent_server::machine::clean(&typed).map_err(|key| t(lang(), key).to_string())?.filter(|name| *name != auto);
+        runtime
+            .block_on(store.update_config(|config| match &custom {
+                Some(name) => config.set("machineName", docent_server::jv::s(name)),
+                None => {
+                    config.remove("machineName");
+                }
+            }))
+            .map_err(|e| e.message)?;
+        Ok(custom.unwrap_or(auto))
+    })();
+    match result {
+        Ok(name) => {
+            println!("{}", t_with(lang(), "cli.setup.machine_set", &[("name", &name)]));
+            true
+        }
+        Err(message) => {
+            eprintln!("docent setup: {message}");
+            false
+        }
+    }
 }
 
 /// 서버가 떠 있게 하고 브라우저를 연다. 서비스를 막 등록했으면 서비스가 켜기를 기다린다.

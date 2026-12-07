@@ -5,20 +5,20 @@ use crate::js::{JsValue, date_parse, object_prototype_member, to_js_string};
 
 static NULL: JsValue = JsValue::Null;
 
-/// 서버를 켠 컴퓨터 이름(ADR 0101). 정하면 `host` 없는 세션의 기기 이름이 "이 컴퓨터" 대신 이 이름이다.
-/// ponytail: 프로세스 하나에 컴퓨터 하나라 전역 한 번. 시험처럼 정하지 않으면 "이 컴퓨터" 그대로다.
-static LOCAL_HOST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+/// 서버를 켠 컴퓨터 이름(ADR 0101, 0103). 정하면 `host` 없는 세션의 기기 이름이 "이 컴퓨터" 대신 이 이름이다.
+/// ponytail: 프로세스 하나에 컴퓨터 하나라 전역 하나. 설정에서 바꿀 수 있어 다시 쓸 수 있다. 시험처럼 정하지 않으면 "이 컴퓨터" 그대로다.
+static LOCAL_HOST: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
 
-/// 서버가 시작할 때 한 번 부른다. 빈 이름은 무시한다.
+/// 서버가 이름을 정하거나 바꿀 때 부른다. 빈 이름은 무시한다.
 pub fn set_local_host(name: &str) {
     if !name.is_empty() {
-        let _ = LOCAL_HOST.set(name.to_string());
+        *LOCAL_HOST.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(name.to_string());
     }
 }
 
 /// 정해 둔 이 컴퓨터 이름.
-pub fn local_host() -> Option<&'static str> {
-    LOCAL_HOST.get().map(String::as_str)
+pub fn local_host() -> Option<String> {
+    LOCAL_HOST.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 /// 세션 목록 단계. 이 순서로 골라 들어간다.
@@ -110,7 +110,7 @@ pub fn host_label(key: &str) -> String {
 }
 pub fn host_label_in(key: &str, lang: Lang) -> String {
     match (key, local_host()) {
-        ("", Some(name)) => name.into(),
+        ("", Some(name)) => name,
         ("", None) => t(lang, "session.local_host").into(),
         _ => key.into(),
     }
