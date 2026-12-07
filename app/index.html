@@ -197,15 +197,19 @@
   #mainHeader { justify-content:flex-start; box-sizing:border-box; height:var(--bar-top); padding:0 16px }
   .header-status { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:flex-end; gap:4px 8px; color:var(--mute); font-size:13px }
   #refreshed { white-space:nowrap }
-  /* 현재 세션: 작업 내용 칸 위쪽에 고정되어 카드만 스크롤한다. 이름표와 이름, 세션 정보, 경로 칩, 보조 줄. */
-  .current-session { flex:none; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; padding:10px 16px; border-bottom:1px solid var(--line) }
-  .current-head { display:flex; align-items:center; gap:8px; min-height:26px }
-  .current-label { flex:none; font-size:12px; font-weight:400; color:var(--mute) }
-  .current-name { flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-size:16px; font-weight:500 }
-  #currentAbout { -webkit-line-clamp:3 }
-  @media (max-width:1000px) { #currentAbout { -webkit-line-clamp:2 } }
-  .session-path { display:flex; align-items:center; gap:4px; min-width:0; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
-  .current-sub { color:var(--mute); font-size:12px; overflow-wrap:anywhere } .current-sub:empty { display:none }
+  /* 현재 세션: 작업 내용 칸 위쪽에 고정되고 카드만 스크롤한다. 카드 하나를 가로선으로 네 영역으로 나눈다.
+     1 이름표(현재 세션 칩), 세션 코드, 세션 정보 2 이름 3 설명 4 경로 칩과 보조 줄. 테두리는 노랑(--accent)을 옅게 섞어 활성 느낌만 준다. */
+  .current-session { flex:none; box-sizing:border-box; max-height:45dvh; overflow:auto; margin:12px 12px 0; border:1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius:8px; background:var(--panel) }
+  .current-session > * { padding:8px 14px } .current-session > * + * { border-top:1px solid var(--line) }
+  .cat.current { --cat:var(--accent-ink) }
+  .current-head { display:flex; align-items:center; gap:8px; min-height:26px; padding-block:6px }
+  .current-head .sess-code { margin:0 } #currentCode:empty { display:none }
+  #sessionInfo { margin-left:auto }
+  .current-name { font-size:14px; line-height:1.45; font-weight:600; overflow-wrap:anywhere }
+  .current-about { font-size:13px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; white-space:pre-line }
+  .current-where { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; min-width:0 } .current-where:not(:has(> :not(:empty))) { display:none }
+  .session-path { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
+  .current-sub { min-width:0; color:var(--mute); font-size:12px; overflow-wrap:anywhere } .current-sub:empty { display:none }
   .session-info { font-size:13px }
   .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:5px; height:26px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:13px; font-weight:500; color:var(--ink); border:1px solid var(--accent); background:var(--soft); border-radius:999px; padding:0 11px 0 8px }
   .session-info > summary svg { display:block }
@@ -646,7 +650,7 @@
   .chat-body.enter { animation:chatIn .32s ease both }
   @keyframes chatIn { from { opacity:0; transform:translateX(28px) } to { opacity:1; transform:none } }
   @media (prefers-reduced-motion:reduce) { body, #workspace { transition:none } .chat-body.enter, #evidencePanel, .typing-dots i { animation:none } .typing-dots i { opacity:.6 } }
-  @media (min-width:1001px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
+  @media (min-width:1001px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } #flowPane > .current-session { min-width:calc(var(--work-size, 380px) - 24px) } }
   @media (max-width:1000px) {
     /* 위아래 배치: 두 칸 사이 경계를 위아래로 끌어 작업 내용 높이를 정한다. 대화 칸은 160px 이상 남긴다. */
     #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(240px, min(var(--work-h, 35%), calc(100% - 160px))) minmax(0, 1fr); transition:none }
@@ -740,10 +744,10 @@
     <section id="flowPane" aria-labelledby="flowTitle">
       <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" data-tip="{{t:web.fav.only}}"></button></div>
       <section id="currentSession" class="current-session" aria-label="{{t:web.sessions.current}}" hidden>
-        <div class="current-head"><span class="current-label">{{t:web.sessions.current}}</span><div id="title" class="current-name"></div><span id="sessionInfo"></span></div>
-        <div id="currentAbout" class="rc" hidden></div>
-        <nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav>
-        <div id="sub" class="current-sub"></div>
+        <div class="current-head"><span class="cat current"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></svg>{{t:web.sessions.current}}</span><span id="currentCode"></span><span id="sessionInfo"></span></div>
+        <div id="title" class="current-name"></div>
+        <div id="currentAbout" class="current-about" hidden></div>
+        <div class="current-where"><nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav><div id="sub" class="current-sub"></div></div>
       </section>
       <div id="liveNotice" class="notice pane-notice" role="status"></div>
       <div id="workResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.work_width}}" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
@@ -1897,9 +1901,10 @@ function syncHeaderTitle() {
   if (!current) return;
   const fresh = sessions.find((entry) => entry.id === current.id) ?? current, key = aboutKey(fresh), ready = sessionAbout.key === key && sessionAbout.title;
   $("#currentSession").hidden = false;
-  // 사용자가 붙인 이름이 먼저다. 세션 코드 표식은 그대로 두고 제목 본문만 바꾼다.
-  fillTitle($("#title"), current, !sessionPrefMap.get(current.id)?.name && ready ? sessionAbout.title : undefined).title = sessionTip(current);
-  const about = $("#currentAbout"), text = ready ? sessionAbout.text : "";
+  // 사용자가 붙인 이름이 먼저다. 세션 코드 표식은 첫 줄에 두고 제목 본문만 바꾼다.
+  const { code } = sessionHead(current), name = $("#title"), about = $("#currentAbout"), text = ready ? sessionAbout.text : "";
+  $("#currentCode").replaceChildren(...(code ? [codeChip(code)] : []));
+  name.textContent = !sessionPrefMap.get(current.id)?.name && ready ? sessionAbout.title : sessionName(current); name.title = sessionTip(current);
   about.hidden = !text; about.textContent = text;
   syncPip();
   if (sessionAbout.key !== key) void loadSessionAbout(fresh, key);
