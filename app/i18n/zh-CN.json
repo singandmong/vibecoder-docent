@@ -1156,7 +1156,6 @@
   "web.info": "会话信息",
   "web.info.cwd": "工作文件夹",
   "web.info.first": "首个请求",
-  "web.info.local": "本地",
   "web.info.name": "会话名称",
   "web.info.rename": "重命名",
   "web.info.repo": "仓库",

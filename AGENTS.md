@@ -95,3 +95,4 @@
 - [0099 텔레그램은 고른 세션만, 카드 설정](docs/decisions/0099-telegram-requested-session-only.md)
 - [0100 열려 있는 세션은 작업 중](docs/decisions/0100-open-sessions-are-in-progress.md)
 - [0101 컴퓨터 이름과 제목 콜아웃](docs/decisions/0101-machine-names-and-title-callout.md)
+- [0102 다른 컴퓨터 세션도 컴퓨터 이름](docs/decisions/0102-peer-machine-names.md)

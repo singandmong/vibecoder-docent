@@ -421,7 +421,8 @@ impl Catalog {
         for (j, list) in lists.into_iter().enumerate() {
             all.extend(list.await.unwrap_or_default().into_iter().map(|s| (local + j, s)));
         }
-        let host_order = |host: &JsValue| peers.iter().position(|p| is_str(host, &p.name)).map_or(-1.0, |j| (local + j) as f64);
+        let labels: Vec<String> = peers.iter().map(|p| p.label()).collect();
+        let host_order = |host: &JsValue| labels.iter().position(|label| is_str(host, label)).map_or(-1.0, |j| (local + j) as f64);
         let (mut people, mut automatic): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, s)| !is_auto(s));
         people.sort_by(|a, b| compare_sessions(&a.1, &b.1, host_order));
         let updated = |s: &JsValue| s.get("updated").as_str().map(|u| u.to_utf8_lossy()).unwrap_or_default();

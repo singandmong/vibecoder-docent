@@ -377,6 +377,8 @@ fn health(app: &App) -> JsValue {
         ("language", s(app.store.lang().tag())),
         ("jev", JsValue::Bool(app.jev.enabled())),
         ("secretStore", object([("jev", reason(crate::secret::JEV_KEY)), ("telegram", reason(crate::secret::TELEGRAM_TOKEN))])),
+        // 다른 컴퓨터가 이 컴퓨터 세션의 기기 이름으로 쓴다(ADR 0102). 앞 키의 순서는 그대로 두고 맨 뒤에 붙인다.
+        ("machine", docent_core::session_view::local_host().map_or(JsValue::Null, s)),
     ])
 }
 

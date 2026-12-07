@@ -1156,7 +1156,6 @@
   "web.info": "Session info",
   "web.info.cwd": "Working folder",
   "web.info.first": "First request",
-  "web.info.local": "Local",
   "web.info.name": "Session name",
   "web.info.rename": "Rename",
   "web.info.repo": "Repository",

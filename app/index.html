@@ -2215,7 +2215,7 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   const fields = el("dl");
   const date = (value) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(LOCALE) : t("web.info.unknown");
   const customName = sessionPrefMap.get(s.id)?.name;
-  for (const [label, value] of [[t("web.info.title"), customName && s.title], [t("web.card.field.provider"), agentLabel(s.provider)], [t("web.info.cwd"), s.cwd], [t("web.info.repo"), s.repo], [t("web.worktree"), s.worktree], [t("web.branch"), s.branch], [t("web.auto"), isAuto(s) && autoLabel(s)], [t("web.card.field.host"), s.host || t("web.info.local")], [t("web.info.ssh"), s.ssh && `ssh ${s.ssh}`], [t("web.card.field.workspace_tip"), s.herdr && (s.herdr.label || t("web.workspace", { number: s.herdr.number }))], [t("web.info.started"), date(s.started)], [t("web.info.updated"), date(s.updated)], [t("web.info.first"), s.first]]) {
+  for (const [label, value] of [[t("web.info.title"), customName && s.title], [t("web.card.field.provider"), agentLabel(s.provider)], [t("web.info.cwd"), s.cwd], [t("web.info.repo"), s.repo], [t("web.worktree"), s.worktree], [t("web.branch"), s.branch], [t("web.auto"), isAuto(s) && autoLabel(s)], [t("web.card.field.host"), hostLabel(s.host, UI)], [t("web.info.ssh"), s.ssh && `ssh ${s.ssh}`], [t("web.card.field.workspace_tip"), s.herdr && (s.herdr.label || t("web.workspace", { number: s.herdr.number }))], [t("web.info.started"), date(s.started)], [t("web.info.updated"), date(s.updated)], [t("web.info.first"), s.first]]) {
     if (value) fields.append(el("dt", null, label), el("dd", null, value));
   }
   const actions = el("div", "info-actions"), pinned = isPinned(s);

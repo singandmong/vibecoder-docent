@@ -109,6 +109,16 @@ pub async fn peer_health(name: &str, base: &str, timeout: Duration) -> Option<St
     (is_str(body.get("app"), "vibecoder-docent") && semver).then_some(version)
 }
 
+/// 다른 컴퓨터 docent 가 알린 자기 컴퓨터 이름(`/api/health` 의 `machine`, ADR 0102). 옛 버전이거나 모양이 이상하면 None.
+/// 믿을 수 없는 값이라 64자 이하, 제어 문자 없는 글만 받는다.
+async fn peer_machine(name: &str, base: &str) -> Option<String> {
+    let r = get(name, &format!("{}/api/health", strip_slash(base)), Some(HEALTH_TIMEOUT)).await.ok()?;
+    let body = parse(&read_capped(name, r, HEALTH_MAX_BYTES, Lang::Ko).await.ok()?).ok()?;
+    let machine = body.get("machine").as_str()?.to_utf8_lossy();
+    let machine = machine.trim();
+    (!machine.is_empty() && machine.chars().count() <= 64 && !machine.chars().any(char::is_control)).then(|| machine.to_string())
+}
+
 const SESSION_TEXT_FIELDS: [&str; 13] = ["id", "provider", "title", "project", "repo", "cwd", "home", "started", "updated", "first", "worktree", "branch", "recent"];
 
 /// 목록 항목에서 이 컴퓨터의 화면·정렬이 쓰는 필드만, 맞는 형식일 때만 남긴다. 모르는 필드와 다른 형식은 버린다.
@@ -168,6 +178,8 @@ pub struct PeerProvider {
     pub name: String,
     pub url: String,
     prefix: String,
+    /// 그쪽 컴퓨터가 알린 컴퓨터 이름. 받으면 세션의 기기 이름(`host`)으로 붙인 이름 대신 쓴다(ADR 0102).
+    machine: Mutex<Option<String>>,
     ssh: Arc<SshAliases>,
     last: Mutex<Last>,
     /// 지금 언어. 목록 오류(설정창에 보인다)와 끊김 알림의 이유를 만들 때 읽는다.
@@ -176,7 +188,12 @@ pub struct PeerProvider {
 
 impl PeerProvider {
     pub fn new(name: &str, url: &str, ssh: Arc<SshAliases>, lang: LangOf) -> Self {
-        Self { name: name.to_string(), url: url.to_string(), prefix: format!("@{name}/"), ssh, last: Mutex::default(), lang }
+        Self { name: name.to_string(), url: url.to_string(), prefix: format!("@{name}/"), machine: Mutex::default(), ssh, last: Mutex::default(), lang }
+    }
+
+    /// 세션의 기기 이름: 그쪽이 알린 컴퓨터 이름, 모르면 붙인 이름.
+    pub fn label(&self) -> String {
+        lock(&self.machine).clone().unwrap_or_else(|| self.name.clone())
     }
 
     pub fn id(&self) -> String {
@@ -203,10 +220,21 @@ impl PeerProvider {
             let (ssh, name, url) = (self.ssh.clone(), self.name.clone(), self.url.clone());
             tokio::spawn(async move { ssh.alias_for(&name, &url).await })
         };
+        // 컴퓨터 이름은 한 번 받으면 기억한다. 옛 버전은 알리지 않으므로 붙인 이름을 쓴다.
+        let machine = lock(&self.machine).is_none().then(|| {
+            let (name, url) = (self.name.clone(), self.url.clone());
+            tokio::spawn(async move { peer_machine(&name, &url).await })
+        });
         let lang = (self.lang)();
         let result = async {
             let r = get(&self.name, &format!("{}/api/sessions?local=1", strip_slash(&self.url)), Some(LIST_TIMEOUT)).await?;
             let alias = found.await.ok().flatten();
+            if let Some(task) = machine
+                && let Ok(Some(name)) = task.await
+            {
+                *lock(&self.machine) = Some(name);
+            }
+            let label = self.label();
             let raw = parse(&read_capped(&self.name, r, MAX_LIST_BYTES, lang).await?).map_err(|e| e.to_string())?;
             let items = raw.as_array().ok_or_else(|| t_with(lang, "server.peers.not_array", &[("name", &self.name)]))?;
             // 자기 컴퓨터가 알린 세션(host 참)과 ssh 값은 믿지 않고 버린다. 별칭만 이 컴퓨터의 ssh 설정에서 붙인다.
@@ -218,7 +246,7 @@ impl PeerProvider {
                     let mut id = JsStr::from(self.prefix.as_str());
                     id.extend(session.get("id").and_then(JsValue::as_str).expect("cleaned id"));
                     session.insert("id".into(), JsValue::String(id));
-                    session.set("host", s(&self.name));
+                    session.set("host", s(&label));
                     if let Some(alias) = &alias {
                         session.set("ssh", s(alias));
                     }
@@ -732,5 +760,41 @@ mod tests {
         carry.push(b'a');
         decode_into(&mut buf, &mut carry);
         assert_eq!((buf.as_str(), carry.len()), ("한\u{FFFD}a", 0));
+    }
+
+    /// `/api/health` 와 `/api/sessions` 만 답하는 가짜 docent. `machine` 이 None 이면 옛 버전처럼 알리지 않는다.
+    async fn fake_docent(machine: Option<&'static str>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 2048];
+                    let n = socket.read(&mut buf).await.unwrap_or(0);
+                    let head = String::from_utf8_lossy(&buf[..n]);
+                    let body = if head.starts_with("GET /api/health") {
+                        let machine = machine.map_or("null".to_string(), |m| format!("\"{m}\""));
+                        format!(r#"{{"app":"vibecoder-docent","version":"1.1.3","machine":{machine}}}"#)
+                    } else {
+                        r#"[{"id":"omp:a/s.jsonl","provider":"omp","title":"t","host":null}]"#.to_string()
+                    };
+                    let _ = socket.write_all(format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
+                });
+            }
+        });
+        url
+    }
+
+    #[tokio::test]
+    async fn peer_sessions_take_the_machine_name_the_peer_reports() {
+        let dir = tempfile::tempdir().unwrap();
+        let lang: LangOf = Arc::new(|| Lang::Ko);
+        let ssh = Arc::new(SshAliases::new(dir.path().to_path_buf()));
+        let named = PeerProvider::new("book", &fake_docent(Some("q-book")).await, ssh.clone(), lang.clone());
+        let list = named.list().await;
+        assert_eq!((list[0].get("host"), list[0].get("id")), (&JsValue::str("q-book"), &JsValue::str("@book/omp:a/s.jsonl")), "기기 이름은 컴퓨터 이름, 세션 id 는 붙인 이름");
+        let old = PeerProvider::new("mini", &fake_docent(None).await, ssh, lang);
+        assert_eq!(old.list().await[0].get("host"), &JsValue::str("mini"), "알리지 않는 옛 버전은 붙인 이름");
     }
 }

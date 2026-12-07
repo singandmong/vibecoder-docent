@@ -384,7 +384,7 @@ async fn health_keeps_the_0x_keys_first_then_reports_jev_and_the_read_failure_re
     assert!(body.starts_with(r#"{"app":"vibecoder-docent","version":""#), "{body}");
     let (head, tail) = body.split_once(r#","pid":"#).unwrap();
     assert!(!head.contains("jev"), "0.x keys first: {body}");
-    assert!(tail.ends_with(r#","jev":false,"secretStore":{"jev":"저장소가 잠겨 있어요","telegram":null}}"#), "{tail}");
+    assert!(tail.contains(r#","jev":false,"secretStore":{"jev":"저장소가 잠겨 있어요","telegram":null},"machine":"#), "{tail}");
     assert!(!body.contains(KEY));
 }
 
