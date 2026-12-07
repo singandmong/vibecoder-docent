@@ -35,6 +35,8 @@
   body[data-mobile-view="work"] #workspace[data-stage="none"] #flowPane { display:flex }
   #flowPane { border:0 }
   .pane-title { padding:0 16px }
+  /* 작업 내용 탭에는 사이드바(현재 세션 카드)가 없어 제목 옆에 세션 이름 한 줄을 보인다. */
+  #flowSub { display:block }
   .sess-pin svg { width:18px; height:18px }
   .choice { min-height:56px }
   /* 경로 칩은 보이는 크기 그대로, 닿는 영역만 위아래 44px. */

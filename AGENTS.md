@@ -98,3 +98,4 @@
 - [0102 다른 컴퓨터 세션도 컴퓨터 이름](docs/decisions/0102-peer-machine-names.md)
 - [0103 컴퓨터 이름 직접 정하기와 첫 연결 안내](docs/decisions/0103-editable-machine-name.md)
 - [0104 현재 세션 머리의 이름과 설명](docs/decisions/0104-session-about-header.md)
+- [0105 현재 세션 카드를 세션 창 맨 위로 되돌린다](docs/decisions/0105-current-session-card-in-sidebar.md)

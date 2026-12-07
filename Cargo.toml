@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/docent-core", "crates/docent-transcripts", "crates/docent-server", "crates/docent", "crates/docent-tui", "crates/docent-app"]
 
 [workspace.package]
-version = "1.1.9"
+version = "1.1.10"
 edition = "2024"
 license = "MIT"
 publish = false
