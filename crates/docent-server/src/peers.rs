@@ -534,8 +534,14 @@ fn local_hostname() -> String {
     String::from_utf8_lossy(&buf[..end]).into_owned()
 }
 
-/// 화면에 보일 이 컴퓨터 이름. macOS 의 `.local` 은 뗀다(`q-mini.local` → `q-mini`).
-pub(crate) fn machine_name() -> String {
+/// 화면에 보일 이 컴퓨터 이름(ADR 0102). 테일스케일 기기 이름(`q-pc.xxx.ts.net` 의 `q-pc`)이 있으면 그것을 쓴다.
+/// 기기를 고르는 이름이 테일스케일 이름이라, Windows 의 COMPUTERNAME(`SINGANDMONG`)처럼 다른 이름보다 낫다.
+/// 테일스케일이 없으면 호스트 이름이고 macOS 의 `.local` 은 뗀다(`q-mini.local` → `q-mini`).
+pub(crate) async fn machine_name() -> String {
+    let status = crate::share::tailscale_status().await;
+    if let Some(name) = status.as_ref().and_then(|s| dns_name(s.get("Self"))).and_then(|dns| dns.split('.').next().map(str::to_string)).filter(|n| !n.is_empty()) {
+        return name;
+    }
     let name = local_hostname();
     name.strip_suffix(".local").unwrap_or(&name).to_string()
 }
