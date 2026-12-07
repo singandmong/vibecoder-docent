@@ -164,6 +164,7 @@ crates/docent-server/src/models.rs	(모델:
 
 # 서버 로그 줄(`docent: …`, 진단과 검색 기준이 한 벌이어야 한다)
 crates/docent-server/src/ask.rs	docent: 학습 분류를 저장하지 못했어요 ({})
+crates/docent-server/src/catalog.rs	docent: 작업 폴더를 {}초 안에 읽지 못해 저장소 정보 없이 보여요 ({}). macOS 라면 그 컴퓨터 화면의 권한 창을 확인하세요.
 crates/docent-server/src/peers.rs	docent: {} 세션 목록을 못 받았어요 ({message})
 crates/docent-server/src/prefetch.rs	docent: 미리 설명을 예약하지 못했어요 ({})
 crates/docent-server/src/secret.rs	docent: 비밀 저장소가 제때 답하지 않아 {name} 없이 계속해요 (답이 오면 그때 켜요)

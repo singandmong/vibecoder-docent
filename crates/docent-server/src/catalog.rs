@@ -109,6 +109,8 @@ struct Caches {
     /// 최근에 쓴 것이 뒤. (경로, 판, 전사와 어댑터 층 사실)
     transcripts: Vec<(PathBuf, String, SessionText)>,
     places: HashMap<String, Option<Place>>,
+    /// 어떤 목록의 기다림 시간을 넘겼고 아직 읽기가 끝나지 않은 작업 폴더. 끝날 때까지 목록에서 건너뛴다.
+    stalled: HashSet<String>,
 }
 
 /// 세션 전사와 어댑터 층 사실(ADR 0094). `facts` 는 이 컴퓨터의 omp, pi, Claude, Codex 세션에만 있다.
@@ -532,31 +534,18 @@ impl Catalog {
     }
 }
 
-/// 한 번의 꾸미기에서 같은 gitdir, 같은 작업 폴더는 한 번만 읽는다.
-#[derive(Default)]
-struct Describe {
-    heads: HashMap<PathBuf, JsValue>,
-    gone: HashMap<String, bool>,
+/// 작업 폴더 쪽 사실: 저장소, 워크트리, 브랜치, 지워짐.
+#[derive(Clone)]
+struct CwdFacts {
+    place: Option<Place>,
+    head: JsValue,
+    gone: bool,
 }
 
-impl Describe {
-    fn head(&mut self, place: Option<&Place>) -> JsValue {
-        match place.and_then(|p| p.gitdir.as_ref()) {
-            Some(gitdir) => self.heads.entry(gitdir.clone()).or_insert_with(|| head_of(gitdir)).clone(),
-            None => JsValue::Null,
-        }
-    }
-
-    /// 작업 폴더가 지워졌는가. 절대 경로가 아니면 모른다(거짓).
-    fn missing(&mut self, cwd: &JsValue) -> bool {
-        let Some(cwd) = cwd.as_str().map(|c| c.to_utf8_lossy()).filter(|c| !c.is_empty() && Path::new(c).is_absolute()) else {
-            return false;
-        };
-        *self.gone.entry(cwd.clone()).or_insert_with(|| {
-            fs::metadata(&cwd).err().is_some_and(|e| matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory))
-        })
-    }
-}
+/// 작업 폴더 읽기를 기다리는 시간. 넘으면 그 폴더는 저장소 정보 없이 목록에 나온다.
+const CWD_WAIT: Duration = Duration::from_secs(2);
+/// 작업 폴더를 읽는 스레드 수. 하나가 막혀도 나머지 폴더는 읽힌다.
+const CWD_WORKERS: usize = 4;
 
 impl Inner {
     fn provider_of(&self, sid: &str) -> Result<&Provider> {
@@ -574,18 +563,106 @@ impl Inner {
 
     /// 작업 폴더별 git 위치. 폴더 구조는 잘 바뀌지 않아 기억한다.
     // ponytail: 넘치면 통째로 비운다(0.x 는 오래된 것부터). 목록 결과는 같고 넘친 직후 한 번 다시 읽을 뿐이다.
-    fn place_of(&self, cwd: &JsValue) -> Option<Place> {
-        let cwd = cwd.as_str().map(|c| c.to_utf8_lossy()).filter(|c| !c.is_empty())?;
-        if let Some(place) = self.caches.lock().ok()?.places.get(&cwd) {
+    fn place_of(&self, cwd: &str) -> Option<Place> {
+        if let Some(place) = self.caches.lock().ok()?.places.get(cwd) {
             return place.clone();
         }
-        let place = git_location(&cwd);
+        let place = git_location(cwd);
         let mut caches = self.caches.lock().ok()?;
         if caches.places.len() >= PLACES_MAX {
             caches.places.clear();
         }
-        caches.places.insert(cwd, place.clone());
+        caches.places.insert(cwd.to_string(), place.clone());
         place
+    }
+
+    /// 작업 폴더마다 사실을 모은다. 세션의 작업 폴더를 읽는 곳은 여기뿐이다.
+    /// 읽기는 따로 띄운 스레드에서 하고 `wait` 까지만 기다린다. macOS 권한 창이 대답을 기다리면 그 폴더의 open() 이 끝나지 않아
+    /// 세션 목록 전체(웹, 봇)가 멈췄다(2026-12-07 맥미니, 외장 볼륨). 늦은 폴더는 이번 목록에서 저장소 정보 없이 나오고,
+    /// 그 읽기가 끝날 때까지 다음 목록에서도 건너뛴다(`stalled`). 기다림 안에 끝나는 읽기는 겹쳐도 건너뛰지 않는다.
+    // ponytail: 막힌 폴더에 묶인 스레드는 대답이 올 때까지 남는다. 막힌 뒤로는 건너뛰므로 막히기 전 기다림(2초) 사이에 겹친 목록 수만큼이 최대다.
+    fn cwd_facts(self: &Arc<Self>, cwds: Vec<String>, wait: Duration) -> HashMap<String, CwdFacts> {
+        let todo: Vec<String> = match self.caches.lock() {
+            Ok(caches) => cwds.into_iter().filter(|c| !caches.stalled.contains(c)).collect(),
+            Err(_) => return HashMap::new(),
+        };
+        let expected = todo.len();
+        let mut out = HashMap::with_capacity(expected);
+        if expected == 0 {
+            return out;
+        }
+        let queue = Arc::new(Mutex::new(todo.into_iter()));
+        // 이 목록의 일꾼이 지금 읽는 폴더. 이 잠금을 쥔 채로 `stalled` 를 고쳐 "늦음 표시"와 "읽기 끝" 이 엇갈리지 않게 한다.
+        let reading: Arc<Mutex<HashSet<String>>> = Arc::default();
+        let heads: Arc<Mutex<HashMap<PathBuf, JsValue>>> = Arc::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        for _ in 0..CWD_WORKERS.min(expected) {
+            let (inner, queue, reading, heads, tx) = (self.clone(), queue.clone(), reading.clone(), heads.clone(), tx.clone());
+            let _ = std::thread::Builder::new().name("docent-cwd".into()).spawn(move || {
+                while let Some(cwd) = queue.lock().ok().and_then(|mut q| q.next()) {
+                    if let Ok(mut r) = reading.lock() {
+                        r.insert(cwd.clone());
+                    }
+                    let facts = inner.read_cwd(&cwd, &heads);
+                    if let Ok(mut r) = reading.lock() {
+                        r.remove(&cwd);
+                        if let Ok(mut caches) = inner.caches.lock() {
+                            caches.stalled.remove(&cwd);
+                        }
+                    }
+                    if tx.send((cwd, facts)).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        drop(tx);
+        let deadline = Instant::now() + wait;
+        while out.len() < expected {
+            match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                Ok((cwd, facts)) => {
+                    out.insert(cwd, facts);
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    // 남은 폴더는 늦게 풀린 일꾼이 더 꺼내지 않게 비운다. 다음 목록이 새로 읽는다.
+                    if let Ok(mut q) = queue.lock() {
+                        q.by_ref().for_each(drop);
+                    }
+                    if let Ok(r) = reading.lock() {
+                        let mut slow: Vec<&String> = r.iter().collect();
+                        slow.sort();
+                        if let Ok(mut caches) = self.caches.lock() {
+                            caches.stalled.extend(r.iter().cloned());
+                        }
+                        let slow: Vec<&str> = slow.into_iter().map(String::as_str).collect();
+                        eprintln!("docent: 작업 폴더를 {}초 안에 읽지 못해 저장소 정보 없이 보여요 ({}). macOS 라면 그 컴퓨터 화면의 권한 창을 확인하세요.", wait.as_secs(), slow.join(", "));
+                    }
+                    break;
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+            }
+        }
+        out
+    }
+
+    /// 작업 폴더 하나의 저장소, 브랜치, 지워짐. 같은 목록 안에서 같은 gitdir 의 HEAD 는 한 번만 읽는다.
+    fn read_cwd(&self, cwd: &str, heads: &Mutex<HashMap<PathBuf, JsValue>>) -> CwdFacts {
+        let place = self.place_of(cwd);
+        let head = match place.as_ref().and_then(|p| p.gitdir.as_ref()) {
+            Some(gitdir) => match heads.lock().ok().and_then(|h| h.get(gitdir).cloned()) {
+                Some(head) => head,
+                None => {
+                    let head = head_of(gitdir);
+                    if let Ok(mut h) = heads.lock() {
+                        h.insert(gitdir.clone(), head.clone());
+                    }
+                    head
+                }
+            },
+            None => JsValue::Null,
+        };
+        let gone = Path::new(cwd).is_absolute() && fs::metadata(cwd).err().is_some_and(|e| matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory));
+        CwdFacts { place, head, gone }
     }
 
     fn list_all(&self, open: &OpenMap) -> Result<Vec<(usize, JsValue)>> {
@@ -722,39 +799,45 @@ impl Inner {
     }
 
     /// 목록에 보일 세션에 저장소, 브랜치, 워크트리, 최근 작업, 닫힘, 지금 열림을 붙인다. 같은 차례로 돌려준다.
-    fn describe_all(&self, top: Vec<(usize, JsValue)>, open: Option<&HashSet<PathBuf>>) -> Vec<JsValue> {
-        let mut ctx = Describe::default();
+    fn describe_all(self: &Arc<Self>, top: Vec<(usize, JsValue)>, open: Option<&HashSet<PathBuf>>) -> Vec<JsValue> {
+        let mut seen = HashSet::new();
+        let cwds: Vec<String> = top.iter().filter_map(|(_, s)| cwd_of(s)).filter(|c| seen.insert(c.clone())).collect();
+        let facts = self.cwd_facts(cwds, CWD_WAIT);
         top.into_iter()
             .map(|(i, session)| match &self.providers[i] {
-                Provider::File { kind, root } => self.describe_file(kind, root, &session, open.filter(|_| kind.holds_open), &mut ctx),
-                Provider::Antigravity => self.describe_antigravity(&session, &mut ctx),
+                Provider::File { kind, root } => self.describe_file(kind, root, &session, open.filter(|_| kind.holds_open), &facts),
+                Provider::Antigravity => self.describe_antigravity(&session, &facts),
             })
             .collect()
     }
 
     /// 저장소, 워크트리, 브랜치를 펼친다(`...(cwd ? {repo} : {})`, `...(worktree ? {worktree} : {})`, `...head`).
-    fn place_fields(&self, out: &mut JsObject, session: &JsValue, ctx: &mut Describe) {
-        let place = self.place_of(session.get("cwd"));
-        let head = ctx.head(place.as_ref());
-        if session.get("cwd").truthy() {
-            out.set("repo", place.as_ref().map_or(JsValue::Null, |p| s(&p.repo)));
-        }
-        if let Some(worktree) = place.as_ref().and_then(|p| p.worktree.as_deref()).filter(|w| !w.is_empty()) {
+    /// 시간 안에 읽지 못한 작업 폴더는 아무것도 붙이지 않는다.
+    fn place_fields(&self, out: &mut JsObject, session: &JsValue, facts: &HashMap<String, CwdFacts>) {
+        let Some(cwd) = cwd_of(session) else {
+            if session.get("cwd").truthy() {
+                out.set("repo", JsValue::Null);
+            }
+            return;
+        };
+        let Some(f) = facts.get(&cwd) else { return };
+        out.set("repo", f.place.as_ref().map_or(JsValue::Null, |p| s(&p.repo)));
+        if let Some(worktree) = f.place.as_ref().and_then(|p| p.worktree.as_deref()).filter(|w| !w.is_empty()) {
             out.set("worktree", s(worktree));
         }
-        out.spread(&head);
+        out.spread(&f.head);
     }
 
-    fn describe_file(&self, kind: &FileKind, root: &Path, session: &JsValue, open: Option<&HashSet<PathBuf>>, ctx: &mut Describe) -> JsValue {
+    fn describe_file(&self, kind: &FileKind, root: &Path, session: &JsValue, open: Option<&HashSet<PathBuf>>, facts: &HashMap<String, CwdFacts>) -> JsValue {
         let sid = string_of(session.get("id"));
         let mut out = spread(session);
-        self.place_fields(&mut out, session, ctx);
+        self.place_fields(&mut out, session, facts);
         // 자동 실행 세션은 짧은 카드로만 보여 최근 작업 꼬리를 읽지 않는다.
         let line = if is_auto(session) { String::new() } else { self.recent(kind, root, &sid).unwrap_or_default() };
         if !line.is_empty() {
             out.set("recent", s(&line));
         }
-        if ctx.missing(session.get("cwd")) {
+        if gone(session, facts) {
             out.set("closed", JsValue::Bool(true));
         }
         if let Some(set) = open {
@@ -764,7 +847,7 @@ impl Inner {
         JsValue::Object(out)
     }
 
-    fn describe_antigravity(&self, session: &JsValue, ctx: &mut Describe) -> JsValue {
+    fn describe_antigravity(&self, session: &JsValue, facts: &HashMap<String, CwdFacts>) -> JsValue {
         let mut out = spread(session);
         let db = antigravity::parse_sid(&string_of(session.get("id"))).ok().and_then(|(source, uuid)| {
             let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source)?.1;
@@ -777,7 +860,7 @@ impl Inner {
         if let Some(first) = first {
             out.set("first", s(&first));
         }
-        self.place_fields(&mut out, session, ctx);
+        self.place_fields(&mut out, session, facts);
         let line = match (&db, is_auto(session)) {
             (Some(db), false) => antigravity::recent(db),
             _ => String::new(),
@@ -785,7 +868,7 @@ impl Inner {
         if !line.is_empty() {
             out.set("recent", s(&line));
         }
-        if ctx.missing(session.get("cwd")) {
+        if gone(session, facts) {
             out.set("closed", JsValue::Bool(true));
         }
         JsValue::Object(out)
@@ -860,6 +943,16 @@ impl Inner {
     }
 }
 
+/// 세션의 작업 폴더(비지 않은 글).
+fn cwd_of(session: &JsValue) -> Option<String> {
+    session.get("cwd").as_str().map(|c| c.to_utf8_lossy()).filter(|c| !c.is_empty())
+}
+
+/// 작업 폴더가 지워졌는가. 절대 경로가 아니거나 시간 안에 읽지 못했으면 모른다(거짓).
+fn gone(session: &JsValue, facts: &HashMap<String, CwdFacts>) -> bool {
+    cwd_of(session).and_then(|c| facts.get(&c)).is_some_and(|f| f.gone)
+}
+
 /// 목록이 보는 자리인가: root 아래 `depth` 단계 폴더 안에 있고 이름이 맞는 파일. 목록, id → 경로, 경로 → id 가 같은 규칙을 쓴다.
 fn listable(kind: &FileKind, root: &Path, path: &Path) -> bool {
     let Ok(rel) = path.strip_prefix(root) else { return false };
@@ -898,5 +991,53 @@ mod tests {
         assert!(path_of(claude, root, "claude:p/../../x/s.jsonl").is_err());
         assert_eq!(rel_of(root, Path::new("/h/.claude/projects/p/s.jsonl")), "p/s.jsonl");
         assert!(FILE_KINDS[2].matches("rollout-.jsonl") && !FILE_KINDS[2].matches("x.jsonl"));
+    }
+
+    /// 권한 창처럼 open() 이 끝나지 않는 작업 폴더(.git 자리에 FIFO)가 있어도 목록 꾸미기는 시간 안에 끝나고,
+    /// 다른 폴더는 읽히며, 막힌 폴더는 풀린 뒤 다시 읽힌다.
+    #[cfg(unix)]
+    #[test]
+    fn a_blocked_work_folder_does_not_hold_the_list() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = tempfile::tempdir().unwrap();
+        let slow = dir.path().join("slow");
+        let fast = dir.path().join("fast");
+        fs::create_dir(&slow).unwrap();
+        fs::create_dir_all(fast.join(".git")).unwrap();
+        fs::write(fast.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        let fifo = slow.join(".git");
+        let c = std::ffi::CString::new(fifo.as_os_str().as_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+        let inner = Arc::new(Inner { home: String::new(), home_path: dir.path().to_path_buf(), rules: vec![], providers: vec![], caches: Mutex::default() });
+        let (slow, fast) = (lossy(&slow), lossy(&fast));
+        let long = Duration::from_secs(5);
+
+        let started = Instant::now();
+        let first = inner.cwd_facts(vec![slow.clone(), fast.clone()], Duration::from_secs(1));
+        assert!(started.elapsed() < Duration::from_secs(3));
+        assert!(!first.contains_key(&slow));
+        assert_eq!(first[&fast].head, JsValue::object([("branch", s("main"))]));
+        assert!(inner.caches.lock().unwrap().stalled.contains(&slow));
+
+        // 막힌 폴더는 다시 읽으러 가지 않아 기다리지 않는다.
+        let started = Instant::now();
+        let second = inner.cwd_facts(vec![slow.clone(), fast.clone()], long);
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(!second.contains_key(&slow) && second.contains_key(&fast));
+
+        // 대답이 오면(쓰는 쪽이 열고 닫음) 표시가 풀리고 다음 목록에서 읽힌다. macOS 는 쓰는 쪽이 읽는 쪽이 깨기 전에 닫으면
+        // 읽는 쪽이 다시 잠들어서, 풀릴 때까지 잠깐 열었다 닫기를 되풀이한다. 읽는 쪽이 없으면 여는 것이 실패할 뿐이다.
+        let until = Instant::now() + long;
+        while inner.caches.lock().unwrap().stalled.contains(&slow) && Instant::now() < until {
+            use std::os::unix::fs::OpenOptionsExt;
+            if let Ok(writer) = fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(&fifo) {
+                std::thread::sleep(Duration::from_millis(50));
+                drop(writer);
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!inner.caches.lock().unwrap().stalled.contains(&slow));
+        let third = inner.cwd_facts(vec![slow.clone()], long);
+        assert_eq!(third[&slow].place.as_ref().map(|p| p.repo.as_str()), Some("slow"));
     }
 }
