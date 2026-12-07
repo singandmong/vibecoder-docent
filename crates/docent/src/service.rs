@@ -335,6 +335,29 @@ pub fn managing(r: &dyn Runner, p: Platform, pid: u32) -> Option<String> {
     }
 }
 
+/// `docent restart` 의 서비스 분기. 서버를 감독하는 서비스가 있으면 그 관리자로 다시 켠다(정의와 등록은 그대로). 못 찾으면 None(끄고 켜기).
+pub fn restart_managed(port: u16) -> Option<ExitCode> {
+    let pid = health_of(port)?.pid?;
+    let (r, p) = (runner(), platform());
+    let name = managing(&*r, p, pid)?;
+    let url = format!("http://127.0.0.1:{port}/");
+    let out = match p {
+        Platform::Mac => r.run("launchctl", &["kickstart", "-k", &format!("{}/{name}", domain())]),
+        _ => r.run("systemctl", &["--user", "restart", &name]),
+    };
+    if !out.ok {
+        eprintln!("docent restart: {}", t_with(lang(), "cli.service.start_failed", &[("error", out.stderr.trim())]));
+        return Some(ExitCode::FAILURE);
+    }
+    if !faked() && !(wait_stopped(port, pid).is_ok() && wait_started(port, START_WAIT)) {
+        let log = server_log().map_or(String::new(), |log| log.display().to_string());
+        eprintln!("docent restart: {}", t_with(lang(), "cli.service.no_answer", &[("seconds", &START_WAIT.as_secs().to_string()), ("log", &log)]));
+        return Some(ExitCode::FAILURE);
+    }
+    println!("docent: {}", t_with(lang(), "cli.service.restarted", &[("url", &url), ("name", &name)]));
+    Some(ExitCode::SUCCESS)
+}
+
 /// 이번 로그인 동안 서비스를 멈춘다. 정의 파일은 그대로다.
 fn stop_service(r: &dyn Runner, p: Platform, name: &str) -> Result<(), String> {
     let out = match p {

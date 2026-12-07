@@ -162,6 +162,7 @@
   "cli.service.started": "Started as a service → {url}\n  Log: {log}\n  Stop: docent stop (for this login), docent service uninstall (for good)",
   "cli.service.state": "  State: {state}",
   "cli.service.stop_failed": "Could not stop the service {name}: {error}",
+  "cli.service.restarted": "Restarted through the service {name} → {url}",
   "cli.service.stopped": "Stopped the server → {url}\n  The service {name} is stopped for this login. To turn it off for good, run docent service uninstall.",
   "cli.service.supervised_by": " (managed by the service {name})",
   "cli.service.systemd": "Registered and started the systemd user unit {unit}\n  Definition: {path}",

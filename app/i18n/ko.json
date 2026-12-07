@@ -162,6 +162,7 @@
   "cli.service.started": "서비스로 켰어요 → {url}\n  기록: {log}\n  멈추기: docent stop (이번 로그인 동안), docent service uninstall (영구)",
   "cli.service.state": "  상태: {state}",
   "cli.service.stop_failed": "서비스 {name} 를 멈추지 못했어요: {error}",
+  "cli.service.restarted": "서비스 {name} 로 다시 켰어요 → {url}",
   "cli.service.stopped": "서버를 껐어요 → {url}\n  서비스 {name} 를 이번 로그인 동안 멈췄어요. 영구로 끄려면 docent service uninstall 을 하세요.",
   "cli.service.supervised_by": " (서비스 {name} 가 감독해요)",
   "cli.service.systemd": "systemd 사용자 유닛 {unit} 를 등록하고 켰어요\n  정의: {path}",

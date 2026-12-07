@@ -162,6 +162,7 @@
   "cli.service.started": "已作为服务启动 → {url}\n  日志：{log}\n  停止：docent stop（本次登录期间），docent service uninstall（永久）",
   "cli.service.state": "  状态：{state}",
   "cli.service.stop_failed": "无法停止服务 {name}：{error}",
+  "cli.service.restarted": "已通过服务 {name} 重新启动 → {url}",
   "cli.service.stopped": "已停止服务器 → {url}\n  服务 {name} 在本次登录期间已停止。要永久关闭，请运行 docent service uninstall。",
   "cli.service.supervised_by": "（由服务 {name} 管理）",
   "cli.service.systemd": "已注册并启动 systemd 用户单元 {unit}\n  定义：{path}",

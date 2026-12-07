@@ -253,8 +253,15 @@ pub fn start(args: &[String]) -> ExitCode {
     }
 }
 
-/// `docent restart [--port N]`: 끄고 다시 켠다. 서비스로 켜 둔 서버는 서비스로 다시 켠다.
+/// `docent restart [--port N]`: 서비스가 감독하는 서버는 그 서비스로 다시 켜고(등록은 그대로), 아니면 끄고 다시 켠다.
 pub fn restart(args: &[String]) -> ExitCode {
+    let port = match start_args("stop", args, &[]) {
+        Ok((port, _)) => port,
+        Err(code) => return code,
+    };
+    if let Some(code) = crate::service::restart_managed(port) {
+        return code;
+    }
     let stopped = stop(args);
     if stopped != ExitCode::SUCCESS {
         return stopped;
