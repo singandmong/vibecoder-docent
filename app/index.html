@@ -796,9 +796,6 @@
   html[data-material="glass"]:not([data-palette="sunset"]) :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
   /* 반투명 면 위에서는 칩 면을 한 단계 짙게 해 아이콘 3:1 을 지킨다 */
   html[data-material="glass"]:not([data-palette="sunset"]) { --veil:light-dark(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) }
-  /* 칩 입체(ADR 0107): 면 위 가장자리 1px 하이라이트, 그 아래로 번지는 옅은 위쪽 빛, 아래 1px 얇은 그림자만 둔다. 면색과 글자색은 그대로라 글자 대비는 그대로다. 특이도 0(:where)이라 개별 규칙이 이기고, 고대비에서는 없앤다. 아직 고르지 않은 자리표시 칩(.crumb.pending)은 납작하게 둔다. */
-  :root { --chip-lift:inset 0 1px 0 light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .13)), inset 0 6px 5px -5px light-dark(rgb(255 255 255 / .35), rgb(255 255 255 / .08)), 0 1px 1px light-dark(rgb(40 24 8 / .16), rgb(0 0 0 / .45)) }
-  :where(.cat, .chip, .crumb:not(.pending), .sess-code, .badge, .option-badge, .session-info > summary, .ev.error > b, .event-state[data-state="failed"]), .a.err::before { box-shadow:var(--chip-lift) }
   /* sunset 글래스(ADR 0107): 재질 설정과 무관하게 늘 글래스다(위 재질 글래스 규칙은 sunset 에 걸리지 않는다). 바탕은 창 전체 그라데이션이고, 사이드바, 머리 줄, 작업 내용, 대화 칸, 작은 창(PiP), 복습은 그 위의 반투명 면(--surface) 한 겹이다.
      상시 흐림은 쓰지 않는다(뒤가 매끈한 그라데이션뿐이라 효과 없이 비용만 든다). 흐림은 뒤로 글자가 지나가는 고정 머리줄(목록 머리, 설정과 시작 창 머리, 고정한 출력 칸)과 팝업에만 쓰고, 이들은 거의 불투명한 --pop-face 다.
      구분은 면색 차이가 아니라 1px 반투명 선(--line)이고, 카드와 팝업은 그 선으로 둘러싼다. 카드 바닥(작업 내용 목록, 꼬리, 작은 창 카드 목록)은 한 겹만 쓰도록 비운다. */
