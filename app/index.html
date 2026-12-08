@@ -159,7 +159,7 @@
      목록 줄(Rex 식 둥근 줄)은 양옆 --row-inset 만큼 들어가고, 카드 제목 크기 --side-fs 는 사이드바 글자 설정이 정한다 (ADR 0091).
      밀도 설정은 줄 위아래 여백(--row-py), 카드 안 줄 사이(--row-gap), 줄 사이(--row-mb)를 함께 바꿔 넉넉과 촘촘이 한눈에 갈리게 한다. */
   :root { --side-pad:16px; --tool:32px; --pin:28px; --star:32px; --row-inset:6px; --side-fs:14px }
-  aside { --row-py:26px; --row-gap:8px; --row-mb:4px; --row-px:calc(2 * (var(--side-pad) - var(--row-inset))) } html[data-density="compact"] aside { --row-py:8px; --row-gap:3px; --row-mb:0px }
+  aside { --row-py:26px; --row-gap:8px; --row-mb:6px; --row-px:calc(2 * (var(--side-pad) - var(--row-inset))) } html[data-density="compact"] aside { --row-py:8px; --row-gap:3px; --row-mb:2px }
   * { box-sizing:border-box }
   [hidden] { display:none !important }
   /* 닫힌 details 의 내용은 레이아웃 상자조차 남기지 않는다. 절대 위치 팝업이 창 밖으로 넘치는 걸 막는다. */
@@ -227,8 +227,10 @@
   .pop-switches .sess-switch { justify-content:space-between; flex-direction:row-reverse; color:var(--ink); font-size:13px }
   /* 세션 카드: 행(.sess-row)은 본문 버튼(.sess)과 고정 버튼(.sess-pin)을 나란히 둔다. 버튼 안에 버튼을 넣지 않는다. 구분선 없는 둥근 줄. */
   #sessions { padding-bottom:8px }
-  .sess-list { padding-top:4px }
-  .sess-row { position:relative; margin:0 var(--inset-r, var(--row-inset)) var(--row-mb) var(--row-inset); border-radius:var(--radius) }
+  .sess-list { padding-top:0 }
+  /* 목록 줄은 옅은 카드다(면만, 선과 그림자 없음). 좌우는 위 검색 줄과 같은 선(--card-l, --inset-r)에 맞춰 사이드바 가운데에 선다. */
+  .sess-row { position:relative; margin:0 var(--inset-r, var(--row-inset)) var(--row-mb) var(--card-l, var(--row-inset)); border-radius:var(--radius) }
+  .sess-row .sess, .choice { background:color-mix(in srgb, var(--ink) 4%, transparent) }
   .sess { display:block; width:100%; text-align:left; border:0; border-radius:var(--radius); background:none; padding:var(--row-py) var(--row-px); cursor:pointer; font:inherit }
   .sess-row:hover .sess { background:var(--hover) } .sess-row.on .sess { background:var(--soft) }
   .sess:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-3px }
@@ -315,7 +317,7 @@
   .working-only { min-height:28px; color:var(--ink) }
   .working-only b { font-weight:500; color:var(--activity) }
   .list-head { margin:0; padding:14px var(--side-pad) 6px; font-size:12px; font-weight:500; color:var(--mute) }
-  .choice { display:block; width:calc(100% - var(--row-inset) - var(--inset-r, var(--row-inset))); margin:0 var(--inset-r, var(--row-inset)) var(--row-mb) var(--row-inset); padding:var(--row-py) var(--row-px); border:0; border-radius:var(--radius); background:none; font:inherit; text-align:left; cursor:pointer }
+  .choice { display:block; width:calc(100% - var(--card-l, var(--row-inset)) - var(--inset-r, var(--row-inset))); margin:0 var(--inset-r, var(--row-inset)) var(--row-mb) var(--card-l, var(--row-inset)); padding:var(--row-py) var(--row-px); border:0; border-radius:var(--radius); font:inherit; text-align:left; cursor:pointer }
   .choice:hover { background:var(--hover) }
   .choice:focus-visible, .sess-auto:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-3px }
   .choice-name { display:flex; align-items:center; gap:8px; font-size:var(--side-fs); line-height:1.45; overflow-wrap:anywhere }
@@ -323,7 +325,7 @@
   .choice-name span { min-width:0 }
   .choice-meta { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:2px; font-size:12px; line-height:1.6; color:var(--mute); font-variant-numeric:tabular-nums }
   .choice-meta .activity { color:var(--activity) }
-  .sess-auto { display:flex; align-items:center; gap:8px; width:calc(100% - var(--row-inset) - var(--inset-r, var(--row-inset))); min-height:32px; margin:0 var(--inset-r, var(--row-inset)) 2px var(--row-inset); padding:8px var(--row-px); border:0; border-radius:var(--radius); background:none; font:inherit; font-size:12px; text-align:left; cursor:pointer }
+  .sess-auto { display:flex; align-items:center; gap:8px; width:calc(100% - var(--card-l, var(--row-inset)) - var(--inset-r, var(--row-inset))); min-height:32px; margin:0 var(--inset-r, var(--row-inset)) 2px var(--card-l, var(--row-inset)); padding:8px var(--row-px); border:0; border-radius:var(--radius); background:none; font:inherit; font-size:12px; text-align:left; cursor:pointer }
   .sess-auto .sess-code { height:16px; font-size:10px; line-height:14px }
   .sess-auto:hover { background:var(--hover) } .sess-auto.on { background:var(--soft) }
   .sess-auto .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -346,24 +348,24 @@
   .header-status { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:flex-end; gap:4px 8px; color:var(--mute); font-size:13px }
   #refreshed { white-space:nowrap }
   /* 현재 세션(ADR 0105, 0107): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 작업 카드와 같은 면(--panel) 하나이고, 네 영역은 면색이 아니라 1px 가로선(--line)으로만 가른다.
-     1 현재 세션 칩(작업 중이면 점), 세션 코드, 세션 정보 2 이름(2줄) 3 설명(3줄) 4 경로 칩(한 줄, 넘치면 프로젝트 칩부터 말줄임). 경로 칩이 맨 아래라 바로 아래 "고르기" 목록 머리와 이어져 보인다. 이름과 설명 사이에는 선이 없다. 다크는 가장자리에 옅은 빛(inset 1px)을 둔다.
+     1 현재 세션 칩(작업 중이면 점), 세션 코드, 세션 정보 2 이름(2줄) 3 설명(3줄) 4 경로 칩(한 줄, 넘치면 프로젝트 칩부터 말줄임). 카드가 보이면 경로 칩이 지금 위치라 아래 목록에는 위치 줄을 두지 않는다. 이름과 설명 사이에는 선이 없다. 다크는 가장자리에 옅은 빛(inset 1px)을 둔다.
      줄 수를 자르는 행은 아래 패딩을 0 으로 두고 margin-bottom 으로 간격을 둬서, 잘린 줄이 패딩 자리에 비쳐 보이지 않게 한다. */
-  .current-session { box-sizing:border-box; margin:12px var(--inset-r, var(--row-inset)) 4px var(--row-inset); border:1px solid transparent; border-radius:8px; background:var(--panel); box-shadow:var(--shadow-sm), inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / .08)) }
-  .current-session > * { min-width:0; padding:10.5px calc((var(--side-pad) - var(--row-inset)) * 1.5) } .current-session > * + * { border-top:1px solid var(--line) } .current-session > .current-about { border-top-color:transparent }
+  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid transparent; border-radius:8px; background:var(--panel); box-shadow:var(--shadow-sm), inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / .08)) }
+  .current-session > * { min-width:0; padding:14px calc((var(--side-pad) - var(--row-inset)) * 1.5) } .current-session > * + * { border-top:1px solid var(--line) } .current-session > .current-about { border-top-color:transparent }
   .cat.current { --cat:var(--cat-current); color:var(--cc-ink); min-width:0 }
   .cat.current .cat-label { min-width:0; overflow:hidden; text-overflow:ellipsis }
   /* 작업 중이면 칩 앞 과녁 아이콘 자리에 활성 점(--activity)을 둔다. 좁은 사이드바에서도 칩 글이 덜 잘린다. */
   .cat.current.live svg { display:none }
   .cat.current.live::before { content:""; flex:none; width:7px; height:7px; margin-inline:3px; border-radius:50%; background:currentColor }
-  .current-head { display:flex; align-items:center; gap:8px; min-height:26px; padding-block:9px }
+  .current-head { display:flex; align-items:center; gap:8px; min-height:26px; padding-block:12px }
   .current-head .sess-code { flex:0 1 auto; min-width:0; height:22px; margin:0; overflow:hidden; text-overflow:ellipsis; font-size:12px; line-height:20px } #currentCode { display:flex; flex:0 6 auto; min-width:28px } #currentCode:empty { display:none }
   #sessionInfo { flex:none; margin-left:auto }
-  .current-name, .current-about { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; padding-bottom:0; margin-bottom:7px; overflow-wrap:anywhere }
-  .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600; margin-bottom:0 } .current-name:has(+ .current-about[hidden]) { margin-bottom:7px }
+  .current-name, .current-about { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; padding-bottom:0; margin-bottom:14px; overflow-wrap:anywhere }
+  .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600; margin-bottom:0 } .current-name:has(+ .current-about[hidden]) { margin-bottom:14px }
   .current-about { -webkit-line-clamp:3; font-size:13px; line-height:1.6; color:var(--ink); white-space:pre-line; padding-top:3px }
   .session-path { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
   /* 칩 줄은 늘 한 줄이고 칩 사이에는 구분 기호 없이 간격만 둔다(칩 안 아래 꺾쇠가 "눌러서 고르는 칩" 표시이므로 꺾쇠와 헷갈리지 않게). 기기와 구동환경 칩은 줄지 않고(너무 길면 45%에서 말줄임), 폭이 모자라면 프로젝트 칩만 바닥(56px, 아이콘과 꺾쇠가 남는 폭)까지 말줄임으로 줄어든다. 사이드바가 288px 미만이면 기기와 구동환경 칩은 아이콘과 꺾쇠만 둔다(이름은 title 과 aria-label). */
-  .session-path .crumb { flex-shrink:0; min-width:52px; max-width:45% } .session-path .crumb.project { flex-shrink:1; min-width:56px; max-width:none }
+  .session-path .crumb { flex-shrink:0; min-width:52px; max-width:calc((100% - 68px) / 2) } .session-path .crumb.project { flex-shrink:1; min-width:56px; max-width:none }
   @container side (max-width:287.98px) { .session-path .crumb:not(.project) { justify-content:center; min-width:0; max-width:none; padding-inline:6px } .session-path .crumb:not(.project) span { display:none } }
   .session-info { font-size:12px }
   .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); border:1px solid transparent; background:var(--veil); border-radius:999px; padding:0 9px 0 7px }
@@ -643,8 +645,9 @@
   body.side-collapsed .side-foot { display:none }
   aside > h1, .filter-row, .search-row { flex:0 0 auto }
   /* 펼침 카드나 긴 설명으로 목록이 길어져 스크롤바가 생겨도 카드 폭이 변하지 않게 스크롤바 자리를 늘 잡아 둔다. 겹침형 스크롤바(macOS 기본, 모바일)에서는 자리를 차지하지 않는다.
-     고전형 스크롤바(약 15px)면 그 폭(--sbw, syncGutter 가 잰다)만큼 줄의 오른쪽 여백(--inset-r)과 고정 버튼 자리를 줄여 고정 버튼이 위쪽 도구 버튼과 같은 세로줄에 선다. */
-  #sessions { flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable; --inset-r:max(0px, calc(var(--row-inset) - var(--sbw, 0px))) }
+     카드(현재 세션, 목록 줄)는 왼쪽 --card-l(사이드바 여백), 오른쪽 --inset-r(사이드바 여백에서 스크롤바 폭 --sbw 를 뺀 값, syncGutter 가 잰다)이라 고전형 스크롤바가 있어도
+     위 검색 줄과 같은 좌우 선에 서서 사이드바 가운데에 놓이고, 고정 버튼은 위쪽 도구 버튼과 같은 세로줄에 선다. */
+  #sessions { flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable; --card-l:var(--side-pad); --inset-r:max(0px, calc(var(--side-pad) - var(--sbw, 0px))) }
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
      본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
      태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
@@ -2506,9 +2509,11 @@ function renderSessionList() {
     box.append(section);
   }
   if (!pool.length) { empty(emptyAll); return; }
+  // 현재 세션 카드가 보이면 그 경로 칩이 지금 위치를 보여 주므로 목록 위 위치 줄은 두지 않는다(카드가 없을 때만).
+  const where = (tail) => { if ($("#currentSession").hidden) box.append(whereHead(view.steps, tail)); };
   if (choosing) {
+    where(t("web.sessions.choose", { level: t(`session.level.${view.level}`) }));
     const section = el("section", "choice-list");
-    section.append(whereHead(view.steps, t("web.sessions.choose", { level: t(`session.level.${view.level}`) })));
     for (const choice of view.choices) section.append(choiceCard(view.level, choice));
     box.append(section);
     return;
@@ -2516,7 +2521,7 @@ function renderSessionList() {
   // 범위의 세션이 현재 세션뿐이면 카드가 그 세션이라 "맞는 세션 없음" 은 띄우지 않는다.
   if (!inScope.length) { empty(workingOnly ? t("web.sessions.none_working") : emptyAll); return; }
   if (!items.length) return;
-  box.append(whereHead(view.steps));
+  where();
   const passed = new Set(view.steps.map((step) => step.level));
   box.append(sessionList(items, `${workingOnly ? "w" : "s"}:${JSON.stringify(view.steps.map((step) => step.key))}`, show, first, { agent: !passed.has("agent"), host: multiHost && !passed.has("host") }));
 }
