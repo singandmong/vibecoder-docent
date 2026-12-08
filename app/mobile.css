@@ -14,7 +14,7 @@
   body.side-collapsed aside h1 { display:flex; justify-content:space-between; border-bottom:1px solid var(--line) }
   body.side-collapsed .brand { display:flex }
   body.side-collapsed :is(.filter-row, .search-row) { display:flex }
-  body.side-collapsed #sessions, body.side-collapsed #sessionNotice:not(:empty) { display:block }
+  body.side-collapsed #sessions, body.side-collapsed #drillBar, body.side-collapsed #sessionNotice:not(:empty) { display:block }
   body.side-collapsed .aside-tools { flex-direction:row; margin-left:auto }
   #sideToggle, #pipBtn, .resizer { display:none }
   aside h1 { flex-wrap:nowrap; gap:6px }
@@ -43,12 +43,12 @@
   .crumb { position:relative; min-height:28px }
   .crumb::before { content:""; position:absolute; inset:-8px 0 }
   .sess-auto { min-height:44px; font-size:14px }
-  /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나. 목록 줄은 손가락에 맞게 위아래 12px. */
+  /* 입력과 선택창은 16px 글자에 40px 높이(iOS 확대 방지), 사이드바 안쪽 여백은 12px 하나. 목록 줄은 손가락에 맞게 위아래 넉넉 15px, 촘촘 8px(고정 버튼 36px 이 이웃 줄과 덜 겹치게). */
   .search-box { --search-h:40px }
   .list-pop select { height:40px }
   .list-pop select, .seg label { font-size:16px }
   .sess-switch { font-size:14px }
-  aside { --row-py:12px }
+  aside { --row-py:15px } html[data-density="compact"] aside { --row-py:8px }
   /* 낮은 화면(390x420 등)에서는 목록 아래와 꼬리줄까지 닿게 사이드바 전체가 세로로 스크롤된다. */
   body > aside, body.side-collapsed aside { overflow-y:auto; overflow-x:hidden }
   #sessions { min-height:200px }
