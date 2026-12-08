@@ -15,7 +15,7 @@
 <style>
   @font-face { font-family:"Pretendard Variable"; font-weight:45 920; font-style:normal; font-display:swap; src:url("/assets/PretendardVariable.woff2") format("woff2-variations") }
   /* 색 토큰(ADR 0106). 팔레트마다 한 블록이고 라이트와 다크는 light-dark() 한 쌍이다. 기본은 warm(속성 없음, 아래 :root), 나머지는 html[data-palette] 가 바뀌는 토큰만 덮는다.
-     테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 색. 칩 4종(--cat-*)은 옅은 틴트 면(다크는 어두운 틴트)과 깊은 글자색(--c?-ink) 쌍이고, sunset 은 면이 그라데이션이다(light-dark() 는 색만 받으므로 그라데이션 안 색마다 light-dark() 를 쓴다). */
+     테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 색. 칩 4종(--cat-*)은 옅은 틴트 면(다크는 어두운 틴트)과 깊은 글자색(--c?-ink) 쌍이고, sunset 만 면 토큰이 반투명이다(글래스, --glass-bg 그라데이션 위). */
   :root { color-scheme:light }
   html[data-theme="dark"] { color-scheme:dark }
   @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { color-scheme:dark } }
@@ -31,7 +31,7 @@
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
       --agent-claude:#b24724; --agent-codex:#231a12; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
       --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00; --glass-a:#ffc21a; --glass-b:#ffdcaa; --glass-c:#ffc08f;
-      --veil:rgb(35 26 18 / .09); --cur-face:#fdedc4; --cur-band:#fde6aa; --sel-face:#ffeab1; --hover-face:#f2f1f0; --err-face:#f1d8d7;
+      --veil:rgb(35 26 18 / .09); --sel-face:#ffeab1; --hover-face:#f2f1f0; --err-face:#f1d8d7;
     }
     html[data-theme="dark"] {
       --bg:#15110d; --panel:#201a14; --surface:#1b1611; --line:#3a3025; --ink:#f3ece2; --mute:#a89a8a; --ink-soft:#c4b8a8;
@@ -43,7 +43,7 @@
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
       --agent-claude:#f09375; --agent-codex:#f3ece2; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
       --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58; --glass-a:#ffb938; --glass-b:#4f3510; --glass-c:#5a2e12;
-      --veil:rgb(243 236 226 / .09); --cur-face:#362a16; --cur-band:#493719; --sel-face:#443319; --hover-face:#2d2720; --err-face:#3b2822;
+      --veil:rgb(243 236 226 / .09); --sel-face:#443319; --hover-face:#2d2720; --err-face:#3b2822;
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
@@ -59,17 +59,20 @@
     --cat-question:light-dark(#ffc08f, #5a2e12); --cq-ink:light-dark(#5a2200, #ffbf94); --cat-current:light-dark(#ffe9bd, #5a4620); --cc-ink:light-dark(#5a3600, #ffe6bf);
     --done:light-dark(#7a4400, #ffc27a); --run:light-dark(#a03a00, #ffa070); --activity:light-dark(#8a4a00, #ffbf6e);
   }
-  /* 2 sunset: warm 과 칩은 같고, 큰 면(현재 세션 카드와 띠, 선택 카드, 선택한 세션 줄, 강조 버튼)만 노랑, 오렌지, 코랄 그라데이션으로 색 폭을 넓힌다. 글자는 그라데이션 전 구간(양 끝과 중간)에서 확인한다(check:palette). */
+  /* 2 sunset (글래스): 창 전체 바탕이 노랑, 오렌지, 코랄 그라데이션(--glass-bg)이고, 사이드바, 작업 내용, 대화 칸과 카드는 그 위의 반투명 면이다. 재질 설정과 무관하게 늘 글래스 모양이고(아래 sunset 글래스 규칙),
+     구분은 면색 차이보다 1px 반투명 선(--line)이 맡는다. 면 토큰이 반투명(rgb(.. / 알파))이라 글자 대비는 그라데이션 전 구간 표본 위에 합성해서 잰다(check:palette). 칩 4종은 warm 과 같은 불투명 틴트 면이다. */
   html[data-palette="sunset"] {
     --accent:light-dark(#ffb03a, #ffba4d); --tint:light-dark(#ffb03a, #ffa94d); --accent-strong:light-dark(#f59a14, #ffd070);
-    --accent-fill:linear-gradient(135deg, light-dark(#ffd84a, #ffd24d), light-dark(#ffad4a, #ffa445), light-dark(#ff917c, #ff8672));
-    --cur-face:linear-gradient(135deg, light-dark(#fff0b0, #3e3212), light-dark(#ffdcb0, #40291a), light-dark(#ffcfc0, #3c2020));
-    --cur-band:linear-gradient(135deg, light-dark(#ffe27a, #4e3c10), light-dark(#ffd691, #50321a), light-dark(#ffc4b6, #4c2424));
-    --sel-face:linear-gradient(135deg, light-dark(#ffd29a, #4a3a14), light-dark(#ffc29e, #4a2f1e), light-dark(#ffb2a8, #482a2a));
-    --soft:linear-gradient(135deg, light-dark(#ffe4a8, #4a3a12), light-dark(#ffd6b0, #4c3118), light-dark(#ffc8bc, #482924));
-    --glass-b:light-dark(#ffb09c, #4c2424); --glass-c:light-dark(#ffd84a, #4e3c10);
+    --glass-bg:linear-gradient(135deg, light-dark(#ffdb55, #765010) 0%, light-dark(#ffb870, #7b3a12) 50%, light-dark(#ff8c8c, #79222f) 100%);
+    --surface:light-dark(rgb(255 252 246 / .56), rgb(24 16 12 / .58)); --pane-work:var(--surface); --work-bed:transparent;
+    --bg:light-dark(rgb(255 255 255 / .34), rgb(0 0 0 / .22)); --panel:light-dark(rgb(255 255 255 / .52), rgb(255 255 255 / .07));
+    --bubble-face:light-dark(rgb(255 255 255 / .4), rgb(255 255 255 / .08)); --pop-face:light-dark(rgb(255 250 240 / .92), rgb(40 28 21 / .92));
+    --btn:light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .1)); --btn-face:light-dark(rgb(255 255 255 / .45), rgb(255 255 255 / .1)); --muted:var(--btn-face);
+    --card-in:light-dark(rgb(255 255 255 / .36), rgb(255 255 255 / .06)); --btn-in:light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .12));
+    --hover:light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .1)); --soft:light-dark(rgb(255 176 58 / .22), rgb(255 169 77 / .16));
+    --line:light-dark(rgb(110 60 15 / .2), rgb(255 255 255 / .16)); --sel-face:light-dark(rgb(255 255 255 / .78), rgb(255 255 255 / .12)); --mute:light-dark(#5a4d40, #c4b8a8);
   }
-  /* 3 duo-violet (보색 A): 노랑, 오렌지 주색(칩, 강조 버튼)에 보라 보색을 큰 면 한 축(현재 세션 카드와 띠, 선택 카드, 선택한 세션 줄, 호버 줄)과 질문 칩에 */
+  /* 3 duo-violet (보색 A): 노랑, 오렌지 주색(칩, 강조 버튼)에 보라 보색을 큰 면 한 축(선택 카드, 선택한 세션 줄, 호버 줄)과 질문 칩에 */
   html[data-palette="duo-violet"] {
     --tint:light-dark(#b79cf0, #a98af5); --hover:light-dark(#f3eefc, #2c2640); --soft:light-dark(#e7ddfa, #3b3060);
     --cat-question:light-dark(#e3d4ff, #3f3068); --cq-ink:light-dark(#3f1d85, #dccbff);
@@ -119,7 +122,7 @@
     --pane-work:light-dark(#e4e6ee, #13141c); --work-bed:light-dark(#d8dbe5, #13141c); --bubble-face:light-dark(#dde0ea, #232637); --pop-face:light-dark(#ffffff, #24283b);
     --btn-face:light-dark(#cfd3e1, #292e42); --card-in:light-dark(#e9ebf2, #202336); --btn-in:light-dark(#d6dae6, #2f354f);
     --cat-plan:light-dark(#c5d8fb, #2a3a66); --cp-ink:light-dark(#183680, #c7d9ff); --cat-result:light-dark(#cdeef7, #1f4455); --cr-ink:light-dark(#0b4f66, #aee9ff);
-    --cat-question:light-dark(#e6d8fb, #43306b); --cq-ink:light-dark(#4e1f94, #dcc8ff); --cat-current:light-dark(#e6eeff, #3c4a78); --cc-ink:light-dark(#343b58, #e6edff);
+    --cat-question:light-dark(#e6d8fb, #43306b); --cq-ink:light-dark(#4e1f94, #dcc8ff); --cat-current:light-dark(#d3def6, #3c4a78); --cc-ink:light-dark(#343b58, #e6edff);
     --done:var(--accent-ink); --run:var(--accent-ink); --activity:light-dark(#9a4a00, #ff9e64);
   }
   /* 8 rose-pine: Rosé Pine Dawn(라이트) / Rosé Pine(다크), MIT. */
@@ -143,15 +146,11 @@
     --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
     --veil:color-mix(in srgb, var(--ink) 9%, transparent);
     --glass-a:var(--tint); --glass-b:var(--cat-result); --glass-c:var(--cat-question);
-    --cur-face:light-dark(color-mix(in srgb, var(--tint) 22%, var(--surface)), color-mix(in srgb, var(--tint) 12%, var(--surface)));
-    --cur-band:light-dark(color-mix(in srgb, var(--tint) 34%, var(--surface)), color-mix(in srgb, var(--tint) 20%, var(--surface)));
     --sel-face:light-dark(color-mix(in srgb, var(--tint) 34%, var(--panel)), color-mix(in srgb, var(--tint) 16%, var(--panel)));
     --hover-face:color-mix(in srgb, var(--ink) 6%, var(--panel));
     --err-face:light-dark(color-mix(in srgb, var(--blk) 18%, var(--panel)), color-mix(in srgb, var(--blk) 12%, var(--panel)));
   }
   }
-  /* 강조 버튼 면: 기본은 --accent 와 같고 sunset 만 그라데이션(위 @supports 블록). */
-  :root { --accent-fill:var(--accent) }
   /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 목록 머리도 같은 한 톤. */
   /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 shadcn 이 쓰는 lucide.
      움직임은 beUI 의 Action Swap(흐림 전환), Switch(튀는 손잡이), Tabs(미끄러지는 표시)를 CSS 로 옮겼다. */
@@ -184,7 +183,7 @@
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
   .icon-btn { position:relative; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid transparent; border-radius:var(--radius); background:var(--btn-face); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
   .icon-btn svg { width:16px; height:16px }
-  .icon-btn.on { background:var(--accent-fill); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
+  .icon-btn.on { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
   .icon-btn:active:not(:disabled), .control:active:not(:disabled) { transform:scale(.96) }
   /* 화면 아이콘(svg.lc, lucide-static 1.88.0, ISC, THIRD_PARTY_NOTICES.md): 아이콘이 12~18px 로 그려져도 보이는 선 굵기가 같도록
      선을 화면 px 하나(--icon-stroke)로 그린다. CSS 그림(선택창 꺾쇠, 체크 표시)도 같은 1.5px 가 되게 굵기를 맞춘다. */
@@ -302,9 +301,14 @@
   .crumb > svg:not(.crumb-down), .chip > svg { color:var(--ink-soft) }
   svg[data-agent="claude"] { --agent:var(--agent-claude) } svg[data-agent="codex"] { --agent:var(--agent-codex) } svg[data-agent="antigravity"] { --agent:var(--agent-antigravity) } svg[data-agent="gemini"] { --agent:var(--agent-gemini) }
   :is(.crumb, .chip, .sess-icon, .choice-name) > svg[data-agent] { color:var(--agent) }
+  /* Claude, Codex, Antigravity, Gemini 는 로고 대신 브랜드 색 8px 원형 점이다(고르기 목록, 경로 칩, 목록 칩, 세션 줄이 모두 같은 점). OMP 와 pi 는 공식 마크. 점은 13px 아이콘 자리보다 좁아 좌우에 여백을 더해 글자 위치를 지킨다. */
+  html svg.agent-dot { flex:none; width:8px; height:8px } html :is(.chip, .crumb) > svg.agent-dot { margin-inline:2.5px } html .choice-name > svg.agent-dot { margin-inline:3.5px }
   .brand-mark .pa { fill:var(--pi-a) } .brand-mark .pb { fill:var(--pi-b) } .brand-mark .pc { fill:var(--pi-c) }
   .crumb-sep { flex:none; display:grid; place-items:center; color:var(--mute) } .crumb-sep svg { width:12px; height:12px }
   .crumb .crumb-down { width:12px; height:12px; color:var(--ink-soft) }
+  /* 아직 고르지 않은 단계의 자리표시 칩: 누를 수 없고(꺾쇠 없음) 면이 더 옅고 글자가 가볍다. 단계 이름은 아래 고르기 목록의 머리와 같다. */
+  .crumb.pending { flex-shrink:1; background:color-mix(in srgb, var(--ink) 4%, transparent); color:var(--ink-soft); font-weight:400; cursor:default }
+  .session-path .crumb.pending { flex-shrink:1; max-width:none }
   /* 경로 칩 호버는 강조색 면 + --on-accent 글자라 아이콘과 꺾쇠도 글자색을 따르고, 다색 마크는 단색판으로 바뀐다. */
   @media (hover:hover) { .crumb:hover > svg, .crumb:hover > svg[data-agent], .crumb:hover .crumb-down { color:currentColor } .crumb:hover .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor } }
   .working-only { min-height:28px; color:var(--ink) }
@@ -340,13 +344,11 @@
   #mainHeader { justify-content:flex-start; box-sizing:border-box; height:var(--bar-top); padding:0 16px }
   .header-status { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:flex-end; gap:4px 8px; color:var(--mute); font-size:13px }
   #refreshed { white-space:nowrap }
-  /* 현재 세션(ADR 0105): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 카드 하나를 가로선으로 네 영역으로 나눈다.
-     1 현재 세션 칩(작업 중이면 점), 세션 코드, 세션 정보 2 이름(2줄) 3 설명(3줄) 4 경로 칩(한 줄, 넘치면 프로젝트 칩부터 말줄임). 경로 칩이 맨 아래라 바로 아래 "고르기" 목록 머리와 이어져 보인다. 테두리는 노랑(--accent)을 옅게 섞어 활성 느낌만 준다.
+  /* 현재 세션(ADR 0105, 0107): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 작업 카드와 같은 면(--panel) 하나이고, 네 영역은 면색이 아니라 1px 가로선(--line)으로만 가른다.
+     1 현재 세션 칩(작업 중이면 점), 세션 코드, 세션 정보 2 이름(2줄) 3 설명(3줄) 4 경로 칩(한 줄, 넘치면 프로젝트 칩부터 말줄임). 경로 칩이 맨 아래라 바로 아래 "고르기" 목록 머리와 이어져 보인다. 이름과 설명 사이에는 선이 없다. 다크는 가장자리에 옅은 빛(inset 1px)을 둔다.
      줄 수를 자르는 행은 아래 패딩을 0 으로 두고 margin-bottom 으로 간격을 둬서, 잘린 줄이 패딩 자리에 비쳐 보이지 않게 한다. */
-  .current-session { box-sizing:border-box; margin:8px var(--row-inset) 4px; border:1px solid transparent; border-radius:8px; background:var(--cur-face) }
-  .current-session > * { min-width:0; padding:7px calc(var(--side-pad) - var(--row-inset)) } .current-session > * + * { border-top:1px solid transparent }
-  .current-session > :first-child { border-radius:8px 8px 0 0 } .current-session > :last-child { border-radius:0 0 8px 8px }
-  .current-session > :is(.current-head, .session-path) { background:var(--cur-band) }
+  .current-session { box-sizing:border-box; margin:8px var(--row-inset) 4px; border:1px solid transparent; border-radius:8px; background:var(--panel); box-shadow:var(--shadow-sm), inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / .08)) }
+  .current-session > * { min-width:0; padding:7px calc(var(--side-pad) - var(--row-inset)) } .current-session > * + * { border-top:1px solid var(--line) } .current-session > .current-about { border-top-color:transparent }
   .cat.current { --cat:var(--cat-current); color:var(--cc-ink); min-width:0 }
   .cat.current .cat-label { min-width:0; overflow:hidden; text-overflow:ellipsis }
   /* 작업 중이면 칩 앞 과녁 아이콘 자리에 활성 점(--activity)을 둔다. 좁은 사이드바에서도 칩 글이 덜 잘린다. */
@@ -356,7 +358,7 @@
   .current-head .sess-code { flex:0 1 auto; min-width:0; height:22px; margin:0; overflow:hidden; text-overflow:ellipsis; font-size:12px; line-height:20px } #currentCode { display:flex; flex:0 6 auto; min-width:28px } #currentCode:empty { display:none }
   #sessionInfo { flex:none; margin-left:auto }
   .current-name, .current-about { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; padding-bottom:0; margin-bottom:7px; overflow-wrap:anywhere }
-  .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600; margin-bottom:0 }
+  .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600; margin-bottom:0 } .current-name:has(+ .current-about[hidden]) { margin-bottom:7px }
   .current-about { -webkit-line-clamp:3; font-size:13px; line-height:1.6; color:var(--ink); white-space:pre-line; padding-top:3px }
   .session-path { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
   /* 칩 줄은 늘 한 줄이고 칩 사이에는 구분 기호 없이 간격만 둔다(칩 안 아래 꺾쇠가 "눌러서 고르는 칩" 표시이므로 꺾쇠와 헷갈리지 않게). 기기와 구동환경 칩은 줄지 않고(너무 길면 45%에서 말줄임), 폭이 모자라면 프로젝트 칩만 바닥(56px, 아이콘과 꺾쇠가 남는 폭)까지 말줄임으로 줄어든다. 사이드바가 288px 미만이면 기기와 구동환경 칩은 아이콘과 꺾쇠만 둔다(이름은 title 과 aria-label). */
@@ -366,7 +368,7 @@
   .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); border:1px solid transparent; background:var(--veil); border-radius:999px; padding:0 9px 0 7px }
   .session-info > summary svg { display:block }
   .session-info > summary::-webkit-details-marker { display:none }
-  .session-info[open] > summary { background:var(--accent-fill); color:var(--on-accent) }
+  .session-info[open] > summary { background:var(--accent); color:var(--on-accent) }
   .session-info > summary svg { width:14px; height:14px; flex:none }
   /* 세션 정보 버튼은 글자를 기본으로 둔다. 영어("Current session" + "Session info")가 안 들어가면 세션 코드 표식이 먼저 말줄임(바닥 28px)되고 그다음 현재 세션 칩 글이 줄어든다. 사이드바가 260px 미만일 때만 아이콘 단추만 둔다(이름은 title 과 aria-label). */
   @container side (max-width:259.98px) { .session-info .info-label { display:none } .session-info > summary { width:22px; padding:0 } }
@@ -392,7 +394,7 @@
   .thread-source-head .icon-btn[data-tip]:hover::after, .thread-source-head .icon-btn[data-tip]:focus-visible::after { left:auto; right:0; transform:none }
   .thread-fold svg { transition:transform .15s }
   .thread-fold[aria-expanded="false"] svg { transform:rotate(180deg) }
-  .thread-pin[aria-pressed="true"] { background:var(--accent-fill); border-color:var(--accent); color:var(--on-accent) }
+  .thread-pin[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent) }
   /* 접힌 칸은 본문만 숨긴다. 위아래 여백은 펼친 상태와 같게 둬 누르지 전후로 흔들리지 않게 한다. */
   #log .thread-source.collapsed { overflow:visible; min-height:0 }
   .thread-source.collapsed .thread-source-head { margin-bottom:0 }
@@ -431,7 +433,7 @@
   .a .answer-details { margin-top:24px }
   .a .answer-details > summary { cursor:pointer; font-size:14px; font-weight:500; color:var(--accent-ink-bubble); padding:4px 0 }
   .a .answer-actions { margin-top:22px; gap:8px 10px }
-  .control.term-find { background:var(--accent-fill); border-color:var(--accent); color:var(--on-accent); font-weight:550 }
+  .control.term-find { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:550 }
   /* 오류: ⚠ 가 붙은 채움 칩(--errfill, 어느 팔레트에서나 빨강). 질문 칩과 색만으로 갈리지 않으므로 ⚠ 를 함께 쓴다. 칩 글자는 i18n 키(--err-label, applyTheme 이 넣는다).
      .ev.error 머리, .a.err 말풍선, .event-state[data-state=failed] 가 같은 칩을 쓴다. 카드 안에서는 .event-state 칩이 이미 있으므로 .a.err 칩은 말풍선에서만 */
   .a.err { border-color:transparent; background:var(--err-face); color:var(--ink) }
@@ -453,7 +455,7 @@
   form { display:flex; gap:8px }
   input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--btn) }
   input::placeholder { color:var(--mute); opacity:1 }
-  form button { font:inherit; padding:10px 16px; border:0; border-radius:8px; background:var(--accent-fill); color:var(--on-accent); cursor:pointer }
+  form button { font:inherit; padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); cursor:pointer }
   form button:disabled { opacity:.5; cursor:default }
   .sep { align-self:center; color:var(--mute); font-size:12px; border-top:1px solid var(--line); width:100%; text-align:center; padding-top:6px }
   .ev { border:1px solid transparent; background:var(--panel); padding:14px 16px; border-radius:8px; max-width:820px; font-size:var(--content-size, 14px) }
@@ -514,11 +516,11 @@
   .control { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; font:inherit; font-size:13px; font-weight:500; line-height:1.2; color:var(--ink); background:var(--btn-face); border:1px solid transparent; border-radius:var(--radius); padding:0 12px; box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s var(--spring) }
   /* 말풍선, 질문 원문, 실패 상자 안의 무테 버튼은 버튼 면이 말풍선 면과 같아지므로 반투명 잉크 면 */
   .a :is(.control, .icon-btn, .pill), .thread-source :is(.control, .icon-btn, .pill):not(.thread-pin[aria-pressed="true"]), .event-error .control { background:color-mix(in srgb, var(--ink) 10%, transparent) }
-  .a .control.term-find { background:var(--accent-fill) }
+  .a .control.term-find { background:var(--accent) }
   /* 버튼 호버(한 곳): 바탕 노랑, 글과 아이콘 --on-accent. 이미 노란 강조 버튼은 한 단계 진한 노랑. 비활성 버튼, 목록 줄과 카드(세션 카드, 선택지, 작업 카드, 앱 이름)는 대상이 아니다.
      터치 기기에서 눌린 뒤 노랑이 남지 않게 hover 가 되는 기기에서만. :is 안의 #mobileNav 는 id 로 정한 버튼 바탕(#reviewBack 등)보다 우선하게 한다. */
   @media (hover:hover) {
-    :is(button, #mobileNav button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .pip-card, .brand, .wiki-context):hover { background:var(--accent-fill); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
+    :is(button, #mobileNav button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .pip-card, .brand, .wiki-context):hover { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
     :is(#mobileNav [aria-pressed="true"], .icon-btn.on, .thread-pin[aria-pressed="true"], .control.term-find, form button, .composer .send):not(:disabled):hover { background:var(--accent-strong); border-color:var(--accent-strong); color:var(--on-accent) }
   }
   .profile-box { padding:16px 20px 4px }
@@ -674,7 +676,7 @@
   .look-rows { display:grid; gap:10px; margin-bottom:10px }
   .set-card.key { border:2px solid transparent; background:var(--sel-face) }
   .set-card :is(.control, .icon-btn), #welcome :is(.control, .icon-btn), .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
-  .set-card .control.term-find, .set-card .icon-btn.on { background:var(--accent-fill) }
+  .set-card .control.term-find, .set-card .icon-btn.on { background:var(--accent) }
   /* 색 테마 견본: 고른 팔레트의 칩 글자색 4가지(면은 옅어서 점으로는 안 보인다). 글자 없는 장식이라 보조 기술에는 숨긴다. */
   .palette-swatch { flex:none; display:inline-flex; gap:4px } .palette-swatch i { width:12px; height:12px; border-radius:50% }
   .palette-swatch i:nth-child(1) { background:var(--cp-ink) } .palette-swatch i:nth-child(2) { background:var(--cr-ink) } .palette-swatch i:nth-child(3) { background:var(--cq-ink) } .palette-swatch i:nth-child(4) { background:var(--cc-ink) }
@@ -735,7 +737,7 @@
   .q-more span { font-size:12px; line-height:1 }
   .q-more svg { width:14px; height:14px }
   .q-full { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); color:var(--mute); white-space:pre-wrap; overflow-wrap:anywhere }
-  .composer .send { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:var(--accent-fill); color:var(--on-accent); cursor:pointer }
+  .composer .send { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:var(--accent); color:var(--on-accent); cursor:pointer }
   .send svg { width:18px; height:18px } .send svg.stop { width:12px; height:12px }
   .explain-menu { position:relative }
   .composer .explain-menu { flex:none; margin-bottom:3px }
@@ -784,18 +786,30 @@
   body.side-collapsed aside h1 { height:auto; justify-content:center; padding:12px 0; border-bottom:0 }
   body.side-collapsed .brand, body.side-collapsed .filter-row, body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #sessions { display:none }
   /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 목록 머리, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
-  html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--glass-a) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--glass-b) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--glass-c) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
-  html[data-material="glass"] aside { background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
-  html[data-material="glass"] .drill-bar { background:transparent; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
-  html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--pop-face) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
-  html[data-material="glass"] aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn-face) 70%, transparent) }
-  html[data-material="glass"] aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
-  html[data-material="glass"] :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
-  html[data-material="glass"] :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
-  /* 반투명 면 위에서는 칩 면과 현재 세션 카드를 한 단계 짙게 해 아이콘 3:1 을 지킨다 */
-  html[data-material="glass"] { --veil:light-dark(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) }
-  html[data-material="glass"] .current-session { background:color-mix(in srgb, var(--tint) 20%, transparent) }
-  html[data-material="glass"] .current-session > :is(.current-head, .session-path) { background:color-mix(in srgb, var(--tint) 16%, transparent) }
+  html[data-material="glass"]:not([data-palette="sunset"]) body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--glass-a) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--glass-b) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--glass-c) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
+  html[data-material="glass"]:not([data-palette="sunset"]) aside { background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
+  html[data-material="glass"]:not([data-palette="sunset"]) .drill-bar { background:transparent; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
+  html[data-material="glass"]:not([data-palette="sunset"]) .list-pop { background:color-mix(in srgb, var(--pop-face) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
+  html[data-material="glass"]:not([data-palette="sunset"]) aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn-face) 70%, transparent) }
+  html[data-material="glass"]:not([data-palette="sunset"]) aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
+  html[data-material="glass"]:not([data-palette="sunset"]) :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
+  html[data-material="glass"]:not([data-palette="sunset"]) :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
+  /* 반투명 면 위에서는 칩 면을 한 단계 짙게 해 아이콘 3:1 을 지킨다 */
+  html[data-material="glass"]:not([data-palette="sunset"]) { --veil:light-dark(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) }
+  /* 칩 입체(ADR 0107): 면 위 가장자리 1px 하이라이트, 그 아래로 번지는 옅은 위쪽 빛, 아래 1px 얇은 그림자만 둔다. 면색과 글자색은 그대로라 글자 대비는 그대로다. 특이도 0(:where)이라 개별 규칙이 이기고, 고대비에서는 없앤다. 아직 고르지 않은 자리표시 칩(.crumb.pending)은 납작하게 둔다. */
+  :root { --chip-lift:inset 0 1px 0 light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .13)), inset 0 6px 5px -5px light-dark(rgb(255 255 255 / .35), rgb(255 255 255 / .08)), 0 1px 1px light-dark(rgb(40 24 8 / .16), rgb(0 0 0 / .45)) }
+  :where(.cat, .chip, .crumb:not(.pending), .sess-code, .badge, .option-badge, .session-info > summary, .ev.error > b, .event-state[data-state="failed"]), .a.err::before { box-shadow:var(--chip-lift) }
+  /* sunset 글래스(ADR 0107): 재질 설정과 무관하게 늘 글래스다(위 재질 글래스 규칙은 sunset 에 걸리지 않는다). 바탕은 창 전체 그라데이션이고, 사이드바, 머리 줄, 작업 내용, 대화 칸, 작은 창(PiP), 복습은 그 위의 반투명 면(--surface) 한 겹이다.
+     상시 흐림은 쓰지 않는다(뒤가 매끈한 그라데이션뿐이라 효과 없이 비용만 든다). 흐림은 뒤로 글자가 지나가는 고정 머리줄(목록 머리, 설정과 시작 창 머리, 고정한 출력 칸)과 팝업에만 쓰고, 이들은 거의 불투명한 --pop-face 다.
+     구분은 면색 차이가 아니라 1px 반투명 선(--line)이고, 카드와 팝업은 그 선으로 둘러싼다. 카드 바닥(작업 내용 목록, 꼬리, 작은 창 카드 목록)은 한 겹만 쓰도록 비운다. */
+  html[data-palette="sunset"] body { background:var(--glass-bg); background-attachment:fixed }
+  html[data-palette="sunset"] :is(aside, .pip-head, .pip-chat, #review) { background:var(--surface) }
+  html[data-palette="sunset"] :is(footer, #flow, .pip-cards) { background:transparent }
+  html[data-palette="sunset"] :is(.drill-bar, :is(#settings, #welcome) > header, .thread-source.pinned) { background:var(--pop-face); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px) }
+  html[data-palette="sunset"] :where(.ev, .a, .thread-source, .current-session, .pip-card, .wiki-entry, .wiki-pending, .set-card, .peer-row, .evidence-block, .queue-item, #modelScopeList, .list-pop, .session-pop, #settings, #welcome, #evidencePanel, .explain-menu .chips) { border-color:var(--line) }
+  html[data-palette="sunset"] :is(.list-pop, .session-pop, #settings, #welcome, #evidencePanel) { background:var(--pop-face); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
+  html[data-palette="sunset"] .sess-icon.live::after { box-shadow:none }
+  html[data-palette="sunset"] :is(.ev.on, .pip-card.on, .set-card.key) { border-color:var(--accent-strong) }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
   body.side-collapsed aside .icon-btn[data-tip]:hover::after, body.side-collapsed aside .icon-btn[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
   #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns .32s ease }
@@ -850,6 +864,7 @@
   /* 고대비(forced-colors): 투명 선이 시스템 선으로 돌아오므로 선택 상태만 Highlight 로 구분하고, 선 없던 칩에는 윤곽을 준다. 다색 마크는 단색판으로. */
   @media (forced-colors: active) {
     .cat, .badge, .option-badge, .sess-code { border:1px solid transparent }
+    :where(.cat, .chip, .crumb, .sess-code, .badge, .option-badge, .session-info > summary, .ev.error > b, .event-state[data-state="failed"]), .a.err::before { box-shadow:none }
     .ev.on, .pip-card.on, .evidence-block.selected, .set-card.key { border-color:Highlight; outline:1px solid Highlight }
     .current-session { border-color:Highlight }
     .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor }
@@ -1018,6 +1033,7 @@
         <div class="depth-row"><label for="palette">{{t:settings.look.palette}}</label><select id="palette"><option value="warm">{{t:settings.look.palette.warm}}</option><option value="sunset">{{t:settings.look.palette.sunset}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
         <div class="depth-row"><label for="material">{{t:settings.look.material}}</label><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></div>
       </div>
+      <p id="sunsetNote" class="notice" hidden>{{t:settings.look.sunset_note}}</p>
       <p class="notice">{{t:settings.look.notice}}</p>
     </section>
   </section>
@@ -1382,7 +1398,7 @@ function applyTheme() {
     root.dataset.palette = palette;
     root.style.setProperty("--err-label", errLabel);
   }
-  $("#theme").value = theme; $("#palette").value = palette;
+  $("#theme").value = theme; $("#palette").value = palette; $("#sunsetNote").hidden = palette !== "sunset";
 }
 
 function setDraft(value, focus = false) {
@@ -1870,7 +1886,7 @@ function wikiEntry(entry, answers, c) {
         if (detail.hidden || detail.childElementCount) return;
         if (answers[context.id]) detail.append(renderAnswer(answers[context.id], c, true));
         const session = context.sessionId && sessions.find((s) => s.id === context.sessionId);
-        if (session) detail.append(button(t("web.wiki.open_session"), () => select(session)));
+        if (session) detail.append(button(t("web.wiki.open_session"), () => select(session, { align: true })));
       };
       item.append(link, detail); contexts.append(item);
     }
@@ -1988,19 +2004,19 @@ let showAuto = saved("sessionShowAuto") === "1", workingOnly = false;
 // 세션마다 직접 정한 이름과 고정 여부(프로필별, 서버 저장). 키는 세션 id.
 let sessionPrefMap = new Map(), prefsRequest = 0, prefsWrites = 0, prefsWriteSeq = 0, sessionNoticeTimer = 0;
 
-// 에이전트와 기기 칩 아이콘: 외부 요청 없이 쓰는 인라인 SVG. Claude, Codex, Antigravity, Gemini 는 알아볼 수 있는 단순한 자체 표식(currentColor 선 그림)이고 색은 CSS 가 data-agent 로 칠한다.
+// 에이전트와 기기 칩 아이콘: 외부 요청 없이 쓰는 인라인 SVG. Claude, Codex, Antigravity, Gemini 는 로고 대신 브랜드 색 원형 점(색은 CSS 가 data-agent 로 칠한다, ADR 0107).
 // OMP 는 omp.sh 사이트 마크(MIT), pi 는 공식 마크(MIT)다. 둘은 여러 색 면이고 호버와 고대비에서는 CSS 가 currentColor 단색판으로 바꾼다(ADR 0106, THIRD_PARTY_NOTICES.md).
-const svgIcon = (inner, fill = "none", agent = "") => `<svg${agent ? ` data-agent="${agent}"` : ""} viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const agentDot = (agent) => `<svg class="agent-dot" data-agent="${agent}" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>`;
 const brandMark = (agent, viewBox, inner) => `<svg class="brand-mark" data-agent="${agent}" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`;
 let ompGradients = 0;
 // 같은 문서에 마크가 여러 개 떠도 서로의 그라디언트를 가리키지 않게 마크마다 id 를 새로 만든다.
 const ompMark = () => { const id = `omp-grad-${++ompGradients}`; return brandMark("omp", "9 13 47 44", `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--omp-a)"/><stop offset=".5" style="stop-color:var(--omp-b)"/><stop offset="1" style="stop-color:var(--omp-c)"/></linearGradient></defs><path class="om" fill="url(#${id})" d="M10 14h45v9h-9v33h-9V23h-9v22h-9V23h-9z"/>`); };
 const AGENT_ICONS = {
   omp: ompMark,
-  claude: svgIcon('<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>', "none", "claude"),
-  codex: svgIcon('<path d="M7.5 18.5a4 4 0 0 1-.7-7.9 5.5 5.5 0 0 1 10.6-1.3 4.6 4.6 0 0 1-.4 9.2Z"/><path d="m9.5 11.5 2 1.5-2 1.5M13 15h2.5"/>', "none", "codex"),
-  antigravity: svgIcon('<path d="M4 20c2.5-1 3.6-16 8-16s5.5 15 8 16c-2.8-.4-4.6-6-8-6s-5.2 5.6-8 6Z"/>', "none", "antigravity"),
-  gemini: svgIcon('<path d="M12 3c.6 5 3.9 8.4 9 9-5.1.6-8.4 4-9 9-.6-5-3.9-8.4-9-9 5.1-.6 8.4-4 9-9Z"/>', "currentColor", "gemini"),
+  claude: agentDot("claude"),
+  codex: agentDot("codex"),
+  antigravity: agentDot("antigravity"),
+  gemini: agentDot("gemini"),
   pi: brandMark("pi", "165 165 470 470", '<path class="pa" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path class="pb" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path class="pc" d="M517.36 400H634.72V634.72H517.36Z"/>'),
 };
 const AGENT_FALLBACK = lucide('<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>');
@@ -2138,21 +2154,32 @@ async function loadSessionAbout(s, key) {
 
 /**
  * 세션 창 현재 세션 카드의 경로 칩(카드 맨 아래, 아래로 향하는 꺾쇠가 붙은 "눌러서 고르는" 칩). 칩은 켠 단계만(다른 컴퓨터가 없으면 기기 단계 없음).
+ * 칩은 바로 아래 고르기 목록의 지금 범위를 따라간다(listView): 고른 단계는 고른 값, 아직 고르지 않은 단계는 "구동환경 고르기" 같은 흐린 자리표시 칩이다.
+ * 세션을 열면 범위가 그 세션 위치에 맞춰지므로(select) 평소에는 세션의 실제 위치와 같다. 실제 위치는 세션 정보 팝업에 있다.
  * 워크트리, 브랜치, 자동 실행 종류는 카드에 두지 않고 세션 정보 팝업에 있다.
- * 칩은 세션과 단계와 이름이 같으면 다시 만들지 않는다(15초마다 다시 그려도 초점과 호버가 그대로).
+ * 칩은 단계와 값과 이름이 같으면 다시 만들지 않는다(15초마다 다시 그려도 초점과 호버가 그대로).
  */
 function syncCurrentMeta(multiHost) {
   const s = sessions.find((entry) => entry.id === current?.id) ?? current;
   if (!s) return;
   const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || multiHost)), path = $("#sessionPath");
-  const parts = levels.map((level) => { const value = levelKey(level, s); return { level, value, label: levelValueLabel(level, value, UI) }; });
-  const key = JSON.stringify([s.id, parts.map((part) => [part.level, part.value, part.label])]);
+  const steps = new Map((listView?.steps ?? []).map((step) => [step.level, step])), choosingAt = listView?.level ? LEVELS.indexOf(listView.level) : Infinity;
+  const parts = levels.map((level) => {
+    if (listView && LEVELS.indexOf(level) >= choosingAt) return { level, value: null, label: t(`session.level.${level}`), hint: t("web.sessions.choose", { level: t(`session.level.${level}`) }), pending: true };
+    const step = steps.get(level), value = step ? step.key : levelKey(level, s);
+    return { level, value, label: step ? step.label : levelValueLabel(level, value, UI), pending: false };
+  });
+  const key = JSON.stringify(parts.map((part) => [part.level, part.value, part.label, part.pending]));
   if (path.dataset.key !== key) {
     path.dataset.key = key; path.replaceChildren();
     for (const part of parts) {
-      const node = button("", () => showInList(s, part.level), `crumb ${part.level}`);
-      node.innerHTML = CRUMB_ICON[part.level](part.value); node.append(el("span", "", part.label)); node.insertAdjacentHTML("beforeend", CHEVRON_DOWN_SVG); node.lastElementChild.classList.add("crumb-down");
-      node.title = t("web.crumb.go", { level: t(`session.level.${part.level}`), value: part.label }); node.setAttribute("aria-label", node.title);
+      const node = part.pending ? el("span", `crumb ${part.level} pending`) : button("", () => showInList(part.level, part.value), `crumb ${part.level}`);
+      node.innerHTML = CRUMB_ICON[part.level](part.value); node.append(el("span", "", part.label));
+      if (part.pending) { node.title = part.hint; node.setAttribute("aria-label", part.hint); }
+      else {
+        node.insertAdjacentHTML("beforeend", CHEVRON_DOWN_SVG); node.lastElementChild.classList.add("crumb-down");
+        node.title = t("web.crumb.go", { level: t(`session.level.${part.level}`), value: part.label }); node.setAttribute("aria-label", node.title);
+      }
       path.append(node);
     }
   }
@@ -2223,7 +2250,7 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
   const recentFirst = first === "recent" && Boolean(s.recent), code = recentFirst ? null : sessionHead(s).code;
   const row = el("div", `sess-row${current?.id === s.id ? " on" : ""}${pinned ? " pinned" : ""}`);
   row.dataset.id = s.id;
-  const b = button("", () => select(s), `sess ${layout}`);
+  const b = button("", () => select(s, { align: true }), `sess ${layout}`);
   b.disabled = !profilesReady; b.title = sessionTip(s); b.dataset.focus = `s:${s.id}`;
   const lead = recentFirst ? s.recent : name;
   if (layout === "full") {
@@ -2289,7 +2316,7 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
 /** 자동 실행 세션의 한 줄 짧은 카드: 제목, 종류, 시각. */
 function autoRow(s) {
   const { code } = sessionHead(s), name = sessionName(s);
-  const b = button("", () => select(s), `sess-auto${current?.id === s.id ? " on" : ""}`);
+  const b = button("", () => select(s, { align: true }), `sess-auto${current?.id === s.id ? " on" : ""}`);
   b.disabled = !profilesReady; b.title = sessionTip(s); b.dataset.focus = `s:${s.id}`; b.dataset.id = s.id;
   b.append(...(code ? [codeChip(code)] : []), el("span", "t", name), el("span", "k", autoLabel(s)), el("span", "w", rel(s.updated)));
   return b;
@@ -2323,6 +2350,13 @@ function periodCutoff() {
   return period === "all" ? 0 : Date.now() - Number(period) * 24 * 60 * 60 * 1000;
 }
 const inPeriod = (s, cutoff) => !cutoff || time(s.updated) >= cutoff || isPinned(s) || s.id === current?.id;
+/** 목록에 쓰는 세션 풀: 자동 실행 보기, 기간, 끝난 세션 숨기기를 거친 것(열린 세션과 고정 세션은 끝났어도 남는다). */
+function listPool() {
+  const cutoff = periodCutoff(), hideDone = hideEnded();
+  const kept = (s) => isPinned(s) || s.id === current?.id;
+  const all = sessions.filter((s) => showAuto || !isAuto(s));
+  return { all, kept, pool: all.filter((s) => inPeriod(s, cutoff) && !(hideDone && isFinished(s) && !kept(s))) };
+}
 const FINISHED_QUIET_MS = 30 * 60 * 1000;
 /**
  * 더 볼 일이 없는 세션인가. 작업 폴더가 사라졌으면 끝난 것이고, 에이전트가 열어 두지 않았다고 알려 온 세션(다른 컴퓨터 포함)은
@@ -2337,6 +2371,8 @@ function isFinished(s) {
 
 /** 마지막 렌더에 실제로 반영된 범위. 저장은 하지 않고, 사용자가 이동할 때의 바탕으로만 쓴다. */
 let resolvedScope = scope;
+/** 마지막 렌더에서 드릴다운이 계산한 목록 상태(검색 중이 아닐 때). 현재 세션 카드의 경로 칩이 이를 따라간다. 세션이 하나도 없으면 null. */
+let listView = null;
 /** 드릴다운 이동. 고른 단계 아래의 범위는 비우고 목록 맨 위부터 보인다. 저장은 여기서만 한다. base 는 윗 단계의 값(기본은 지금 목록의 범위). */
 function goTo(level, key, base = resolvedScope) {
   const at = LEVELS.indexOf(level);
@@ -2350,18 +2386,17 @@ function goTo(level, key, base = resolvedScope) {
 }
 
 /**
- * 세션 창 현재 세션 카드의 경로 칩: 같은 사이드바를 그 단계의 고르기로 보낸다(윗 단계는 세션의 값으로 고른 상태). 기기 칩을 누르면 다른 기기가 보인다. 검색어는 비우고(카드가 다시 보인다), 접힌 사이드바는 펴고,
- * 모바일은 세션 탭으로 넘어간다. 키보드 초점은 이 세션의 값, 없으면 목록 첫 항목으로 간다. 현재 세션은 카드가 따로 있어 "목록 설정에 가려짐" 알림은 건너뛴다.
+ * 세션 창 현재 세션 카드의 경로 칩: 같은 사이드바를 그 단계의 고르기로 보낸다(윗 단계는 지금 범위의 값을 그대로 둔다). 기기 칩을 누르면 다른 기기가 보인다. 검색어는 비우고(카드가 다시 보인다), 접힌 사이드바는 펴고,
+ * 모바일은 세션 탭으로 넘어간다. 키보드 초점은 이 칩의 값, 없으면 목록 첫 항목으로 간다.
  */
-function showInList(s, level) {
+function showInList(level, value) {
   if ($("#filter").value) $("#filter").value = "";
   if (document.body.classList.contains("side-collapsed") && !matchMedia("(max-width:600px)").matches) setSide(false);
-  const base = Object.fromEntries(LEVELS.map((name) => [name, levelKey(name, s)]));
-  goTo(level, null, base);
+  goTo(level, null);
   mobileView("sessions");
   const box = $("#sessions");
-  (box.querySelector(`[data-focus="${CSS.escape(`c:${level}:${base[level]}`)}"]`) ?? box.querySelector(".choice, .sess, .sess-auto"))?.focus({ preventScroll: true });
-  sessionNotice(s.id !== current?.id && !box.querySelector(".choice") && !box.querySelector(`[data-id="${CSS.escape(s.id)}"]`) ? t("web.session.hidden_by_filter") : "");
+  (box.querySelector(`[data-focus="${CSS.escape(`c:${level}:${value}`)}"]`) ?? box.querySelector(".choice, .sess, .sess-auto"))?.focus({ preventScroll: true });
+  sessionNotice("");
 }
 
 const CRUMB_ICON = { host: () => MACHINE_ICON, agent: (key) => agentIcon(key), project: () => FOLDER_ICON };
@@ -2437,10 +2472,7 @@ function renderSessionList(scroller) {
   const setBar = (bar) => scroller.prepend(bar);
   syncCurrentShown();
   syncListMenuDot();
-  const cutoff = periodCutoff(), hideDone = hideEnded();
-  const kept = (s) => isPinned(s) || s.id === current?.id;
-  const all = sessions.filter((s) => showAuto || !isAuto(s));
-  const pool = all.filter((s) => inPeriod(s, cutoff) && !(hideDone && isFinished(s) && !kept(s)));
+  const { all, kept, pool } = listPool();
   const show = cardShow(), first = cardFirst(), multiHost = hasOtherHosts(pool), poolSet = new Set(pool);
   const allChips = { agent: true, host: multiHost };
   const countText = (n) => { const den = Math.max(all.length, n); return n === den ? tn("web.sessions.count", n) : t("web.sessions.of_total", { count: tn("web.sessions.count", n), total: den }); };
@@ -2460,6 +2492,7 @@ function renderSessionList(scroller) {
   // 화면에 반영된 범위만 기억한다. 저장(localStorage)은 사용자가 이동할 때(goTo)만 하므로, 15초 새로고침에 peer 가 잠깐 빠지거나
   // 필터를 잠깐 바꿔도 저장된 범위는 남아 있다가 돌아오면 원래 자리로 돌아온다.
   if (pool.length) resolvedScope = view.scope;
+  listView = pool.length ? view : null;
   syncBack(view);
   const choosing = !workingOnly && view.level !== null;
   const inScope = (workingOnly ? view.sessions.filter((s) => isWorking(s)) : choosing ? [] : view.sessions.slice()).sort(sessionOrder);
@@ -2565,10 +2598,24 @@ new ResizeObserver(replaceOpenPop).observe($("aside"));
 $("#sessions").addEventListener("scroll", replaceOpenPop, { passive: true });
 $("aside").addEventListener("scroll", replaceOpenPop, { passive: true });
 
-async function select(s) {
+/**
+ * 목록 범위를 세션 위치로 맞춘다. 선택지가 하나뿐인 단계는 비워 둬서 드릴다운이 자동으로 건너뛴 단계(skipped)로 남긴다.
+ * 값을 채우면 건너뜀이 아니라 고른 단계가 되어 뒤로 가기(#crumbBack)가 같은 화면으로 되돌아오는 먹통 클릭이 된다.
+ */
+function alignScope(s) {
+  const pool = listPool().pool, next = { host: null, agent: null, project: null };
+  for (const level of LEVELS) if (drill(pool, { scope: next, enabled: levelsOn }, UI).level === level) next[level] = levelKey(level, s);
+  scope = next; remember("sessionScope", JSON.stringify(scope));
+}
+
+/** align 은 사용자가 목록, 다시보기, 로고로 직접 연 경우만 참이다. */
+async function select(s, { align = false } = {}) {
   if (!profilesReady) return;
   showChat(); invalidateContext(); current = s; historyLoading = true;
   client.open({ profileId, sessionId: s.id });
+  // 사용자가 세션을 직접 열면(align) 목록 범위가 그 세션 위치에 맞춰진다(경로 칩이 목록 범위를 따라가므로). 새로고침, 페이지 로드, bfcache 복귀, 프로필 전환은 저장된 범위를 덮지 않는다
+  // (저장된 범위가 아직 없는 첫 실행만 맞춘다). 이미 이 세션을 담은 범위(아직 덜 고른 범위 포함)이면 그대로 둔다.
+  if ((align || saved("sessionScope") === null) && (LEVELS.every((level) => scope[level] === null) || !LEVELS.every((level) => scope[level] === null || scope[level] === levelKey(level, s)))) alignScope(s);
   const c = capture(); remember("session", s.id); renderSessions();
   syncHeaderTitle();
   renderSessionInfo(s);
@@ -3912,7 +3959,7 @@ setSideWidth(Number(saved("sideWidth")) || SIDE_DEFAULT, false);
 $("#homeBtn").onclick = () => {
   if (view === "review") showChat();
   const latest = sessions.find((s) => !isAuto(s));
-  if (latest && latest.id !== current?.id) { select(latest); return; }
+  if (latest && latest.id !== current?.id) { select(latest, { align: true }); return; }
   if (chatOpen) closeThread();
 };
 $("#sideToggle").onclick = () => setSide(!document.body.classList.contains("side-collapsed"));

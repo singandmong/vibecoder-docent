@@ -99,4 +99,5 @@
 - [0103 컴퓨터 이름 직접 정하기와 첫 연결 안내](docs/decisions/0103-editable-machine-name.md)
 - [0104 현재 세션 머리의 이름과 설명](docs/decisions/0104-session-about-header.md)
 - [0105 현재 세션 카드를 세션 창 맨 위로 되돌린다](docs/decisions/0105-current-session-card-in-sidebar.md)
-- [0106 테두리 없는 칩과 카드, 색 테마 템플릿 4종, 구동환경 고유 색](docs/decisions/0106-borderless-palettes-and-agent-colors.md)
+- [0106 테두리 없는 칩과 카드, 색 테마 템플릿 8종, 구동환경 고유 색](docs/decisions/0106-borderless-palettes-and-agent-colors.md)
+- [0107 현재 세션 카드 면과 가로선, 구동환경 색 점, 약간 입체인 칩, sunset 글래스](docs/decisions/0107-current-session-card-chips-and-sunset-glass.md)
