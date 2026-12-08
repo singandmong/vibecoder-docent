@@ -48,7 +48,7 @@
   .list-pop select { height:40px }
   .list-pop select, .seg label { font-size:16px }
   .sess-switch { font-size:14px }
-  aside { --row-py:15px } html[data-density="compact"] aside { --row-py:8px }
+  aside { --row-py:30px } html[data-density="compact"] aside { --row-py:16px }
   /* 낮은 화면(390x420 등)에서는 목록 아래와 꼬리줄까지 닿게 사이드바 전체가 세로로 스크롤된다. */
   body > aside, body.side-collapsed aside { overflow-y:auto; overflow-x:hidden }
   #sessions { min-height:200px }
