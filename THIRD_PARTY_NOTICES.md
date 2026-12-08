@@ -1068,3 +1068,38 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## 색 테마 원전(Catppuccin, Rosé Pine, Synthwave '84, Tokyo Night)
+
+- 설정 > 일반 > 화면의 색 테마 catppuccin, rose-pine, neon, tokyo 는 아래 테마의 바탕, 대표색, 보조색을 빌려 `app/index.html` 의 CSS 변수로 직접 조정한 값이다(값을 그대로 복사한 것이 아니다. 칩과 흐린 글자 색은 접근성 대비에 맞게 따로 정했다). 네 곳 모두 MIT 라이선스다.
+- Catppuccin(Latte, Mocha): https://github.com/catppuccin/catppuccin , Copyright (c) 2021 Catppuccin.
+- Rosé Pine(Dawn, 본판): https://github.com/rose-pine/rose-pine-theme , Copyright (c) 2023 Rosé Pine.
+- Synthwave '84: https://github.com/robb0wen/synthwave-vscode , Copyright (c) 2019 Robb Owen.
+- Tokyo Night(enkia, Tokyo Night Light 계열 포함): https://github.com/enkia/tokyo-night-vscode-theme , Copyright (c) 2018-present Enkia.
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2021 Catppuccin
+Copyright (c) 2023 Rosé Pine
+Copyright (c) 2019 Robb Owen
+Copyright (c) 2018-present Enkia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

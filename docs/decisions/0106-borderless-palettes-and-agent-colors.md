@@ -1,4 +1,4 @@
-# 0106: 테두리 없는 칩과 카드, 색 테마 템플릿 4종, 구동환경 고유 색
+# 0106: 테두리 없는 칩과 카드, 색 테마 템플릿 8종, 구동환경 고유 색
 
 Date: 2026-12-08
 Status: Accepted, 구현됨(2026-12-08, branch rust)
@@ -14,30 +14,39 @@ Status: Accepted, 구현됨(2026-12-08, branch rust)
 
 시안 7은 노랑에서 주황까지 네 색의 채운 칩, 테두리 없는 면 구분, 낮은 면의 경로 칩과 목록 칩이다(시안 자료는 저장소 밖 `/tmp/borderless`).
 
+1차 시안(4종: amber, violet, blue, mono)을 본 사용자의 추가 요청(2026-12-08):
+
+1. 칩들 배경색 컬러를 더 옅게해야겠다. 텍스트가 잘 안보이네. 그리고 노란계열은 대비감이 약해서 전반적으로 밝은 노란색, 코랄, 오렌지 계열로 가고 명도를 좀 낮춰야 할듯.
+2. 그라데이션을 좀 적용하는 버전을 넣고, 블루랑 그레이는 빼자.
+3. 보색대비가 있는 버전 2개 정도 추가해서 5개 테마로 넣자. 유명한 테마 카푸친, 네온계열, 도쿄계열도 추가 가능하면 해서 8개까지 가능
+
+2차 시안은 Fable, Carbon 검수를 거쳐 사용자가 "이대로 적용"으로 승인했다. 이 문서는 2차 결정(8테마, 옅은 칩, 오류 루비)을 적고, 1차의 4종과 채운 칩 서술은 아래에서 대체했다.
+
 ## 결정
 
 사용자가 확정한 것:
 
 1. **시안 7을 원본 CSS 에 직접 옮긴다.** 덧씌우는 시안 파일은 없다. 칩과 카드의 선은 `border-width` 를 지우지 않고 `border-color:transparent` 로 둬 상자 크기가 변하지 않는다. 포커스 링, 입력칸, 선택창, 구분 가로선(`--line`)은 그대로다.
-   - 채운 칩은 작업 카드 종류(계획, 작업 결과, 질문 `.cat`), 현재 세션 칩, 오류뿐이다. 경로 칩, 목록 칩, 세션 정보 버튼, 세션 코드는 낮은 면(`--veil`) + 잉크색 글자이고, 구동환경 아이콘만 정체성 색이다. 프로젝트와 기기 아이콘은 중립색이다.
+   - 채운 면 칩은 작업 카드 종류(계획, 작업 결과, 질문 `.cat`), 현재 세션 칩, 상태 뱃지, 선택지 번호, 오류뿐이다. 모두 옅은 틴트 면(다크는 어두운 틴트)에 깊은 글자와 아이콘이다(2차 결정, 아래 6항). 경로 칩, 목록 칩, 세션 정보 버튼, 세션 코드는 낮은 면(`--veil`) + 잉크색 글자이고, 구동환경 아이콘만 정체성 색이다. 프로젝트와 기기 아이콘은 중립색이다.
    - `.rc`(최근 작업 한 줄)의 왼쪽 세로선은 없고 옅은 중립 면이다. 현재 세션 카드는 가로선 없이 머리줄과 경로줄만 한 단계 짙은 면이다.
    - 상태 뱃지는 색만으로 갈리지 않도록 아이콘 글자를 앞에 붙인다(끝남, 진행 중, 막힘).
 2. **구동환경마다 고유 로고 모양과 색을 쓴다.** 적용 위치는 경로 칩, 목록 칩, 세션 카드의 `.sess-icon`, 구동환경 고르기의 `.choice-name` 아이콘이다. 프로젝트에는 고유 색을 자동 배정하지 않는다.
-3. **색 테마 템플릿 4종**(`amber` 기본, `violet`, `blue`, `mono`)을 `html[data-palette]` 로 둔다. 한 테마 안은 한 색 계열의 명도와 채도 변화만 쓴다. 오류색, 연결 상태 점, 구동환경 아이콘만 계열 밖 의미색이다.
+3. **색 테마 템플릿 8종**(`warm` 기본, `sunset`, `duo-violet`, `duo-teal`, `catppuccin`, `neon`, `tokyo`, `rose-pine`)을 `html[data-palette]` 로 둔다. 1차의 4종(`amber`, `violet`, `blue`, `mono`)은 없앴다(블루와 회색조는 사용자 요청으로 뺐다). 오류색, 연결 상태 점, 구동환경 아이콘은 테마 밖 의미색이다.
 
 검토(Fable, Carbon)를 받아 더한 것:
 
 4. **로고는 공식 마크를 모두 쓰지 않는다.** Claude, Codex, Antigravity, Gemini 는 지금의 자체 단순 아이콘(`AGENT_ICONS`)을 유지하고 브랜드 색만 입힌다. OMP 는 omp.sh 사이트 마크, pi 는 공식 마크를 쓴다. 이유는 아래 "로고와 상표"다. 사용자가 "클로드는 클로드 로고"라고 한 요청에서 한 걸음 물러난 결정이고, 로고 결정은 사용자가 확인했다.
 5. **토큰 구조를 한 번에 정리했다.** 팔레트마다 한 블록에 `light-dark(라이트, 다크)` 한 쌍으로 쓰고, 테마 블록(`data-theme`, `prefers-color-scheme`)은 `color-scheme` 만 정한다. 다크 중복 블록(예전 16행, 18행)과 우선순위 문제가 없어졌다. 기존 이름(`--bg`, `--panel`, `--ink`, `--accent`, `--cat-*` 등)을 그대로 쓰고 다음을 더했다.
-   - `--tint`: 면에 섞는 옅은 색. `--accent` 가 어두운 팔레트(violet, blue, mono 라이트)에서 34%를 섞으면 본문 대비가 AA 밑으로 떨어지므로 분리했다. `--cur-face`, `--cur-band`, `--sel-face`, 글래스 번짐이 `--tint` 를 쓴다.
+   - `--tint`: 면에 섞는 옅은 색. `--accent` 가 어두운 팔레트(catppuccin, tokyo 라이트)에서 34%를 섞으면 본문 대비가 AA 밑으로 떨어지므로 분리했다. `--cur-face`, `--cur-band`, `--sel-face`, 글래스 번짐이 `--tint` 를 쓴다. duo-violet 은 `--tint` 로 큰 면을 보라로 만든다.
    - `--on-accent`: 팔레트별 강조색 위 글자색. 하드코딩 전경색 세 곳(`.term-find` 의 `#111`, 체크박스 SVG 선 색, 스위치 손잡이 `#fff`)을 이 토큰으로 바꿨다(체크 표시는 `mask` + `--on-accent` 배경).
    - `--ink-soft`, `--mute`: 팔레트마다 AA 유도값. 원전 테마의 흐린 글자(Dracula comment 3.03, Tokyo Night comment 2.76 등)는 AA 미달이라 빌리지 않았다.
-   - `--cat-plan`, `--cat-result`, `--cat-question`, `--cat-current`(+ `--cp-ink` 등 글자색, 선택 카드 위 계획 칩 `--cat-plan-on`).
-   - `--errfill`, `--errink`, `--blk`, `--ok`, `--bad`: 팔레트와 무관한 의미색. 오류색은 모든 팔레트에서 색상각 0~5도 빨강이다(시안 7의 붉은 주황은 Claude 주황과 색상각이 같아 옮겼다).
-   - 글래스 재질의 바탕 번짐은 `--platform`, `--project` 대신 `--tint`, `--cat-result`, `--cat-question` 으로 바꿨다.
-6. **칩 4종은 같은 계열 명도 사다리다.** violet, blue, mono 는 밝은 칩 2개(어두운 글자)와 짙은 칩 2개(흰 글자)로 나누고, 질문이 가장 눈에 띄게(다크는 가장 밝은 단, 라이트는 가장 짙은 단) 둔다. amber 는 시안 7의 노랑(`#ffd600`), 앰버(`#ffb000`), 주황(`#ff8a00`), 황토(`#cc9a06`)다.
-7. **오류는 ⚠ 가 붙은 채움 칩**(`--errfill` + `--errink`)이다. 질문 칩과 색만으로 갈리지 않을 수 있어(예: violet 라이트의 질문과 오류) 기준을 "다른 채운 칩과 명도비 2.0 이상 또는 색상각 60도 이상, 그리고 경고 기호"로 한다. 칩 글자는 i18n 키 `web.error_badge`(ko 오류, en Error, zh-CN 错误)이고 `applyTheme` 이 CSS 변수 `--err-label` 로 넣는다(PiP 문서 포함). 한글 하드코딩은 없다.
-8. **색 테마 고르기.** 설정 > 일반 > 화면에 '색 테마' `<select>`(`#palette`)와 그 옆 `aria-hidden` 견본 점 4개(고른 팔레트의 칩 4색)를 뒀다. 값은 이 브라우저의 `localStorage`(`docent.palette`)에 둔다. 테마, 재질과 같은 방식이라 macOS 앱과 다른 컴퓨터에 연결한 화면은 저장소가 따로다(그래서 화면 글은 "이 기기"가 아니라 "이 브라우저").
+   - `--cat-plan`, `--cat-result`, `--cat-question`, `--cat-current`(+ `--cp-ink` 등 글자색). 면은 옅은 틴트, 글자는 깊은 색이다.
+   - `--errfill`, `--errink`, `--blk`, `--ok`, `--bad`: 팔레트와 무관한 의미색. 오류색은 모든 팔레트에서 색상각 350~8도 빨강이다(시안 7의 붉은 주황은 Claude 주황과 색상각이 같아 옮겼다).
+   - `--accent-fill`: 강조 버튼 면(기본은 `--accent` 와 같고 sunset 만 그라데이션). `light-dark()` 는 색만 받으므로 그라데이션은 안의 색마다 `light-dark()` 를 쓴다.
+   - `--glass-a/b/c`: 글래스 재질의 바탕 번짐용 단색 토큰(그라데이션 토큰이 `color-mix()` 를 깨지 않게 분리). 번짐이 `--platform`, `--project` 에서 `--glass-*` 로 바뀌었다.
+6. **칩 4종은 옅은 틴트 면과 깊은 글자 쌍이다**(2차 결정). 면은 라이트에서 옅은 색, 다크에서 어두운 틴트이고 글자와 아이콘은 라이트에서 깊은 색, 다크에서 밝은 색이다. `check:palette` 가 칩 글자 대비 7 이상을 막는다. 현재 세션 칩은 띠보다 밝아 구멍처럼 보이지 않게 하고, 칩 면은 둘러싼 면과 색 차이(deltaE) 5.5 이상이다. 1차의 "밝은 2 + 짙은 2, 흰 글자" 사다리와 선택 카드 위 계획 칩 보정(`--cat-plan-on`)은 없앴다.
+7. **오류는 ⚠ 가 붙은 선명한 크림슨/루비 칩**(`--errfill` + `--errink`: 라이트 `#ff9aa2` 면에 `#560508` 글자, 다크 `#8a1c24` 면에 `#ffe0e3` 글자)이다. 질문, 결과 칩과 면 색 차이 12 이상을 `check:palette` 가 막고(겹치던 warm 질문 칩은 살구 `#ffc08f`, duo-teal 결과 칩은 황금 모래색으로 옮겼다), 경고 기호가 함께 붙는다. 칩 글자는 i18n 키 `web.error_badge`(ko 오류, en Error, zh-CN 错误)이고 `applyTheme` 이 CSS 변수 `--err-label` 로 넣는다(PiP 문서 포함). 한글 하드코딩은 없다.
+8. **색 테마 고르기.** 설정 > 일반 > 화면에 '색 테마' `<select>`(`#palette`, 8개)와 그 옆 `aria-hidden` 견본 점 4개(고른 팔레트의 칩 글자색 4가지, 면이 옅어 점으로는 안 보이므로)를 뒀다. 값은 이 브라우저의 `localStorage`(`docent.palette`)에 둔다. 옛 값은 읽을 때 옮기고 다시 저장한다(`amber`, `mono` 는 `warm`, `violet` 은 `catppuccin`, `blue` 는 `tokyo`). 테마, 재질과 같은 방식이라 macOS 앱과 다른 컴퓨터에 연결한 화면은 저장소가 따로다(그래서 화면 글은 "이 기기"가 아니라 "이 브라우저").
    - `applyTheme`, `applyLook` 이 PiP 문서(`pipWindow.document`)에도 `data-palette`, `data-material`, `data-density`, 사이드바 글자를 맞춘다. PiP 를 열 때도 둘 다 부른다. `.pip-cards` 는 `--work-bed` 바탕이라 무테 흰 카드가 묻히지 않는다.
    - `<head>` 인라인 스크립트가 저장된 팔레트, 테마, 재질을 스타일보다 먼저 속성으로 둬 첫 화면 깜박임이 없다. CSP 는 없다.
    - `storage` 이벤트로 다른 탭이 바꾼 테마, 색 테마, 재질, 밀도, 사이드바 글자가 새로 고침 없이 따라온다.
@@ -61,22 +70,29 @@ Status: Accepted, 구현됨(2026-12-08, branch rust)
 
 ## 색 테마
 
-기존 IDE, ADE, CLI 테마에서는 바탕과 대표 강조색 하나만 빌리고, 칩 4종과 흐린 글자는 직접 유도했다(원전 강조색을 그대로 칩에 옮기면 인접 칩 명도비가 시안 7(1.08~1.30)과 같거나 나빠진다). 라이선스는 Catppuccin, Tokyo Night 모두 MIT 로 확인했다. 값을 그대로 복사한 것이 아니라 영감을 받아 조정한 값이다.
+색 테마 8종. 원전 4곳은 바탕, 대표색, 보조색만 빌리고 칩과 흐린 글자는 접근성 대비에 맞게 직접 유도했다(값을 그대로 복사하지 않았다). 네 곳 모두 MIT 라이선스이고 고지는 `THIRD_PARTY_NOTICES.md` 에 있다.
 
-| 팔레트 | 원전 | 라이트 강조 | 다크 강조 | 칩 사다리(다크, 밝은 순) | 칩 사다리(라이트, 밝은 순) |
-|---|---|---|---|---|---|
-| amber | 시안 7 | `#ffd000` | `#ffd600` | plan `#ffd600`, result `#ffb000`, question `#ff8a00`, current `#cc9a06` | 같음 |
-| violet | Catppuccin Mocha, Latte | `#8839ef` | `#cba6f7` | question `#e2d1ff`, current `#cba6f7`, result `#7f55dc`, plan `#5a3fa5` | plan `#ddd0ff`, current `#b9a2f2`, result `#7c3aed`, question `#4c1d95` |
-| blue | Tokyo Night, Tokyo Night Day | `#2a5bc0` | `#7aa2f7` | question `#c0caf5`, current `#7aa2f7`, result `#3d59a1`, plan `#2f3f85` | plan `#cddbfa`, current `#9db8f2`, result `#2a5bc0`, question `#1e3a8a` |
-| mono | zenwritten 계열 회색조(값은 직접 유도) | `#262626` | `#e4e4e4` | question `#f2f2f2`, current `#b4b4b4`, result `#6b6b6b`, plan `#404040` | plan `#dadada`, current `#b0b0b0`, result `#525252`, question `#1a1a1a` |
+| 테마 | 성격 | 라이트 강조 | 다크 강조 | 칩 면(라이트 / 다크): 계획, 작업 결과, 질문, 현재 세션 |
+|---|---|---|---|---|
+| warm (기본) | 밝은 노랑, 코랄, 오렌지. 직접 만든 값 | `#ffc21a` | `#ffc933` | `#fff0a3`, `#ffdcaa`, `#ffc08f`, `#ffe9bd` / `#4a3f0e`, `#4f3510`, `#5a2e12`, `#5a4620` |
+| sunset | warm 칩 그대로, 큰 면(현재 세션 카드와 띠, 선택 카드와 선택한 세션 줄, 강조 버튼)만 노랑, 오렌지, 코랄 그라데이션 | `#ffb03a` | `#ffba4d` | warm 과 같음 |
+| duo-violet (보색 A) | warm 에 보라 보색: `--tint` 로 큰 면 한 축(현재 세션 카드와 띠, 선택, 호버 줄)과 질문 칩 | `#ffc21a` | `#ffc933` | 질문만 `#e3d4ff` / `#3f3068`, 나머지는 warm |
+| duo-teal (보색 B) | 코랄 주색에 청록(질문 칩, 끝남). 작업 중 표시는 금색 | `#ff8f78` | `#ff9d88` | `#ffdcc8`, `#ffe3a8`, `#bfece6`, `#ffe3d6` / `#50301f`, `#54401a`, `#164a47`, `#64423a` |
+| catppuccin | Catppuccin Latte(라이트), Mocha(다크) | `#8839ef` | `#cba6f7` | `#d3daff`, `#ead3fb`, `#fbd5ee`, `#d3e4fd` / `#34385f`, `#45316b`, `#5e2c4d`, `#3a4d7c` |
+| neon | Synthwave '84 계열. 다크는 네온 핑크와 시안을 짙은 남보라 위에, 라이트는 큰 바탕을 쿨화이트에 두고 칩과 강조만 네온. 글로우는 쓰지 않음 | `#c71f9a` | `#ff7edb` | `#c9f4f2`, `#ffd1f0`, `#ffd6c8`, `#f5edff` / `#0e4a4d`, `#5a1b4a`, `#5e2a1d`, `#593a88` |
+| tokyo | enkia 의 Tokyo Night(다크)와 Tokyo Night Light(라이트) 계열 | `#2563c9` | `#7aa2f7` | `#c5d8fb`, `#cdeef7`, `#e6d8fb`, `#e6eeff` / `#2a3a66`, `#1f4455`, `#43306b`, `#3c4a78` |
+| rose-pine | Rosé Pine Dawn(라이트), 본판(다크) | `#a8566e` | `#ebbcba` | `#fbe6c4`, `#d3e9ec`, `#f6d5d3`, `#f3eef9` / `#40321a`, `#1f4452`, `#4f2236`, `#4c4170` |
 
-mono 는 구동환경 아이콘, 오류, 연결 상태 점만 유채색이다(의도). 처음 후보였던 "Zed One mono" 는 공식 테마를 찾지 못했고 Vercel Geist 회색 값은 출처마다 달라 쓰지 않았다.
+- sunset, duo-violet 은 warm 에서 바뀌는 토큰만 덮는다(warm 은 `:root` 기본값). duo-teal 과 원전 4종은 바탕과 글자까지 다시 정의한다.
+- 작업 중 점(`--activity`)은 구동환경 아이콘 색과 겹치지 않는 보조색이다(tokyo 주황, neon 노랑, catppuccin 피치, duo-teal 금색, rose-pine 금색, 나머지는 warm 의 호박색).
+- 원전: Catppuccin(catppuccin/catppuccin), Rosé Pine(rose-pine/rose-pine-theme), Synthwave '84(robb0wen/synthwave-vscode), Tokyo Night(enkia/tokyo-night-vscode-theme)는 모두 MIT. tokyo 는 enkia 의 테마만 차용했고 folke/tokyonight.nvim(Apache-2.0)은 쓰지 않았다. 처음 후보였던 Dracula 는 라이트판이 없고, "Zed One mono" 는 공식 테마를 찾지 못해 쓰지 않았다.
 
 ## 대체하는 결정
 
 - [0104](0104-session-about-header.md) 5항의 "1px 테두리에 `--accent` 를 옅게 섞은 색, 안쪽을 얇은 가로선으로 네 행으로 나눈다" 는 테두리와 가로선 없이 옅은 강조색 면(머리줄과 경로줄만 한 단계 짙음)으로 바뀐다. 4행 구성과 칩 높이 규칙은 그대로다.
 - [0105](0105-current-session-card-in-sidebar.md) 2항의 "행 사이 가로선과 옅은 노란 테두리는 그대로다" 도 같은 이유로 바뀐다. 행 순서(현재 세션 칩 줄, 이름, 설명, 경로 칩)와 나머지는 그대로다.
-- `docs/design-check.md` 의 테두리 칩 서술(세션 코드 표식 등)과 용어 뜻 찾기 "노란 바탕" 고정 판정을 바꿨다. 검사는 이제 강조색(`--accent`)과 `--on-accent` 로 판정하고 amber(기본 색 테마)에서 노란 바탕이다.
+- `docs/design-check.md` 의 테두리 칩 서술(세션 코드 표식 등)과 용어 뜻 찾기 "노란 바탕" 고정 판정을 바꿨다. 검사는 이제 강조색(`--accent`)과 `--on-accent` 로 판정하고 warm(기본 색 테마)에서 노란 바탕이다.
+- 이 문서의 1차 서술(채운 칩, 4종 팔레트 amber, violet, blue, mono)은 위 2차 결정으로 대체됐다.
 
 ## 범위 밖
 
@@ -86,12 +102,12 @@ mono 는 구동환경 아이콘, 오류, 연결 상태 점만 유채색이다(�
 
 ## 브라우저 지원과 알려진 선택
 
-- 색 토큰은 `light-dark()`(Chrome 123, Firefox 120, Safari 17.5 이상)를 쓴다. 그보다 오래된 브라우저에는 `@supports not` 안의 amber 16진 토큰이 최소 기본 화면을 낸다: 라이트가 기본이고 `data-theme="dark"` 를 고른 때만 다크, 다른 색 테마는 amber 로 보인다. `color-mix()`(Safari 16.2 이상) 면은 지원 밖에서 빠진다.
+- 색 토큰은 `light-dark()`(Chrome 123, Firefox 120, Safari 17.5 이상)를 쓴다. 그보다 오래된 브라우저에는 `@supports not` 안의 warm 16진 토큰이 최소 기본 화면을 낸다: 라이트가 기본이고 `data-theme="dark"` 를 고른 때만 다크, 다른 색 테마는 warm 으로 보인다. `color-mix()`(Safari 16.2 이상) 면은 지원 밖에서 빠진다.
 - 과거 카드 감쇠(`.ev.past` 의 흐린 바탕)는 시안 7 검수에서 의도적으로 뺐다. 과거 카드도 새 카드와 같은 면이고, JS 는 `past` 클래스를 더 붙이지 않는다(`ev.past` 상태 자체는 동작 구분에 계속 쓴다).
 - 작은 창(PiP)에는 `data-material` 을 넣지 않는다. 글래스는 세션 사이드바와 본문 바탕에만 쓰이고, headless 에서 PiP 를 열 수 없어 렌더를 확인하지 못했다. 팔레트, 테마, 밀도는 PiP 에도 맞춘다.
 
 ## 검증
 
-- `npm run check:palette`(`scripts/check-palette-contrast.mjs`): 팔레트 4종 x 라이트와 다크 8조합에서 글자 4.5, 구동환경 아이콘 3, 오류색 색상각, 오류 칩 구분을 계산한다. 새 팔레트나 색을 더할 때도 돌린다.
-- `check:design`(ko, en, zh-CN)은 amber 기준이다. 8조합 화면은 1440x900 스크린샷으로 확인했다.
-- 확인하지 못한 것: 글래스 재질 위 반투명 면의 실제 대비(계산은 불투명 면 기준), Safari 와 Firefox 의 `mask` 체크 표시와 `light-dark()` 렌더, forced-colors 의 실제 화면, 이 컴퓨터에 세션이 없는 Gemini 와 pi 의 실제 세션 카드(아이콘은 같은 CSS 로 그려 따로 확인).
+- `npm run check:palette`(`scripts/check-palette-contrast.mjs`): 8테마 x 라이트와 다크 16조합에서 글자 4.5, 칩 글자와 오류 칩 글자 7, 구동환경 아이콘 3, 오류색 색상각(350~8도), 칩 면과 둘러싼 면의 색 차이(deltaE 5.5), 오류 칩과 칩 4종의 면 색 차이(12), 현재 세션 칩이 띠보다 밝은지를 계산한다. 그라데이션 면은 양 끝, 색 정지점, 정지점 사이 중간색을 표본으로 모두 잰다. 새 테마나 색을 더할 때도 돌린다.
+- `check:design`(ko, en, zh-CN)은 warm 기준이다. 8테마 라이트와 다크 16장은 1440x900 스크린샷으로 확인했고, sunset 글래스도 한 장 확인했다.
+- 확인하지 못한 것: 다크 글래스의 sunset 렌더, 글래스 재질 위 반투명 면의 실제 대비(계산은 불투명 면 기준), 그라데이션의 실기기 렌더, Safari 와 Firefox 의 `mask` 체크 표시와 `light-dark()` 렌더, forced-colors 의 실제 화면, 이 컴퓨터에 세션이 없는 Gemini 와 pi 의 실제 세션 카드(아이콘은 같은 CSS 로 그려 따로 확인).

@@ -7,98 +7,142 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
 <!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마, 재질을 스타일보다 먼저 속성으로 둔다(ADR 0106). 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
-<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),p=s("palette"),t=s("theme");if(["violet","blue","mono"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass"}catch{}</script>
+<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme");if(["sunset","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass"}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
 <script type="application/json" id="i18n">__DOCENT_I18N__</script>
 <style>
   @font-face { font-family:"Pretendard Variable"; font-weight:45 920; font-style:normal; font-display:swap; src:url("/assets/PretendardVariable.woff2") format("woff2-variations") }
-  /* 색 토큰(ADR 0106). 팔레트마다 한 블록이고 라이트와 다크는 light-dark() 한 쌍이다. 기본은 amber(속성 없음), 나머지는 html[data-palette].
-     테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 색(--accent 가 어두운 팔레트에서도 본문 대비를 지킨다). 칩 4종(--cat-*)은 한 팔레트 안의 명도 사다리다. */
+  /* 색 토큰(ADR 0106). 팔레트마다 한 블록이고 라이트와 다크는 light-dark() 한 쌍이다. 기본은 warm(속성 없음, 아래 :root), 나머지는 html[data-palette] 가 바뀌는 토큰만 덮는다.
+     테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 색. 칩 4종(--cat-*)은 옅은 틴트 면(다크는 어두운 틴트)과 깊은 글자색(--c?-ink) 쌍이고, sunset 은 면이 그라데이션이다(light-dark() 는 색만 받으므로 그라데이션 안 색마다 light-dark() 를 쓴다). */
   :root { color-scheme:light }
   html[data-theme="dark"] { color-scheme:dark }
   @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { color-scheme:dark } }
-  /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: amber 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마는 amber 로 보인다(ADR 0106). */
+  /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: warm 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마는 warm 으로 보인다(ADR 0106). */
   @supports not (color:light-dark(#000000, #ffffff)) {
     :root {
-      --bg:#f6f6f4; --panel:#ffffff; --surface:#fafaf9; --line:#e3e2dd; --ink:#1d1d1b; --mute:#6b6a66; --ink-soft:#5a5955;
-      --accent:#ffd000; --tint:#ffd000; --accent-ink:#8a6a00; --accent-ink-bubble:#6f5400; --accent-strong:#e6bb00; --on-accent:#1d1d1b;
-      --hover:#fffae3; --soft:#fff3c2; --btn:#ffffff; --muted:#ecebe6; --pane-work:#fafaf9; --work-bed:#eeede9; --bubble-face:#efeeea; --pop-face:#ffffff;
-      --btn-face:#e4e3dd; --card-in:#f4f3ef; --btn-in:#e6e5df;
-      --cat-plan:#ffd600; --cat-result:#ffb000; --cat-question:#ff8a00; --cat-current:#cc9a06; --cp-ink:#1d1d1b; --cr-ink:#1d1d1b; --cq-ink:#1d1d1b; --cc-ink:#1d1d1b; --cat-plan-on:#e8b900;
-      --done:#7a4f00; --run:#a63d00; --activity:#876014;
-      --errfill:#b3261e; --errink:#ffffff; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
-      --agent-claude:#b24724; --agent-codex:#1d1d1b; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
-      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#0a7c86; --pi-a:#c2402c; --pi-b:#1f6f8b; --pi-c:#8f6200;
-      --veil:rgb(29 29 27 / .09); --cur-face:#fbf0c2; --cur-band:#fcecA4; --sel-face:#ffefa8; --hover-face:#f1f1f1; --err-face:#f1d8d6;
+      --bg:#f7f3ec; --panel:#ffffff; --surface:#fcf9f4; --line:#e8e0d2; --ink:#231a12; --mute:#695b4d; --ink-soft:#54463a;
+      --accent:#ffc21a; --tint:#ffc21a; --accent-ink:#8a3b00; --accent-ink-bubble:#7a3300; --accent-strong:#f5a800; --on-accent:#2a1600;
+      --hover:#fff5de; --soft:#ffe9b5; --btn:#ffffff; --muted:#efe7d8; --pane-work:#fcf9f4; --work-bed:#efe8dc; --bubble-face:#f1ebe1; --pop-face:#ffffff;
+      --btn-face:#e9e1d3; --card-in:#f6f0e5; --btn-in:#ece4d6;
+      --cat-plan:#fff0a3; --cp-ink:#4d3a00; --cat-result:#ffdcaa; --cr-ink:#5e2d00; --cat-question:#ffc08f; --cq-ink:#5a2200; --cat-current:#ffe9bd; --cc-ink:#5a3600;
+      --done:#7a4400; --run:#a03a00; --activity:#8a4a00;
+      --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
+      --agent-claude:#b24724; --agent-codex:#231a12; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
+      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00; --glass-a:#ffc21a; --glass-b:#ffdcaa; --glass-c:#ffc08f;
+      --veil:rgb(35 26 18 / .09); --cur-face:#fdedc4; --cur-band:#fde6aa; --sel-face:#ffeab1; --hover-face:#f2f1f0; --err-face:#f1d8d7;
     }
     html[data-theme="dark"] {
-      --bg:#141414; --panel:#1e1e1e; --surface:#1e1e1e; --line:#333333; --ink:#ececea; --mute:#9a9a94; --ink-soft:#b4b4ae;
-      --accent:#ffd600; --tint:#ffd600; --accent-ink:#ffd600; --accent-ink-bubble:#ffd600; --accent-strong:#ffe24d; --on-accent:#141414;
-      --hover:#2a2718; --soft:#3a3413; --btn:#252525; --muted:#262626; --pane-work:#111111; --work-bed:#111111; --bubble-face:#292929; --pop-face:#2a2a2a;
-      --btn-face:#2a2a2a; --card-in:#262626; --btn-in:#333333;
-      --cp-ink:#141414; --cr-ink:#141414; --cq-ink:#141414; --cc-ink:#141414; --cat-plan-on:#ffd600;
-      --done:#ffc933; --run:#ffa040; --activity:#e4be72;
-      --errfill:#c4302b; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
-      --agent-claude:#f09375; --agent-codex:#ececea; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
-      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
-      --veil:rgb(236 236 234 / .09); --cur-face:#39341a; --cur-band:#4b4318; --sel-face:#423b19; --hover-face:#2a2a2a; --err-face:#392c2b;
+      --bg:#15110d; --panel:#201a14; --surface:#1b1611; --line:#3a3025; --ink:#f3ece2; --mute:#a89a8a; --ink-soft:#c4b8a8;
+      --accent:#ffc933; --tint:#ffb938; --accent-ink:#ffb866; --accent-ink-bubble:#ffb866; --accent-strong:#ffdb70; --on-accent:#241300;
+      --hover:#2c2318; --soft:#3d2e14; --btn:#2a2219; --muted:#2a2219; --pane-work:#120e0b; --work-bed:#120e0b; --bubble-face:#2a231b; --pop-face:#2b241b;
+      --btn-face:#2c241b; --card-in:#261f17; --btn-in:#362c20;
+      --cat-plan:#4a3f0e; --cp-ink:#ffe58a; --cat-result:#4f3510; --cr-ink:#ffcb8c; --cat-question:#5a2e12; --cq-ink:#ffbf94; --cat-current:#5a4620; --cc-ink:#ffe6bf;
+      --done:#ffc27a; --run:#ffa070; --activity:#ffbf6e;
+      --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
+      --agent-claude:#f09375; --agent-codex:#f3ece2; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
+      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58; --glass-a:#ffb938; --glass-b:#4f3510; --glass-c:#5a2e12;
+      --veil:rgb(243 236 226 / .09); --cur-face:#362a16; --cur-band:#493719; --sel-face:#443319; --hover-face:#2d2720; --err-face:#3b2822;
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
+  /* 1 warm (기본): 밝은 노랑, 코랄, 오렌지. 글자와 아이콘은 깊은 색 */
   :root {
-    --bg:light-dark(#f6f6f4, #141414); --panel:light-dark(#ffffff, #1e1e1e); --surface:light-dark(#fafaf9, #1e1e1e); --line:light-dark(#e3e2dd, #333333);
-    --ink:light-dark(#1d1d1b, #ececea); --mute:light-dark(#6b6a66, #9a9a94); --ink-soft:light-dark(#5a5955, #b4b4ae);
-    --accent:light-dark(#ffd000, #ffd600); --tint:light-dark(#ffd000, #ffd600); --accent-ink:light-dark(#8a6a00, #ffd600); --accent-ink-bubble:light-dark(#6f5400, #ffd600); --accent-strong:light-dark(#e6bb00, #ffe24d); --on-accent:light-dark(#1d1d1b, #141414);
-    --hover:light-dark(#fffae3, #2a2718); --soft:light-dark(#fff3c2, #3a3413); --btn:light-dark(#ffffff, #252525); --muted:light-dark(#ecebe6, #262626);
-    --pane-work:light-dark(#fafaf9, #111111); --work-bed:light-dark(#eeede9, #111111); --bubble-face:light-dark(#efeeea, #292929); --pop-face:light-dark(#ffffff, #2a2a2a);
-    --btn-face:light-dark(#e4e3dd, #2a2a2a); --card-in:light-dark(#f4f3ef, #262626); --btn-in:light-dark(#e6e5df, #333333);
-    --cat-plan:#ffd600; --cp-ink:light-dark(#1d1d1b, #141414); --cat-result:#ffb000; --cr-ink:light-dark(#1d1d1b, #141414);
-    --cat-question:#ff8a00; --cq-ink:light-dark(#1d1d1b, #141414); --cat-current:#cc9a06; --cc-ink:light-dark(#1d1d1b, #141414); --cat-plan-on:light-dark(#e8b900, #ffd600);
-    --done:light-dark(#7a4f00, #ffc933); --run:light-dark(#a63d00, #ffa040); --activity:light-dark(#876014, #e4be72);
+    --bg:light-dark(#f7f3ec, #15110d); --panel:light-dark(#ffffff, #201a14); --surface:light-dark(#fcf9f4, #1b1611); --line:light-dark(#e8e0d2, #3a3025);
+    --ink:light-dark(#231a12, #f3ece2); --mute:light-dark(#695b4d, #a89a8a); --ink-soft:light-dark(#54463a, #c4b8a8);
+    --accent:light-dark(#ffc21a, #ffc933); --tint:light-dark(#ffc21a, #ffb938); --accent-ink:light-dark(#8a3b00, #ffb866); --accent-ink-bubble:light-dark(#7a3300, #ffb866); --accent-strong:light-dark(#f5a800, #ffdb70); --on-accent:light-dark(#2a1600, #241300);
+    --hover:light-dark(#fff5de, #2c2318); --soft:light-dark(#ffe9b5, #3d2e14); --btn:light-dark(#ffffff, #2a2219); --muted:light-dark(#efe7d8, #2a2219);
+    --pane-work:light-dark(#fcf9f4, #120e0b); --work-bed:light-dark(#efe8dc, #120e0b); --bubble-face:light-dark(#f1ebe1, #2a231b); --pop-face:light-dark(#ffffff, #2b241b);
+    --btn-face:light-dark(#e9e1d3, #2c241b); --card-in:light-dark(#f6f0e5, #261f17); --btn-in:light-dark(#ece4d6, #362c20);
+    --cat-plan:light-dark(#fff0a3, #4a3f0e); --cp-ink:light-dark(#4d3a00, #ffe58a); --cat-result:light-dark(#ffdcaa, #4f3510); --cr-ink:light-dark(#5e2d00, #ffcb8c);
+    --cat-question:light-dark(#ffc08f, #5a2e12); --cq-ink:light-dark(#5a2200, #ffbf94); --cat-current:light-dark(#ffe9bd, #5a4620); --cc-ink:light-dark(#5a3600, #ffe6bf);
+    --done:light-dark(#7a4400, #ffc27a); --run:light-dark(#a03a00, #ffa070); --activity:light-dark(#8a4a00, #ffbf6e);
   }
-  html[data-palette="violet"] {
-    --bg:light-dark(#eff1f5, #181825); --panel:light-dark(#ffffff, #1e1e2e); --surface:light-dark(#f8f9fc, #1e1e2e); --line:light-dark(#ccd0da, #313244);
-    --ink:light-dark(#3c3f58, #cdd6f4); --mute:light-dark(#5c5f77, #a6adc8); --ink-soft:light-dark(#4e5169, #bac2de);
-    --accent:light-dark(#8839ef, #cba6f7); --tint:light-dark(#c4b5fd, #cba6f7); --accent-ink:light-dark(#6d28d9, #cba6f7); --accent-ink-bubble:light-dark(#5b21b6, #cba6f7); --accent-strong:light-dark(#6d28d9, #d9bdfa); --on-accent:light-dark(#ffffff, #1e1e2e);
-    --hover:light-dark(#f3effd, #2a2a3d); --soft:light-dark(#e9defb, #3b3456); --btn:light-dark(#ffffff, #313244); --muted:light-dark(#e1e4ec, #2a2b3d);
-    --pane-work:light-dark(#f8f9fc, #11111b); --work-bed:light-dark(#e5e8ef, #11111b); --bubble-face:light-dark(#e8eaf1, #2a2b3c); --pop-face:light-dark(#ffffff, #313244);
-    --btn-face:light-dark(#dde1ea, #313244); --card-in:light-dark(#f2f4f8, #27283a); --btn-in:light-dark(#e0e4ec, #3a3b50);
-    --cat-plan:light-dark(#ddd0ff, #5a3fa5); --cp-ink:light-dark(#1e1b2e, #ffffff); --cat-result:light-dark(#7c3aed, #7f55dc); --cr-ink:#ffffff;
-    --cat-question:light-dark(#4c1d95, #e2d1ff); --cq-ink:light-dark(#ffffff, #1e1b2e); --cat-current:light-dark(#b9a2f2, #cba6f7); --cc-ink:#1e1b2e; --cat-plan-on:light-dark(#b79df0, #7c5ad6);
-    --done:var(--accent-ink); --run:var(--accent-ink); --activity:var(--accent-ink);
+  /* 2 sunset: warm 과 칩은 같고, 큰 면(현재 세션 카드와 띠, 선택 카드, 선택한 세션 줄, 강조 버튼)만 노랑, 오렌지, 코랄 그라데이션으로 색 폭을 넓힌다. 글자는 그라데이션 전 구간(양 끝과 중간)에서 확인한다(check:palette). */
+  html[data-palette="sunset"] {
+    --accent:light-dark(#ffb03a, #ffba4d); --tint:light-dark(#ffb03a, #ffa94d); --accent-strong:light-dark(#f59a14, #ffd070);
+    --accent-fill:linear-gradient(135deg, light-dark(#ffd84a, #ffd24d), light-dark(#ffad4a, #ffa445), light-dark(#ff917c, #ff8672));
+    --cur-face:linear-gradient(135deg, light-dark(#fff0b0, #3e3212), light-dark(#ffdcb0, #40291a), light-dark(#ffcfc0, #3c2020));
+    --cur-band:linear-gradient(135deg, light-dark(#ffe27a, #4e3c10), light-dark(#ffd691, #50321a), light-dark(#ffc4b6, #4c2424));
+    --sel-face:linear-gradient(135deg, light-dark(#ffd29a, #4a3a14), light-dark(#ffc29e, #4a2f1e), light-dark(#ffb2a8, #482a2a));
+    --soft:linear-gradient(135deg, light-dark(#ffe4a8, #4a3a12), light-dark(#ffd6b0, #4c3118), light-dark(#ffc8bc, #482924));
+    --glass-b:light-dark(#ffb09c, #4c2424); --glass-c:light-dark(#ffd84a, #4e3c10);
   }
-  html[data-palette="blue"] {
-    --bg:light-dark(#e9ebf2, #16161e); --panel:light-dark(#ffffff, #1a1b26); --surface:light-dark(#f6f7fb, #1a1b26); --line:light-dark(#c4c8da, #292e42);
-    --ink:light-dark(#2f3552, #c0caf5); --mute:light-dark(#565f89, #9aa5ce); --ink-soft:light-dark(#474e75, #a9b1d6);
-    --accent:light-dark(#2a5bc0, #7aa2f7); --tint:light-dark(#9bb7f4, #7aa2f7); --accent-ink:light-dark(#2a5bc0, #7aa2f7); --accent-ink-bubble:light-dark(#1f4590, #7aa2f7); --accent-strong:light-dark(#1f4590, #9ab8fa); --on-accent:light-dark(#ffffff, #16161e);
-    --hover:light-dark(#eef2fc, #20233a); --soft:light-dark(#dce6fb, #2a3358); --btn:light-dark(#ffffff, #24283b); --muted:light-dark(#dfe2ec, #24283b);
-    --pane-work:light-dark(#f6f7fb, #13141c); --work-bed:light-dark(#dfe2ec, #13141c); --bubble-face:light-dark(#e6e9f1, #232637); --pop-face:light-dark(#ffffff, #24283b);
-    --btn-face:light-dark(#d9dde9, #292e42); --card-in:light-dark(#f0f2f8, #202336); --btn-in:light-dark(#dde1ec, #2f354f);
-    --cat-plan:light-dark(#cddbfa, #2f3f85); --cp-ink:light-dark(#1a1b26, #ffffff); --cat-result:light-dark(#2a5bc0, #3d59a1); --cr-ink:#ffffff;
-    --cat-question:light-dark(#1e3a8a, #c0caf5); --cq-ink:light-dark(#ffffff, #1a1b26); --cat-current:light-dark(#9db8f2, #7aa2f7); --cc-ink:#1a1b26; --cat-plan-on:light-dark(#a9c1f5, #4a68b8);
-    --done:var(--accent-ink); --run:var(--accent-ink); --activity:var(--accent-ink);
+  /* 3 duo-violet (보색 A): 노랑, 오렌지 주색(칩, 강조 버튼)에 보라 보색을 큰 면 한 축(현재 세션 카드와 띠, 선택 카드, 선택한 세션 줄, 호버 줄)과 질문 칩에 */
+  html[data-palette="duo-violet"] {
+    --tint:light-dark(#b79cf0, #a98af5); --hover:light-dark(#f3eefc, #2c2640); --soft:light-dark(#e7ddfa, #3b3060);
+    --cat-question:light-dark(#e3d4ff, #3f3068); --cq-ink:light-dark(#3f1d85, #dccbff);
   }
-  html[data-palette="mono"] {
-    --bg:light-dark(#ececec, #141414); --panel:light-dark(#fafafa, #1c1c1c); --surface:light-dark(#f5f5f5, #1c1c1c); --line:light-dark(#d2d2d2, #333333);
-    --ink:light-dark(#262626, #e4e4e4); --mute:light-dark(#5c5c5c, #9b9b9b); --ink-soft:light-dark(#4a4a4a, #b5b5b5);
-    --accent:light-dark(#262626, #e4e4e4); --tint:light-dark(#a8a8a8, #8a8a8a); --accent-ink:light-dark(#262626, #e4e4e4); --accent-ink-bubble:light-dark(#262626, #e4e4e4); --accent-strong:light-dark(#000000, #ffffff); --on-accent:light-dark(#ffffff, #141414);
-    --hover:light-dark(#f0f0f0, #262626); --soft:light-dark(#e0e0e0, #333333); --btn:light-dark(#ffffff, #262626); --muted:light-dark(#e0e0e0, #262626);
-    --pane-work:light-dark(#f5f5f5, #101010); --work-bed:light-dark(#e2e2e2, #101010); --bubble-face:light-dark(#e8e8e8, #282828); --pop-face:light-dark(#ffffff, #2a2a2a);
-    --btn-face:light-dark(#dcdcdc, #2a2a2a); --card-in:light-dark(#f0f0f0, #242424); --btn-in:light-dark(#e0e0e0, #333333);
-    --cat-plan:light-dark(#dadada, #404040); --cp-ink:light-dark(#1a1a1a, #ffffff); --cat-result:light-dark(#525252, #6b6b6b); --cr-ink:#ffffff;
-    --cat-question:light-dark(#1a1a1a, #f2f2f2); --cq-ink:light-dark(#ffffff, #1a1a1a); --cat-current:light-dark(#b0b0b0, #b4b4b4); --cc-ink:#1a1a1a; --cat-plan-on:light-dark(#c2c2c2, #5a5a5a);
-    --done:var(--accent-ink); --run:var(--accent-ink); --activity:var(--accent-ink);
+  /* 4 duo-teal (보색 B): 코랄 주색에 청록 보색(질문 칩, 끝남, 작업 중) */
+  html[data-palette="duo-teal"] {
+    --bg:light-dark(#f9f2ef, #181210); --panel:light-dark(#ffffff, #221a17); --surface:light-dark(#fdf8f6, #1d1613); --line:light-dark(#ecdfd9, #3d2e29);
+    --ink:light-dark(#261a16, #f5ece8); --mute:light-dark(#6a5750, #ac9890); --ink-soft:light-dark(#55443e, #c9b8b0);
+    --accent:light-dark(#ff8f78, #ff9d88); --tint:light-dark(#ff8f78, #ff9d88); --accent-ink:light-dark(#a3321c, #ffa593); --accent-ink-bubble:light-dark(#8f2a16, #ffa593); --accent-strong:light-dark(#f2735a, #ffbcae); --on-accent:light-dark(#3a0d04, #2e0a03);
+    --hover:light-dark(#fff0eb, #2f1f1b); --soft:light-dark(#ffdcd2, #432821); --btn:light-dark(#ffffff, #2c2320); --muted:light-dark(#f0e5df, #2c2320);
+    --pane-work:light-dark(#f4ece8, #130e0c); --work-bed:light-dark(#f0e6e1, #130e0c); --bubble-face:light-dark(#f3e9e5, #2c2320); --pop-face:light-dark(#ffffff, #2d2421);
+    --btn-face:light-dark(#ebdfd9, #2e2420); --card-in:light-dark(#f7eeea, #281e1b); --btn-in:light-dark(#eee2dc, #3a2e29);
+    --cat-plan:light-dark(#ffdcc8, #50301f); --cp-ink:light-dark(#61290f, #ffcfb5); --cat-result:light-dark(#ffe3a8, #54401a); --cr-ink:light-dark(#5a3d00, #ffdf9a);
+    --cat-question:light-dark(#bfece6, #164a47); --cq-ink:light-dark(#004b47, #98f0e6); --cat-current:light-dark(#ffe3d6, #64423a); --cc-ink:light-dark(#5e2a14, #fff0ea);
+    --done:light-dark(#0b6b66, #6fe0d4); --run:light-dark(#a3321c, #ffa593); --activity:light-dark(#8a5200, #ffd27a);
   }
-  /* 팔레트와 무관한 색: 오류(어느 팔레트에서나 빨강 0~5도), 연결 상태 점, 구동환경 정체성 색(라이트는 어둡게, 다크는 밝게 보정해 칩 면과 선택 행 위 3:1 이상). OMP 와 pi 마크의 세 색은 라이트에서만 어둡게 보정한다. */
+  /* 5 catppuccin: Catppuccin Latte(라이트) / Mocha(다크), MIT. base, mantle, crust, text, subtext, mauve, lavender, pink, blue */
+  html[data-palette="catppuccin"] {
+    --bg:light-dark(#e6e9ef, #181825); --panel:light-dark(#f7f8fb, #1e1e2e); --surface:light-dark(#eff1f5, #1e1e2e); --line:light-dark(#ccd0da, #313244);
+    --ink:light-dark(#454862, #cdd6f4); --mute:light-dark(#5c5f77, #a6adc8); --ink-soft:light-dark(#545774, #bac2de);
+    --accent:light-dark(#8839ef, #cba6f7); --tint:light-dark(#b49af1, #cba6f7); --accent-ink:light-dark(#6d28d9, #cba6f7); --accent-ink-bubble:light-dark(#5b21b6, #cba6f7); --accent-strong:light-dark(#6d28d9, #d9bdfa); --on-accent:light-dark(#ffffff, #1e1e2e);
+    --hover:light-dark(#eceafd, #2a2a3d); --soft:light-dark(#e0d9fb, #3a3457); --btn:light-dark(#ffffff, #313244); --muted:light-dark(#dfe2ea, #2a2b3d);
+    --pane-work:light-dark(#eceef3, #11111b); --work-bed:light-dark(#e1e5ec, #11111b); --bubble-face:light-dark(#e6e9f0, #2a2b3c); --pop-face:light-dark(#ffffff, #313244);
+    --btn-face:light-dark(#dce0e8, #313244); --card-in:light-dark(#f2f4f8, #27283a); --btn-in:light-dark(#e0e4ec, #3a3b50);
+    --cat-plan:light-dark(#d3daff, #34385f); --cp-ink:light-dark(#2c2f8f, #c6ceff); --cat-result:light-dark(#ead3fb, #45316b); --cr-ink:light-dark(#4f1699, #e5ccff);
+    --cat-question:light-dark(#fbd5ee, #5e2c4d); --cq-ink:light-dark(#78104f, #ffc6e8); --cat-current:light-dark(#d3e4fd, #3a4d7c); --cc-ink:light-dark(#0a3d8f, #eef3ff);
+    --done:var(--accent-ink); --run:var(--accent-ink); --activity:light-dark(#9c4000, #fab387);
+  }
+  /* 6 neon: Synthwave '84 계열(MIT). 다크는 네온 핑크와 시안을 짙은 남보라 위에, 라이트는 같은 계열 파스텔. 글로우와 형광 번짐은 쓰지 않는다. */
+  html[data-palette="neon"] {
+    --bg:light-dark(#f0eef7, #150f24); --panel:light-dark(#ffffff, #211838); --surface:light-dark(#f8f7fc, #1a1230); --line:light-dark(#dcd7ea, #3a2b5e);
+    --ink:light-dark(#2a1a4a, #f2ebff); --mute:light-dark(#5f4a85, #b6a6d9); --ink-soft:light-dark(#4a3770, #d2c6ee);
+    --accent:light-dark(#c71f9a, #ff7edb); --tint:light-dark(#f3a6e0, #ff7edb); --accent-ink:light-dark(#a3157c, #ff9ae3); --accent-ink-bubble:light-dark(#8f106c, #ff9ae3); --accent-strong:light-dark(#a3157c, #ffa8e8); --on-accent:light-dark(#ffffff, #1a0f2e);
+    --hover:light-dark(#f6effa, #2c2048); --soft:light-dark(#f6dcf2, #43285f); --btn:light-dark(#ffffff, #2d2250); --muted:light-dark(#e7e4f1, #2a2048);
+    --pane-work:light-dark(#f4f3f9, #0f0a1c); --work-bed:light-dark(#e9e7f1, #0f0a1c); --bubble-face:light-dark(#edebf5, #2a2048); --pop-face:light-dark(#ffffff, #2d2250);
+    --btn-face:light-dark(#e5e2ef, #30245a); --card-in:light-dark(#f3f2f8, #281e45); --btn-in:light-dark(#e9e6f2, #3a2c68);
+    --cat-plan:light-dark(#c9f4f2, #0e4a4d); --cp-ink:light-dark(#00504f, #7ff8f4); --cat-result:light-dark(#ffd1f0, #5a1b4a); --cr-ink:light-dark(#7a0a5c, #ffa8e8);
+    --cat-question:light-dark(#ffd6c8, #5e2a1d); --cq-ink:light-dark(#7a2210, #ffc4af); --cat-current:light-dark(#f5edff, #593a88); --cc-ink:light-dark(#43237f, #f1e8ff);
+    --done:light-dark(#00656a, #5ff0e8); --run:light-dark(#a3157c, #ff9ae3); --activity:light-dark(#8a5600, #fede5d);
+  }
+  /* 7 tokyo: enkia 의 Tokyo Night(다크)와 Tokyo Night Light(라이트) 계열, MIT. 값은 원전을 바탕으로 직접 조정했다. */
+  html[data-palette="tokyo"] {
+    --bg:light-dark(#dcdee6, #16161e); --panel:light-dark(#f4f5f9, #1a1b26); --surface:light-dark(#e9eaef, #1a1b26); --line:light-dark(#c4c8da, #292e42);
+    --ink:light-dark(#343b58, #c0caf5); --mute:light-dark(#4d567d, #9aa5ce); --ink-soft:light-dark(#475070, #a9b1d6);
+    --accent:light-dark(#2563c9, #7aa2f7); --tint:light-dark(#aab9e6, #7aa2f7); --accent-ink:light-dark(#1c4fa8, #7aa2f7); --accent-ink-bubble:light-dark(#173f87, #7aa2f7); --accent-strong:light-dark(#1f5fbf, #9ab8fa); --on-accent:light-dark(#ffffff, #16161e);
+    --hover:light-dark(#e8eefb, #20233a); --soft:light-dark(#d3def6, #2a3358); --btn:light-dark(#ffffff, #24283b); --muted:light-dark(#d5d8e3, #24283b);
+    --pane-work:light-dark(#e4e6ee, #13141c); --work-bed:light-dark(#d8dbe5, #13141c); --bubble-face:light-dark(#dde0ea, #232637); --pop-face:light-dark(#ffffff, #24283b);
+    --btn-face:light-dark(#cfd3e1, #292e42); --card-in:light-dark(#e9ebf2, #202336); --btn-in:light-dark(#d6dae6, #2f354f);
+    --cat-plan:light-dark(#c5d8fb, #2a3a66); --cp-ink:light-dark(#183680, #c7d9ff); --cat-result:light-dark(#cdeef7, #1f4455); --cr-ink:light-dark(#0b4f66, #aee9ff);
+    --cat-question:light-dark(#e6d8fb, #43306b); --cq-ink:light-dark(#4e1f94, #dcc8ff); --cat-current:light-dark(#e6eeff, #3c4a78); --cc-ink:light-dark(#343b58, #e6edff);
+    --done:var(--accent-ink); --run:var(--accent-ink); --activity:light-dark(#9a4a00, #ff9e64);
+  }
+  /* 8 rose-pine: Rosé Pine Dawn(라이트) / Rosé Pine(다크), MIT. */
+  html[data-palette="rose-pine"] {
+    --bg:light-dark(#f2e9e1, #16141f); --panel:light-dark(#fffaf3, #1f1d2e); --surface:light-dark(#faf4ed, #191724); --line:light-dark(#dfdad9, #2a273f);
+    --ink:light-dark(#575279, #e0def4); --mute:light-dark(#65617e, #9a96b4); --ink-soft:light-dark(#5a5675, #b4b0cc);
+    --accent:light-dark(#a8566e, #ebbcba); --tint:light-dark(#ebbcba, #ebbcba); --accent-ink:light-dark(#94425b, #ebbcba); --accent-ink-bubble:light-dark(#8a3f56, #ebbcba); --accent-strong:light-dark(#9c4a62, #f4d2d0); --on-accent:light-dark(#ffffff, #191724);
+    --hover:light-dark(#f8eee6, #2a2740); --soft:light-dark(#f2dcd6, #403a55); --btn:light-dark(#fffaf3, #26233a); --muted:light-dark(#ebe1d8, #26233a);
+    --pane-work:light-dark(#f6eee6, #121019); --work-bed:light-dark(#ece2d8, #121019); --bubble-face:light-dark(#ece3da, #26233a); --pop-face:light-dark(#fffaf3, #2a273f);
+    --btn-face:light-dark(#e6dbd0, #2a273f); --card-in:light-dark(#f6efe7, #211e32); --btn-in:light-dark(#eadfd5, #35314d);
+    --cat-plan:light-dark(#fbe6c4, #40321a); --cp-ink:light-dark(#5a3600, #f6c177); --cat-result:light-dark(#d3e9ec, #1f4452); --cr-ink:light-dark(#134452, #b9e4ec);
+    --cat-question:light-dark(#f6d5d3, #4f2236); --cq-ink:light-dark(#70213a, #ffb3c8); --cat-current:light-dark(#f3eef9, #4c4170); --cc-ink:light-dark(#48355f, #ece3ff);
+    --done:light-dark(#286983, #9ccfd8); --run:var(--accent-ink); --activity:light-dark(#7f5000, #f6c177);
+  }
+  /* 팔레트와 무관한 색: 오류(어느 팔레트에서나 빨강 350~8도, 옅은 면 + 깊은 글자 + 경고 기호), 연결 상태 점, 구동환경 정체성 색(라이트는 어둡게, 다크는 밝게 보정해 칩 면과 선택 행 위 3:1 이상). OMP 와 pi 마크의 세 색은 라이트에서만 어둡게 보정한다. */
   :root {
-    --errfill:light-dark(#b3261e, #c4302b); --errink:#ffffff; --blk:light-dark(#b3261e, #ff8f87);
+    --errfill:light-dark(#ff9aa2, #8a1c24); --errink:light-dark(#560508, #ffe0e3); --blk:light-dark(#b3261e, #ff8f87);
     --ok:light-dark(#1f8a4c, #65bd87); --bad:light-dark(#c62828, #f18080);
     --agent-claude:light-dark(#b24724, #f09375); --agent-codex:var(--ink); --agent-antigravity:light-dark(#185abc, #6daeff); --agent-gemini:light-dark(#3b4cca, #93a8ff);
-    --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#0a7c86, #00dbe4);
-    --pi-a:light-dark(#c2402c, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#8f6200, #f1be58);
+    --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#087079, #00dbe4);
+    --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
     --veil:color-mix(in srgb, var(--ink) 9%, transparent);
+    --glass-a:var(--tint); --glass-b:var(--cat-result); --glass-c:var(--cat-question);
     --cur-face:light-dark(color-mix(in srgb, var(--tint) 22%, var(--surface)), color-mix(in srgb, var(--tint) 12%, var(--surface)));
     --cur-band:light-dark(color-mix(in srgb, var(--tint) 34%, var(--surface)), color-mix(in srgb, var(--tint) 20%, var(--surface)));
     --sel-face:light-dark(color-mix(in srgb, var(--tint) 34%, var(--panel)), color-mix(in srgb, var(--tint) 16%, var(--panel)));
@@ -106,6 +150,8 @@
     --err-face:light-dark(color-mix(in srgb, var(--blk) 18%, var(--panel)), color-mix(in srgb, var(--blk) 12%, var(--panel)));
   }
   }
+  /* 강조 버튼 면: 기본은 --accent 와 같고 sunset 만 그라데이션(위 @supports 블록). */
+  :root { --accent-fill:var(--accent) }
   /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 목록 머리도 같은 한 톤. */
   /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 shadcn 이 쓰는 lucide.
      움직임은 beUI 의 Action Swap(흐림 전환), Switch(튀는 손잡이), Tabs(미끄러지는 표시)를 CSS 로 옮겼다. */
@@ -138,7 +184,7 @@
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
   .icon-btn { position:relative; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid transparent; border-radius:var(--radius); background:var(--btn-face); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
   .icon-btn svg { width:16px; height:16px }
-  .icon-btn.on { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
+  .icon-btn.on { background:var(--accent-fill); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
   .icon-btn:active:not(:disabled), .control:active:not(:disabled) { transform:scale(.96) }
   /* 화면 아이콘(svg.lc, lucide-static 1.88.0, ISC, THIRD_PARTY_NOTICES.md): 아이콘이 12~18px 로 그려져도 보이는 선 굵기가 같도록
      선을 화면 px 하나(--icon-stroke)로 그린다. CSS 그림(선택창 꺾쇠, 체크 표시)도 같은 1.5px 가 되게 굵기를 맞춘다. */
@@ -320,7 +366,7 @@
   .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); border:1px solid transparent; background:var(--veil); border-radius:999px; padding:0 9px 0 7px }
   .session-info > summary svg { display:block }
   .session-info > summary::-webkit-details-marker { display:none }
-  .session-info[open] > summary { background:var(--accent); color:var(--on-accent) }
+  .session-info[open] > summary { background:var(--accent-fill); color:var(--on-accent) }
   .session-info > summary svg { width:14px; height:14px; flex:none }
   /* 세션 정보 버튼은 글자를 기본으로 둔다. 영어("Current session" + "Session info")가 안 들어가면 세션 코드 표식이 먼저 말줄임(바닥 28px)되고 그다음 현재 세션 칩 글이 줄어든다. 사이드바가 260px 미만일 때만 아이콘 단추만 둔다(이름은 title 과 aria-label). */
   @container side (max-width:259.98px) { .session-info .info-label { display:none } .session-info > summary { width:22px; padding:0 } }
@@ -346,7 +392,7 @@
   .thread-source-head .icon-btn[data-tip]:hover::after, .thread-source-head .icon-btn[data-tip]:focus-visible::after { left:auto; right:0; transform:none }
   .thread-fold svg { transition:transform .15s }
   .thread-fold[aria-expanded="false"] svg { transform:rotate(180deg) }
-  .thread-pin[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent) }
+  .thread-pin[aria-pressed="true"] { background:var(--accent-fill); border-color:var(--accent); color:var(--on-accent) }
   /* 접힌 칸은 본문만 숨긴다. 위아래 여백은 펼친 상태와 같게 둬 누르지 전후로 흔들리지 않게 한다. */
   #log .thread-source.collapsed { overflow:visible; min-height:0 }
   .thread-source.collapsed .thread-source-head { margin-bottom:0 }
@@ -385,7 +431,7 @@
   .a .answer-details { margin-top:24px }
   .a .answer-details > summary { cursor:pointer; font-size:14px; font-weight:500; color:var(--accent-ink-bubble); padding:4px 0 }
   .a .answer-actions { margin-top:22px; gap:8px 10px }
-  .control.term-find { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:550 }
+  .control.term-find { background:var(--accent-fill); border-color:var(--accent); color:var(--on-accent); font-weight:550 }
   /* 오류: ⚠ 가 붙은 채움 칩(--errfill, 어느 팔레트에서나 빨강). 질문 칩과 색만으로 갈리지 않으므로 ⚠ 를 함께 쓴다. 칩 글자는 i18n 키(--err-label, applyTheme 이 넣는다).
      .ev.error 머리, .a.err 말풍선, .event-state[data-state=failed] 가 같은 칩을 쓴다. 카드 안에서는 .event-state 칩이 이미 있으므로 .a.err 칩은 말풍선에서만 */
   .a.err { border-color:transparent; background:var(--err-face); color:var(--ink) }
@@ -407,7 +453,7 @@
   form { display:flex; gap:8px }
   input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--btn) }
   input::placeholder { color:var(--mute); opacity:1 }
-  form button { font:inherit; padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); cursor:pointer }
+  form button { font:inherit; padding:10px 16px; border:0; border-radius:8px; background:var(--accent-fill); color:var(--on-accent); cursor:pointer }
   form button:disabled { opacity:.5; cursor:default }
   .sep { align-self:center; color:var(--mute); font-size:12px; border-top:1px solid var(--line); width:100%; text-align:center; padding-top:6px }
   .ev { border:1px solid transparent; background:var(--panel); padding:14px 16px; border-radius:8px; max-width:820px; font-size:var(--content-size, 14px) }
@@ -468,11 +514,11 @@
   .control { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; font:inherit; font-size:13px; font-weight:500; line-height:1.2; color:var(--ink); background:var(--btn-face); border:1px solid transparent; border-radius:var(--radius); padding:0 12px; box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s var(--spring) }
   /* 말풍선, 질문 원문, 실패 상자 안의 무테 버튼은 버튼 면이 말풍선 면과 같아지므로 반투명 잉크 면 */
   .a :is(.control, .icon-btn, .pill), .thread-source :is(.control, .icon-btn, .pill):not(.thread-pin[aria-pressed="true"]), .event-error .control { background:color-mix(in srgb, var(--ink) 10%, transparent) }
-  .a .control.term-find { background:var(--accent) }
+  .a .control.term-find { background:var(--accent-fill) }
   /* 버튼 호버(한 곳): 바탕 노랑, 글과 아이콘 --on-accent. 이미 노란 강조 버튼은 한 단계 진한 노랑. 비활성 버튼, 목록 줄과 카드(세션 카드, 선택지, 작업 카드, 앱 이름)는 대상이 아니다.
      터치 기기에서 눌린 뒤 노랑이 남지 않게 hover 가 되는 기기에서만. :is 안의 #mobileNav 는 id 로 정한 버튼 바탕(#reviewBack 등)보다 우선하게 한다. */
   @media (hover:hover) {
-    :is(button, #mobileNav button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .pip-card, .brand, .wiki-context):hover { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
+    :is(button, #mobileNav button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .pip-card, .brand, .wiki-context):hover { background:var(--accent-fill); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
     :is(#mobileNav [aria-pressed="true"], .icon-btn.on, .thread-pin[aria-pressed="true"], .control.term-find, form button, .composer .send):not(:disabled):hover { background:var(--accent-strong); border-color:var(--accent-strong); color:var(--on-accent) }
   }
   .profile-box { padding:16px 20px 4px }
@@ -544,8 +590,6 @@
   .ev.on { background:var(--sel-face) } .ev.on:hover { background:var(--sel-face) }
   .ev:is(:hover, .on) { --mute:var(--ink-soft) }
   .ev.error { background:var(--err-face); --mute:var(--ink-soft) }
-  /* 선택 카드 면 위에서 계획 칩과 선택지 번호가 묻히지 않게 한 단계 짙은 계획색으로 */
-  .ev.on :is(.cat.plan, .option-badge), .pip-card.on .cat.plan { background:var(--cat-plan-on) }
   /* 작은 창: 작업 내용(미니) + 선택 카드 대화. 좁으면 위/아래, 720px 이상이면 좌/우. 비중 35:65 */
   .pip-body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); height:100vh; padding:0; font-size:14px }
   .pip-head { display:flex; align-items:center; gap:8px; height:44px; padding:0 8px 0 12px; border-bottom:1px solid var(--line); background:var(--panel) }
@@ -630,10 +674,10 @@
   .look-rows { display:grid; gap:10px; margin-bottom:10px }
   .set-card.key { border:2px solid transparent; background:var(--sel-face) }
   .set-card :is(.control, .icon-btn), #welcome :is(.control, .icon-btn), .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
-  .set-card .control.term-find, .set-card .icon-btn.on { background:var(--accent) }
-  /* 색 테마 견본: 고른 팔레트의 칩 4색. 글자 없는 장식이라 보조 기술에는 숨긴다. */
+  .set-card .control.term-find, .set-card .icon-btn.on { background:var(--accent-fill) }
+  /* 색 테마 견본: 고른 팔레트의 칩 글자색 4가지(면은 옅어서 점으로는 안 보인다). 글자 없는 장식이라 보조 기술에는 숨긴다. */
   .palette-swatch { flex:none; display:inline-flex; gap:4px } .palette-swatch i { width:12px; height:12px; border-radius:50% }
-  .palette-swatch i:nth-child(1) { background:var(--cat-plan) } .palette-swatch i:nth-child(2) { background:var(--cat-result) } .palette-swatch i:nth-child(3) { background:var(--cat-question) } .palette-swatch i:nth-child(4) { background:var(--cat-current) }
+  .palette-swatch i:nth-child(1) { background:var(--cp-ink) } .palette-swatch i:nth-child(2) { background:var(--cr-ink) } .palette-swatch i:nth-child(3) { background:var(--cq-ink) } .palette-swatch i:nth-child(4) { background:var(--cc-ink) }
   /* 설정 연결 탭: 다른 컴퓨터 연결 */
   .peer-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px }
   .peer-list:empty { display:none }
@@ -691,7 +735,7 @@
   .q-more span { font-size:12px; line-height:1 }
   .q-more svg { width:14px; height:14px }
   .q-full { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); color:var(--mute); white-space:pre-wrap; overflow-wrap:anywhere }
-  .composer .send { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:var(--accent); color:var(--on-accent); cursor:pointer }
+  .composer .send { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:var(--accent-fill); color:var(--on-accent); cursor:pointer }
   .send svg { width:18px; height:18px } .send svg.stop { width:12px; height:12px }
   .explain-menu { position:relative }
   .composer .explain-menu { flex:none; margin-bottom:3px }
@@ -740,7 +784,7 @@
   body.side-collapsed aside h1 { height:auto; justify-content:center; padding:12px 0; border-bottom:0 }
   body.side-collapsed .brand, body.side-collapsed .filter-row, body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #sessions { display:none }
   /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 목록 머리, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
-  html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--tint) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--cat-result) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--cat-question) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
+  html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--glass-a) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--glass-b) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--glass-c) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
   html[data-material="glass"] aside { background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
   html[data-material="glass"] .drill-bar { background:transparent; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
   html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--pop-face) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
@@ -971,7 +1015,7 @@
       <h3>{{t:settings.look.title}}</h3>
       <div class="look-rows">
         <div class="depth-row"><label for="theme">{{t:settings.look.theme}}</label><select id="theme"><option value="auto">{{t:settings.look.theme.auto}}</option><option value="light">{{t:settings.look.theme.light}}</option><option value="dark">{{t:settings.look.theme.dark}}</option></select></div>
-        <div class="depth-row"><label for="palette">{{t:settings.look.palette}}</label><select id="palette"><option value="amber">{{t:settings.look.palette.amber}}</option><option value="violet">{{t:settings.look.palette.violet}}</option><option value="blue">{{t:settings.look.palette.blue}}</option><option value="mono">{{t:settings.look.palette.mono}}</option></select><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+        <div class="depth-row"><label for="palette">{{t:settings.look.palette}}</label><select id="palette"><option value="warm">{{t:settings.look.palette.warm}}</option><option value="sunset">{{t:settings.look.palette.sunset}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
         <div class="depth-row"><label for="material">{{t:settings.look.material}}</label><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></div>
       </div>
       <p class="notice">{{t:settings.look.notice}}</p>
@@ -1220,7 +1264,10 @@ $("#settingsBtn").onclick = () => {
   loadPeers();
 };
 $("#settingsClose").onclick = () => $("#settings").close();
-const THEMES = ["auto", "dark", "light"], PALETTES = ["amber", "violet", "blue", "mono"];
+const THEMES = ["auto", "dark", "light"], PALETTES = ["warm", "sunset", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"];
+// 예전 색 테마 이름(ADR 0106 초안)은 새 이름으로 옮겨 읽는다.
+const PALETTE_LEGACY = { amber: "warm", violet: "catppuccin", blue: "tokyo", mono: "warm" };
+const savedPalette = () => { const v = saved("palette"), p = PALETTE_LEGACY[v] ?? v; return PALETTES.includes(p) ? p : "warm"; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (text, action, cls = "control") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
 /*
@@ -1270,7 +1317,8 @@ const lucide = (inner) => `<svg class="lc" viewBox="0 0 24 24" fill="none" strok
 const saved = (key) => { try { return localStorage.getItem(`docent.${key}`); } catch { return null; } };
 const remember = (key, value) => { try { localStorage.setItem(`docent.${key}`, value); } catch {} };
 let current = null, sessions = [], profiles = [], profileId = "default", profilesReady = false;
-let theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto", palette = PALETTES.includes(saved("palette")) ? saved("palette") : "amber", view = "chat";
+let theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto", palette = savedPalette(), view = "chat";
+if (saved("palette") !== null && saved("palette") !== palette) remember("palette", palette);
 let sessionRequest = 0, reviewRequest = 0, evidenceRequest = 0, sessionsRequest = 0;
 let refreshedAt = null, refreshFailed = false, glossary = [], historyLoading = false;
 const pastByThread = new Map(), preferencesPending = new Set();
@@ -3960,12 +4008,12 @@ $("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
 $("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
-$("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "amber"; applyTheme(); remember("palette", palette); };
+$("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "warm"; applyTheme(); remember("palette", palette); };
 // 다른 탭에서 바꾼 테마, 색 테마, 재질, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
 window.addEventListener("storage", (event) => {
   if (event.key && !["docent.theme", "docent.palette", "docent.material", "docent.density", "docent.sideFont"].includes(event.key)) return;
   theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto";
-  palette = PALETTES.includes(saved("palette")) ? saved("palette") : "amber";
+  palette = savedPalette();
   applyTheme(); applyLook();
 });
 $("#refreshBtn").onclick = async () => {
