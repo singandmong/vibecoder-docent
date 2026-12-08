@@ -1031,3 +1031,40 @@ Redistribution and use in source and binary forms, with or without modification,
 
 This software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
 ```
+
+## OMP(oh-my-pi) 마크와 pi 마크
+
+- 화면의 구동환경 아이콘 중 OMP 와 pi 는 아래 두 프로젝트의 로고 도형을 `app/index.html` 에 인라인 SVG 로 넣었다(색은 화면 테마에 맞게 CSS 변수로 보정하고, 호버와 고대비에서는 `currentColor` 단색판).
+- OMP: https://omp.sh/favicon.svg 의 π 도형(타일 제외), 저장소 https://github.com/can1357/oh-my-pi , MIT.
+- pi: https://pi.dev/logo.svg 의 3색 블록 도형, 저장소 https://github.com/badlogic/pi-mono , MIT.
+- Claude, Codex, Antigravity, Gemini 의 아이콘은 위 로고가 아니라 이 프로젝트가 그린 단순 표식이고, 구동환경을 식별하려는 목적으로만 쓰며 해당 회사의 제휴나 보증을 뜻하지 않는다(ADR 0106).
+
+```text
+MIT License
+
+Copyright (c) 2025 Mario Zechner
+Copyright (c) 2025-2026 Can Bölük
+Copyright (c) 2026 Stencil Labs, Inc.
+(oh-my-pi)
+
+Copyright (c) 2026 Earendil Inc.
+(pi-mono)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -6,23 +6,110 @@
 <title>{{t:app.name}}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
+<!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마, 재질을 스타일보다 먼저 속성으로 둔다(ADR 0106). 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
+<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),p=s("palette"),t=s("theme");if(["violet","blue","mono"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass"}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
 <script type="application/json" id="i18n">__DOCENT_I18N__</script>
 <style>
   @font-face { font-family:"Pretendard Variable"; font-weight:45 920; font-style:normal; font-display:swap; src:url("/assets/PretendardVariable.woff2") format("woff2-variations") }
-  :root { color-scheme:light; --bg:#f6f6f4; --panel:#fff; --line:#e3e2dd; --ink:#1d1d1b; --mute:#6b6a66; --accent:#FFD000; --accent-ink:#8a6a00; --done:#1f8a4c; --run:#b7791f; --blk:#c62828; --hover:#fffae3; --soft:#fff3c2; --btn:#fff; --on-accent:#1d1d1b; --on-status:#fff; --accent-strong:#e6bb00; }
-  html[data-theme="dark"] { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; }
-  @media (prefers-color-scheme: dark) {
-    html:not([data-theme="light"]) { color-scheme:dark; --bg:#141414; --panel:#1e1e1e; --line:#333; --ink:#ececea; --mute:#9a9a94; --accent:#FFD600; --accent-ink:#FFD600; --done:#65bd87; --run:#e4b35d; --blk:#f18080; --hover:#2a2718; --soft:#3a3413; --btn:#252525; --on-accent:#141414; --on-status:#141414; --accent-strong:#ffe24d; }
+  /* 색 토큰(ADR 0106). 팔레트마다 한 블록이고 라이트와 다크는 light-dark() 한 쌍이다. 기본은 amber(속성 없음), 나머지는 html[data-palette].
+     테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 색(--accent 가 어두운 팔레트에서도 본문 대비를 지킨다). 칩 4종(--cat-*)은 한 팔레트 안의 명도 사다리다. */
+  :root { color-scheme:light }
+  html[data-theme="dark"] { color-scheme:dark }
+  @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { color-scheme:dark } }
+  /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: amber 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마는 amber 로 보인다(ADR 0106). */
+  @supports not (color:light-dark(#000000, #ffffff)) {
+    :root {
+      --bg:#f6f6f4; --panel:#ffffff; --surface:#fafaf9; --line:#e3e2dd; --ink:#1d1d1b; --mute:#6b6a66; --ink-soft:#5a5955;
+      --accent:#ffd000; --tint:#ffd000; --accent-ink:#8a6a00; --accent-ink-bubble:#6f5400; --accent-strong:#e6bb00; --on-accent:#1d1d1b;
+      --hover:#fffae3; --soft:#fff3c2; --btn:#ffffff; --muted:#ecebe6; --pane-work:#fafaf9; --work-bed:#eeede9; --bubble-face:#efeeea; --pop-face:#ffffff;
+      --btn-face:#e4e3dd; --card-in:#f4f3ef; --btn-in:#e6e5df;
+      --cat-plan:#ffd600; --cat-result:#ffb000; --cat-question:#ff8a00; --cat-current:#cc9a06; --cp-ink:#1d1d1b; --cr-ink:#1d1d1b; --cq-ink:#1d1d1b; --cc-ink:#1d1d1b; --cat-plan-on:#e8b900;
+      --done:#7a4f00; --run:#a63d00; --activity:#876014;
+      --errfill:#b3261e; --errink:#ffffff; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
+      --agent-claude:#b24724; --agent-codex:#1d1d1b; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
+      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#0a7c86; --pi-a:#c2402c; --pi-b:#1f6f8b; --pi-c:#8f6200;
+      --veil:rgb(29 29 27 / .09); --cur-face:#fbf0c2; --cur-band:#fcecA4; --sel-face:#ffefa8; --hover-face:#f1f1f1; --err-face:#f1d8d6;
+    }
+    html[data-theme="dark"] {
+      --bg:#141414; --panel:#1e1e1e; --surface:#1e1e1e; --line:#333333; --ink:#ececea; --mute:#9a9a94; --ink-soft:#b4b4ae;
+      --accent:#ffd600; --tint:#ffd600; --accent-ink:#ffd600; --accent-ink-bubble:#ffd600; --accent-strong:#ffe24d; --on-accent:#141414;
+      --hover:#2a2718; --soft:#3a3413; --btn:#252525; --muted:#262626; --pane-work:#111111; --work-bed:#111111; --bubble-face:#292929; --pop-face:#2a2a2a;
+      --btn-face:#2a2a2a; --card-in:#262626; --btn-in:#333333;
+      --cp-ink:#141414; --cr-ink:#141414; --cq-ink:#141414; --cc-ink:#141414; --cat-plan-on:#ffd600;
+      --done:#ffc933; --run:#ffa040; --activity:#e4be72;
+      --errfill:#c4302b; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
+      --agent-claude:#f09375; --agent-codex:#ececea; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
+      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
+      --veil:rgb(236 236 234 / .09); --cur-face:#39341a; --cur-band:#4b4318; --sel-face:#423b19; --hover-face:#2a2a2a; --err-face:#392c2b;
+    }
   }
-  :root { --platform:light-dark(#2456a6,#93b8f5); --project:light-dark(#725095,#c3a6e2); --host:light-dark(#286a6a,#85c9c6); --activity:light-dark(#876014,#e4be72); --branch:light-dark(#2c7339,#8fd19e); --workspace:light-dark(#a0395a,#f0a3bb); }
+  @supports (color:light-dark(#000000, #ffffff)) {
+  :root {
+    --bg:light-dark(#f6f6f4, #141414); --panel:light-dark(#ffffff, #1e1e1e); --surface:light-dark(#fafaf9, #1e1e1e); --line:light-dark(#e3e2dd, #333333);
+    --ink:light-dark(#1d1d1b, #ececea); --mute:light-dark(#6b6a66, #9a9a94); --ink-soft:light-dark(#5a5955, #b4b4ae);
+    --accent:light-dark(#ffd000, #ffd600); --tint:light-dark(#ffd000, #ffd600); --accent-ink:light-dark(#8a6a00, #ffd600); --accent-ink-bubble:light-dark(#6f5400, #ffd600); --accent-strong:light-dark(#e6bb00, #ffe24d); --on-accent:light-dark(#1d1d1b, #141414);
+    --hover:light-dark(#fffae3, #2a2718); --soft:light-dark(#fff3c2, #3a3413); --btn:light-dark(#ffffff, #252525); --muted:light-dark(#ecebe6, #262626);
+    --pane-work:light-dark(#fafaf9, #111111); --work-bed:light-dark(#eeede9, #111111); --bubble-face:light-dark(#efeeea, #292929); --pop-face:light-dark(#ffffff, #2a2a2a);
+    --btn-face:light-dark(#e4e3dd, #2a2a2a); --card-in:light-dark(#f4f3ef, #262626); --btn-in:light-dark(#e6e5df, #333333);
+    --cat-plan:#ffd600; --cp-ink:light-dark(#1d1d1b, #141414); --cat-result:#ffb000; --cr-ink:light-dark(#1d1d1b, #141414);
+    --cat-question:#ff8a00; --cq-ink:light-dark(#1d1d1b, #141414); --cat-current:#cc9a06; --cc-ink:light-dark(#1d1d1b, #141414); --cat-plan-on:light-dark(#e8b900, #ffd600);
+    --done:light-dark(#7a4f00, #ffc933); --run:light-dark(#a63d00, #ffa040); --activity:light-dark(#876014, #e4be72);
+  }
+  html[data-palette="violet"] {
+    --bg:light-dark(#eff1f5, #181825); --panel:light-dark(#ffffff, #1e1e2e); --surface:light-dark(#f8f9fc, #1e1e2e); --line:light-dark(#ccd0da, #313244);
+    --ink:light-dark(#3c3f58, #cdd6f4); --mute:light-dark(#5c5f77, #a6adc8); --ink-soft:light-dark(#4e5169, #bac2de);
+    --accent:light-dark(#8839ef, #cba6f7); --tint:light-dark(#c4b5fd, #cba6f7); --accent-ink:light-dark(#6d28d9, #cba6f7); --accent-ink-bubble:light-dark(#5b21b6, #cba6f7); --accent-strong:light-dark(#6d28d9, #d9bdfa); --on-accent:light-dark(#ffffff, #1e1e2e);
+    --hover:light-dark(#f3effd, #2a2a3d); --soft:light-dark(#e9defb, #3b3456); --btn:light-dark(#ffffff, #313244); --muted:light-dark(#e1e4ec, #2a2b3d);
+    --pane-work:light-dark(#f8f9fc, #11111b); --work-bed:light-dark(#e5e8ef, #11111b); --bubble-face:light-dark(#e8eaf1, #2a2b3c); --pop-face:light-dark(#ffffff, #313244);
+    --btn-face:light-dark(#dde1ea, #313244); --card-in:light-dark(#f2f4f8, #27283a); --btn-in:light-dark(#e0e4ec, #3a3b50);
+    --cat-plan:light-dark(#ddd0ff, #5a3fa5); --cp-ink:light-dark(#1e1b2e, #ffffff); --cat-result:light-dark(#7c3aed, #7f55dc); --cr-ink:#ffffff;
+    --cat-question:light-dark(#4c1d95, #e2d1ff); --cq-ink:light-dark(#ffffff, #1e1b2e); --cat-current:light-dark(#b9a2f2, #cba6f7); --cc-ink:#1e1b2e; --cat-plan-on:light-dark(#b79df0, #7c5ad6);
+    --done:var(--accent-ink); --run:var(--accent-ink); --activity:var(--accent-ink);
+  }
+  html[data-palette="blue"] {
+    --bg:light-dark(#e9ebf2, #16161e); --panel:light-dark(#ffffff, #1a1b26); --surface:light-dark(#f6f7fb, #1a1b26); --line:light-dark(#c4c8da, #292e42);
+    --ink:light-dark(#2f3552, #c0caf5); --mute:light-dark(#565f89, #9aa5ce); --ink-soft:light-dark(#474e75, #a9b1d6);
+    --accent:light-dark(#2a5bc0, #7aa2f7); --tint:light-dark(#9bb7f4, #7aa2f7); --accent-ink:light-dark(#2a5bc0, #7aa2f7); --accent-ink-bubble:light-dark(#1f4590, #7aa2f7); --accent-strong:light-dark(#1f4590, #9ab8fa); --on-accent:light-dark(#ffffff, #16161e);
+    --hover:light-dark(#eef2fc, #20233a); --soft:light-dark(#dce6fb, #2a3358); --btn:light-dark(#ffffff, #24283b); --muted:light-dark(#dfe2ec, #24283b);
+    --pane-work:light-dark(#f6f7fb, #13141c); --work-bed:light-dark(#dfe2ec, #13141c); --bubble-face:light-dark(#e6e9f1, #232637); --pop-face:light-dark(#ffffff, #24283b);
+    --btn-face:light-dark(#d9dde9, #292e42); --card-in:light-dark(#f0f2f8, #202336); --btn-in:light-dark(#dde1ec, #2f354f);
+    --cat-plan:light-dark(#cddbfa, #2f3f85); --cp-ink:light-dark(#1a1b26, #ffffff); --cat-result:light-dark(#2a5bc0, #3d59a1); --cr-ink:#ffffff;
+    --cat-question:light-dark(#1e3a8a, #c0caf5); --cq-ink:light-dark(#ffffff, #1a1b26); --cat-current:light-dark(#9db8f2, #7aa2f7); --cc-ink:#1a1b26; --cat-plan-on:light-dark(#a9c1f5, #4a68b8);
+    --done:var(--accent-ink); --run:var(--accent-ink); --activity:var(--accent-ink);
+  }
+  html[data-palette="mono"] {
+    --bg:light-dark(#ececec, #141414); --panel:light-dark(#fafafa, #1c1c1c); --surface:light-dark(#f5f5f5, #1c1c1c); --line:light-dark(#d2d2d2, #333333);
+    --ink:light-dark(#262626, #e4e4e4); --mute:light-dark(#5c5c5c, #9b9b9b); --ink-soft:light-dark(#4a4a4a, #b5b5b5);
+    --accent:light-dark(#262626, #e4e4e4); --tint:light-dark(#a8a8a8, #8a8a8a); --accent-ink:light-dark(#262626, #e4e4e4); --accent-ink-bubble:light-dark(#262626, #e4e4e4); --accent-strong:light-dark(#000000, #ffffff); --on-accent:light-dark(#ffffff, #141414);
+    --hover:light-dark(#f0f0f0, #262626); --soft:light-dark(#e0e0e0, #333333); --btn:light-dark(#ffffff, #262626); --muted:light-dark(#e0e0e0, #262626);
+    --pane-work:light-dark(#f5f5f5, #101010); --work-bed:light-dark(#e2e2e2, #101010); --bubble-face:light-dark(#e8e8e8, #282828); --pop-face:light-dark(#ffffff, #2a2a2a);
+    --btn-face:light-dark(#dcdcdc, #2a2a2a); --card-in:light-dark(#f0f0f0, #242424); --btn-in:light-dark(#e0e0e0, #333333);
+    --cat-plan:light-dark(#dadada, #404040); --cp-ink:light-dark(#1a1a1a, #ffffff); --cat-result:light-dark(#525252, #6b6b6b); --cr-ink:#ffffff;
+    --cat-question:light-dark(#1a1a1a, #f2f2f2); --cq-ink:light-dark(#ffffff, #1a1a1a); --cat-current:light-dark(#b0b0b0, #b4b4b4); --cc-ink:#1a1a1a; --cat-plan-on:light-dark(#c2c2c2, #5a5a5a);
+    --done:var(--accent-ink); --run:var(--accent-ink); --activity:var(--accent-ink);
+  }
+  /* 팔레트와 무관한 색: 오류(어느 팔레트에서나 빨강 0~5도), 연결 상태 점, 구동환경 정체성 색(라이트는 어둡게, 다크는 밝게 보정해 칩 면과 선택 행 위 3:1 이상). OMP 와 pi 마크의 세 색은 라이트에서만 어둡게 보정한다. */
+  :root {
+    --errfill:light-dark(#b3261e, #c4302b); --errink:#ffffff; --blk:light-dark(#b3261e, #ff8f87);
+    --ok:light-dark(#1f8a4c, #65bd87); --bad:light-dark(#c62828, #f18080);
+    --agent-claude:light-dark(#b24724, #f09375); --agent-codex:var(--ink); --agent-antigravity:light-dark(#185abc, #6daeff); --agent-gemini:light-dark(#3b4cca, #93a8ff);
+    --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#0a7c86, #00dbe4);
+    --pi-a:light-dark(#c2402c, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#8f6200, #f1be58);
+    --veil:color-mix(in srgb, var(--ink) 9%, transparent);
+    --cur-face:light-dark(color-mix(in srgb, var(--tint) 22%, var(--surface)), color-mix(in srgb, var(--tint) 12%, var(--surface)));
+    --cur-band:light-dark(color-mix(in srgb, var(--tint) 34%, var(--surface)), color-mix(in srgb, var(--tint) 20%, var(--surface)));
+    --sel-face:light-dark(color-mix(in srgb, var(--tint) 34%, var(--panel)), color-mix(in srgb, var(--tint) 16%, var(--panel)));
+    --hover-face:color-mix(in srgb, var(--ink) 6%, var(--panel));
+    --err-face:light-dark(color-mix(in srgb, var(--blk) 18%, var(--panel)), color-mix(in srgb, var(--blk) 12%, var(--panel)));
+  }
+  }
   /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 목록 머리도 같은 한 톤. */
-  :root { --surface:light-dark(#fafaf9,#1e1e1e) }
   /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 shadcn 이 쓰는 lucide.
      움직임은 beUI 의 Action Swap(흐림 전환), Switch(튀는 손잡이), Tabs(미끄러지는 표시)를 CSS 로 옮겼다. */
-  :root { --radius:8px; --shadow-xs:0 1px 2px 0 rgb(0 0 0 / .05); --shadow-sm:0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); --muted:light-dark(#ecebe6,#262626); --spring:cubic-bezier(.3,1.35,.5,1) }
+  :root { --radius:8px; --shadow-xs:0 1px 2px 0 rgb(0 0 0 / .05); --shadow-sm:0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); --spring:cubic-bezier(.3,1.35,.5,1) }
   /* 사이드바 안쪽 여백, 오른쪽 아이콘 버튼 크기, 세션 고정 버튼 크기. 오른쪽 아이콘은 모두 한 세로줄에 선다.
      목록 줄(Rex 식 둥근 줄)은 양옆 --row-inset 만큼 들어가고, 줄 위아래 여백 --row-py 는 밀도 설정, 카드 제목 크기 --side-fs 는 사이드바 글자 설정이 정한다 (ADR 0091). */
   :root { --side-pad:16px; --tool:32px; --pin:28px; --star:32px; --row-inset:6px; --side-fs:14px }
@@ -49,7 +136,7 @@
   @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .search-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:4px } body:not(.side-collapsed) .search-box kbd { display:none } body:not(.side-collapsed) #filter { padding-right:10px } }
   .brand[data-tip]:hover::after, .brand[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); left:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
-  .icon-btn { position:relative; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid var(--line); border-radius:var(--radius); background:var(--btn); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
+  .icon-btn { position:relative; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid transparent; border-radius:var(--radius); background:var(--btn-face); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
   .icon-btn svg { width:16px; height:16px }
   .icon-btn.on { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
   .icon-btn:active:not(:disabled), .control:active:not(:disabled) { transform:scale(.96) }
@@ -66,7 +153,7 @@
   /* `/` 표시는 오른쪽 여백이 위아래 여백과 같다: (검색칸 높이 - 20px) / 2. 모바일은 --search-h 가 40px. */
   .search-box { --search-h:var(--tool) }
   #filter { display:block; width:100%; height:var(--search-h); padding:0 30px; margin:0; font-size:13px; box-shadow:var(--shadow-xs) }
-  .search-box kbd { position:absolute; top:calc((var(--search-h) - 20px) / 2); right:calc((var(--search-h) - 20px) / 2); display:grid; place-items:center; box-sizing:border-box; height:20px; min-width:20px; padding:0 6px; border:1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius:4px; font-family:inherit; font-size:11px; line-height:1; color:var(--mute); pointer-events:none }
+  .search-box kbd { position:absolute; top:calc((var(--search-h) - 20px) / 2); right:calc((var(--search-h) - 20px) / 2); display:grid; place-items:center; box-sizing:border-box; height:20px; min-width:20px; padding:0 6px; border:1px solid transparent; border-radius:4px; background:color-mix(in srgb, var(--ink) 10%, transparent); font-family:inherit; font-size:11px; line-height:1; color:var(--ink-soft); pointer-events:none }
   #filter:focus + kbd, #filter:not(:placeholder-shown) + kbd { display:none }
   /* 목록 설정 팝오버: 정렬, 기간, 카드 모양과 정보, 목록 스위치. 기본값과 다른 거름이 있으면 버튼에 점. */
   .list-menu { position:relative; flex:none }
@@ -74,15 +161,15 @@
   .list-menu > summary::-webkit-details-marker { display:none }
   .list-menu[open] > summary { background:var(--hover); color:var(--accent-ink) }
   .list-menu[open] > summary::after { display:none }
-  .menu-dot { position:absolute; top:4px; right:4px; width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--btn) }
-  .list-pop { position:absolute; z-index:12; top:calc(100% + 8px); right:0; width:calc(100cqi - 2 * var(--side-pad)); display:grid; gap:12px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--panel); box-shadow:0 12px 32px light-dark(#0002, #000a); font-size:13px }
+  .menu-dot { position:absolute; top:4px; right:4px; width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--btn-face) }
+  .list-pop { position:absolute; z-index:12; top:calc(100% + 8px); right:0; width:calc(100cqi - 2 * var(--side-pad)); display:grid; gap:12px; padding:12px; border:1px solid transparent; border-radius:12px; background:var(--pop-face); box-shadow:0 0 14px light-dark(#0002, #0008), 0 10px 30px light-dark(#0002, #000a); font-size:13px }
   .pop-row { display:flex; align-items:center; justify-content:space-between; gap:8px }
   .pop-row > :first-child { flex:none; color:var(--mute); font-size:12px }
   .pop-row select { flex:0 1 160px; min-width:0; height:32px; font-size:12px; padding:0 22px 0 8px; background-position:right 6px center; background-size:14px 14px }
-  .seg { flex:0 1 160px; display:flex; padding:2px; border-radius:var(--radius); background:var(--muted) }
-  .seg label { position:relative; flex:1; padding:4px 0; border-radius:6px; text-align:center; font-size:12px; color:var(--mute); white-space:nowrap; cursor:pointer }
+  .seg { flex:0 1 160px; display:flex; padding:2px; border-radius:var(--radius); background:var(--btn-in) }
+  .seg label { position:relative; flex:1; padding:4px 0; border-radius:6px; text-align:center; font-size:12px; color:var(--ink-soft); white-space:nowrap; cursor:pointer }
   .seg input { position:absolute; inset:0; appearance:none; -webkit-appearance:none; margin:0; border:0; background:none; box-shadow:none; opacity:0; cursor:pointer }
-  .seg label:has(:checked) { background:light-dark(var(--panel), #3a3a3a); color:var(--ink); font-weight:500; box-shadow:var(--shadow-xs) }
+  .seg label:has(:checked) { background:var(--panel); color:var(--ink); font-weight:500; box-shadow:var(--shadow-xs) }
   .seg label:has(:focus-visible) { outline:2px solid var(--accent-ink) }
   .pop-fields { min-width:0; margin:0; padding:0; border:0 }
   .pop-fields legend { padding:0; margin-bottom:6px; font-size:12px; color:var(--mute) }
@@ -99,14 +186,17 @@
   .sess { display:block; width:100%; text-align:left; border:0; border-radius:var(--radius); background:none; padding:var(--row-py) calc(var(--side-pad) - var(--row-inset)); cursor:pointer; font:inherit }
   .sess-row:hover .sess { background:var(--hover) } .sess-row.on .sess { background:var(--soft) }
   .sess:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-3px }
+  /* 호버, 선택 행 위의 흐린 글자는 AA 가 되게 한 단계 진하게 */
+  .sess-row:is(:hover, .on), .sess-auto:is(:hover, .on), .q { --mute:var(--ink-soft) }
   .sess .t { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-right:calc((var(--tool) + var(--pin)) / 2 + 4px); font-size:var(--side-fs); line-height:1.45; font-weight:500; letter-spacing:-.02em }
   .sess:is(.one, .two) .t { -webkit-line-clamp:1 }
   .sess-line { display:flex; align-items:center; gap:6px; min-width:0 }
   .sess-line .t { flex:1; min-width:0 }
   /* 구동환경 아이콘, 작업 중이면 아이콘 오른쪽 위에 점. 구동환경을 끄면 점만 남는다. */
-  .sess-icon { position:relative; flex:none; display:grid; place-items:center; width:16px; height:16px; color:var(--platform) }
+  .sess-icon { position:relative; flex:none; display:grid; place-items:center; width:16px; height:16px; color:var(--ink-soft) }
   .sess-icon svg { width:15px; height:15px }
-  .sess-icon.live::after { content:""; position:absolute; top:-3px; right:-3px; width:7px; height:7px; border-radius:50%; background:var(--activity) }
+  .sess-icon.live::after { content:""; position:absolute; top:-3px; right:-3px; width:7px; height:7px; border-radius:50%; background:var(--activity); box-shadow:0 0 0 1.5px var(--ring, var(--surface)) }
+  .sess-row:hover .sess-icon { --ring:var(--hover) } .sess-row.on .sess-icon { --ring:var(--soft) }
   .sess-icon:empty { width:8px } .sess-icon.live:empty::after { position:static }
   .sess .m.line { flex-wrap:nowrap; gap:10px; margin-top:2px; overflow:hidden; white-space:nowrap; font-size:calc(var(--side-fs) - 2px) }
   /* 정보 줄이 넘치면 기기, 작업 공간, 레포가 먼저 줄고 그다음 경로가 준다. 브랜치와 시간은 그대로. */
@@ -117,21 +207,21 @@
   .sess-line:has(.sess-icon:not(:empty)) ~ .rc { margin-left:22px } .sess-line:has(.sess-icon:empty) ~ .rc { margin-left:14px }
   .sess-line.head { align-items:flex-start }
   /* 말머리(세션 코드)는 제목 앞의 작은 표식. 제목 줄 높이 안에서 세로 중앙. */
-  .sess-code { flex:none; box-sizing:border-box; height:18px; padding:0 5px; border:1px solid var(--line); border-radius:4px; font:500 11px/16px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.02em; color:var(--mute); white-space:nowrap }
+  .sess-code { flex:none; box-sizing:border-box; height:18px; padding:0 5px; border:1px solid transparent; border-radius:4px; font:500 11px/16px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.02em; color:var(--ink); background:color-mix(in srgb, var(--ink) 16%, transparent); white-space:nowrap }
   .sess-line.head > .sess-code { margin-top:calc((var(--side-fs) * 1.45 - 18px) / 2) }
   .sess .r { display:flex; align-items:center; gap:6px; font-size:12px; line-height:1.6; margin-top:6px; color:var(--mute) }
   .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   /* 최근 작업 콜아웃: 왼쪽 강조 띠, 옅은 바탕, 두 줄을 넘으면 줄임(두 줄 카드는 한 줄). */
-  .rc { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding:3px 8px; border-left:2px solid var(--accent-ink); border-radius:0 6px 6px 0; background:color-mix(in srgb, var(--ink) 6%, transparent); font-size:12px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere }
+  .rc { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding:3px 10px; border-radius:6px; background:color-mix(in srgb, var(--ink) 8%, transparent); font-size:12px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere }
   .rc[hidden] { display:none }
   .sess .rc { margin-top:6px } .sess.two .rc { -webkit-line-clamp:1 } .sess .rc + .m.line { margin-top:6px }
   .sess .m { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:calc(var(--side-fs) - 2px); margin-top:10px; line-height:1.6 }
   .sess .sess-chips + .m { margin-top:6px }
   .sess-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
-  .chip { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; height:22px; padding:0 9px 0 6px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius:999px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:12px; line-height:1; white-space:nowrap }
+  .chip { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; height:22px; padding:0 9px 0 6px; border:1px solid transparent; border-radius:999px; background:var(--veil); color:var(--ink); font-size:12px; line-height:1; white-space:nowrap }
   .chip svg { flex:none; width:13px; height:13px } .chip svg:not(.lc) { stroke-width:2 }
   .chip span { min-width:0; overflow:hidden; text-overflow:ellipsis }
-  .chip.agent { color:var(--platform) } .chip.machine { color:var(--host) }
+  .sess .chip { background:color-mix(in srgb, var(--ink) 8%, transparent) }
   /* 고정 버튼은 첫 줄 제목의 세로 중심에, 가로는 위쪽 도구 버튼과 같은 중심에 둔다. */
   .sess-pin { position:absolute; top:calc(var(--row-py) + var(--side-fs) * 1.45 / 2 - var(--pin) / 2); right:calc(var(--side-pad) - var(--row-inset) + (var(--tool) - var(--pin)) / 2); display:grid; place-items:center; width:var(--pin); height:var(--pin); padding:0; border:0; border-radius:var(--radius); background:none; color:var(--mute); cursor:pointer; opacity:0 }
   .sess-pin svg { width:15px; height:15px }
@@ -141,12 +231,12 @@
   .sess-pin:disabled { cursor:default; opacity:.4 }
   @media (hover:none) { .sess-pin { opacity:1 } }
   .session-meta { min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .session-meta.repo, .session-meta.worktree { color:var(--project) }
-  .session-meta.branch { display:inline-flex; align-items:center; gap:3px; color:var(--branch) }
+  .session-meta.repo, .session-meta.worktree { color:var(--ink-soft) }
+  .session-meta.branch { display:inline-flex; align-items:center; gap:3px; color:var(--ink-soft) }
   .session-meta.branch svg { flex:0 0 auto; width:12px; height:12px }
   .session-meta.branch span { min-width:0; overflow:hidden; text-overflow:ellipsis }
-  .session-meta.project { color:var(--project) }
-  .session-meta.workspace { color:var(--workspace) } .session-meta.host { color:var(--host) }
+  .session-meta.project { color:var(--ink-soft) }
+  .session-meta.workspace { color:var(--ink-soft) } .session-meta.host { color:var(--ink-soft) }
   .session-meta.activity { color:var(--activity) }
   .session-meta.time { color:var(--mute); font-variant-numeric:tabular-nums }
   .sess-switch { display:flex; align-items:center; gap:8px; min-height:var(--tool); font-size:12px; color:var(--mute); white-space:nowrap; cursor:pointer }
@@ -159,12 +249,18 @@
   .list-head.where { display:flex; flex-wrap:wrap; align-items:center; gap:2px 4px } .list-head.where span { min-width:0; overflow-wrap:anywhere }
   .drill-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 8px; min-height:28px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums }
   /* 경로 칩(작업 내용 칸의 현재 세션): 여백을 줄여 한 줄에 들어가게 하고, 넘치면 칩 안 글을 말줄임으로 줄인다. 단계마다 아이콘과 색, 단계 사이 꺾쇠 아이콘. 누르면 사이드바가 그 세션의 그 단계로 간다. */
-  .crumb { display:inline-flex; align-items:center; gap:4px; flex:0 1 auto; min-width:44px; max-width:100%; min-height:22px; padding:2px 8px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius:999px; background:color-mix(in srgb, currentColor 8%, var(--panel)); font:inherit; font-weight:500; color:var(--ink); text-align:left; cursor:pointer }
+  .crumb { display:inline-flex; align-items:center; gap:4px; flex:0 1 auto; min-width:44px; max-width:100%; min-height:22px; padding:2px 8px; border:1px solid transparent; border-radius:999px; background:var(--veil); font:inherit; font-weight:500; color:var(--ink); text-align:left; cursor:pointer }
   .crumb svg { flex:none; width:13px; height:13px }
   .crumb span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .crumb.host { color:var(--host) } .crumb.agent { color:var(--platform) } .crumb.project { color:var(--project) }
+  /* 아이콘 색: 경로 칩, 목록 칩, 고르기 줄은 중립(--ink-soft)이고, 구동환경 아이콘만 정체성 색(ADR 0106). OMP 와 pi 마크는 자기 색(.om .pa .pb .pc)을 칠한다. */
+  .crumb > svg:not(.crumb-down), .chip > svg { color:var(--ink-soft) }
+  svg[data-agent="claude"] { --agent:var(--agent-claude) } svg[data-agent="codex"] { --agent:var(--agent-codex) } svg[data-agent="antigravity"] { --agent:var(--agent-antigravity) } svg[data-agent="gemini"] { --agent:var(--agent-gemini) }
+  :is(.crumb, .chip, .sess-icon, .choice-name) > svg[data-agent] { color:var(--agent) }
+  .brand-mark .pa { fill:var(--pi-a) } .brand-mark .pb { fill:var(--pi-b) } .brand-mark .pc { fill:var(--pi-c) }
   .crumb-sep { flex:none; display:grid; place-items:center; color:var(--mute) } .crumb-sep svg { width:12px; height:12px }
-  .crumb .crumb-down { width:12px; height:12px; color:var(--mute) }
+  .crumb .crumb-down { width:12px; height:12px; color:var(--ink-soft) }
+  /* 경로 칩 호버는 강조색 면 + --on-accent 글자라 아이콘과 꺾쇠도 글자색을 따르고, 다색 마크는 단색판으로 바뀐다. */
+  @media (hover:hover) { .crumb:hover > svg, .crumb:hover > svg[data-agent], .crumb:hover .crumb-down { color:currentColor } .crumb:hover .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor } }
   .working-only { min-height:28px; color:var(--ink) }
   .working-only b { font-weight:500; color:var(--activity) }
   .list-head { margin:0; padding:10px var(--side-pad) 4px; font-size:12px; font-weight:500; color:var(--mute) }
@@ -172,7 +268,7 @@
   .choice:hover { background:var(--hover) }
   .choice:focus-visible, .sess-auto:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-3px }
   .choice-name { display:flex; align-items:center; gap:8px; font-size:var(--side-fs); line-height:1.45; overflow-wrap:anywhere }
-  .choice-name svg { flex:none; width:15px; height:15px; color:var(--mute) }
+  .choice-name svg { flex:none; width:15px; height:15px; color:var(--ink-soft) }
   .choice-name span { min-width:0 }
   .choice-meta { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:2px; font-size:12px; line-height:1.6; color:var(--mute); font-variant-numeric:tabular-nums }
   .choice-meta .activity { color:var(--activity) }
@@ -201,25 +297,27 @@
   /* 현재 세션(ADR 0105): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 카드 하나를 가로선으로 네 영역으로 나눈다.
      1 현재 세션 칩(작업 중이면 점), 세션 코드, 세션 정보 2 이름(2줄) 3 설명(3줄) 4 경로 칩(한 줄, 넘치면 프로젝트 칩부터 말줄임). 경로 칩이 맨 아래라 바로 아래 "고르기" 목록 머리와 이어져 보인다. 테두리는 노랑(--accent)을 옅게 섞어 활성 느낌만 준다.
      줄 수를 자르는 행은 아래 패딩을 0 으로 두고 margin-bottom 으로 간격을 둬서, 잘린 줄이 패딩 자리에 비쳐 보이지 않게 한다. */
-  .current-session { box-sizing:border-box; margin:8px var(--row-inset) 4px; border:1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius:8px; background:var(--panel) }
-  .current-session > * { min-width:0; padding:7px calc(var(--side-pad) - var(--row-inset)) } .current-session > * + * { border-top:1px solid var(--line) }
-  .cat.current { --cat:var(--accent-ink); min-width:0 }
+  .current-session { box-sizing:border-box; margin:8px var(--row-inset) 4px; border:1px solid transparent; border-radius:8px; background:var(--cur-face) }
+  .current-session > * { min-width:0; padding:7px calc(var(--side-pad) - var(--row-inset)) } .current-session > * + * { border-top:1px solid transparent }
+  .current-session > :first-child { border-radius:8px 8px 0 0 } .current-session > :last-child { border-radius:0 0 8px 8px }
+  .current-session > :is(.current-head, .session-path) { background:var(--cur-band) }
+  .cat.current { --cat:var(--cat-current); color:var(--cc-ink); min-width:0 }
   .cat.current .cat-label { min-width:0; overflow:hidden; text-overflow:ellipsis }
   /* 작업 중이면 칩 앞 과녁 아이콘 자리에 활성 점(--activity)을 둔다. 좁은 사이드바에서도 칩 글이 덜 잘린다. */
   .cat.current.live svg { display:none }
-  .cat.current.live::before { content:""; flex:none; width:7px; height:7px; margin-inline:3px; border-radius:50%; background:var(--activity) }
+  .cat.current.live::before { content:""; flex:none; width:7px; height:7px; margin-inline:3px; border-radius:50%; background:currentColor }
   .current-head { display:flex; align-items:center; gap:8px; min-height:26px; padding-block:6px }
   .current-head .sess-code { flex:0 1 auto; min-width:0; height:22px; margin:0; overflow:hidden; text-overflow:ellipsis; font-size:12px; line-height:20px } #currentCode { display:flex; flex:0 6 auto; min-width:28px } #currentCode:empty { display:none }
   #sessionInfo { flex:none; margin-left:auto }
   .current-name, .current-about { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; padding-bottom:0; margin-bottom:7px; overflow-wrap:anywhere }
-  .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600 }
-  .current-about { -webkit-line-clamp:3; font-size:13px; line-height:1.6; color:var(--ink); white-space:pre-line }
+  .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600; margin-bottom:0 }
+  .current-about { -webkit-line-clamp:3; font-size:13px; line-height:1.6; color:var(--ink); white-space:pre-line; padding-top:3px }
   .session-path { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
   /* 칩 줄은 늘 한 줄이고 칩 사이에는 구분 기호 없이 간격만 둔다(칩 안 아래 꺾쇠가 "눌러서 고르는 칩" 표시이므로 꺾쇠와 헷갈리지 않게). 기기와 구동환경 칩은 줄지 않고(너무 길면 45%에서 말줄임), 폭이 모자라면 프로젝트 칩만 바닥(56px, 아이콘과 꺾쇠가 남는 폭)까지 말줄임으로 줄어든다. 사이드바가 288px 미만이면 기기와 구동환경 칩은 아이콘과 꺾쇠만 둔다(이름은 title 과 aria-label). */
   .session-path .crumb { flex-shrink:0; min-width:52px; max-width:45% } .session-path .crumb.project { flex-shrink:1; min-width:56px; max-width:none }
   @container side (max-width:287.98px) { .session-path .crumb:not(.project) { justify-content:center; min-width:0; max-width:none; padding-inline:6px } .session-path .crumb:not(.project) span { display:none } }
   .session-info { font-size:12px }
-  .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); border:1px solid var(--accent); background:var(--soft); border-radius:999px; padding:0 9px 0 7px }
+  .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); border:1px solid transparent; background:var(--veil); border-radius:999px; padding:0 9px 0 7px }
   .session-info > summary svg { display:block }
   .session-info > summary::-webkit-details-marker { display:none }
   .session-info[open] > summary { background:var(--accent); color:var(--on-accent) }
@@ -227,7 +325,7 @@
   /* 세션 정보 버튼은 글자를 기본으로 둔다. 영어("Current session" + "Session info")가 안 들어가면 세션 코드 표식이 먼저 말줄임(바닥 28px)되고 그다음 현재 세션 칩 글이 줄어든다. 사이드바가 260px 미만일 때만 아이콘 단추만 둔다(이름은 title 과 aria-label). */
   @container side (max-width:259.98px) { .session-info .info-label { display:none } .session-info > summary { width:22px; padding:0 } }
   /* 팝업은 top layer(popover)에 올려 사이드바의 overflow, container, backdrop-filter 에 갇히지 않는다. 자리(--pop-top, --pop-left)는 열 때 placeSessionPop 이 정한다. */
-  .session-pop { position:fixed; z-index:15; inset:auto; top:var(--pop-top, 0px); left:var(--pop-left, 0px); margin:0; height:auto; width:min(460px, calc(100vw - 16px)); max-height:calc(100dvh - var(--pop-top, 0px) - 12px); overflow:auto; padding:12px 14px; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 24px #0002 }
+  .session-pop { position:fixed; z-index:15; inset:auto; top:var(--pop-top, 0px); left:var(--pop-left, 0px); margin:0; height:auto; width:min(460px, calc(100vw - 16px)); max-height:calc(100dvh - var(--pop-top, 0px) - 12px); overflow:auto; padding:12px 14px; color:var(--ink); background:var(--pop-face); border:1px solid transparent; border-radius:10px; box-shadow:0 0 14px light-dark(#0002, #0008), 0 10px 30px light-dark(#0002, #000a) }
   .session-pop a { color:var(--accent-ink); font-size:13px }
   .session-info dl { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:6px 16px; margin:0 0 10px }
   .session-info dt { color:var(--mute) }
@@ -238,7 +336,7 @@
   #log { flex:1; overflow:auto; scrollbar-gutter:stable; padding:0 22px 20px; display:flex; flex-direction:column; gap:28px }
   /* 위쪽 여백을 칸 안쪽(padding) 대신 첫 자식의 여백으로 둔다. 고정 칸이 스크롤해도 화면 맨 위까지 붙을 수 있게 */
   #log > :first-child { margin-top:20px }
-  .thread-source { flex:none; align-self:stretch; box-sizing:border-box; background:var(--pane-work); border:1px solid var(--line); border-radius:12px; padding:12px 16px }
+  .thread-source { flex:none; align-self:stretch; box-sizing:border-box; background:var(--bubble-face); border:1px solid transparent; border-radius:12px; padding:12px 16px }
   /* 대화의 출력 칸(AI 출력·도슨트 답)은 오른쪽 아래 손잡이로 크기를 바꿀 수 있다. 줄어들지 않도록 flex:none. 좁은 창에서는 최소 너비도 창 안으로 줄어든다. */
   #log .a, #log .thread-source { flex:none; overflow:auto; resize:both; min-width:min(240px, 100%); min-height:48px }
   .thread-source-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:12px; font-weight:500; color:var(--mute) }
@@ -264,7 +362,7 @@
   .thread-source ul.option-list { list-style:none; padding:0; margin:10px 0 0; display:flex; flex-direction:column; gap:8px }
   .option-item { display:flex; align-items:flex-start; gap:8px }
   .option-item .markdown { flex:1; min-width:0 }
-  .option-badge { flex:none; display:inline-flex; align-items:center; height:20px; padding:0 8px; margin-top:2px; border-radius:999px; background:var(--soft); color:var(--accent-ink); font-size:11px; line-height:1; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
+  .option-badge { flex:none; display:inline-flex; align-items:center; height:20px; padding:0 8px; margin-top:2px; border-radius:999px; background:var(--cat-plan); color:var(--cp-ink); font-size:11px; line-height:1; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
   /* 진행 중 말풍선: 질문(오른쪽)과 마주 보는 왼쪽 말풍선에 입력 중 점 모션과 진행 상태. 글이 오면 설명 아래에 점만 남는다. */
   #log .a.pending-answer.typing, .pip-log .a.pending-answer.typing { align-self:flex-start; display:inline-flex; align-items:center; gap:10px; width:auto; min-width:0; min-height:0; max-width:100%; resize:none; overflow:visible; padding:10px 14px; border-radius:14px 14px 14px 2px }
   /* 진행 상태가 바뀔 때 두 줄에서 한 줄로 줄며 대화창이 흔들리지 않게 한 줄로 둔다. */
@@ -275,18 +373,27 @@
   .typing-dots i:nth-child(2) { animation-delay:.15s } .typing-dots i:nth-child(3) { animation-delay:.3s }
   @keyframes typingDot { 0%, 60%, 100% { transform:translateY(0); opacity:.35 } 30% { transform:translateY(-4px); opacity:1 } }
   .q { align-self:flex-end; background:var(--soft); padding:8px 12px; border-radius:14px 14px 2px 14px; max-width:70%; font-size:var(--content-size, 14px) }
-  .a { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; max-width:820px }
+  .a { background:var(--bubble-face); border:1px solid transparent; border-radius:12px; padding:14px 16px; max-width:820px }
   .a .head { display:flex; gap:10px; align-items:flex-start; font-weight:400; font-size:16px; line-height:1.5 }
-  .badge { flex:none; display:inline-flex; align-items:center; justify-content:center; height:22px; font-size:12px; line-height:1; font-weight:500; padding:0 9px; border-radius:999px; color:var(--on-status); margin-top:3px }
-  .badge.done{background:var(--done)} .badge.running{background:var(--run)} .badge.blocked{background:var(--blk)} .badge.none{display:none}
+  .badge { flex:none; display:inline-flex; align-items:center; justify-content:center; height:22px; font-size:12px; line-height:1; font-weight:500; padding:0 9px; border-radius:999px; margin-top:3px }
+  .badge.done { background:var(--cat-result); color:var(--cr-ink) } .badge.running { background:var(--cat-question); color:var(--cq-ink) } .badge.blocked { background:var(--errfill); color:var(--errink) } .badge.none { display:none }
+  /* 상태 뱃지는 색만으로 갈리지 않으므로 아이콘 글자를 앞에 붙인다 */
+  .badge.done::before { content:"✓ " } .badge.running::before { content:"… " } .badge.blocked::before { content:"⚠ " }
   .a .ex { margin:8px 0 0 } .a ul { margin:10px 0 0; padding-left:20px } .a li { margin:3px 0 }
   .a .meta { color:var(--mute); font-size:12px; margin-top:14px }
   /* 답 아래 영역: 본문 → 자세히 보기 → 행동 버튼 → 메타 순서로 한 단계씩 띄운다. 용어 뜻 찾기가 가장 중요한 행동이라 노란 바탕 검정 글씨. */
   .a .answer-details { margin-top:24px }
-  .a .answer-details > summary { cursor:pointer; font-size:14px; font-weight:500; color:var(--accent-ink); padding:4px 0 }
+  .a .answer-details > summary { cursor:pointer; font-size:14px; font-weight:500; color:var(--accent-ink-bubble); padding:4px 0 }
   .a .answer-actions { margin-top:22px; gap:8px 10px }
-  .control.term-find { background:var(--accent); border-color:var(--accent); color:#111; font-weight:550 }
-  .a.err { border-color:var(--blk); color:var(--blk) }
+  .control.term-find { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:550 }
+  /* 오류: ⚠ 가 붙은 채움 칩(--errfill, 어느 팔레트에서나 빨강). 질문 칩과 색만으로 갈리지 않으므로 ⚠ 를 함께 쓴다. 칩 글자는 i18n 키(--err-label, applyTheme 이 넣는다).
+     .ev.error 머리, .a.err 말풍선, .event-state[data-state=failed] 가 같은 칩을 쓴다. 카드 안에서는 .event-state 칩이 이미 있으므로 .a.err 칩은 말풍선에서만 */
+  .a.err { border-color:transparent; background:var(--err-face); color:var(--ink) }
+  .a.err .notice { color:var(--ink-soft) }
+  .ev.error > b, .event-state[data-state="failed"], .a.err::before { display:inline-flex; align-items:center; gap:4px; width:fit-content; height:22px; padding:0 9px; border:1px solid transparent; border-radius:999px; background:var(--errfill); color:var(--errink); font-size:12px; font-weight:500; line-height:1 }
+  .ev.error > b::before, .event-state[data-state="failed"]::before { content:"⚠" }
+  .a.err::before { content:"⚠ " var(--err-label, ""); display:flex; margin-bottom:8px }
+  .ev .a.err::before { display:none }
   .wait { color:var(--mute) } .wait::after { content:""; animation:dots 1.2s steps(4,end) infinite }
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
   footer { border-top:1px solid var(--line); background:var(--surface); padding:14px 22px 22px }
@@ -294,7 +401,7 @@
   /* 버튼 아래 결과 문구는 버튼과 붙어 보이지 않게 띄운다. */
   #profileNotice:not(:empty), #modelNotice:not(:empty), #preferencesNotice:not(:empty) { margin-top:12px }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px }
-  .chips button, .pill { font:inherit; font-size:13px; line-height:1.2; color:var(--ink); border:1px solid var(--line); background:var(--btn); border-radius:999px; padding:6px 12px; white-space:nowrap }
+  .chips button, .pill { font:inherit; font-size:13px; line-height:1.2; color:var(--ink); border:1px solid transparent; background:var(--btn-face); border-radius:999px; padding:6px 12px; white-space:nowrap }
   .chips button, .pill { cursor:pointer }
   .more-sessions { display:block; margin:12px auto }
   form { display:flex; gap:8px }
@@ -303,11 +410,10 @@
   form button { font:inherit; padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); cursor:pointer }
   form button:disabled { opacity:.5; cursor:default }
   .sep { align-self:center; color:var(--mute); font-size:12px; border-top:1px solid var(--line); width:100%; text-align:center; padding-top:6px }
-  .ev { border:1px solid var(--line); background:var(--panel); padding:14px 16px; border-radius:8px; max-width:820px; font-size:var(--content-size, 14px) }
-  .ev.past { background:var(--bg) }
-  .ev.error > b { color:var(--blk) } .ev.question > b { color:var(--activity) } .ev.assistant > b { color:var(--platform) } .ev.done > b { color:var(--done) }
+  .ev { border:1px solid transparent; background:var(--panel); padding:14px 16px; border-radius:8px; max-width:820px; font-size:var(--content-size, 14px) }
+  .ev.question > b { color:var(--activity) } .ev.assistant > b { color:var(--ink-soft) } .ev.done > b { color:var(--done) }
   .ev > b { display:block; margin-bottom:8px; font-size:12px; font-weight:500 } .ev .evt { white-space:pre-wrap; color:var(--ink); line-height:1.65 } .ev ul { margin:6px 0 0; padding-left:18px }
-  .ev { position:relative; cursor:pointer } .ev:hover { border-color:var(--accent) }
+  .ev { position:relative; cursor:pointer } .ev:hover { background:var(--hover-face) }
   .event-open { display:block; width:100%; font:inherit; color:inherit; text-align:left; background:none; border:0; padding:0; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .event-open::after { content:""; position:absolute; inset:0; border-radius:8px }
   .event-open:focus-visible { outline:none } .event-open:focus-visible::after { outline:2px solid var(--accent-ink); outline-offset:2px }
@@ -333,11 +439,11 @@
   .review-block > .review-meta { margin:-6px 0 12px }
   .wiki-tools { display:flex; align-items:center; gap:10px; margin-bottom:14px }
   .wiki-tools input { flex:1; max-width:420px; padding:8px 12px }
-  .wiki-pending { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 14px; border:1px solid var(--accent); border-radius:10px; background:var(--soft) }
+  .wiki-pending { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 14px; border:1px solid transparent; border-radius:10px; background:var(--soft) }
   .wiki-pending .notice { flex:1; color:var(--ink); font-size:13px }
   .wiki-list { display:flex; flex-direction:column; gap:8px; max-width:880px }
-  .wiki-entry { border:1px solid var(--line); border-radius:12px; background:var(--panel) }
-  .wiki-entry[open] { border-color:var(--accent) }
+  .wiki-entry { border:1px solid transparent; border-radius:12px; background:var(--panel) }
+  .wiki-entry[open] { background:color-mix(in srgb, var(--tint) 8%, var(--panel)) }
   .wiki-entry > summary { list-style:none; display:flex; align-items:baseline; gap:14px; padding:12px 16px; cursor:pointer }
   .wiki-entry > summary::-webkit-details-marker { display:none }
   .wiki-entry > summary:hover { background:var(--hover); border-radius:12px }
@@ -346,7 +452,7 @@
   .wiki-entry > summary .review-meta { flex:none }
   .wiki-entry > :not(summary) { margin:0 16px 12px }
   .wiki-label { font-size:12px; font-weight:500; color:var(--mute); margin-bottom:6px }
-  .wiki-code pre { margin:0 0 8px; padding:10px 12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); font:13px/1.6 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+  .wiki-code pre { margin:0 0 8px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb, var(--ink) 7%, transparent); border:1px solid transparent; font:13px/1.6 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere }
   .wiki-contexts { list-style:none; margin:0 16px 14px; padding:0; display:flex; flex-direction:column; gap:4px }
   .wiki-context { display:flex; align-items:baseline; gap:10px; width:100%; text-align:left; font:inherit; font-size:14px; border:0; background:none; padding:4px 0; cursor:pointer; color:var(--accent-ink) }
   .wiki-context .wiki-headline { flex:1; min-width:0; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
@@ -359,7 +465,10 @@
   select:disabled { cursor:default; opacity:.6 }
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3px }
   button:disabled { opacity:.5; cursor:default }
-  .control { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; font:inherit; font-size:13px; font-weight:500; line-height:1.2; color:var(--ink); background:var(--btn); border:1px solid var(--line); border-radius:var(--radius); padding:0 12px; box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s var(--spring) }
+  .control { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; font:inherit; font-size:13px; font-weight:500; line-height:1.2; color:var(--ink); background:var(--btn-face); border:1px solid transparent; border-radius:var(--radius); padding:0 12px; box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s var(--spring) }
+  /* 말풍선, 질문 원문, 실패 상자 안의 무테 버튼은 버튼 면이 말풍선 면과 같아지므로 반투명 잉크 면 */
+  .a :is(.control, .icon-btn, .pill), .thread-source :is(.control, .icon-btn, .pill):not(.thread-pin[aria-pressed="true"]), .event-error .control { background:color-mix(in srgb, var(--ink) 10%, transparent) }
+  .a .control.term-find { background:var(--accent) }
   /* 버튼 호버(한 곳): 바탕 노랑, 글과 아이콘 --on-accent. 이미 노란 강조 버튼은 한 단계 진한 노랑. 비활성 버튼, 목록 줄과 카드(세션 카드, 선택지, 작업 카드, 앱 이름)는 대상이 아니다.
      터치 기기에서 눌린 뒤 노랑이 남지 않게 hover 가 되는 기기에서만. :is 안의 #mobileNav 는 id 로 정한 버튼 바탕(#reviewBack 등)보다 우선하게 한다. */
   @media (hover:hover) {
@@ -380,7 +489,7 @@
   #preferences[open] > summary::after { transform:rotate(-135deg); margin:4px 4px 0 0 }
   #preferences > summary h3 { margin:0 }
   #preferences[open] > summary { margin-bottom:12px }
-  .a details summary { cursor:pointer; color:var(--accent-ink) }
+  .a details summary { cursor:pointer; color:var(--accent-ink-bubble) }
   .mode-table { width:100%; border-collapse:collapse; font-size:var(--fs-body); margin-bottom:10px }
   .mode-table th, .mode-table td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line) }
   .mode-table thead th { color:var(--mute); font-weight:500; font-size:var(--fs-sub) }
@@ -400,7 +509,7 @@
   #modelPrices dt { color:var(--mute) }
   #modelPrices dd { margin:0; font-variant-numeric:tabular-nums }
   #modelScopeBox > summary { cursor:pointer; color:var(--accent-ink); padding:4px 0 }
-  #modelScopeList { display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto; margin:8px 0; padding:8px 10px; border:1px solid var(--line); border-radius:8px }
+  #modelScopeList { display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto; margin:8px 0; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:var(--bg) }
   #modelScopeList:empty { display:none }
   #modelScopeList label { display:flex; align-items:flex-start; gap:8px; margin:0; overflow-wrap:anywhere }
   #modelForm #modelScopeList input { width:auto; flex:none; margin:4px 0 0 }
@@ -413,13 +522,13 @@
   .a .ex, .a li { white-space:pre-wrap }
   .a details { margin-top:10px }
   /* 원문 보기: 왼쪽 서랍. 세션 목록 + 작업 내용 칸을 덮고 대화는 그대로 보인다(--evidence-w 는 열 때 계산). */
-  #evidencePanel { position:fixed; z-index:20; top:0; left:0; bottom:0; width:var(--evidence-w, min(560px, 100%)); max-width:100%; box-sizing:border-box; background:var(--panel); border-right:1px solid var(--line); box-shadow:8px 0 30px #0003; display:flex; flex-direction:column; animation:drawer-in .22s ease-out }
+  #evidencePanel { position:fixed; z-index:20; top:0; left:0; bottom:0; width:var(--evidence-w, min(560px, 100%)); max-width:100%; box-sizing:border-box; background:var(--panel); border-right:1px solid transparent; box-shadow:8px 0 30px #0003; display:flex; flex-direction:column; animation:drawer-in .22s ease-out }
   @keyframes drawer-in { from { transform:translateX(-100%) } }
   #evidencePanel header { padding:14px 16px }
   #evidenceBody { overflow:auto; padding:16px; flex:1 }
-  .evidence-block { margin:12px 0; border:1px solid var(--line); border-radius:8px; padding:12px }
+  .evidence-block { margin:12px 0; border:1px solid transparent; border-radius:8px; padding:12px; background:var(--bg) }
   .evidence-block p { overflow-wrap:anywhere }
-  .evidence-block.selected { border-color:var(--accent) }
+  .evidence-block.selected { background:var(--sel-face) }
   /* 에이전트·사용자 원문은 Markdown으로 그린다. 한 줄 바꿈도 원문처럼 살린다. Nerd Font 기호는 설치된 글꼴로 보인다. */
   .evidence-original { margin-top:8px; font-family:"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Symbols Nerd Font", "Symbols Nerd Font Mono", "JetBrainsMono Nerd Font", "MesloLGS NF", "Hack Nerd Font", sans-serif }
   html:lang(zh-CN) .evidence-original { font-family:"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, "Pretendard Variable", Pretendard, "Symbols Nerd Font", "Symbols Nerd Font Mono", "JetBrainsMono Nerd Font", "MesloLGS NF", "Hack Nerd Font", sans-serif }
@@ -432,7 +541,11 @@
   .event-title { font-size:14px; line-height:1.45; margin:0 0 6px; font-weight:400; min-width:0 }
   .event-state { margin-bottom:8px; color:var(--mute); font-size:13px }
   .event-state:empty { display:none }
-  .ev.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) }
+  .ev.on { background:var(--sel-face) } .ev.on:hover { background:var(--sel-face) }
+  .ev:is(:hover, .on) { --mute:var(--ink-soft) }
+  .ev.error { background:var(--err-face); --mute:var(--ink-soft) }
+  /* 선택 카드 면 위에서 계획 칩과 선택지 번호가 묻히지 않게 한 단계 짙은 계획색으로 */
+  .ev.on :is(.cat.plan, .option-badge), .pip-card.on .cat.plan { background:var(--cat-plan-on) }
   /* 작은 창: 작업 내용(미니) + 선택 카드 대화. 좁으면 위/아래, 720px 이상이면 좌/우. 비중 35:65 */
   .pip-body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); height:100vh; padding:0; font-size:14px }
   .pip-head { display:flex; align-items:center; gap:8px; height:44px; padding:0 8px 0 12px; border-bottom:1px solid var(--line); background:var(--panel) }
@@ -450,10 +563,10 @@
   .pip-pane-title h2 { flex:1; min-width:0; margin:0; font:inherit; color:inherit; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pip-pane-title small { font-weight:400; font-variant-numeric:tabular-nums }
   .pip-chat-head h2 { color:var(--ink); font-size:13px }
-  .pip-cards { flex:1; min-height:0; overflow:auto; padding:8px; display:flex; flex-direction:column; gap:6px }
-  .pip-card { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font:inherit; font-size:14px; line-height:1.45; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 10px; cursor:pointer }
-  .pip-card:hover { border-color:var(--accent) }
-  .pip-card.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) }
+  .pip-cards { flex:1; min-height:0; overflow:auto; padding:8px; display:flex; flex-direction:column; gap:6px; background:var(--work-bed) }
+  .pip-card { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font:inherit; font-size:14px; line-height:1.45; color:var(--ink); background:var(--panel); border:1px solid transparent; border-radius:8px; padding:7px 10px; cursor:pointer }
+  .pip-card:hover { background:var(--hover-face) }
+  .pip-card.on { background:var(--sel-face) } .pip-card:is(:hover, .on) { --mute:var(--ink-soft) }
   .pip-card .cat { flex:none; height:20px; font-size:11px; padding:0 7px 0 5px } .pip-card .cat svg { width:12px; height:12px }
   .pip-card-title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pip-fav { flex:none; display:block; width:14px; height:14px; color:var(--accent-ink) } .pip-fav svg { display:block; width:14px; height:14px; fill:var(--accent) }
@@ -485,7 +598,7 @@
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
      본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
      태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
-  #settings, #welcome { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
+  #settings, #welcome { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; box-shadow:0 10px 40px #0003 }
   #welcome { width:min(520px, calc(100% - 32px)); margin-block:12vh auto }
   @media (max-width:1024px), (pointer:coarse) { #settings, #welcome { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
   #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome select, #welcome input, #welcome .control, #welcome form button, #welcome label { font-size:var(--fs-body) }
@@ -509,22 +622,27 @@
   .settings-tabs::-webkit-scrollbar { display:none }
   .settings-tabs [role=tab] { flex:1 0 auto; min-width:64px; font:inherit; font-size:var(--fs-body); font-weight:500; white-space:nowrap; color:var(--mute); background:none; border:0; border-radius:var(--radius); padding:0 12px; cursor:pointer; transition:color .15s, background-color .2s, box-shadow .2s }
   .settings-tabs [role=tab]:focus-visible { color:var(--ink) }
-  .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink); background:light-dark(var(--panel), #3a3a3a); box-shadow:var(--shadow-sm) }
+  .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink); background:light-dark(var(--panel), var(--btn-in)); box-shadow:var(--shadow-sm) }
   .size-row { margin:0; gap:10px }
   .size-row input { flex:none; width:90px; padding:0 12px }
   .size-unit { color:var(--mute); font-size:var(--fs-sub) }
-  .set-card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:var(--panel); box-shadow:var(--shadow-xs) }
+  .set-card { border:1px solid transparent; border-radius:12px; padding:16px 18px; background:var(--card-in); box-shadow:none }
   .look-rows { display:grid; gap:10px; margin-bottom:10px }
-  .set-card.key { border:2px solid var(--accent) }
+  .set-card.key { border:2px solid transparent; background:var(--sel-face) }
+  .set-card :is(.control, .icon-btn), #welcome :is(.control, .icon-btn), .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
+  .set-card .control.term-find, .set-card .icon-btn.on { background:var(--accent) }
+  /* 색 테마 견본: 고른 팔레트의 칩 4색. 글자 없는 장식이라 보조 기술에는 숨긴다. */
+  .palette-swatch { flex:none; display:inline-flex; gap:4px } .palette-swatch i { width:12px; height:12px; border-radius:50% }
+  .palette-swatch i:nth-child(1) { background:var(--cat-plan) } .palette-swatch i:nth-child(2) { background:var(--cat-result) } .palette-swatch i:nth-child(3) { background:var(--cat-question) } .palette-swatch i:nth-child(4) { background:var(--cat-current) }
   /* 설정 연결 탭: 다른 컴퓨터 연결 */
   .peer-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px }
   .peer-list:empty { display:none }
-  .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px }
+  .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:var(--bg) }
   .peer-main { flex:1; min-width:0; display:grid; gap:2px }
   .peer-name { font-size:var(--fs-body); font-weight:550 }
   .peer-sub { font-size:var(--fs-sub); color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .peer-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--blk) }
-  .peer-dot.on { background:var(--done) }
+  .peer-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--bad) }
+  .peer-dot.on { background:var(--ok) }
   .peer-tag { flex:none; font-size:var(--fs-sub); color:var(--mute) }
   .peer-empty { font-size:var(--fs-sub); color:var(--mute) }
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
@@ -540,20 +658,22 @@
   .set-list li { margin:2px 0 }
   /* shadcn Checkbox: 16px, 둥근 4px, 고르면 노란 바탕에 lucide check */
   input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; display:inline-grid; place-content:center; inline-size:16px; block-size:16px; margin:0; padding:0; border:1px solid color-mix(in srgb, var(--mute) 60%, transparent); border-radius:4px; background:var(--btn); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s }
-  input[type=checkbox]:checked { border-color:var(--accent); background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px 12px no-repeat }
+  input[type=checkbox]:checked { border-color:var(--accent); background:var(--accent) }
+  input[type=checkbox]:checked::after { content:""; inline-size:12px; block-size:12px; background:var(--on-accent); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px 12px no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px 12px no-repeat }
   /* shadcn Switch(32x18.4, 손잡이 16px)에 beUI Switch 처럼 튀는 손잡이 */
   /* 스위치 테두리: 꺼져도 자리가 보이게 다크는 노랑, 라이트는 갈색(--accent-ink). 켜진 상태도 같은 테두리. */
   input[type=checkbox].switch { position:relative; inline-size:32px; block-size:18.4px; border:1px solid var(--accent-ink); border-radius:999px; background:var(--line); transition:background-color .2s }
   input[type=checkbox].switch::before { content:""; position:absolute; top:50%; left:0; inline-size:16px; block-size:16px; border-radius:50%; background:light-dark(#fff, #ececea); box-shadow:0 1px 2px rgb(0 0 0 / .25); transform:translate(0, -50%); transition:transform .3s var(--spring) }
   input[type=checkbox].switch:checked { background:var(--accent) }
-  input[type=checkbox].switch:checked::before { background:#fff; transform:translate(14px, -50%) }
+  input[type=checkbox].switch:checked::after { content:none }
+  input[type=checkbox].switch:checked::before { background:var(--on-accent); transform:translate(14px, -50%) }
   input[type=checkbox]:disabled { cursor:default; opacity:.5 }
   #workspace { flex:1; min-height:0; display:grid }
   #flowPane, #chatPane { display:flex; flex-direction:column; min-height:0; min-width:0 }
   .pane-title { flex:none; box-sizing:border-box; height:var(--bar-sub); display:flex; align-items:center; margin:0; padding:0 16px; font-size:13px; font-weight:500; color:var(--mute); border-bottom:1px solid var(--line) }
   .pane-notice { padding:8px 16px 0 } .pane-notice:empty { display:none }
   /* 카드를 펼쳐 스크롤이 생겨도 카드 폭이 변하지 않게 세로 스크롤 자리를 항상 잡는다. scrollbar-gutter 는 구형 WebKit(macOS 15.2 미만)에 없어 overflow-y:scroll 로 둔다. 겹침형 스크롤바에서는 자리를 차지하지 않는다. */
-  #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px; display:flex; flex-direction:column; gap:10px }
+  #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px; display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
   #flow .ev { max-width:none }
   .q-focus { display:block; font-size:12px; color:var(--mute); margin-bottom:2px }
   .composer { display:flex; align-items:flex-end; gap:6px; padding:5px 5px 5px 4px; border:1px solid var(--line); border-radius:24px; background:var(--btn) }
@@ -576,16 +696,16 @@
   .explain-menu { position:relative }
   .composer .explain-menu { flex:none; margin-bottom:3px }
   .composer .steer-btn { height:28px; min-height:0; padding:0 12px; margin-bottom:3px; display:inline-flex; align-items:center }
-  .explain-menu summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; height:28px; line-height:1; box-sizing:border-box; cursor:pointer; font-size:13px; white-space:nowrap; border:1px solid var(--line); background:var(--btn); border-radius:999px; padding:0 11px }
+  .explain-menu summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; height:28px; line-height:1; box-sizing:border-box; cursor:pointer; font-size:13px; white-space:nowrap; border:1px solid transparent; background:var(--btn-face); border-radius:999px; padding:0 11px }
   .explain-menu summary::-webkit-details-marker { display:none }
-  .explain-menu .chips { position:absolute; z-index:5; bottom:calc(100% + 10px); right:-40px; flex-direction:column; align-items:stretch; min-width:240px; margin:0; padding:8px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 24px #0002 }
+  .explain-menu .chips { position:absolute; z-index:5; bottom:calc(100% + 10px); right:-40px; flex-direction:column; align-items:stretch; min-width:240px; margin:0; padding:8px; background:var(--pop-face); border:1px solid transparent; border-radius:10px; box-shadow:0 0 14px light-dark(#0002, #0008), 0 10px 30px light-dark(#0002, #000a) }
   .explain-menu .chips button { text-align:left }
   .steer-lines { display:flex; flex-direction:column; gap:2px; align-self:flex-end; max-width:70% }
   .steer-lines:empty { display:none }
   .steer-line { color:var(--mute); font-size:12px; text-align:right; padding:0 12px; overflow-wrap:anywhere }
   .queue-list { display:flex; flex-direction:column; gap:6px; margin-bottom:10px }
   .queue-list:empty { display:none }
-  .queue-item { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:10px; padding:6px 10px; background:var(--btn); font-size:13px }
+  .queue-item { display:flex; align-items:center; gap:8px; border:1px solid transparent; border-radius:10px; padding:6px 10px; background:var(--btn-face); font-size:13px }
   .queue-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .queue-item .control { flex:none; min-height:26px; padding:0 8px; font-size:12px }
   .draft-notice { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--mute); margin-bottom:8px }
@@ -593,11 +713,10 @@
   .draft-notice .control { min-height:24px; padding:0 8px; font-size:12px }
   .steer-btn { flex:none; white-space:nowrap }
   /* 카테고리 색과 아이콘 */
-  :root { --cat-question:light-dark(#b45309,#f3a64d); --cat-result:light-dark(#15803d,#6fd08f); --cat-plan:light-dark(#4f46e5,#a9a6f8); --pane-work:light-dark(#fafaf9,#111111) }
-  .cat { --cat:var(--mute); display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; font-size:12px; line-height:1; font-weight:500; color:var(--cat); background:color-mix(in srgb, var(--cat) 13%, transparent); border-radius:999px; padding:0 9px 0 7px; white-space:nowrap }
+  .cat { --cat:var(--cat-current); display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; font-size:12px; line-height:1; font-weight:500; color:var(--cc-ink); background:var(--cat); border-radius:999px; padding:0 9px 0 7px; white-space:nowrap }
   .cat svg { display:block }
   .cat svg { width:14px; height:14px; flex:none }
-  .cat.question { --cat:var(--cat-question) } .cat.result { --cat:var(--cat-result) } .cat.plan { --cat:var(--cat-plan) }
+  .cat.question { --cat:var(--cat-question); color:var(--cq-ink) } .cat.result { --cat:var(--cat-result); color:var(--cr-ink) } .cat.plan { --cat:var(--cat-plan); color:var(--cp-ink) }
   /* 즐겨찾기. 작업 내용 칸의 즐겨찾기 버튼과 카드의 별은 같은 세로줄에 선다(칸 오른쪽 여백 16px = 목록 여백 12px + 카드 테두리 1px + 3px).
      카드의 별은 배경 없는 버튼(shadcn ghost)이라 제목 글을 가리지 않고, 머리줄(22px)의 세로 중심에 선다. */
   .icon-btn.small { width:28px; height:28px } .icon-btn.small svg { width:15px; height:15px }
@@ -621,14 +740,18 @@
   body.side-collapsed aside h1 { height:auto; justify-content:center; padding:12px 0; border-bottom:0 }
   body.side-collapsed .brand, body.side-collapsed .filter-row, body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #sessions { display:none }
   /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 목록 머리, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
-  html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--platform) 30%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--project) 18%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
+  html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--tint) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--cat-result) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--cat-question) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
   html[data-material="glass"] aside { background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
   html[data-material="glass"] .drill-bar { background:transparent; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px) }
-  html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
-  html[data-material="glass"] aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn) 50%, transparent) }
+  html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--pop-face) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
+  html[data-material="glass"] aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn-face) 70%, transparent) }
   html[data-material="glass"] aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
   html[data-material="glass"] :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
   html[data-material="glass"] :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
+  /* 반투명 면 위에서는 칩 면과 현재 세션 카드를 한 단계 짙게 해 아이콘 3:1 을 지킨다 */
+  html[data-material="glass"] { --veil:light-dark(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) }
+  html[data-material="glass"] .current-session { background:color-mix(in srgb, var(--tint) 20%, transparent) }
+  html[data-material="glass"] .current-session > :is(.current-head, .session-path) { background:color-mix(in srgb, var(--tint) 16%, transparent) }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
   body.side-collapsed aside .icon-btn[data-tip]:hover::after, body.side-collapsed aside .icon-btn[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
   #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns .32s ease }
@@ -680,6 +803,16 @@
     #flow .ev:not(.on) .event-title { margin:0 }
   }
   @media (max-width:760px) { :root { --side-pad:12px } }
+  /* 고대비(forced-colors): 투명 선이 시스템 선으로 돌아오므로 선택 상태만 Highlight 로 구분하고, 선 없던 칩에는 윤곽을 준다. 다색 마크는 단색판으로. */
+  @media (forced-colors: active) {
+    .cat, .badge, .option-badge, .sess-code { border:1px solid transparent }
+    .ev.on, .pip-card.on, .evidence-block.selected, .set-card.key { border-color:Highlight; outline:1px solid Highlight }
+    .current-session { border-color:Highlight }
+    .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor }
+    .palette-swatch i { border:1px solid CanvasText }
+    input[type=checkbox]:checked::after { forced-color-adjust:none; background:CanvasText }
+    input[type=checkbox].switch:checked::before { forced-color-adjust:none; background:CanvasText }
+  }
 </style>
 <link rel="stylesheet" href="/assets/docent-markdown.css" />
 <link rel="stylesheet" href="/mobile.css" />
@@ -838,6 +971,7 @@
       <h3>{{t:settings.look.title}}</h3>
       <div class="look-rows">
         <div class="depth-row"><label for="theme">{{t:settings.look.theme}}</label><select id="theme"><option value="auto">{{t:settings.look.theme.auto}}</option><option value="light">{{t:settings.look.theme.light}}</option><option value="dark">{{t:settings.look.theme.dark}}</option></select></div>
+        <div class="depth-row"><label for="palette">{{t:settings.look.palette}}</label><select id="palette"><option value="amber">{{t:settings.look.palette.amber}}</option><option value="violet">{{t:settings.look.palette.violet}}</option><option value="blue">{{t:settings.look.palette.blue}}</option><option value="mono">{{t:settings.look.palette.mono}}</option></select><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
         <div class="depth-row"><label for="material">{{t:settings.look.material}}</label><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></div>
       </div>
       <p class="notice">{{t:settings.look.notice}}</p>
@@ -1086,7 +1220,7 @@ $("#settingsBtn").onclick = () => {
   loadPeers();
 };
 $("#settingsClose").onclick = () => $("#settings").close();
-const THEMES = ["auto", "dark", "light"];
+const THEMES = ["auto", "dark", "light"], PALETTES = ["amber", "violet", "blue", "mono"];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (text, action, cls = "control") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
 /*
@@ -1136,7 +1270,7 @@ const lucide = (inner) => `<svg class="lc" viewBox="0 0 24 24" fill="none" strok
 const saved = (key) => { try { return localStorage.getItem(`docent.${key}`); } catch { return null; } };
 const remember = (key, value) => { try { localStorage.setItem(`docent.${key}`, value); } catch {} };
 let current = null, sessions = [], profiles = [], profileId = "default", profilesReady = false;
-let theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto", view = "chat";
+let theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto", palette = PALETTES.includes(saved("palette")) ? saved("palette") : "amber", view = "chat";
 let sessionRequest = 0, reviewRequest = 0, evidenceRequest = 0, sessionsRequest = 0;
 let refreshedAt = null, refreshFailed = false, glossary = [], historyLoading = false;
 const pastByThread = new Map(), preferencesPending = new Set();
@@ -1192,11 +1326,15 @@ const client = createSessionClient({
 const busy = () => Boolean(client.active);
 
 function applyTheme() {
+  const errLabel = JSON.stringify(t("web.error_badge"));
   for (const doc of [document, pipWindow?.document].filter(Boolean)) {
-    if (theme === "auto") delete doc.documentElement.dataset.theme;
-    else doc.documentElement.dataset.theme = theme;
+    const root = doc.documentElement;
+    if (theme === "auto") delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    root.dataset.palette = palette;
+    root.style.setProperty("--err-label", errLabel);
   }
-  $("#theme").value = theme;
+  $("#theme").value = theme; $("#palette").value = palette;
 }
 
 function setDraft(value, focus = false) {
@@ -1802,22 +1940,27 @@ let showAuto = saved("sessionShowAuto") === "1", workingOnly = false;
 // 세션마다 직접 정한 이름과 고정 여부(프로필별, 서버 저장). 키는 세션 id.
 let sessionPrefMap = new Map(), prefsRequest = 0, prefsWrites = 0, prefsWriteSeq = 0, sessionNoticeTimer = 0;
 
-// 에이전트와 기기 칩 아이콘: 외부 요청 없이 쓰는 단색(currentColor) 선 그림. 에이전트마다 알아볼 수 있는 단순한 표식.
-const svgIcon = (inner, fill = "none") => `<svg viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+// 에이전트와 기기 칩 아이콘: 외부 요청 없이 쓰는 인라인 SVG. Claude, Codex, Antigravity, Gemini 는 알아볼 수 있는 단순한 자체 표식(currentColor 선 그림)이고 색은 CSS 가 data-agent 로 칠한다.
+// OMP 는 omp.sh 사이트 마크(MIT), pi 는 공식 마크(MIT)다. 둘은 여러 색 면이고 호버와 고대비에서는 CSS 가 currentColor 단색판으로 바꾼다(ADR 0106, THIRD_PARTY_NOTICES.md).
+const svgIcon = (inner, fill = "none", agent = "") => `<svg${agent ? ` data-agent="${agent}"` : ""} viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const brandMark = (agent, viewBox, inner) => `<svg class="brand-mark" data-agent="${agent}" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`;
+let ompGradients = 0;
+// 같은 문서에 마크가 여러 개 떠도 서로의 그라디언트를 가리키지 않게 마크마다 id 를 새로 만든다.
+const ompMark = () => { const id = `omp-grad-${++ompGradients}`; return brandMark("omp", "9 13 47 44", `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--omp-a)"/><stop offset=".5" style="stop-color:var(--omp-b)"/><stop offset="1" style="stop-color:var(--omp-c)"/></linearGradient></defs><path class="om" fill="url(#${id})" d="M10 14h45v9h-9v33h-9V23h-9v22h-9V23h-9z"/>`); };
 const AGENT_ICONS = {
-  omp: svgIcon('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 9h8M10.5 9v6.5M13.5 9v4.5c0 1.2.7 2 2 2"/>'),
-  claude: svgIcon('<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>'),
-  codex: svgIcon('<path d="M7.5 18.5a4 4 0 0 1-.7-7.9 5.5 5.5 0 0 1 10.6-1.3 4.6 4.6 0 0 1-.4 9.2Z"/><path d="m9.5 11.5 2 1.5-2 1.5M13 15h2.5"/>'),
-  antigravity: svgIcon('<path d="M4 20c2.5-1 3.6-16 8-16s5.5 15 8 16c-2.8-.4-4.6-6-8-6s-5.2 5.6-8 6Z"/>'),
-  gemini: svgIcon('<path d="M12 3c.6 5 3.9 8.4 9 9-5.1.6-8.4 4-9 9-.6-5-3.9-8.4-9-9 5.1-.6 8.4-4 9-9Z"/>', "currentColor"),
-  pi: svgIcon('<path d="M5 7h14M9.5 7v11M15 7v8.5c0 1.5.9 2.5 2.5 2.5"/>'),
+  omp: ompMark,
+  claude: svgIcon('<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>', "none", "claude"),
+  codex: svgIcon('<path d="M7.5 18.5a4 4 0 0 1-.7-7.9 5.5 5.5 0 0 1 10.6-1.3 4.6 4.6 0 0 1-.4 9.2Z"/><path d="m9.5 11.5 2 1.5-2 1.5M13 15h2.5"/>', "none", "codex"),
+  antigravity: svgIcon('<path d="M4 20c2.5-1 3.6-16 8-16s5.5 15 8 16c-2.8-.4-4.6-6-8-6s-5.2 5.6-8 6Z"/>', "none", "antigravity"),
+  gemini: svgIcon('<path d="M12 3c.6 5 3.9 8.4 9 9-5.1.6-8.4 4-9 9-.6-5-3.9-8.4-9-9 5.1-.6 8.4-4 9-9Z"/>', "currentColor", "gemini"),
+  pi: brandMark("pi", "165 165 470 470", '<path class="pa" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path class="pb" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path class="pc" d="M517.36 400H634.72V634.72H517.36Z"/>'),
 };
 const AGENT_FALLBACK = lucide('<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>');
 const MACHINE_ICON = lucide('<path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/>');
 const FOLDER_ICON = lucide('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>');
 const CHEVRON_RIGHT_SVG = lucide('<path d="m9 18 6-6-6-6"/>');
 const CHEVRON_DOWN_SVG = lucide('<path d="m6 9 6 6 6-6"/>');
-const agentIcon = (provider) => AGENT_ICONS[provider] ?? AGENT_FALLBACK;
+const agentIcon = (provider) => { const icon = AGENT_ICONS[provider]; return typeof icon === "function" ? icon() : (icon ?? AGENT_FALLBACK); };
 const autoLabel = (s) => (Object.hasOwn(AUTO_LABEL, String(s.auto)) ? t(`session.auto.${s.auto}`) : t("web.auto"));
 
 /** 세션 카드에 보여 줄 항목(이 기기에 저장, ADR 0035 처럼 서버에는 쓰지 않는다). 기본은 예전 카드와 같은 정보 전부. */
@@ -2770,7 +2913,7 @@ function renderEvent(ev) {
   if (typeof ev.thread !== "string" || !ev.thread || typeof ev.focus?.text !== "string" || !ev.focus.text.trim()) return;
   const thread = ev.thread, key = thread;
   if (eventCards.has(key)) return;
-  const card = el("article", `ev ${ev.kind}${ev.past ? " past" : ""}`); card.dataset.eventType = ev.sub;
+  const card = el("article", `ev ${ev.kind}`); card.dataset.eventType = ev.sub;
   const focus = { label: ev.focus.label || EVENT_LABEL[ev.sub], text: ev.focus.text, card, thread };
   card.focus = focus; card.thread = thread;
   card.source = { text: ev.text, options: Array.isArray(ev.options) ? ev.options : [] };
@@ -3157,9 +3300,14 @@ $("#contentSize").addEventListener("change", () => {
 /** 화면 설정(ADR 0091, Rex 에서 가져옴): 재질(클래식, 글래스), 세션 목록 밀도, 사이드바 글자. 이 기기에만 기억한다. */
 const LOOK = { material: ["classic", "glass"], density: ["comfortable", "compact"], sideFont: ["14", "15", "16"] };
 function applyLook() {
-  const root = document.documentElement, value = (key) => oneOf(saved(key), LOOK[key], LOOK[key][0]);
-  root.dataset.material = value("material"); root.dataset.density = value("density");
-  root.style.setProperty("--side-fs", `${value("sideFont")}px`);
+  const value = (key) => oneOf(saved(key), LOOK[key], LOOK[key][0]);
+  for (const doc of [document, pipWindow?.document].filter(Boolean)) {
+    const root = doc.documentElement;
+    // 글래스 재질은 세션 사이드바와 본문 바탕에만 쓰이므로 작은 창(PiP)에는 넣지 않는다(PiP 를 직접 열어 보지 못해 깨질 위험을 피함).
+    if (doc === document) root.dataset.material = value("material");
+    root.dataset.density = value("density");
+    root.style.setProperty("--side-fs", `${value("sideFont")}px`);
+  }
   for (const key of Object.keys(LOOK)) $(`#${key}`).value = value(key);
 }
 for (const key of Object.keys(LOOK)) $(`#${key}`).onchange = () => { remember(key, $(`#${key}`).value); applyLook(); };
@@ -3517,7 +3665,7 @@ async function togglePip() {
     win.addEventListener("pagehide", () => releasePip(win), { once: true, signal: pipListeners.signal });
     pipUI = ui;
     placeholderFit.observe(ui.input);
-    applyContentFont(); applyTheme(); syncComposer();
+    applyContentFont(); applyTheme(); applyLook(); syncComposer();
     updatePipButton();
   } catch (e) {
     if (win) { win.close(); releasePip(win); }
@@ -3812,6 +3960,14 @@ $("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
 $("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
+$("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "amber"; applyTheme(); remember("palette", palette); };
+// 다른 탭에서 바꾼 테마, 색 테마, 재질, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
+window.addEventListener("storage", (event) => {
+  if (event.key && !["docent.theme", "docent.palette", "docent.material", "docent.density", "docent.sideFont"].includes(event.key)) return;
+  theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto";
+  palette = PALETTES.includes(saved("palette")) ? saved("palette") : "amber";
+  applyTheme(); applyLook();
+});
 $("#refreshBtn").onclick = async () => {
   const c = capture();
   $("#refreshBtn").disabled = true;

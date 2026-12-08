@@ -85,6 +85,8 @@ const SAMPLE = SAMPLES[LANGUAGE];
 
 const spread = (values) => Math.max(...values) - Math.min(...values);
 const rgb = (text) => (String(text).match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+const luminance = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const contrast = (a, b) => { const [x, y] = [luminance(rgb(a)), luminance(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const zero = (value) => value === "normal" || parseFloat(value) === 0;
 const issues = (list) => (list.length ? list.join("; ") : "없음");
 
@@ -100,7 +102,7 @@ const RULES = [
 	{ name: "소제목 크기", rule: "headingFontPx 를 bodyFontPx 로 나눈 값이 1.2 이상", pass: (m) => m.headingFontPx / m.bodyFontPx >= 1.2 - 1e-9, show: (m) => `${(m.headingFontPx / m.bodyFontPx).toFixed(2)}배` },
 	{ name: "한 줄 글자 수", rule: "approxCharsPerLine 이 charsPerLineLimit 이하 (ko 한글 44, zh-CN 한자 44, en 라틴 90)", pass: (m) => m.approxCharsPerLine <= m.charsPerLineLimit, show: (m) => `${m.charsPerLineScript} 약 ${m.approxCharsPerLine}자 (상한 ${m.charsPerLineLimit})` },
 	{ name: "답 아래 영역", rule: "headlineToExplainPx 가 paragraphGapPx 이하이고, explainToDetailsPx 와 detailsToActionsPx 가 paragraphGapPx 보다 크고, actionsToMetaPx 가 12 이상이고, actionButtonGapPx 가 8 이상", pass: (m) => m.headlineToExplainPx <= m.paragraphGapPx && m.explainToDetailsPx > m.paragraphGapPx && m.detailsToActionsPx > m.paragraphGapPx && m.actionsToMetaPx >= 12 && m.actionButtonGapPx >= 8, show: (m) => `${m.headlineToExplainPx}, ${m.explainToDetailsPx}, ${m.detailsToActionsPx}, ${m.actionsToMetaPx}px` },
-	{ name: "용어 뜻 찾기 강조", rule: "termButton.background 가 노란색 계열이고 termButton.color 가 검정에 가까움", pass: (m) => { const [r, g, b] = rgb(m.termButton.background), text = rgb(m.termButton.color); return r >= 200 && g >= 150 && b <= 120 && text.slice(0, 3).every((v) => v <= 60); }, show: (m) => `${m.termButton.background} 위 ${m.termButton.color}` },
+	{ name: "용어 뜻 찾기 강조", rule: "termButton.background 가 현재 색 테마의 강조색(--accent)과 같고 termButton.color 가 --on-accent 와 같으며 둘의 대비가 4.5 이상 (기본 색 테마 amber 에서는 노란 바탕에 검정에 가까운 글씨)", pass: (m) => m.termButton.background === m.termButton.accent && m.termButton.color === m.termButton.onAccent && contrast(m.termButton.background, m.termButton.color) >= 4.5, show: (m) => `${m.termButton.background} 위 ${m.termButton.color}` },
 	{ name: "입력창 한 줄 정렬", rule: "composer.single 에서 textarea, quickQuestion, send 의 centerY 가 서로 1px 이내이고 composer 의 centerY 와도 1.5px 이내", pass: (m) => { const c = m.composer.single; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.send.centerY]) <= 1 && spread([c.composer.centerY, c.send.centerY]) <= 1.5; }, show: (m) => { const c = m.composer.single; return [c.textarea, c.quickQuestion, c.send].map((b) => b.centerY).join(", "); } },
 	{ name: "입력창 여러 줄 정렬", rule: "composer.multi 에서 quickQuestion 과 send 의 centerY 가 1px 이내이고, send 의 bottom 이 composer 의 bottom 보다 3px 이상 8px 이하 위", pass: (m) => { const c = m.composer.multi, gap = c.composer.bottom - c.send.bottom; return spread([c.quickQuestion.centerY, c.send.centerY]) <= 1 && gap >= 3 && gap <= 8; }, show: (m) => { const c = m.composer.multi; return `${c.quickQuestion.centerY}, ${c.send.centerY}, 아래 여백 ${Math.round(c.composer.bottom - c.send.bottom)}px`; } },
 	{ name: "바로잡기 표시 중 정렬", rule: "composer.steer 에서 textarea, quickQuestion, steer, send 의 centerY 가 모두 1px 이내", pass: (m) => { const c = m.composer.steer; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.steer.centerY, c.send.centerY]) <= 1; }, show: (m) => { const c = m.composer.steer; return [c.textarea, c.quickQuestion, c.steer, c.send].map((b) => b.centerY).join(", "); } },
@@ -136,6 +138,7 @@ async function pageMeasure(sample) {
 	await wait(400);
 	const gap = (x, y) => Math.round(y.getBoundingClientRect().top - x.getBoundingClientRect().bottom);
 	const cs = (el) => getComputedStyle(el);
+	const probe = (prop, value) => { const d = document.createElement("i"); d.style[prop] = value; document.body.append(d); const v = getComputedStyle(d)[prop]; d.remove(); return v; };
 	const ps = [...ex.querySelectorAll("p:not(.md-lead)")], h3 = ex.querySelector("h3"), lead = ex.querySelector(".md-lead"), lis = [...ex.querySelectorAll("li")];
 	const fs = parseFloat(cs(ps[0]).fontSize), lh = parseFloat(cs(ps[0]).lineHeight);
 	// 한 줄 길이는 글 줄(문단) 너비로 잰 한 줄에 들어가는 글자 수다. 표와 코드는 답 칸 전체 너비를 쓸 수 있다.
@@ -152,7 +155,7 @@ async function pageMeasure(sample) {
 		headlineToExplainPx: gap(head, ex), explainToDetailsPx: gap(ex, details), detailsToActionsPx: gap(details, actions), actionsToMetaPx: gap(actions, meta),
 		actionButtonGapPx: Math.round(actions.children[1].getBoundingClientRect().left - actions.children[0].getBoundingClientRect().right),
 		approxCharsPerLine: Math.round(ps[0].getBoundingClientRect().width / charWidth), charsPerLineLimit: sample.charsPerLine, charsPerLineScript: sample.script,
-		termButton: { background: cs(actions.children[0]).backgroundColor, color: cs(actions.children[0]).color },
+		termButton: { background: cs(actions.children[0]).backgroundColor, color: cs(actions.children[0]).color, accent: probe("backgroundColor", "var(--accent)"), onAccent: probe("color", "var(--on-accent)") },
 		weights: { headline: Number(cs(head.querySelector(".answer-headline")).fontWeight), heading: Number(cs(h3).fontWeight), boldLead: Number(cs(lead.querySelector("strong") ?? lead).fontWeight), body: Number(cs(ps[0]).fontWeight) },
 	};
 	const pipCard = document.createElement("button"); pipCard.className = "pip-card";
