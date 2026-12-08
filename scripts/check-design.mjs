@@ -188,7 +188,7 @@ async function pageMeasure(sample) {
 async function layoutMeasure(side) {
 	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	const $ = (s) => document.querySelector(s);
-	const name = (el) => (el.textContent.trim() || el.getAttribute("aria-label") || el.id || el.className).replace(/\s+/g, " ").slice(0, 32);
+	const name = (el) => (el.textContent.trim() || el.getAttribute("aria-label") || el.id || String(el.className.baseVal ?? el.className)).replace(/\s+/g, " ").slice(0, 32);
 	const rect = (el) => el.getBoundingClientRect();
 	const shown = (el) => { const r = rect(el); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
 	const pen = document.createElement("canvas").getContext("2d");
@@ -215,6 +215,23 @@ async function layoutMeasure(side) {
 	}
 	if (overflow() > 0) out.buttons.push(`문서 가로 넘침 ${overflow()}px`);
 
+	// 대화 제목 줄(데스크톱, 대화 스레드가 열린 상태 포함): 갱신 시각과 버튼이 대화 창 안에 있고 서로, 제목과 겹치지 않고, 버튼은 눌려 찌그러지지 않고, 글은 잘리지 않는다.
+	if (!matchMedia("(max-width:600px)").matches) {
+		const ask = $("#sessionThreadBtn");
+		if (ask && shown(ask)) { ask.click(); await wait(250); }
+		const pane = $("#chatPane"), head = $("#chatPane .chat-head");
+		if (!shown($("#threadClose"))) out.buttons.push("대화 제목 줄 검사: 스레드가 열린 상태를 만들지 못함");
+		const items = [...head.querySelectorAll("#chatTitle, #chatSub, #threadStar, #threadClose, #refreshed, .header-actions .icon-btn")].filter((el) => shown(el));
+		for (const el of items) {
+			if (outside(el, pane)) out.buttons.push(`대화 제목 줄 밖 ${name(el)}`);
+			if (el.matches(".icon-btn") && rect(el).width < 31.5) out.buttons.push(`대화 제목 줄 버튼 찌그러짐 ${name(el)} ${Math.round(rect(el).width)}px`);
+			if (el.id !== "chatSub" && clipped(el)) out.buttons.push(`대화 제목 줄 글 잘림 ${name(el)}`);
+		}
+		items.sort((a, b) => rect(a).left - rect(b).left);
+		for (let i = 1; i < items.length; i++) if (rect(items[i - 1]).right > rect(items[i]).left + 0.5) out.buttons.push(`대화 제목 줄 겹침 ${name(items[i - 1])} / ${name(items[i])}`);
+		// 열린 스레드는 닫지 않는다(앞뒤 검사가 같은 화면 상태를 쓴다).
+	}
+
 	// 사이드바(220px)와 목록 설정 팝오버. 한 화면 배치(600px 이하)에서는 세션 화면으로 넘어가 팝오버만 잰다.
 	const mobile = matchMedia("(max-width:600px)").matches;
 	if (mobile) $('#mobileNav [data-view="sessions"]').click();
@@ -223,13 +240,15 @@ async function layoutMeasure(side) {
 		document.body.style.setProperty("--side-size", "220px");
 		await wait(150);
 		const aside = $("aside");
-		for (const el of aside.querySelectorAll("h1 .brand, h1 .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn")) {
+		for (const el of aside.querySelectorAll("h1 .brand, h1 .logo, h1 .wordmark, .filter-row .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn")) {
 			if (!shown(el)) continue;
 			if (outside(el, aside)) out.sidebar.push(`넘침 ${name(el)}`);
 		}
-		const brand = rect($(".brand")), tools = rect($(".aside-tools"));
-		if (brand.width && brand.right > tools.left + 0.5) out.sidebar.push("앱 이름과 오른쪽 아이콘 겹침");
-		for (const el of aside.querySelectorAll(".pane-label, .brand-name")) if (shown(el) && clipped(el)) out.sidebar.push(`잘림 ${name(el)}`);
+		// 영역 이름 줄에서 「세션」 이름과 오른쪽 아이콘 버튼이 겹치지 않아야 한다(이름은 줄지 않고 버튼은 오른쪽 끝). 맨 위 40px 띠의 로고와 워드마크는 사이드바 안에 있어야 한다.
+		const title = rect($(".filter-row .pane-label")), tools = rect($(".filter-row .aside-tools"));
+		if (!title.width || !tools.width) out.sidebar.push("영역 이름 줄의 이름이나 아이콘이 안 보임");
+		else if (title.right > tools.left + 0.5) out.sidebar.push("세션 이름과 오른쪽 아이콘 겹침");
+		for (const el of aside.querySelectorAll(".pane-label")) if (shown(el) && clipped(el)) out.sidebar.push(`잘림 ${name(el)}`);
 	}
 	$("#listMenu").open = true;
 	await wait(100);
