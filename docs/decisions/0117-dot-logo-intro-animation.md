@@ -12,3 +12,4 @@ Status: Accepted, 구현됨(2026-12-09, branch rust). ADR 0113 의 화면 로고
 1. 마크와 글자를 한 장의 점 글꼴로 합친다. 높이 14.4px, 점 간격 3px, 지름 2.4px 로 같다. D 마크는 글자 `DOCENT` 의 D 에 안쪽 사선 점 세 개(지름 1.8px)를 더한 모양이다.
 2. 둘을 동시에 보이지 않는다. 처음 열 때 `VIBECODER DOCENT` 를 0.8초 보인 뒤, D 를 뺀 글자가 D 에서 먼 쪽으로 차례로 줄어 사라지고, D 가 왼쪽 끝으로 미끄러지며 로고 폭이 224.4px 에서 11.4px 로 줄고, 마지막에 사선 점이 켜진다. 약 2초.
 3. 애니메이션 없는 기본 모습이 끝난 D 마크다. 동작 줄이기 설정과 접힌 사이드바에서는 처음부터 D 마크다. CSS 애니메이션만 쓰고 스크립트는 없다.
+4. 원본 파일(`docs/brand/`): `logo-mark.svg`(currentColor)와 `logo-mark-yellow.svg` 는 D 마크, `logo-wordmark.svg` 는 전체 글자, `logo-intro.svg` 는 같은 애니메이션을 담은 SVG. 마크와 글자를 나란히 둔 잠금 파일(lockup)은 쓰지 않으므로 지운다.
