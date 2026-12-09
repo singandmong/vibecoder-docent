@@ -1,4 +1,4 @@
-/* A single reading surface on phones. Desktop and PiP retain their own layout. */
+/* A single reading surface on phones. Desktop retains its own layout. */
 #mobileNav { display:none }
 #connectionNotice { position:fixed; z-index:40; bottom:env(safe-area-inset-bottom, 0px); left:0; right:0; margin:0; padding:10px 16px; background:var(--soft); color:var(--ink); text-align:center; font-size:14px }
 @media (max-width:600px) {
@@ -19,7 +19,7 @@
   body.side-collapsed .filter-row .pane-label { display:block }
   body.side-collapsed #sessions, body.side-collapsed #drillBar, body.side-collapsed #sessionNotice:not(:empty) { display:block }
   body.side-collapsed .aside-tools { flex-direction:row; margin-left:auto }
-  #sideToggle, #pipBtn, .resizer { display:none }
+  #sideToggle, .resizer { display:none }
   aside h1 { flex-wrap:nowrap; gap:6px }
   /* 머리줄(갱신 시각과 새로고침만 남음)과 앱 이름 줄은 같은 44px, 영역 이름 줄(세션, 작업 내용, 대화)은 같은 52px. */
   #mainHeader, aside h1, body.side-collapsed aside h1 { box-sizing:border-box; height:44px; min-height:44px; padding:0 12px }

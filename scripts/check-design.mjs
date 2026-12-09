@@ -106,7 +106,6 @@ const RULES = [
 	{ name: "입력창 한 줄 정렬", rule: "composer.single 에서 textarea, quickQuestion, send 의 centerY 가 서로 1px 이내이고 composer 의 centerY 와도 1.5px 이내", pass: (m) => { const c = m.composer.single; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.send.centerY]) <= 1 && spread([c.composer.centerY, c.send.centerY]) <= 1.5; }, show: (m) => { const c = m.composer.single; return [c.textarea, c.quickQuestion, c.send].map((b) => b.centerY).join(", "); } },
 	{ name: "입력창 여러 줄 정렬", rule: "composer.multi 에서 quickQuestion 과 send 의 centerY 가 1px 이내이고, send 의 bottom 이 composer 의 bottom 보다 3px 이상 8px 이하 위", pass: (m) => { const c = m.composer.multi, gap = c.composer.bottom - c.send.bottom; return spread([c.quickQuestion.centerY, c.send.centerY]) <= 1 && gap >= 3 && gap <= 8; }, show: (m) => { const c = m.composer.multi; return `${c.quickQuestion.centerY}, ${c.send.centerY}, 아래 여백 ${Math.round(c.composer.bottom - c.send.bottom)}px`; } },
 	{ name: "바로잡기 표시 중 정렬", rule: "composer.steer 에서 textarea, quickQuestion, steer, send 의 centerY 가 모두 1px 이내", pass: (m) => { const c = m.composer.steer; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.steer.centerY, c.send.centerY]) <= 1; }, show: (m) => { const c = m.composer.steer; return [c.textarea, c.quickQuestion, c.steer, c.send].map((b) => b.centerY).join(", "); } },
-	{ name: "작은 창 카드 제목", rule: "pipCardTitlePx 가 workCardTitlePx 와 같고 14 이상", pass: (m) => m.pipCardTitlePx === m.workCardTitlePx && m.pipCardTitlePx >= 14, show: (m) => `작은 창 ${m.pipCardTitlePx}px, 본문 카드 ${m.workCardTitlePx}px` },
 	{ name: "글자 굵기", rule: "weights 에서 body, headline, cardTitle 이 400 이고 heading 이 550 이고 boldLead 가 600", pass: (m) => { const w = m.weights; return w.body === 400 && w.headline === 400 && w.cardTitle === 400 && w.heading === 550 && w.boldLead === 600; }, show: (m) => { const w = m.weights; return `본문 ${w.body}, 결론 ${w.headline}, 카드 제목 ${w.cardTitle}, 소제목 ${w.heading}, 굵은 글씨 ${w.boldLead}`; } },
 	{ name: "모바일 화면 너비", rule: "mobile.samples 의 모든 항목에서 overflowPx 가 0 이하", pass: (m) => m.mobile.samples.every((s) => s.overflowPx <= 0), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view}: ${s.overflowPx}px`).join(", ") },
 	{ name: "모바일 터치와 입력 글자", rule: "mobile.minNavHeightPx 가 44 이상이고 mobile.inputFontPx 가 16 이상", pass: (m) => m.mobile.minNavHeightPx >= 44 && m.mobile.inputFontPx >= 16, show: (m) => `${m.mobile.minNavHeightPx}px, 입력 ${m.mobile.inputFontPx}px` },
@@ -158,13 +157,11 @@ async function pageMeasure(sample) {
 		termButton: { background: cs(actions.children[0]).backgroundColor, color: cs(actions.children[0]).color, accent: probe("backgroundColor", "var(--accent)"), onAccent: probe("color", "var(--on-accent)") },
 		weights: { headline: Number(cs(head.querySelector(".answer-headline")).fontWeight), heading: Number(cs(h3).fontWeight), boldLead: Number(cs(lead.querySelector("strong") ?? lead).fontWeight), body: Number(cs(ps[0]).fontWeight) },
 	};
-	const pipCard = document.createElement("button"); pipCard.className = "pip-card";
-	const pipTitle = document.createElement("span"); pipTitle.className = "pip-card-title"; pipTitle.textContent = sample.cardTitle;
-	const workTitle = document.createElement("div"); workTitle.className = "event-title"; workTitle.textContent = pipTitle.textContent;
-	pipCard.append(pipTitle); document.body.append(pipCard, workTitle);
-	metrics.pipCardTitlePx = parseFloat(cs(pipTitle).fontSize); metrics.workCardTitlePx = parseFloat(cs(workTitle).fontSize); metrics.weights.cardTitle = Number(cs(workTitle).fontWeight);
+	const workTitle = document.createElement("div"); workTitle.className = "event-title"; workTitle.textContent = sample.cardTitle;
+	document.body.append(workTitle);
+	metrics.weights.cardTitle = Number(cs(workTitle).fontWeight);
 	// 표본 답은 기하 검사와 스크린샷을 위해 대화에 남긴다.
-	pipCard.remove(); workTitle.remove();
+	workTitle.remove();
 	const box = (el) => { const r = el.getBoundingClientRect(); return { centerY: Math.round((r.top + r.height / 2) * 10) / 10, bottom: Math.round(r.bottom * 10) / 10 }; };
 	const q = document.querySelector("#q"), form = document.querySelector("#form"), quick = document.querySelector("#explainMenu summary"), send = document.querySelector("#send"), steer = document.querySelector("#steer");
 	const composer = () => ({ composer: box(form), textarea: box(q), quickQuestion: box(quick), send: box(send) });
@@ -221,7 +218,7 @@ async function layoutMeasure(side) {
 		if (ask && shown(ask)) { ask.click(); await wait(250); }
 		const pane = $("#chatPane"), head = $("#chatPane .chat-head");
 		if (!shown($("#threadClose"))) out.buttons.push("대화 제목 줄 검사: 스레드가 열린 상태를 만들지 못함");
-		const items = [...head.querySelectorAll("#chatTitle, #chatSub, #threadStar, #threadClose, #refreshed, .header-actions .icon-btn")].filter((el) => shown(el));
+		const items = [...head.querySelectorAll("#chatTitle, #chatSub, #threadClose, #refreshed, .header-actions .icon-btn")].filter((el) => shown(el));
 		for (const el of items) {
 			if (outside(el, pane)) out.buttons.push(`대화 제목 줄 밖 ${name(el)}`);
 			if (el.matches(".icon-btn") && rect(el).width < 31.5) out.buttons.push(`대화 제목 줄 버튼 찌그러짐 ${name(el)} ${Math.round(rect(el).width)}px`);
@@ -229,6 +226,8 @@ async function layoutMeasure(side) {
 		}
 		items.sort((a, b) => rect(a).left - rect(b).left);
 		for (let i = 1; i < items.length; i++) if (rect(items[i - 1]).right > rect(items[i]).left + 0.5) out.buttons.push(`대화 제목 줄 겹침 ${name(items[i - 1])} / ${name(items[i])}`);
+		const order = items.map((el) => el.id).slice(-3).join(" ");
+		if (order !== "refreshed refreshBtn threadClose") out.buttons.push(`대화 제목 줄 오른쪽 순서 ${order}`);
 		// 열린 스레드는 닫지 않는다(앞뒤 검사가 같은 화면 상태를 쓴다).
 	}
 

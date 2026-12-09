@@ -31,7 +31,7 @@
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
       --agent-claude:#b24724; --agent-codex:#221a33; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
       --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00; --glass-a:#c9b3ff; --glass-b:#ffd9cf; --glass-c:#e3d4ff;
-      --veil:rgb(34 26 51 / .09); --sel-face:#ede5ff; --hover-face:#f2f1f4; --err-face:#f1d8d7; --pane-shadow:4px 0 12px rgb(0 0 0 / .03);
+      --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7; --pane-shadow:4px 0 12px rgb(0 0 0 / .03);
     }
     html[data-theme="dark"] {
       --bg:#16121f; --panel:#201a2e; --surface:#1b1627; --line:#342b47; --ink:#efeaf7; --mute:#a89fbb; --ink-soft:#c7bfd8;
@@ -43,7 +43,7 @@
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
       --agent-claude:#f09375; --agent-codex:#efeaf7; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
       --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58; --glass-a:#c9b3ff; --glass-b:#5a2a24; --glass-c:#3f2f6b;
-      --veil:rgb(239 234 247 / .09); --sel-face:#3b3350; --hover-face:#2b2539; --err-face:#3b2839; --pane-shadow:4px 0 12px rgb(0 0 0 / .19);
+      --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839; --pane-shadow:4px 0 12px rgb(0 0 0 / .19);
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
@@ -109,7 +109,7 @@
     --pane-work:light-dark(#f4f3f9, #0f0a1c); --work-bed:light-dark(#e9e7f1, #0f0a1c); --bubble-face:light-dark(#edebf5, #2a2048); --pop-face:light-dark(#ffffff, #2d2250);
     --btn-face:light-dark(#e5e2ef, #30245a); --card-in:light-dark(#f3f2f8, #281e45); --btn-in:light-dark(#e9e6f2, #3a2c68);
     --cat-plan:light-dark(#c9f4f2, #0e4a4d); --cp-ink:light-dark(#00504f, #7ff8f4); --cat-result:light-dark(#ffd1f0, #5a1b4a); --cr-ink:light-dark(#7a0a5c, #ffa8e8);
-    --cat-question:light-dark(#ffd6c8, #5e2a1d); --cq-ink:light-dark(#7a2210, #ffc4af); --cat-current:light-dark(#f5edff, #593a88); --cc-ink:light-dark(#43237f, #f1e8ff);
+    --cat-question:light-dark(#ffd6c8, #5e2a1d); --cq-ink:light-dark(#7a2210, #ffc4af); --cat-current:light-dark(#ecdfff, #593a88); --cc-ink:light-dark(#43237f, #f1e8ff);
     --done:light-dark(#00656a, #5ff0e8); --run:light-dark(#a3157c, #ff9ae3); --activity:light-dark(#8a5600, #fede5d);
   }
   /* 7 tokyo: enkia 의 Tokyo Night(다크)와 Tokyo Night Light(라이트) 계열, MIT. 값은 원전을 바탕으로 직접 조정했다. */
@@ -136,7 +136,7 @@
     --cat-question:light-dark(#f6d5d3, #4f2236); --cq-ink:light-dark(#70213a, #ffb3c8); --cat-current:light-dark(#f3eef9, #4c4170); --cc-ink:light-dark(#48355f, #ece3ff);
     --done:light-dark(#286983, #9ccfd8); --run:var(--accent-ink); --activity:light-dark(#7f5000, #f6c177);
   }
-  /* 팔레트와 무관한 색: 오류(어느 팔레트에서나 빨강 350~8도, 옅은 면 + 깊은 글자 + 경고 기호), 연결 상태 점, 구동환경 정체성 색(라이트는 어둡게, 다크는 밝게 보정해 칩 면과 선택 행 위 3:1 이상). OMP 와 pi 마크의 세 색은 라이트에서만 어둡게 보정한다. */
+  /* 팔레트와 무관한 색: 오류(어느 팔레트에서나 빨강 350~8도, 옅은 면 + 깊은 글자 + 경고 기호), 연결 상태 점, 구동환경 정체성 색(라이트는 어둡게, 다크는 밝게 보정해 칩 면과 선택 행 위 3:1 이상). OMP 와 pi 마크의 세 색은 라이트에서만 어둡게 보정한다. 선택 면은 틴트를 옅게(라이트 15%, 다크 8%) 섞어 칩과 흐린 글자가 묻히지 않게 하고, 선택 표시는 --sel-line 1px 테두리가 맡는다(ADR 0115). 호버 면은 선택 면보다 옅다. */
   :root {
     --errfill:light-dark(#ff9aa2, #8a1c24); --errink:light-dark(#560508, #ffe0e3); --blk:light-dark(#b3261e, #ff8f87);
     --ok:light-dark(#1f8a4c, #65bd87); --bad:light-dark(#c62828, #f18080);
@@ -145,8 +145,9 @@
     --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
     --veil:color-mix(in srgb, var(--ink) 9%, transparent); --pane-shadow:4px 0 12px light-dark(#00000008, #00000030);
     --glass-a:var(--tint); --glass-b:var(--cat-result); --glass-c:var(--cat-question);
-    --sel-face:light-dark(color-mix(in srgb, var(--tint) 34%, var(--panel)), color-mix(in srgb, var(--tint) 16%, var(--panel)));
-    --hover-face:color-mix(in srgb, var(--ink) 6%, var(--panel));
+    --sel-face:light-dark(color-mix(in srgb, var(--tint) 15%, var(--panel)), color-mix(in srgb, var(--tint) 8%, var(--panel)));
+    --hover-face:light-dark(color-mix(in srgb, var(--ink) 4%, var(--panel)), color-mix(in srgb, var(--ink) 3.5%, var(--panel)));
+    --sel-line:light-dark(color-mix(in srgb, var(--tint) 60%, var(--ink-soft)), color-mix(in srgb, var(--tint) 55%, var(--panel)));
     --err-face:light-dark(color-mix(in srgb, var(--blk) 18%, var(--panel)), color-mix(in srgb, var(--blk) 12%, var(--panel)));
   }
   }
@@ -356,8 +357,8 @@
      1 현재 세션 칩(작업 중이면 점), 세션 정보, 세션 코드(오른쪽 끝) 2 이름(2줄) 3 설명(3줄) 4 경로 칩(기기와 구동환경이 첫 줄, 레포가 둘째 줄, 칩 하나는 한 줄이고 넘치면 말줄임)과 브랜치와 시간. 카드가 보이면 경로 칩이 지금 위치라 아래 목록에는 위치 줄을 두지 않는다. 이름과 설명 사이에는 선이 없다. 다크는 가장자리에 옅은 빛(inset 1px)을 둔다.
      줄 수를 자르는 행은 아래 패딩을 0 으로 두고 margin-bottom 으로 간격을 둬서, 잘린 줄이 패딩 자리에 비쳐 보이지 않게 한다. */
   /* 현재 세션 카드는 작업 내용의 선택한 카드(.ev.on)와 같은 면과 테두리다. */
-  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid var(--tint); border-color:light-dark(color-mix(in srgb, var(--accent-ink) 55%, var(--tint)), var(--tint)); border-radius:8px; background:var(--sel-face); box-shadow:var(--shadow-sm) }
-  .current-session > * { min-width:0; padding:14px 17px } .current-session > * + * { border-top:1px solid var(--line) } .current-session > .current-about { border-top-color:transparent }
+  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid var(--sel-line); border-radius:8px; background:var(--sel-face); --mute:var(--ink-soft) }
+  .current-session > * { min-width:0; padding:14px 17px } .current-session > * + * { border-top:1px solid color-mix(in srgb, var(--ink) 12%, transparent) } .current-session > .current-about { border-top-color:transparent }
   .cat.current { --cat:var(--cat-current); color:var(--cc-ink); min-width:0 }
   .cat.current .cat-label { min-width:0; overflow:hidden; text-overflow:ellipsis }
   /* 작업 중이면 칩 앞 과녁 아이콘 자리에 활성 점(--activity)을 둔다. 좁은 사이드바에서도 칩 글이 덜 잘린다. */
@@ -428,7 +429,7 @@
   .option-item .markdown { flex:1; min-width:0 }
   .option-badge { flex:none; display:inline-flex; align-items:center; height:20px; padding:0 8px; margin-top:2px; border-radius:999px; background:var(--cat-plan); color:var(--cp-ink); font-size:11px; line-height:1; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
   /* 진행 중 말풍선: 질문(오른쪽)과 마주 보는 왼쪽 말풍선에 입력 중 점 모션과 진행 상태. 글이 오면 설명 아래에 점만 남는다. */
-  #log .a.pending-answer.typing, .pip-log .a.pending-answer.typing { align-self:flex-start; display:inline-flex; align-items:center; gap:10px; width:auto; min-width:0; min-height:0; max-width:100%; resize:none; overflow:visible; padding:10px 14px; border-radius:14px 14px 14px 2px }
+  #log .a.pending-answer.typing { align-self:flex-start; display:inline-flex; align-items:center; gap:10px; width:auto; min-width:0; min-height:0; max-width:100%; resize:none; overflow:visible; padding:10px 14px; border-radius:14px 14px 14px 2px }
   /* 진행 상태가 바뀔 때 두 줄에서 한 줄로 줄며 대화창이 흔들리지 않게 한 줄로 둔다. */
   .typing-text { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--mute); font-size:var(--content-size, 14px) }
   .typing-dots { display:inline-flex; align-items:center; gap:4px; flex:none; height:14px }
@@ -536,7 +537,7 @@
   /* 버튼 호버(한 곳): 바탕 노랑, 글과 아이콘 --on-accent. 이미 노란 강조 버튼은 한 단계 진한 노랑. 비활성 버튼, 목록 줄과 카드(세션 카드, 선택지, 작업 카드, 앱 이름)는 대상이 아니다.
      터치 기기에서 눌린 뒤 노랑이 남지 않게 hover 가 되는 기기에서만. :is 안의 #mobileNav 는 id 로 정한 버튼 바탕(#reviewBack 등)보다 우선하게 한다. */
   @media (hover:hover) {
-    :is(button, #mobileNav button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .pip-card, .brand, .wiki-context):hover { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
+    :is(button, #mobileNav button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .brand, .wiki-context):hover { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
     :is(#mobileNav [aria-pressed="true"], .icon-btn.on, .thread-pin[aria-pressed="true"], .control.term-find, form button, .composer .send):not(:disabled):hover { background:var(--accent-strong); border-color:var(--accent-strong); color:var(--on-accent) }
   }
   .profile-box { padding:16px 20px 4px }
@@ -613,38 +614,11 @@
   .event-state { margin-bottom:8px; color:var(--mute); font-size:13px }
   .event-state:empty { display:none }
   /* 선택한 카드는 면색만으로는 작업 내용 바닥과 가까울 수 있어(Ink 라이트 #ede5ff 대 #ece8f3) 테마 틴트 1px 테두리를 함께 둔다. */
-  .ev.on { background:var(--sel-face); border-color:var(--tint); border-color:light-dark(color-mix(in srgb, var(--accent-ink) 55%, var(--tint)), var(--tint)) } .ev.on:hover { background:var(--sel-face) }
+  .ev.on { background:var(--sel-face); border-color:var(--sel-line) } .ev.on:hover { background:var(--sel-face) }
   .ev:is(:hover, .on) { --mute:var(--ink-soft) }
+  /* 선택 면 위 칩은 자기 글자색의 옅은 1px 평면 윤곽으로 면과 갈린다(같은 색 계열 팔레트 대비). */
+  :is(.ev.on, .current-session) .cat { box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent) }
   .ev.error { background:var(--err-face); --mute:var(--ink-soft) }
-  /* 작은 창: 작업 내용(미니) + 선택 카드 대화. 좁으면 위/아래, 720px 이상이면 좌/우. 비중 35:65 */
-  .pip-body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); height:100vh; padding:0; font-size:14px }
-  .pip-head { display:flex; align-items:center; gap:8px; height:44px; padding:0 8px 0 12px; border-bottom:1px solid var(--line); background:var(--panel) }
-  .pip-title { flex:1; min-width:0; display:flex; align-items:center; gap:6px; font-weight:500; font-size:14px; letter-spacing:-.01em }
-  .pip-collapse svg { transition:transform .15s } .pip-collapse.collapsed svg { transform:rotate(180deg) }
-  .pip-main { display:grid; min-height:0; grid-template-rows:minmax(0,35fr) minmax(0,65fr) }
-  .pip-work, .pip-chat { display:flex; flex-direction:column; min-height:0; min-width:0 }
-  .pip-work { background:var(--pane-work); border-bottom:2px solid var(--line) }
-  .pip-chat { background:var(--panel) }
-  @media (min-width:720px) {
-    .pip-main { grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,35fr) minmax(0,65fr) }
-    .pip-work { border-bottom:0; border-right:2px solid var(--line) }
-  }
-  .pip-pane-title { flex:none; display:flex; align-items:center; gap:6px; height:32px; padding:0 8px 0 12px; font-size:12px; font-weight:500; color:var(--mute); border-bottom:1px solid var(--line) }
-  .pip-pane-title h2 { flex:1; min-width:0; margin:0; font:inherit; color:inherit; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-  .pip-pane-title small { font-weight:400; font-variant-numeric:tabular-nums }
-  .pip-chat-head h2 { color:var(--ink); font-size:13px }
-  .pip-cards { flex:1; min-height:0; overflow:auto; padding:8px; display:flex; flex-direction:column; gap:6px; background:var(--work-bed) }
-  .pip-card { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font:inherit; font-size:14px; line-height:1.45; color:var(--ink); background:var(--panel); border:1px solid transparent; border-radius:8px; padding:7px 10px; cursor:pointer }
-  .pip-card:hover { background:var(--hover-face) }
-  .pip-card.on { background:var(--sel-face) } .pip-card:is(:hover, .on) { --mute:var(--ink-soft) }
-  .pip-card .cat { flex:none; height:20px; font-size:11px; padding:0 7px 0 5px } .pip-card .cat svg { width:12px; height:12px }
-  .pip-card-title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-  .pip-fav { flex:none; display:block; width:14px; height:14px; color:var(--accent-ink) } .pip-fav svg { display:block; width:14px; height:14px; fill:var(--accent) }
-  .pip-log { flex:1; min-height:0; overflow:auto; padding:10px 12px; display:flex; flex-direction:column; gap:10px }
-  .pip-log .a { padding:10px 12px; font-size:13px } .pip-log .a .head { font-size:16px } .pip-log .q { max-width:85%; font-size:13px }
-  .pip-log .empty { font-size:13px; padding:0 12px }
-  .pip-foot { flex:none; padding:8px 10px 10px; border-top:1px solid var(--line) }
-  .pip-status:not(:empty) { margin-bottom:6px }
   @media (max-width:760px) {
     body { grid-template-columns:220px minmax(0,1fr) }
     header, footer, #log, #reviewBody { padding:12px }
@@ -804,7 +778,7 @@
   .cat svg { display:block }
   .cat svg { width:14px; height:14px; flex:none }
   .cat.question { --cat:var(--cat-question); color:var(--cq-ink) } .cat.result { --cat:var(--cat-result); color:var(--cr-ink) } .cat.plan { --cat:var(--cat-plan); color:var(--cp-ink) }
-  /* 즐겨찾기. 작업 내용 칸의 즐겨찾기 버튼과 카드의 별은 같은 세로줄에 선다(카드 오른쪽 끝에서 별 중심까지 19px).
+  /* 즐겨찾기(ADR 0116). 별은 카드의 즐겨찾기 버튼 한 가지 뜻뿐이다. 작업 내용 제목 줄의 "즐겨찾기만 보기"는 깔때기 아이콘이고 카드 별과 같은 세로줄에 서며, 즐겨찾기한 카드가 없으면 숨는다.
      카드의 별은 배경 없는 버튼(shadcn ghost)이라 제목 글을 가리지 않고, 머리줄(22px)의 세로 중심에 선다. */
   .icon-btn.small { width:28px; height:28px } .icon-btn.small svg { width:15px; height:15px }
   .pane-title .icon-btn.small { width:var(--tool); height:var(--tool) } .pane-title .icon-btn.small svg { width:16px; height:16px }
@@ -816,6 +790,9 @@
   .ev .card-star { right:7px } .ev .icon-btn.card-more { right:33px }
   .ev :is(.card-star, .card-more) svg { width:14px; height:14px }
   .ev .card-star[aria-pressed="true"] { color:var(--accent-ink) }
+  /* 마우스가 있는 기기에서 빈 별은 카드에 올리거나 고른 카드에서만 보인다(세션 고정 핀과 같은 방식). */
+  @media (hover:hover) { .ev .card-star[aria-pressed="false"] { opacity:0 } .ev:is(:hover, :focus-within, .on) .card-star { opacity:1 } }
+  .fav-filter[aria-pressed="true"] { background:var(--sel-face); border-color:var(--sel-line); color:var(--ink) }
   .ev .event-heading { padding-right:56px }
   .ev .icon-btn.card-more svg { transition:transform .15s } .ev.expanded .card-more svg { transform:rotate(180deg) }
   #flow.fav-only .ev:not(.fav) { display:none }
@@ -909,7 +886,7 @@
   @media (forced-colors: active) {
     .cat, .badge, .option-badge, .sess-code { border:1px solid transparent }
     :where(.cat, .chip, .crumb, .sess-code, .badge, .option-badge, .session-info > summary, .ev.error > b, .event-state[data-state="failed"]), .a.err::before { box-shadow:none }
-    .ev.on, .pip-card.on, .evidence-block.selected { border-color:Highlight; outline:1px solid Highlight }
+    .ev.on, .evidence-block.selected { border-color:Highlight; outline:1px solid Highlight }
     .current-session { border-color:Highlight }
     .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor }
     .palette-swatch i { border:1px solid CanvasText }
@@ -992,24 +969,23 @@
   <header id="mainHeader"></header>
   <div id="workspace">
     <section id="flowPane" aria-labelledby="flowTitle">
-      <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><span id="flowSub" class="chat-sub"></span><button id="favFilter" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" data-tip="{{t:web.fav.only}}"></button></div>
+      <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><span id="flowSub" class="chat-sub"></span><button id="favFilter" class="icon-btn small fav-filter" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" data-tip="{{t:web.fav.only}}" hidden><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg></button></div>
       <div id="liveNotice" class="notice pane-notice" role="status"></div>
       <div id="workResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.work_width}}" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
       <div id="flow"><p class="empty flow-empty">{{t:web.flow.empty}}</p></div>
     </section>
     <section id="chatPane" aria-labelledby="chatTitle">
-      <div class="pane-title chat-head"><h2 id="chatTitle" class="pane-label">{{t:web.pane.chat}}</h2><span id="chatSub" class="chat-sub"></span><button id="threadStar" class="icon-btn small star" type="button" aria-pressed="false" aria-label="{{t:web.thread.fav}}" data-tip="{{t:web.fav}}" hidden></button><button id="threadClose" class="icon-btn small" type="button" aria-label="{{t:web.thread.close}}" data-tip="{{t:web.thread.close}}" hidden><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <div class="pane-title chat-head"><h2 id="chatTitle" class="pane-label">{{t:web.pane.chat}}</h2><span id="chatSub" class="chat-sub"></span>
         <div id="headerTools">
           <div class="header-status">
             <span id="refreshed" role="status"></span>
           </div>
           <div class="header-actions">
-            <button id="pipBtn" class="icon-btn" type="button" aria-describedby="pipNotice" aria-label="{{t:web.pip}}" data-tip="{{t:web.pip}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg></button>
             <button id="refreshBtn" class="icon-btn" type="button" aria-label="{{t:web.refresh}}" data-tip="{{t:web.refresh}}"><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+            <button id="threadClose" class="icon-btn" type="button" aria-label="{{t:web.thread.close}}" data-tip="{{t:web.thread.close}}" hidden><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           </div>
         </div>
       </div>
-      <div id="pipNotice" class="notice pane-notice" role="status"></div>
       <div id="chatIntro" class="chat-intro">
         <p id="chatIntroText">{{t:web.chat.intro}}</p>
         <button id="sessionThreadBtn" class="pill" type="button">{{t:web.chat.ask_session}}</button>
@@ -1392,7 +1368,6 @@ const state = { draft: "", latest: null, focus: null, status: "" };
 let threadRecords = [], chatOpen = false;
 const favoriteThreads = new Set(), cardByThread = new Map();
 const currentThread = () => state.focus?.thread ?? "";
-let pipWindow = null, pipUI = null, pipOpening = false, pipListeners = null;
 let evidenceOpener = null;
 let termDialog = null;
 const clearSurface = (element) => { unmountMarkdown(element); element.replaceChildren(); };
@@ -1436,8 +1411,8 @@ const busy = () => Boolean(client.active);
 
 function applyTheme() {
   const errLabel = JSON.stringify(t("web.error_badge"));
-  for (const doc of [document, pipWindow?.document].filter(Boolean)) {
-    const root = doc.documentElement;
+  {
+    const root = document.documentElement;
     if (theme === "auto") delete root.dataset.theme;
     else root.dataset.theme = theme;
     root.dataset.palette = palette;
@@ -1536,10 +1511,8 @@ function syncComposer() {
   send.setAttribute("aria-label", sendLabel); send.title = sendLabel;
   $("#steer").hidden = !(busy() && state.draft.trim());
   $("#askStatus").textContent = state.status;
-  setStar($("#threadStar"), favoriteThreads.has(currentThread()));
   syncActionChips(); renderAutoStatus(); renderQueue(); renderDraftNotice();
-  for (const doc of [document, pipWindow?.document].filter(Boolean)) doc.querySelectorAll(".event-ask").forEach((b) => b.disabled = !current || busy() || historyLoading);
-  syncPip();
+  document.querySelectorAll(".event-ask").forEach((b) => b.disabled = !current || busy() || historyLoading);
 }
 
 function setFocus(focus) {
@@ -1568,8 +1541,8 @@ function createActionChips(container) {
 }
 
 function syncActionChips() {
-  for (const doc of [document, pipWindow?.document].filter(Boolean)) {
-    doc.querySelectorAll(".explain-action").forEach((b) => b.disabled = !explainTarget() || !current || !profilesReady || historyLoading);
+  {
+    document.querySelectorAll(".explain-action").forEach((b) => b.disabled = !explainTarget() || !current || !profilesReady || historyLoading);
   }
 }
 
@@ -1801,7 +1774,7 @@ function invalidateContext() {
   client.close();
   sessionRequest++; reviewRequest++; evidenceRequest++;
   historyLoading = false;
-  pastByThread.clear(); glossary = []; threadRecords = []; chatOpen = false; favoriteThreads.clear(); cardByThread.clear();
+  pastByThread.clear(); glossary = []; threadRecords = []; chatOpen = false; favoriteThreads.clear(); cardByThread.clear(); setFavOnly(false);
   eventCards.clear(); termDialog?.close();
   logStick = true;
   state.latest = null; state.focus = null; state.draft = ""; state.status = "";
@@ -2180,7 +2153,6 @@ function syncHeaderTitle() {
   const live = isWorking(fresh); $("#currentChip").classList.toggle("live", live);
   $("#currentChip").title = [t("web.sessions.current"), live && t("web.working")].filter(Boolean).join(t("punct.list_sep"));
   $("#flowSub").textContent = name.textContent; $("#flowSub").title = name.title;
-  syncPip();
   if (sessionAbout.key !== key) void loadSessionAbout(fresh, key);
 }
 
@@ -2734,12 +2706,19 @@ function setStar(b, on) {
   b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", label); b.dataset.tip = label;
 }
 
+/** "즐겨찾기만 보기" 필터를 켜고 끈다. 세션을 바꾸거나 마지막 즐겨찾기를 빼면 끈다. */
+function setFavOnly(on) {
+  $("#flow").classList.toggle("fav-only", on); $("#favFilter").setAttribute("aria-pressed", String(on));
+}
 function syncFavorites() {
+  let any = false;
   for (const card of eventCards.values()) {
     const on = card.thread ? favoriteThreads.has(card.thread) : false;
+    any ||= on;
     card.classList.toggle("fav", on); setStar(card.querySelector(".card-star"), on);
   }
-  setStar($("#threadStar"), favoriteThreads.has(currentThread())); syncPip();
+  $("#favFilter").hidden = !any;
+  if (!any) setFavOnly(false);
 }
 
 async function toggleFavorite(focus) {
@@ -2761,7 +2740,7 @@ function setStage() {
   $("#workspace").dataset.stage = stage;
   mobileView(stage === "none" ? "sessions" : stage);
   $("#chatIntro").hidden = stage === "chat"; $("#chatBody").hidden = stage !== "chat";
-  $("#threadStar").hidden = $("#threadClose").hidden = stage !== "chat";
+  $("#threadClose").hidden = stage !== "chat";
   // 카드 대화는 맨 위 AI 출력 메시지가 제목 역할을 한다. 제목 줄에는 같은 문장을 다시 쓰지 않는다.
   $("#chatSub").textContent = stage === "chat" && !state.focus ? t("conv.all") : "";
   $("#chatIntroText").textContent = current ? t("web.chat.intro") : t("web.chat.intro_none");
@@ -2860,7 +2839,7 @@ function openThread(focus) {
   setFocus(focus); chatOpen = true; setStage();
   const body = $("#chatBody"); body.classList.remove("enter"); void body.offsetWidth; body.classList.add("enter");
   renderThread({ top: true });
-  if (!$("#q").disabled && !pipWindow && !matchMedia("(max-width:600px)").matches) $("#q").focus();
+  if (!$("#q").disabled && !matchMedia("(max-width:600px)").matches) $("#q").focus();
 }
 
 function closeThread() {
@@ -3069,7 +3048,7 @@ function applyRecordUpdate(answer) {
   // 같은 스레드에서 설명이 흐르는 중이면 다시 그리지 않는다. 다음에 스레드를 그릴 때 반영된다.
   const key = currentThread();
   if (chatOpen && inThread(record, key) && !client.manual.some((job) => job.thread === key && job.view.nodes)) renderThread();
-  loadGlossary(); syncPip();
+  loadGlossary();
 }
 
 function renderEvent(ev) {
@@ -3392,7 +3371,7 @@ async function followLanguage() {
   try {
     const { language } = await server.health();
     if (typeof language !== "string" || language === LANG) return;
-    if (pipWindow || state.draft.trim() || busy()) $("#reloadLang").hidden = false;
+    if (state.draft.trim() || busy()) $("#reloadLang").hidden = false;
     else location.reload();
   } catch { /* 서버가 꺼진 동안은 그대로 둔다. */ }
 }
@@ -3440,7 +3419,6 @@ function applyWorkPref(key, value) {
   // 흐린 줄 수는 CSS 만 바뀐다. 카드 글(펼친 원문 포함)과 작은 창 제목은 첫 줄 설정이 바뀔 때만 다시 만든다.
   if (key !== "workTitle") return;
   for (const card of eventCards.values()) showCardText(card);
-  syncPip();
 }
 for (const key of Object.keys(WORK_PREFS)) $(`#${key}`).onchange = () => { applyWorkPref(key, $(`#${key}`).value); remember(key, workPrefs[key]); };
 window.addEventListener("storage", (event) => {
@@ -3454,7 +3432,6 @@ $("#questionView").onchange = () => {
   questionFull = $("#questionView").value === "full"; remember("questionView", questionFull ? "full" : "short");
   for (const q of document.querySelectorAll(".q")) q.setOpen?.(questionFull);
   for (const job of client.manual) job.view.nodes?.[0]?.setOpen?.(questionFull);
-  syncPip();
 };
 
 /** 본문 글자 크기(px): 일반 탭에서 숫자로 정하고 이 기기에 기억한다. */
@@ -3464,7 +3441,7 @@ const contentFontSize = () => {
   return Number.isFinite(v) && v >= CONTENT_MIN ? Math.min(CONTENT_MAX, v) : CONTENT_DEFAULT;
 };
 function applyContentFont() {
-  for (const doc of [document, pipWindow?.document].filter(Boolean)) doc.documentElement.style.setProperty("--content-size", `${contentFontSize()}px`);
+  document.documentElement.style.setProperty("--content-size", `${contentFontSize()}px`);
   const input = $("#contentSize");
   if (input) input.value = String(contentFontSize());
 }
@@ -3479,10 +3456,9 @@ $("#contentSize").addEventListener("change", () => {
 const LOOK = { material: ["classic", "glass"], density: ["comfortable", "compact"], sideFont: ["14", "15", "16"] };
 function applyLook() {
   const value = (key) => oneOf(saved(key), LOOK[key], LOOK[key][0]);
-  for (const doc of [document, pipWindow?.document].filter(Boolean)) {
-    const root = doc.documentElement;
-    // 글래스 재질은 세션 사이드바와 본문 바탕에만 쓰이므로 작은 창(PiP)에는 넣지 않는다(PiP 를 직접 열어 보지 못해 깨질 위험을 피함).
-    if (doc === document) root.dataset.material = value("material");
+  {
+    const root = document.documentElement;
+    root.dataset.material = value("material");
     root.dataset.density = value("density");
     root.style.setProperty("--side-fs", `${value("sideFont")}px`);
   }
@@ -3559,7 +3535,6 @@ function renderQueue() {
     }
   };
   draw($("#queueList"));
-  draw(pipWindow?.document.getElementById("pipQueue"));
 }
 
 let draftNotice = null;
@@ -3575,7 +3550,6 @@ function renderDraftNotice() {
     }));
   };
   draw($("#draftNotice"));
-  draw(pipWindow?.document.getElementById("pipDraftNotice"));
 }
 
 /** Esc·중단 버튼: 진행 중인 설명을 서버에서 멈춘다. 멈췄으면 session-client 가 끝내고 빈 입력창에 질문을 돌려준다. */
@@ -3630,7 +3604,6 @@ function scheduleBubble(job) {
   parts.renderTimer = setTimeout(() => {
     parts.renderTimer = null; parts.lastRender = Date.now();
     fillBubble(job, parts.bubble);
-    if (parts.pipBubble?.isConnected) fillBubble(job, parts.pipBubble);
   }, delay);
 }
 
@@ -3640,7 +3613,7 @@ function clearJobView(job) {
   if (parts.renderTimer) { clearTimeout(parts.renderTimer); parts.renderTimer = null; }
   parts.nodes?.forEach((node) => node.remove());
   parts.failure?.remove();
-  parts.nodes = null; parts.bubble = null; parts.pipBubble = null; parts.steerBox = null; parts.failure = null; parts.failureText = ""; parts.steersShown = 0;
+  parts.nodes = null; parts.bubble = null; parts.steerBox = null; parts.failure = null; parts.failureText = ""; parts.steersShown = 0;
 }
 
 /** session-client 의 변화를 화면에 옮긴다 (ADR 0055). 실시간 연결은 EventSource 처럼 알림 없이 다시 붙는다. */
@@ -3675,7 +3648,6 @@ function showJob(job, change) {
   if (change.error) showFailure(job, change.error, 0);
   else if (!job.disconnected) scheduleBubble(job);
   if (!change.event) syncComposer();
-  else if (change.event.type === "steer") syncPip();
 }
 
 /** 실패 상자. 같은 요청 번호로 결과를 다시 확인하거나 새 설명을 요청할 수 있다. 연결이 끊긴 설명은 서버에서 계속될 수 있다. */
@@ -3756,178 +3728,6 @@ function finishJob(job, outcome) {
   syncComposer();
 }
 
-const pipSupported = () => window.isSecureContext && !!window.documentPictureInPicture?.requestWindow;
-
-function updatePipButton() {
-  const unavailable = !pipSupported();
-  $("#pipBtn").disabled = unavailable || pipOpening;
-  const pipLabel = unavailable ? t("web.pip.unsupported") : pipWindow ? t("web.pip.close") : t("web.pip");
-  $("#pipBtn").setAttribute("aria-label", pipLabel); $("#pipBtn").dataset.tip = pipLabel;
-  $("#pipBtn").classList.toggle("on", !!pipWindow);
-  $("#pipBtn").setAttribute("aria-pressed", String(!!pipWindow));
-  $("#pipNotice").textContent = pipWindow ? t("web.pip.notice") : "";
-}
-
-function releasePip(win) {
-  if (pipWindow !== win) return;
-  unmountMarkdown(win.document);
-  if (termDialog?.ownerDocument === win.document) { termDialog.close(); termDialog = null; }
-  if (pipUI?.input) placeholderFit.unobserve(pipUI.input);
-  pipListeners?.abort(); pipListeners = null; pipWindow = null; pipUI = null;
-  updatePipButton(); syncComposer();
-}
-
-/** 작은 창의 뼈대: 머리(세션 제목·접기) + 작업 내용(미니) + 선택 카드 대화 + 입력. 문서를 받아 그리므로 창 없이도 같은 구조를 확인할 수 있다. */
-function buildPip(doc, win = doc.defaultView) {
-  doc.body.className = "pip-body";
-  const head = el("div", "pip-head"), title = el("div", "pip-title"); title.id = "pipTitle";
-  const main = el("div", "pip-main"); main.id = "pipMain";
-  let expandedHeight = 0;
-  const collapse = button("", () => {
-    const collapsed = !main.hidden; main.hidden = collapsed;
-    collapse.classList.toggle("collapsed", collapsed); collapse.setAttribute("aria-expanded", String(!collapsed));
-    collapse.setAttribute("aria-label", collapsed ? t("web.expand") : t("web.collapse")); collapse.dataset.tip = collapsed ? t("web.expand") : t("web.collapse");
-    if (collapsed) expandedHeight = win.outerHeight;
-    // PiP 크기는 브라우저가 제한할 수 있어도 내용 접기는 유지한다.
-    try { win.resizeTo(win.outerWidth, collapsed ? 120 : expandedHeight); } catch {}
-  }, "icon-btn small pip-collapse");
-  collapse.innerHTML = FOLD_SVG;
-  collapse.id = "pipCollapse"; collapse.setAttribute("aria-controls", main.id); collapse.setAttribute("aria-expanded", "true"); collapse.setAttribute("aria-label", t("web.collapse")); collapse.dataset.tip = t("web.collapse");
-  head.append(title, collapse);
-  const work = el("section", "pip-work"), workTitle = el("div", "pip-pane-title"), workHeading = el("h2", null, t("web.pane.work")), workCount = el("small");
-  workHeading.append(" ", workCount); workTitle.append(workHeading);
-  const cards = el("div", "pip-cards"); cards.id = "pipCards"; cards.setAttribute("aria-label", t("web.pane.work"));
-  work.append(workTitle, cards);
-  const chat = el("section", "pip-chat"), chatHead = el("div", "pip-pane-title pip-chat-head"), chatTitle = el("h2", null, t("web.pane.chat"));
-  const chatClose = button("", closeThread, "icon-btn small"); chatClose.innerHTML = $("#threadClose").innerHTML;
-  chatClose.setAttribute("aria-label", t("web.thread.close")); chatClose.dataset.tip = t("web.thread.close");
-  chatHead.append(chatTitle, chatClose);
-  const log = el("div", "pip-log"); log.id = "pipLog";
-  const foot = el("div", "pip-foot"), status = el("div", "notice pip-status"); status.id = "pipStatus"; status.setAttribute("role", "status");
-  const draftNotice = el("div", "draft-notice"); draftNotice.id = "pipDraftNotice"; draftNotice.setAttribute("role", "status");
-  const queueList = el("div", "queue-list"); queueList.id = "pipQueue";
-  const menu = el("details", "explain-menu"), chips = el("div", "chips"); chips.id = "pipChips";
-  menu.append(el("summary", null, t("web.ask.quick")), chips); createActionChips(chips);
-  const form = el("form", "pip-form composer"), input = el("textarea"), steer = el("button", "control steer-btn"), send = el("button", "send");
-  input.rows = 1;
-  form.id = "pipForm"; input.id = "pipQ"; input.placeholder = t("web.ask.placeholder_short"); input.autocomplete = "off"; input.setAttribute("aria-label", t("web.ask.label"));
-  steer.id = "pipSteer"; steer.type = "button"; steer.hidden = true; steer.textContent = t("web.ask.steer");
-  send.id = "pipSend"; send.type = "submit"; send.title = t("web.ask.send"); send.setAttribute("aria-label", t("web.ask.send")); send.innerHTML = SEND_SVG;
-  form.append(input, menu, steer, send); foot.append(draftNotice, queueList, status, form);
-  chat.append(chatHead, log, foot); main.append(work, chat);
-  doc.body.append(head, main);
-  return { title, cards, workCount, chatTitle, chatClose, log, status, input, steer, send, form, cardsKey: "", threadKey: "" };
-}
-
-async function togglePip() {
-  if (pipWindow) { const win = pipWindow; win.close(); releasePip(win); return; }
-  if (pipOpening || !pipSupported()) return;
-  pipOpening = true; updatePipButton();
-  let win;
-  try {
-    win = await window.documentPictureInPicture.requestWindow({ width: 420, height: 560 });
-    pipWindow = win; pipListeners = new AbortController();
-    const doc = win.document; doc.documentElement.lang = LANG; doc.title = t("web.pip.title", { name: t("app.name") });
-    const style = doc.createElement("style"); style.textContent = document.querySelector("style").textContent.replaceAll('url("/assets/', `url("${location.origin}/assets/`); doc.head.append(style);
-    const markdownStyle = doc.createElement("link"); markdownStyle.rel = "stylesheet"; markdownStyle.href = new URL("/assets/docent-markdown.css", location.href).href; doc.head.append(markdownStyle);
-    const ui = buildPip(doc, win), options = { signal: pipListeners.signal };
-    ui.input.addEventListener("input", composerInput, options);
-    ui.input.addEventListener("keydown", composerKeydown, options);
-    ui.steer.addEventListener("click", () => steerActiveAsk(), options);
-    ui.send.addEventListener("click", () => { if (busy()) cancelActiveAsk(); }, options);
-    ui.form.addEventListener("submit", (event) => { event.preventDefault(); submitDraft(); }, options);
-    doc.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || doc.querySelector("dialog[open]")) return;
-      if (busy()) { event.preventDefault(); cancelActiveAsk(); }
-    }, options);
-    win.addEventListener("pagehide", () => releasePip(win), { once: true, signal: pipListeners.signal });
-    pipUI = ui;
-    placeholderFit.observe(ui.input);
-    applyContentFont(); applyTheme(); applyLook(); syncComposer();
-    updatePipButton();
-  } catch (e) {
-    if (win) { win.close(); releasePip(win); }
-    $("#pipNotice").textContent = t("web.pip.open_failed", { message: e.message });
-  } finally {
-    pipOpening = false;
-    updatePipButton();
-  }
-}
-
-/** 작은 창은 본문 상태를 비추기만 한다. 카드 목록과 대화는 변경 키가 달라졌을 때만 다시 그린다. 별도 SSE·모델 호출은 없다. */
-function syncPip() {
-  if (!pipWindow || !pipUI) return;
-  const ui = pipUI, c = capture(), key = currentThread(), scope = `${profileId}\u0001${current?.id ?? ""}`;
-  if (current) fillTitle(ui.title, current).title = sessionTip(current); else { ui.title.textContent = t("web.header.pick"); ui.title.title = ""; }
-  ui.status.textContent = state.status || (current ? "" : t("web.pip.pick"));
-  if (ui.input.value !== state.draft) { ui.input.value = state.draft; fitComposer(ui.input); }
-  setPlaceholder(ui.input, PLACEHOLDERS.idle);
-  ui.input.disabled = !current || !profilesReady || historyLoading || !chatOpen;
-  ui.send.disabled = ui.input.disabled;
-  ui.send.type = busy() ? "button" : "submit";
-  ui.send.innerHTML = busy() ? STOP_SVG : SEND_SVG;
-  const sendLabel = busy() ? t("web.ask.stop") : t("web.ask.send");
-  ui.send.setAttribute("aria-label", sendLabel); ui.send.title = sendLabel;
-  ui.steer.hidden = !(busy() && state.draft.trim());
-  ui.chatTitle.textContent = chatOpen && !state.focus ? t("conv.all") : t("web.pane.chat");
-  ui.chatClose.hidden = !chatOpen;
-  // 작업 내용(미니): 최신이 위. 카드 제목·즐겨찾기·선택이 바뀌면 다시 그린다.
-  const cards = [...eventCards.values()].reverse(), selected = state.focus?.card ?? null;
-  // 카드 제목은 본문 카드와 같은 첫 줄(작업 내용 탭의 카드 첫 줄 설정)을 따른다 (ADR 0093).
-  const titleMode = workPref("workTitle"), titles = new Map(cards.map((card) => [card, cardHeadline(card, titleMode).title]));
-  const cardsKey = [scope, ...cards.map((card) => `${card.dataset.eventType}\u0001${titles.get(card)}\u0001${card.thread && favoriteThreads.has(card.thread) ? 1 : 0}\u0001${card === selected ? 1 : 0}`)].join("\u0002");
-  if (cardsKey !== ui.cardsKey) {
-    ui.cardsKey = cardsKey; ui.cards.replaceChildren(); ui.workCount.textContent = cards.length ? String(cards.length) : "";
-    for (const card of cards) {
-      const on = card === selected;
-      const row = button("", () => { if (!isCurrent(c)) return; openThread(card.focus); if (!ui.input.disabled) ui.input.focus(); }, `pip-card${on ? " on" : ""}`);
-      row.title = titles.get(card); row.setAttribute("aria-pressed", String(on));
-      row.append(catChip(card.dataset.eventType), el("span", "pip-card-title", titles.get(card)));
-      if (card.thread && favoriteThreads.has(card.thread)) { const fav = el("span", "pip-fav"); fav.innerHTML = STAR_SVG; fav.setAttribute("role", "img"); fav.setAttribute("aria-label", t("web.fav")); row.append(fav); }
-      ui.cards.append(row);
-    }
-    if (!cards.length) ui.cards.append(el("p", "empty", current ? t("web.flow.waiting") : t("web.chat.intro_none")));
-  }
-  // 대화(미니): 현재 스레드의 문답과 진행 중인 수동 요청.
-  const rows = chatOpen ? threadRecords.filter((record) => inThread(record, key)) : [];
-  const pending = chatOpen ? client.manual.filter((job) => job.thread === key && job.view.nodes) : [];
-  const threadKey = `${scope}\u0001${chatOpen ? 1 : 0}\u0001${key}\u0001${rows.length}\u0001${questionFull ? 1 : 0}\u0001${pending.map((job) => `${job.requestId}:${job.steers.length}:${job.view.failure ? 1 : 0}`).join(",")}`;
-  if (threadKey === ui.threadKey) return;
-  ui.threadKey = threadKey; clearSurface(ui.log);
-  for (const job of pending) job.view.pipBubble = null;
-  if (!chatOpen) {
-    const intro = el("div", "chat-intro");
-    intro.append(el("p", null, current ? t("web.pip.intro") : t("web.pip.pick")));
-    if (current) intro.append(button(t("web.chat.ask_session"), () => { if (isCurrent(c)) openThread(null); }, "pill"));
-    ui.log.append(intro);
-    return;
-  }
-  const source = threadSource(key, c, false);
-  if (source) ui.log.append(source);
-  const base = ui.log.childElementCount;
-  for (const r of rows) {
-    ui.log.append(questionNode(r.question, r.display, cardByThread.get(key)?.source ? null : r.focus));
-    if (r.steers?.length) {
-      const lines = el("div", "steer-lines");
-      for (const message of r.steers) lines.append(el("div", "steer-line", t("web.steer.line", { message })));
-      ui.log.append(lines);
-    }
-    ui.log.append(renderAnswer(r.answer, c, true));
-  }
-  for (const job of pending) {
-    const question = questionNode(job.question, job.display, key ? null : job.focus);
-    const lines = el("div", "steer-lines");
-    for (const message of job.steers) lines.append(el("div", "steer-line", t("web.steer.line", { message })));
-    // 끊긴 설명은 작은 창에서도 실패 문구로 보인다. 다시 확인하기는 본문 대화의 실패 상자에서 한다.
-    if (job.view.failure) { ui.log.append(question, lines, el("div", "a err", job.view.failureText)); continue; }
-    const bubble = el("div", "a pending-answer");
-    job.view.pipBubble = bubble; fillBubble(job, bubble);
-    ui.log.append(question, lines, bubble);
-  }
-  if (ui.log.childElementCount === base) ui.log.append(el("div", "empty", key ? t("web.thread.empty_card") : t("web.thread.empty_session")));
-  ui.log.scrollTop = source && !rows.length && !pending.length ? 0 : ui.log.scrollHeight;
-}
-
 for (const domain of Object.keys(DOMAINS)) {
   const label = el("label", "preference", t(`settings.domain.${domain}`)), select = el("select");
   select.id = `domain-${domain}`; select.dataset.domain = domain; label.htmlFor = select.id; select.disabled = true;
@@ -3945,11 +3745,7 @@ function submitDraft() {
 }
 $("#threadClose").onclick = closeThread;
 $("#sessionThreadBtn").onclick = () => { if (current) openThread(null); };
-$("#threadStar").onclick = () => toggleFavorite(state.focus);
-$("#favFilter").onclick = () => {
-  const on = !$("#flow").classList.contains("fav-only");
-  $("#flow").classList.toggle("fav-only", on); $("#favFilter").setAttribute("aria-pressed", String(on));
-};
+$("#favFilter").onclick = () => setFavOnly(!$("#flow").classList.contains("fav-only"));
 for (const b of document.querySelectorAll(".star")) b.innerHTML = STAR_SVG;
 function setSide(collapsed) {
   document.body.classList.toggle("side-collapsed", collapsed);
@@ -4133,7 +3929,7 @@ $("#preferencesForm").onsubmit = async (e) => {
   try {
     const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { defaultDifficulty: $("#defaultDifficulty").value, domainDifficulties } });
     profiles = profiles.map((entry) => entry.id === p.id ? p : entry);
-    if (profileId === p.id) { renderProfiles(); syncPip(); }
+    if (profileId === p.id) { renderProfiles(); }
     if (isCurrent(c)) $("#preferencesNotice").textContent = t("web.prefs.saved");
   } catch (error) { if (isCurrent(c)) $("#preferencesNotice").textContent = t("web.prefs.failed", { message: error.message }); }
   finally { preferencesPending.delete(c.profileId); if (profileId === c.profileId) { $("#preferencesSave").disabled = false; renderModelSelection(); } }
@@ -4180,7 +3976,6 @@ $("#codeContext").onchange = async () => {
 };
 $("#send").onclick = () => { if (busy()) cancelActiveAsk(); };
 $("#steer").onclick = () => steerActiveAsk();
-$("#pipBtn").onclick = togglePip;
 $("#evidenceClose").onclick = () => closeEvidence();
 window.addEventListener("resize", () => { if (!$("#evidencePanel").hidden) fitEvidenceDrawer(); });
 document.addEventListener("keydown", (e) => {
@@ -4203,9 +3998,9 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || !$("#filter").offsetParent) return;
   e.preventDefault(); $("#filter").focus();
 });
-window.addEventListener("pagehide", (event) => { client.close(); pipWindow?.close(); if (!event.persisted) unmountMarkdown(document); });
+window.addEventListener("pagehide", (event) => { client.close(); if (!event.persisted) unmountMarkdown(document); });
 window.addEventListener("pageshow", (e) => { if (e.persisted && current) select(current); });
-applyContentFont(); applyTheme(); applyLook(); syncWorkPrefs(); updatePipButton(); showSettingsTab("tabGeneral"); syncCardSettings();
+applyContentFont(); applyTheme(); applyLook(); syncWorkPrefs(); showSettingsTab("tabGeneral"); syncCardSettings();
 async function initialize() {
   await Promise.all([loadProfiles(), loadSessions()]);
   renderSessions();

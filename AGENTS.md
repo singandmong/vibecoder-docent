@@ -9,7 +9,7 @@
 
 ## 프로젝트 핵심
 
-- 바이브코더가 웹앱과 PiP, 모바일 PWA, 터미널, macOS 앱에서 작업 기록을 이해하고 복습하는 설명 전용 도슨트. 화면들은 같은 로컬 서버와 학습 기억을 사용한다(ADR 0037). 서브에이전트 어댑터는 배관·평가용.
+- 바이브코더가 웹앱, 모바일 PWA, 터미널, macOS 앱에서 작업 기록을 이해하고 복습하는 설명 전용 도슨트. 화면들은 같은 로컬 서버와 학습 기억을 사용한다(ADR 0037). 서브에이전트 어댑터는 배관·평가용.
 - 제품 도슨트는 설명만 한다. 사용자의 작업 코드를 수정하거나 커밋하거나 실행하지 않는다.
 - 답변 언어는 쉬운 한국어. 용어를 쓰면 한 줄로 풀어 쓴다.
 
@@ -105,3 +105,6 @@
 - [0111 설정창 스위치, 탭 순서, 모델 범위 목록, 연결된 컴퓨터 카드](docs/decisions/0111-settings-switch-tab-order-model-scope-peers.md)
 - [0112 강조색은 강조할 곳에만, 보기 전용 모델 목록, 로고 비율](docs/decisions/0112-quiet-accent-read-only-model-list-logo-ratio.md)
 - [0113 정수 픽셀 격자의 벡터 로고](docs/decisions/0113-vector-logo-on-pixel-grid.md)
+- [0114 작은 창(PiP) 제거와 대화 제목 줄 순서](docs/decisions/0114-remove-pip-chat-head-order.md)
+- [0115 선택 면을 옅게, 선택 표시는 1px 테두리](docs/decisions/0115-quieter-selected-surface.md)
+- [0116 별은 카드 즐겨찾기 한 가지 뜻](docs/decisions/0116-one-star-meaning.md)

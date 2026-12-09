@@ -117,7 +117,8 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 		}
 	};
 	for (const k of ["plan", "result", "question"]) sepCheck(`칩 ${k}`, `cat-${k}`, ["panel", "hover-face", "sel-face"]);
-	sepCheck("현재 세션 칩", "cat-current", ["panel"]);
+	// 현재 세션 카드는 선택 면(--sel-face) 위에 있다(ADR 0115).
+	sepCheck("현재 세션 칩", "cat-current", ["panel", "sel-face"]);
 	sepCheck("오류 칩", "errfill", ["panel", "err-face", "hover-face"]);
 	// 칩 4종 대 오류 칩: 경고 기호만으로 갈리지 않게 면 색이 12 이상 떨어져야 한다.
 	for (const k of ["plan", "result", "question", "current"]) sepCheck(`오류 칩 대 ${k} 칩`, "errfill", [`cat-${k}`], 12);

@@ -247,8 +247,6 @@ The **model scope** is a per-profile range of candidates to choose from. Once yo
 
 **View original** opens only when the records the answer quoted can be confirmed. If a remote computer is off or the original changed, it shows the excerpt saved at that time and says so. The Docent must not state unknown reasons as fact, and it writes a request sentence for the responsible agent only when you want one.
 
-The **mini window (PiP)** is a small version of the main screen. The top has the Work card list, the bottom has the chat of the selected card and the input box, and when you widen the window they sit left and right. Work and chat take about 35:65. Clicking a card opens its chat, and a question sent from the mini window stays in the same chat as the main screen. It makes no separate live connection or model call. View original and Review what you learned open in the main window. It needs Document Picture-in-Picture in desktop Chromium and a secure context such as localhost, and closing the main tab closes the mini window too.
-
 ## Viewing sessions on other computers
 
 Run the Docent on both computers and connect them with a [Tailscale](https://tailscale.com) private network. On the computer that shows its sessions:
