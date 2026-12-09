@@ -10,9 +10,6 @@ async fn typing_a_letter_rewrites_only_the_changed_rows_and_the_real_cursor_foll
     let f = Fixture::new().await;
     let mut ui = Term::open(&f.url, Stage::Thread).await;
     let line_at = |ui: &Term| ui.rows().get(ui.cursor().expect("커서").0 - 1).cloned().unwrap_or_default();
-    // 시작 직후의 기록 불러오기, 버전 확인이 끝나 화면이 멈춘 뒤에 잰다. 그 프레임이 글자 프레임과 겹치면 줄 수가 늘어난다.
-    until("기록 불러오기", || !ui.screen().contains("불러오는 중")).await;
-    ui.settle().await;
     ui.key("가").await;
     assert!(ui.patched_rows().is_some_and(|rows| rows <= 2), "부분 갱신이어야 해요: {:?}", ui.patched_rows());
     let cursor = ui.cursor().unwrap();
@@ -30,7 +27,6 @@ async fn typing_a_letter_rewrites_only_the_changed_rows_and_the_real_cursor_foll
 async fn the_cursor_column_advances_two_cells_per_composed_hangul_syllable_and_hides_when_asked() {
     let f = Fixture::new().await;
     let mut ui = Term::open(&f.url, Stage::Thread).await;
-    ui.settle().await;
     ui.key("한글입력").await;
     // 한 칸 여백 뒤 넓은 글자 네 개: 1 + 2 * 4 + 1(1부터 세는 칸).
     assert_eq!(ui.cursor().map(|c| c.1), Some(10));

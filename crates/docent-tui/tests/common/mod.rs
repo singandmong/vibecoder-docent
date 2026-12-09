@@ -361,6 +361,10 @@ impl Term {
             return term;
         }
         term.key("\r").await;
+        // 대화를 열면 기록 불러오기, 버전 확인 프레임이 뒤따른다. 화면이 멈춘 뒤 돌려준다.
+        // 그러지 않으면 시험의 다음 `key` 가 자기 키가 아닌 늦은 프레임을 보고 끝나, 키 처리 전 화면을 잰다.
+        until("기록 불러오기", || !term.screen().contains("불러오는 중")).await;
+        term.settle().await;
         term
     }
 
