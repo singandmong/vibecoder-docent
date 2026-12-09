@@ -557,7 +557,8 @@ pub async fn rig(opts: Opts) -> Rig {
     let profile = format!(r#"{{"id":"default","name":"기본","defaultDifficulty":"NORMAL","domainDifficulties":{{}},"autoExplain":{}}}"#, opts.auto_explain);
     std::fs::write(state.join("learning.json"), format!(r#"{{"version":1,"profiles":[{profile}],"items":[],"records":{},"requests":{{}}}}"#, opts.records)).unwrap();
     // 임시 폴더 아래 작업 폴더는 기본 규칙이 자동 실행(worker)으로 보므로, 임시 홈 아래는 사람 세션이라고 먼저 정해 둔다.
-    let mut config = format!(r#"{{"sessionRules":[{{"path":"/scratch-zone/**","auto":"bot"}},{{"path":{},"auto":null}}]"#, stringify(&s(&format!("{}/**", home.to_string_lossy()))).unwrap());
+    // 컴퓨터 이름을 정해 둔다. 정하지 않으면 시험 기계의 호스트 이름(CI 의 macOS 는 70자 가까이)이 카드 채널에 들어가 줄이 잘린다.
+    let mut config = format!(r#"{{"machineName":"test-pc","sessionRules":[{{"path":"/scratch-zone/**","auto":"bot"}},{{"path":{},"auto":null}}]"#, stringify(&s(&format!("{}/**", home.to_string_lossy()))).unwrap());
     if let Some(owner) = opts.owner {
         config.push_str(&format!(r#","telegram":{{"owner":{owner}}}"#));
     }
@@ -569,8 +570,8 @@ pub async fn rig(opts: Opts) -> Rig {
     if let Some(text) = &opts.pair {
         std::fs::write(state.join("telegram-pair.json"), text).unwrap();
     }
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let mut vars: HashMap<String, String> = [("HOME", home.to_string_lossy().into_owned()), ("DOCENT_HOME", state.to_string_lossy().into_owned()), ("DOCENT_PORT", port.to_string()), ("DOCENT_PEERS", opts.peers.clone().unwrap_or_default())]
+    // 포트 0: 서버가 열 때 OS 가 빈 포트를 고른다. 미리 빈 포트를 구해 닫고 다시 열면, 그 사이 병렬 시험의 다른 소켓이 가져가 "Address already in use" 가 난다.
+    let mut vars: HashMap<String, String> = [("HOME", home.to_string_lossy().into_owned()), ("DOCENT_HOME", state.to_string_lossy().into_owned()), ("DOCENT_PORT", "0".to_string()), ("DOCENT_PEERS", opts.peers.clone().unwrap_or_default())]
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))
         .collect();
