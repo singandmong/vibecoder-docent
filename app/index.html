@@ -741,10 +741,10 @@
   /* 카드를 펼쳐 스크롤이 생겨도 카드 폭이 변하지 않게 세로 스크롤 자리를 항상 잡는다. scrollbar-gutter 는 구형 WebKit(macOS 15.2 미만)에 없어 overflow-y:scroll 로 둔다. 겹침형 스크롤바에서는 자리를 차지하지 않는다. */
   /* 카드는 창 좌우 여백 12px 로 가운데에 선다(겹침형 스크롤바). 고전형 스크롤바(--sbw, syncGutter 가 #flowPane 에 잰다)는 오른쪽 여백 자리를 쓰되, 왼쪽을 스크롤바 폭만큼 늘려 좌우를 맞춘다(스크롤바 2px 옆에 카드). */
   #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px max(2px, calc(12px - var(--sbw, 0px))) 12px max(12px, calc(var(--sbw, 0px) + 2px)); display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
-  /* 작업 내용 스크롤바는 얇고 옅게: 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다. */
-  :is(#flow, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
-  :is(#flow, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
-  :is(#flow, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
+  /* 작업 내용, 대화, 설정창 스크롤바는 얇고 옅게(8px): 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다. */
+  :is(#flow, #log, #settings, #welcome, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
+  :is(#flow, #log, #settings, #welcome, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #log, #settings, #welcome, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
+  :is(#flow, #log, #settings, #welcome, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
   #flow .ev { max-width:none }
   .q-focus { display:block; font-size:12px; color:var(--mute); margin-bottom:2px }
   .composer { display:flex; align-items:flex-end; gap:6px; padding:5px 5px 5px 4px; border:1px solid var(--line); border-radius:24px; background:var(--btn) }
