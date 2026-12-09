@@ -55,6 +55,8 @@ pub async fn tailscale_status() -> Option<JsValue> {
 
 struct Listener {
     task: JoinHandle<()>,
+    /// 실제로 연 포트(설정 포트가 0 이면 OS 가 고른 포트).
+    port: u16,
     /// 버리면 이 주소로 열린 연결이 모두 닫힌다(`closeAllConnections`).
     _close: watch::Sender<()>,
 }
@@ -92,14 +94,14 @@ impl Share {
         object([("tailscale", JsValue::Bool(on)), ("url", url)])
     }
 
-    /// 주소 하나를 연다. 열리면 준비 줄을 쓴다.
+    /// 주소 하나를 연다. 열리면 준비 줄을 쓴다. 설정 포트가 0 이면 OS 가 고른 포트로 열고, 준비 줄과 `port` 는 그 포트를 알린다.
     pub async fn listen_on(&self, app: &App, host: &str) -> std::io::Result<()> {
-        let port = app.settings.port;
-        let listener = TcpListener::bind((host, port)).await?;
+        let listener = TcpListener::bind((host, app.settings.port)).await?;
+        let port = listener.local_addr()?.port();
         let (close, closed) = watch::channel(());
         let router = self.router.get().expect("router is set before listening").clone();
         let task = tokio::spawn(accept_until(listener, router, Some(closed)));
-        lock(&self.listeners).insert(host.to_string(), Listener { task, _close: close });
+        lock(&self.listeners).insert(host.to_string(), Listener { task, port, _close: close });
         let peers = app.peers.names();
         // 준비 줄은 그 순간의 상태를 보고한다(계획 §6). 봇은 환경변수에 토큰이 있으면 켜진 것으로 보고하고, 저장소의 늦은 답으로 켜지면 이 줄 뒤에 켜진다.
         (app.log)(&format!(
@@ -110,6 +112,11 @@ impl Share {
             if peers.is_empty() { String::new() } else { format!(", peers: {}", peers.join(" ")) },
         ));
         Ok(())
+    }
+
+    /// `host` 로 연 실제 포트. 열지 않았으면 None.
+    pub fn port(&self, host: &str) -> Option<u16> {
+        lock(&self.listeners).get(host).map(|l| l.port)
     }
 
     /// 새 연결을 그만 받는다. 열린 연결(SSE, NDJSON)은 끊지 않는다(`server.close()`).
@@ -138,7 +145,7 @@ impl Share {
     async fn close(&self) {
         let ip = lock(&self.state).1.clone();
         let listener = ip.and_then(|ip| lock(&self.listeners).remove(&ip));
-        if let Some(Listener { task, _close: close }) = listener {
+        if let Some(Listener { task, _close: close, .. }) = listener {
             drop(close);
             task.abort();
             let _ = task.await;

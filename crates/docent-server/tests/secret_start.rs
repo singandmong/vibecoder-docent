@@ -110,10 +110,6 @@ struct Server {
     _dir: tempfile::TempDir,
 }
 
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
-}
-
 /// 서버를 `open` 으로 연다. `open` 이 돌아오는 데 걸린 시간을 함께 돌려준다.
 async fn start(env: &[(&str, &str)], store: Arc<Fake>, deadline: Duration, jev_url: &str) -> (Server, Duration) {
     let dir = tempfile::tempdir().unwrap();
@@ -121,11 +117,11 @@ async fn start(env: &[(&str, &str)], store: Arc<Fake>, deadline: Duration, jev_u
     let session = home.join(".claude/projects/project/session.jsonl");
     std::fs::create_dir_all(session.parent().unwrap()).unwrap();
     std::fs::write(&session, format!("{}\n", r#"{"type":"user","uuid":"u1","cwd":"/project","timestamp":"2026-01-01T00:00:00Z","message":{"role":"user","content":"검색 상태를 설명해줘"}}"#)).unwrap();
-    let port = free_port();
+    // 포트 0: 서버가 열 때 OS 가 빈 포트를 고르고, 연 포트는 `share.port` 로 읽는다. 빈 포트를 미리 구해 닫고 다시 열면 그 사이 병렬 시험 소켓이 가져갈 수 있다.
     let mut vars: HashMap<String, String> = [
         ("HOME", home.to_string_lossy().into_owned()),
         ("DOCENT_HOME", home.join("state").to_string_lossy().into_owned()),
-        ("DOCENT_PORT", port.to_string()),
+        ("DOCENT_PORT", "0".to_string()),
         ("DOCENT_PEERS", String::new()),
         ("TYPESAFE_URL", jev_url.to_string()),
     ]
@@ -146,6 +142,7 @@ async fn start(env: &[(&str, &str)], store: Arc<Fake>, deadline: Duration, jev_u
     let app = Arc::new(app);
     let began = Instant::now();
     open(&app, &get, store, deadline).await.unwrap();
+    let port = app.share.port("127.0.0.1").unwrap();
     (Server { app, port, log, session, _dir: dir }, began.elapsed())
 }
 
@@ -401,7 +398,7 @@ async fn store_is_read_once_per_name() {
     }
     let dir = tempfile::tempdir().unwrap();
     let state = dir.path().join("state");
-    let port = free_port().to_string();
+    let port = "0".to_string();
     let home = dir.path().to_string_lossy().into_owned();
     let get = move |name: &str| match name {
         "HOME" => Some(home.clone()),

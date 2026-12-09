@@ -83,11 +83,10 @@ async fn update_endpoint_checks_permission_then_input_then_busy() {
         std::env::set_var("DOCENT_ALLOW_TARGET_UPDATE", "1");
     }
     let dir = tempfile::tempdir().unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let vars: HashMap<String, String> = [
         ("HOME", dir.path().to_string_lossy().into_owned()),
         ("DOCENT_HOME", dir.path().join("state").to_string_lossy().into_owned()),
-        ("DOCENT_PORT", port.to_string()),
+        ("DOCENT_PORT", "0".to_string()),
         ("DOCENT_PEERS", String::new()),
         ("DOCENT_NO_KEYRING", "1".to_string()),
     ]
@@ -99,6 +98,8 @@ async fn update_endpoint_checks_permission_then_input_then_busy() {
     let settings = Settings::resolve(&get, state.clone(), JsValue::Undefined).unwrap();
     let app = Arc::new(App::new(settings, Store::new(state), "0.0.0", dir.path()).unwrap());
     open(&app, &get, Arc::new(NoStore), Duration::from_secs(5)).await.unwrap();
+    // 포트 0 으로 열어 OS 가 고른 포트를 읽는다(미리 구한 빈 포트는 병렬 소켓에 뺏길 수 있다).
+    let port = app.share.port("127.0.0.1").unwrap();
 
     // 입력: apply 가 참이 아니면 400.
     for body in ["{}", r#"{"apply":false}"#, r#"{"apply":"true"}"#] {
