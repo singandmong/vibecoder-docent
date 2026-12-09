@@ -7,48 +7,60 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
 <!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마, 재질을 스타일보다 먼저 속성으로 둔다(ADR 0106). 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
-<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme");if(["sunset","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass"}catch{}</script>
+<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme");if(["warm","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass"}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
 <script type="application/json" id="i18n">__DOCENT_I18N__</script>
 <style>
   @font-face { font-family:"Pretendard Variable"; font-weight:45 920; font-style:normal; font-display:swap; src:url("/assets/PretendardVariable.woff2") format("woff2-variations") }
-  /* 색 토큰(ADR 0106). 팔레트마다 한 블록이고 라이트와 다크는 light-dark() 한 쌍이다. 기본은 warm(속성 없음, 아래 :root), 나머지는 html[data-palette] 가 바뀌는 토큰만 덮는다.
-     테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 색. 칩 4종(--cat-*)은 옅은 틴트 면(다크는 어두운 틴트)과 깊은 글자색(--c?-ink) 쌍이고, sunset 만 면 토큰이 반투명이다(글래스, --glass-bg 그라데이션 위). */
+  /* 색 토큰(ADR 0106, 0110). 팔레트마다 한 블록이고 라이트와 다크는 light-dark() 한 쌍이다. 기본은 ink(속성 없음, 아래 :root), 나머지는 html[data-palette] 가 바뀌는 토큰만 덮는다.
+     테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 색. 칩 4종(--cat-*)은 옅은 틴트 면(다크는 어두운 틴트)과 깊은 글자색(--c?-ink) 쌍이다. */
   :root { color-scheme:light }
   html[data-theme="dark"] { color-scheme:dark }
   @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { color-scheme:dark } }
-  /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: warm 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마는 warm 으로 보인다(ADR 0106). */
+  /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: ink 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마는 ink 로 보인다(ADR 0106). */
   @supports not (color:light-dark(#000000, #ffffff)) {
     :root {
-      --bg:#f7f3ec; --panel:#ffffff; --surface:#fcf9f4; --line:#e8e0d2; --ink:#231a12; --mute:#695b4d; --ink-soft:#54463a;
-      --accent:#ffc21a; --tint:#ffc21a; --accent-ink:#8a3b00; --accent-ink-bubble:#7a3300; --accent-strong:#f5a800; --on-accent:#2a1600;
-      --hover:#fff5de; --soft:#ffe9b5; --btn:#ffffff; --muted:#efe7d8; --pane-work:#fcf9f4; --work-bed:#efe8dc; --bubble-face:#f1ebe1; --pop-face:#ffffff;
-      --btn-face:#e9e1d3; --card-in:#f6f0e5; --btn-in:#ece4d6;
-      --cat-plan:#fff0a3; --cp-ink:#4d3a00; --cat-result:#ffdcaa; --cr-ink:#5e2d00; --cat-question:#ffc08f; --cq-ink:#5a2200; --cat-current:#ffe9bd; --cc-ink:#5a3600;
-      --done:#7a4400; --run:#a03a00; --activity:#8a4a00;
+      --bg:#f4f2f8; --panel:#ffffff; --surface:#faf9fc; --line:#e2dcec; --ink:#221a33; --mute:#5f5674; --ink-soft:#4a4160;
+      --accent:#ffc93c; --tint:#c9b3ff; --accent-ink:#5b2fb0; --accent-ink-bubble:#4f279c; --accent-strong:#f5b400; --on-accent:#2a1d00;
+      --hover:#f1ecfb; --soft:#e6dcfa; --btn:#ffffff; --muted:#ebe7f2; --pane-work:#faf9fc; --work-bed:#ece8f3; --bubble-face:#eeeaf5; --pop-face:#ffffff;
+      --btn-face:#e7e2f0; --card-in:#f4f1f9; --btn-in:#e8e3f1;
+      --cat-plan:#fff0a3; --cp-ink:#4d3a00; --cat-result:#ffd9cf; --cr-ink:#6b2312; --cat-question:#e3d4ff; --cq-ink:#3f1d85; --cat-current:#fff1c2; --cc-ink:#5a3f00;
+      --done:#5b2fb0; --run:#b03a22; --activity:#805300;
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
-      --agent-claude:#b24724; --agent-codex:#231a12; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
-      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00; --glass-a:#ffc21a; --glass-b:#ffdcaa; --glass-c:#ffc08f;
-      --veil:rgb(35 26 18 / .09); --sel-face:#ffeab1; --hover-face:#f2f1f0; --err-face:#f1d8d7;
+      --agent-claude:#b24724; --agent-codex:#221a33; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
+      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00; --glass-a:#c9b3ff; --glass-b:#ffd9cf; --glass-c:#e3d4ff;
+      --veil:rgb(34 26 51 / .09); --sel-face:#ede5ff; --hover-face:#f2f1f4; --err-face:#f1d8d7; --pane-shadow:4px 0 12px rgb(0 0 0 / .03);
     }
     html[data-theme="dark"] {
-      --bg:#15110d; --panel:#201a14; --surface:#1b1611; --line:#3a3025; --ink:#f3ece2; --mute:#a89a8a; --ink-soft:#c4b8a8;
-      --accent:#ffc933; --tint:#ffb938; --accent-ink:#ffb866; --accent-ink-bubble:#ffb866; --accent-strong:#ffdb70; --on-accent:#241300;
-      --hover:#2c2318; --soft:#3d2e14; --btn:#2a2219; --muted:#2a2219; --pane-work:#120e0b; --work-bed:#120e0b; --bubble-face:#2a231b; --pop-face:#2b241b;
-      --btn-face:#2c241b; --card-in:#261f17; --btn-in:#362c20;
-      --cat-plan:#4a3f0e; --cp-ink:#ffe58a; --cat-result:#4f3510; --cr-ink:#ffcb8c; --cat-question:#5a2e12; --cq-ink:#ffbf94; --cat-current:#5a4620; --cc-ink:#ffe6bf;
-      --done:#ffc27a; --run:#ffa070; --activity:#ffbf6e;
+      --bg:#16121f; --panel:#201a2e; --surface:#1b1627; --line:#342b47; --ink:#efeaf7; --mute:#a89fbb; --ink-soft:#c7bfd8;
+      --accent:#ffd23f; --tint:#c9b3ff; --accent-ink:#ffd866; --accent-ink-bubble:#ffd866; --accent-strong:#ffe38a; --on-accent:#241a00;
+      --hover:#2a2240; --soft:#3a2f58; --btn:#2a2338; --muted:#2a2338; --pane-work:#1b1627; --work-bed:#120e1a; --bubble-face:#2a2338; --pop-face:#2b2440;
+      --btn-face:#2c2540; --card-in:#251f34; --btn-in:#372e4e;
+      --cat-plan:#4a3f0e; --cp-ink:#ffe58a; --cat-result:#5a2a24; --cr-ink:#ffbfae; --cat-question:#3f2f6b; --cq-ink:#dccbff; --cat-current:#4a3a1a; --cc-ink:#ffe6bf;
+      --done:#c9b3ff; --run:#ff9a85; --activity:#ffd23f;
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
-      --agent-claude:#f09375; --agent-codex:#f3ece2; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
-      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58; --glass-a:#ffb938; --glass-b:#4f3510; --glass-c:#5a2e12;
-      --veil:rgb(243 236 226 / .09); --sel-face:#443319; --hover-face:#2d2720; --err-face:#3b2822;
+      --agent-claude:#f09375; --agent-codex:#efeaf7; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
+      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58; --glass-a:#c9b3ff; --glass-b:#5a2a24; --glass-c:#3f2f6b;
+      --veil:rgb(239 234 247 / .09); --sel-face:#3b3350; --hover-face:#2b2539; --err-face:#3b2839; --pane-shadow:4px 0 12px rgb(0 0 0 / .19);
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
-  /* 1 warm (기본): 밝은 노랑, 코랄, 오렌지. 글자와 아이콘은 깊은 색 */
+  /* 1 ink (기본, ADR 0110): 어두운 보랏빛 잉크 바탕에 노랑 강조, 코랄과 보라 대비. 라이트는 옅은 라벤더 종이에 보랏빛 잉크 글자 */
   :root {
+    --bg:light-dark(#f4f2f8, #16121f); --panel:light-dark(#ffffff, #201a2e); --surface:light-dark(#faf9fc, #1b1627); --line:light-dark(#e2dcec, #342b47);
+    --ink:light-dark(#221a33, #efeaf7); --mute:light-dark(#5f5674, #a89fbb); --ink-soft:light-dark(#4a4160, #c7bfd8);
+    --accent:light-dark(#ffc93c, #ffd23f); --tint:light-dark(#c9b3ff, #c9b3ff); --accent-ink:light-dark(#5b2fb0, #ffd866); --accent-ink-bubble:light-dark(#4f279c, #ffd866); --accent-strong:light-dark(#f5b400, #ffe38a); --on-accent:light-dark(#2a1d00, #241a00);
+    --hover:light-dark(#f1ecfb, #2a2240); --soft:light-dark(#e6dcfa, #3a2f58); --btn:light-dark(#ffffff, #2a2338); --muted:light-dark(#ebe7f2, #2a2338);
+    --pane-work:light-dark(#faf9fc, #1b1627); --work-bed:light-dark(#ece8f3, #120e1a); --bubble-face:light-dark(#eeeaf5, #2a2338); --pop-face:light-dark(#ffffff, #2b2440);
+    --btn-face:light-dark(#e7e2f0, #2c2540); --card-in:light-dark(#f4f1f9, #251f34); --btn-in:light-dark(#e8e3f1, #372e4e);
+    --cat-plan:light-dark(#fff0a3, #4a3f0e); --cp-ink:light-dark(#4d3a00, #ffe58a); --cat-result:light-dark(#ffd9cf, #5a2a24); --cr-ink:light-dark(#6b2312, #ffbfae);
+    --cat-question:light-dark(#e3d4ff, #3f2f6b); --cq-ink:light-dark(#3f1d85, #dccbff); --cat-current:light-dark(#fff1c2, #4a3a1a); --cc-ink:light-dark(#5a3f00, #ffe6bf);
+    --done:light-dark(#5b2fb0, #c9b3ff); --run:light-dark(#b03a22, #ff9a85); --activity:light-dark(#805300, #ffd23f);
+  }
+  /* 2 warm: 밝은 노랑, 코랄, 오렌지. 글자와 아이콘은 깊은 색. duo-violet 은 이 위에 보라 한 축만 덮는다. */
+  html[data-palette="warm"], html[data-palette="duo-violet"] {
     --bg:light-dark(#f7f3ec, #15110d); --panel:light-dark(#ffffff, #201a14); --surface:light-dark(#fcf9f4, #1b1611); --line:light-dark(#e8e0d2, #3a3025);
     --ink:light-dark(#231a12, #f3ece2); --mute:light-dark(#695b4d, #a89a8a); --ink-soft:light-dark(#54463a, #c4b8a8);
     --accent:light-dark(#ffc21a, #ffc933); --tint:light-dark(#ffc21a, #ffb938); --accent-ink:light-dark(#8a3b00, #ffb866); --accent-ink-bubble:light-dark(#7a3300, #ffb866); --accent-strong:light-dark(#f5a800, #ffdb70); --on-accent:light-dark(#2a1600, #241300);
@@ -58,19 +70,6 @@
     --cat-plan:light-dark(#fff0a3, #4a3f0e); --cp-ink:light-dark(#4d3a00, #ffe58a); --cat-result:light-dark(#ffdcaa, #4f3510); --cr-ink:light-dark(#5e2d00, #ffcb8c);
     --cat-question:light-dark(#ffc08f, #5a2e12); --cq-ink:light-dark(#5a2200, #ffbf94); --cat-current:light-dark(#ffe9bd, #5a4620); --cc-ink:light-dark(#5a3600, #ffe6bf);
     --done:light-dark(#7a4400, #ffc27a); --run:light-dark(#a03a00, #ffa070); --activity:light-dark(#8a4a00, #ffbf6e);
-  }
-  /* 2 sunset (글래스): 창 전체 바탕이 노랑, 오렌지, 코랄 그라데이션(--glass-bg)이고, 사이드바, 작업 내용, 대화 칸과 카드는 그 위의 반투명 면이다. 재질 설정과 무관하게 늘 글래스 모양이고(아래 sunset 글래스 규칙),
-     구분은 면색 차이보다 1px 반투명 선(--line)이 맡는다. 면 토큰이 반투명(rgb(.. / 알파))이라 글자 대비는 그라데이션 전 구간 표본 위에 합성해서 잰다(check:palette). 칩 4종은 warm 과 같은 불투명 틴트 면이다. */
-  html[data-palette="sunset"] {
-    --accent:light-dark(#ffb03a, #ffba4d); --tint:light-dark(#ffb03a, #ffa94d); --accent-strong:light-dark(#f59a14, #ffd070);
-    --glass-bg:linear-gradient(135deg, light-dark(#ffdb55, #765010) 0%, light-dark(#ffb870, #7b3a12) 50%, light-dark(#ff8c8c, #79222f) 100%);
-    --surface:light-dark(rgb(255 252 246 / .56), rgb(24 16 12 / .58)); --pane-work:var(--surface); --work-bed:transparent;
-    --bg:light-dark(rgb(255 255 255 / .34), rgb(0 0 0 / .22)); --panel:light-dark(rgb(255 255 255 / .52), rgb(255 255 255 / .07));
-    --bubble-face:light-dark(rgb(255 255 255 / .4), rgb(255 255 255 / .08)); --pop-face:light-dark(rgb(255 250 240 / .92), rgb(40 28 21 / .92));
-    --btn:light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .1)); --btn-face:light-dark(rgb(255 255 255 / .45), rgb(255 255 255 / .1)); --muted:var(--btn-face);
-    --card-in:light-dark(rgb(255 255 255 / .36), rgb(255 255 255 / .06)); --btn-in:light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .12));
-    --hover:light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .1)); --soft:light-dark(rgb(255 176 58 / .22), rgb(255 169 77 / .16));
-    --line:light-dark(rgb(110 60 15 / .2), rgb(255 255 255 / .16)); --sel-face:light-dark(rgb(255 255 255 / .78), rgb(255 255 255 / .12)); --mute:light-dark(#5a4d40, #c4b8a8);
   }
   /* 3 duo-violet (보색 A): 노랑, 오렌지 주색(칩, 강조 버튼)에 보라 보색을 큰 면 한 축(선택 카드, 선택한 세션 줄, 호버 줄)과 질문 칩에 */
   html[data-palette="duo-violet"] {
@@ -144,7 +143,7 @@
     --agent-claude:light-dark(#b24724, #f09375); --agent-codex:var(--ink); --agent-antigravity:light-dark(#185abc, #6daeff); --agent-gemini:light-dark(#3b4cca, #93a8ff);
     --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#087079, #00dbe4);
     --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
-    --veil:color-mix(in srgb, var(--ink) 9%, transparent);
+    --veil:color-mix(in srgb, var(--ink) 9%, transparent); --pane-shadow:4px 0 12px light-dark(#00000008, #00000030);
     --glass-a:var(--tint); --glass-b:var(--cat-result); --glass-c:var(--cat-question);
     --sel-face:light-dark(color-mix(in srgb, var(--tint) 34%, var(--panel)), color-mix(in srgb, var(--tint) 16%, var(--panel)));
     --hover-face:color-mix(in srgb, var(--ink) 6%, var(--panel));
@@ -158,7 +157,7 @@
   /* 사이드바 안쪽 여백, 오른쪽 아이콘 버튼 크기, 세션 고정 버튼 크기. 오른쪽 아이콘은 모두 한 세로줄에 선다.
      목록 줄(Rex 식 둥근 줄)은 양옆 --row-inset 만큼 들어가고, 카드 제목 크기 --side-fs 는 사이드바 글자 설정이 정한다 (ADR 0091).
      밀도 설정은 줄 위아래 여백(--row-py), 카드 안 줄 사이(--row-gap), 줄 사이(--row-mb)를 함께 바꿔 넉넉과 촘촘이 한눈에 갈리게 한다. */
-  :root { --side-pad:16px; --tool:32px; --pin:28px; --star:32px; --row-inset:6px; --side-fs:14px }
+  :root { --side-pad:16px; --tool:32px; --pin:28px; --row-inset:6px; --side-fs:14px }
   aside { --row-py:17px; --row-gap:8px; --row-mb:6px; --row-px:13px } html[data-density="compact"] aside { --row-py:8px; --row-gap:3px; --row-mb:2px }
   * { box-sizing:border-box }
   [hidden] { display:none !important }
@@ -174,9 +173,10 @@
   :root { --bar-top:40px; --bar-sub:56px }
   aside h1 { display:flex; align-items:center; box-sizing:border-box; height:var(--bar-top); font-size:15px; margin:0; padding:0 16px; border-bottom:1px solid var(--line) }
   #mainHeader { background:var(--surface) }
-  /* 화면 로고는 노란 판 없이 도트 글자만(favicon, PWA, macOS 아이콘은 노란 판 그대로). 다크는 노란 도트, 라이트는 검정 도트. */
-  .logo, .wordmark { display:block; flex:none; width:auto; height:20px; color:light-dark(var(--ink), var(--accent)) }
-  .wordmark { width:149.667px; height:9.667px }
+  /* 화면 로고(ADR 0113): 마크와 워드마크 모두 원(circle)만으로 된 벡터이고, 점 간격이 Retina 에서 정수 기기 픽셀(마크 4px, 워드마크 2.5px)이라 모든 점이 같은 크기로 그려진다. 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
+  .logo, .wordmark { display:block; flex:none; color:light-dark(var(--ink), var(--accent)) }
+  .logo { width:15.2px; height:19.2px }
+  .wordmark { flex:0 1 auto; min-width:0; width:187px; height:auto; aspect-ratio:187 / 12 }
   .brand { position:relative; display:flex; align-items:center; gap:10px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
   aside { container:side / inline-size }
@@ -241,12 +241,12 @@
   .sess:is(.one, .two) .t { -webkit-line-clamp:1 }
   .sess-line { position:relative; display:flex; align-items:center; gap:6px; min-width:0 }
   .sess-line .t { flex:1; min-width:0 }
-  /* 구동환경 아이콘, 작업 중이면 아이콘 오른쪽 위에 점. 구동환경을 끄면 점만 남고, 점은 카드 왼쪽 여백에 걸쳐 제목이 다른 줄과 같은 왼쪽 선에서 시작한다. */
+  /* 구동환경 아이콘, 작업 중이면 아이콘 오른쪽 위에 점. 구동환경을 끄면 점만 남고, 점은 제목 앞 한 칸(간격 6px)을 차지해 제목을 오른쪽으로 민다(ADR 0110). */
   .sess-icon { position:relative; flex:none; display:grid; place-items:center; width:16px; height:16px; color:var(--ink-soft) }
   .sess-icon svg { width:15px; height:15px }
   .sess-icon.live::after { content:""; position:absolute; top:-3px; right:-3px; width:7px; height:7px; border-radius:50%; background:var(--activity); box-shadow:0 0 0 1.5px var(--ring, var(--surface)) }
   .sess-row:hover .sess-icon { --ring:var(--hover) } .sess-row.on .sess-icon { --ring:var(--soft) }
-  .sess-icon:empty:not(.live) { display:none } .sess-icon.live:empty { position:absolute; left:-11px; top:50%; width:7px; height:7px; margin-top:-3.5px } .sess-icon.live:empty::after { position:static }
+  .sess-icon:empty:not(.live) { display:none } .sess-icon.live:empty { width:7px; height:7px } .sess-icon.live:empty::after { position:static; display:block }
   .sess-line.head { align-items:flex-start }
   /* 말머리(세션 코드)는 제목 앞의 작은 표식. 제목 줄 높이 안에서 세로 중앙. */
   .sess-code { flex:none; box-sizing:border-box; height:18px; padding:0 5px; border:1px solid transparent; border-radius:4px; font:500 11px/16px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.02em; color:var(--ink); background:color-mix(in srgb, var(--ink) 16%, transparent); white-space:nowrap }
@@ -376,7 +376,7 @@
   /* 칩은 바로 아래 고르기 목록의 지금 범위를 따라가고, 칩 사이에는 작은 꺾쇠(›)가 있다. 한 줄에 다 안 들어가면 꺾쇠가 뒤 칩과 함께 다음 줄로 넘어간다(두 줄까지 쓴다). 칩은 한 줄이고 넘치면 칩 안 글이 말줄임이며, 칩 최대 너비는 카드 폭이다. 사이드바가 288px 미만이면 기기와 구동환경 칩은 아이콘과 꺾쇠만 둔다(이름은 title 과 aria-label). */
   .crumb-seg { display:flex; align-items:center; gap:6px; min-width:0; max-width:100% }
   .session-path .crumb { flex:0 1 auto; min-width:44px; max-width:100% }
-  .crumb-seg > .crumb-sep { flex:none; color:color-mix(in srgb, var(--mute) 70%, transparent) } .crumb-seg > .crumb-sep svg { width:5px; height:8px; overflow:visible }
+  .crumb-seg > .crumb-sep { flex:none; color:color-mix(in srgb, var(--mute) 70%, transparent) } .crumb-seg > .crumb-sep svg { width:3.5px; height:6px; overflow:visible }
   @container side (max-width:287.98px) { .session-path .crumb:not(.project) { justify-content:center; min-width:0; max-width:none; padding-inline:6px } .session-path .crumb:not(.project) span { display:none } }
   .session-info { font-size:12px }
   .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); border:1px solid transparent; background:var(--veil); border-radius:999px; padding:0 9px 0 7px }
@@ -571,12 +571,19 @@
   #modelPrices div { display:flex; gap:8px }
   #modelPrices dt { color:var(--mute) }
   #modelPrices dd { margin:0; font-variant-numeric:tabular-nums }
-  #modelScopeBox > summary { cursor:pointer; color:var(--accent-ink); padding:4px 0 }
-  #modelScopeList { display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto; margin:8px 0; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:var(--bg) }
+  #modelScopeBox > summary { cursor:pointer; color:var(--ink); padding:4px 0 }
+  /* 범위 상태(전체, 저장됨 n개)는 제목 글자와 다른 색의 작은 칩이다(ADR 0111). */
+  #modelScopeCount { display:inline-block; margin-left:4px; padding:0 7px; border-radius:999px; background:var(--cat-question); color:var(--cq-ink); font-size:var(--fs-sub); line-height:1.6 }
+  #modelScopeList { display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto; margin:8px 0; padding:0 }
+  #modelScopeList:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px }
   #modelScopeList:empty { display:none }
-  #modelScopeList label { display:flex; align-items:flex-start; gap:8px; margin:0; overflow-wrap:anywhere }
-  #modelForm #modelScopeList input { width:auto; flex:none; margin:4px 0 0 }
-  #modelScopeList .scope-group { margin-top:4px; font-size:var(--fs-sub); color:var(--mute) }
+  /* 모델 목록은 보기 전용(ADR 0112): 이름과 선택자 한 줄. 저장된 범위 안의 모델은 이름 앞 작은 점. */
+  .scope-model { display:flex; align-items:baseline; gap:8px; min-width:0 }
+  .scope-name { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink) } .scope-id { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fs-sub); color:var(--mute) }
+  .scope-model.in .scope-name::before { content:""; display:inline-block; width:6px; height:6px; margin-right:6px; border-radius:50%; background:var(--accent-ink); vertical-align:middle }
+  /* 제공자 구분: 작은 글자와 그 아래 가로선. 첫 묶음은 위 여백 없이. */
+  #modelScopeList .scope-group { margin-top:10px; padding-bottom:4px; border-bottom:1px solid var(--line); font-size:calc(var(--fs-sub) - 2px); font-weight:500; letter-spacing:.02em; color:var(--mute) }
+  #modelScopeList .scope-group:first-child { margin-top:0 }
   #modelScopeActions { display:flex; flex-wrap:wrap; gap:8px }
   .notice { font-size:12px; color:var(--mute); white-space:pre-wrap; overflow-wrap:anywhere }
   .depth-row { margin-bottom:8px; font-size:13px }
@@ -604,7 +611,8 @@
   .event-title { font-size:14px; line-height:1.45; margin:0 0 6px; font-weight:400; min-width:0 }
   .event-state { margin-bottom:8px; color:var(--mute); font-size:13px }
   .event-state:empty { display:none }
-  .ev.on { background:var(--sel-face) } .ev.on:hover { background:var(--sel-face) }
+  /* 선택한 카드는 면색만으로는 작업 내용 바닥과 가까울 수 있어(Ink 라이트 #ede5ff 대 #ece8f3) 테마 틴트 1px 테두리를 함께 둔다. */
+  .ev.on { background:var(--sel-face); border-color:var(--tint); border-color:light-dark(color-mix(in srgb, var(--accent-ink) 55%, var(--tint)), var(--tint)) } .ev.on:hover { background:var(--sel-face) }
   .ev:is(:hover, .on) { --mute:var(--ink-soft) }
   .ev.error { background:var(--err-face); --mute:var(--ink-soft) }
   /* 작은 창: 작업 내용(미니) + 선택 카드 대화. 좁으면 위/아래, 720px 이상이면 좌/우. 비중 35:65 */
@@ -691,7 +699,9 @@
   .size-unit { color:var(--mute); font-size:var(--fs-sub) }
   .set-card { border:1px solid transparent; border-radius:12px; padding:16px 18px; background:var(--card-in); box-shadow:none }
   .look-rows { display:grid; gap:10px; margin-bottom:10px }
-  .set-card.key { border:2px solid transparent; background:var(--sel-face) }
+  /* 설정창 버튼은 기본 버튼 면이고, 마우스를 올렸을 때만 강조색(ADR 0112). */
+  #settings form button:not(.control) { background:var(--btn-in); color:var(--ink) }
+  @media (hover:hover) { #settings form button:not(:disabled):hover { background:var(--accent); border-color:var(--accent); color:var(--on-accent) } }
   .set-card :is(.control, .icon-btn), #welcome :is(.control, .icon-btn), .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
   .set-card .control.term-find, .set-card .icon-btn.on { background:var(--accent) }
   /* 색 테마 견본: 고른 팔레트의 칩 글자색 4가지(면은 옅어서 점으로는 안 보인다). 글자 없는 장식이라 보조 기술에는 숨긴다. */
@@ -701,6 +711,10 @@
   .peer-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px }
   .peer-list:empty { display:none }
   .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:var(--bg) }
+  /* 연결된 컴퓨터는 한 대씩 따로 카드: 옅은 선과 옅게 밝은 면(ADR 0111). */
+  #peerList .peer-row { padding:12px 14px; border-color:color-mix(in srgb, var(--line) 80%, transparent); background:var(--panel); background:light-dark(var(--panel), color-mix(in srgb, var(--ink) 4%, var(--card-in))) }
+  /* 카드 제목 줄 오른쪽 끝 버튼(다른 컴퓨터 연결의 Tailscale 에서 찾기) */
+  .set-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px } #settings .set-head h3 { margin:0 } .set-head .control { flex:none }
   .peer-main { flex:1; min-width:0; display:grid; gap:2px }
   .peer-name { font-size:var(--fs-body); font-weight:550 }
   .peer-sub { font-size:var(--fs-sub); color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -710,7 +724,6 @@
   .peer-empty { font-size:var(--fs-sub); color:var(--mute) }
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .peer-form input { flex:1 1 140px; min-width:0 }
-  #peerDiscover { margin-top:10px }
   :is(#settings, #welcome) h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
   :is(#settings, #welcome) .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
   #settings .depth-row { margin:0; gap:12px }
@@ -724,28 +737,29 @@
   input[type=checkbox]:checked { border-color:var(--accent); background:var(--accent) }
   input[type=checkbox]:checked::after { content:""; inline-size:12px; block-size:12px; background:var(--on-accent); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px 12px no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px 12px no-repeat }
   /* shadcn Switch(32x18.4, 손잡이 16px)에 beUI Switch 처럼 튀는 손잡이 */
-  /* 스위치 테두리: 꺼져도 자리가 보이게 다크는 노랑, 라이트는 갈색(--accent-ink). 켜진 상태도 같은 테두리. */
-  input[type=checkbox].switch { position:relative; inline-size:32px; block-size:18.4px; border:1px solid var(--accent-ink); border-radius:999px; background:var(--line); transition:background-color .2s }
-  input[type=checkbox].switch::before { content:""; position:absolute; top:50%; left:0; inline-size:16px; block-size:16px; border-radius:50%; background:light-dark(#fff, #ececea); box-shadow:0 1px 2px rgb(0 0 0 / .25); transform:translate(0, -50%); transition:transform .3s var(--spring) }
-  input[type=checkbox].switch:checked { background:var(--accent) }
+  /* 스위치는 세션 목록의 작업 중만 보기와 같은 모양: 테두리와 그림자 없이 불투명 단색 트랙. 켜면 노랑이 아니라 글자색 트랙(ADR 0112, 강조색은 정말 강조할 곳에만). */
+  input[type=checkbox].switch { position:relative; inline-size:32px; block-size:18.4px; border:1px solid transparent; border-radius:999px; box-shadow:none; background:color-mix(in srgb, var(--btn-face) 75%, var(--mute)); background:light-dark(color-mix(in srgb, var(--btn-face) 75%, var(--mute)), color-mix(in srgb, var(--btn-face) 72%, var(--mute))); transition:background-color .2s }
+  input[type=checkbox].switch::before { content:""; position:absolute; top:50%; left:0; inline-size:16px; block-size:16px; border-radius:50%; background:#fff; background:light-dark(#fff, #ececea); box-shadow:0 1px 2px rgb(0 0 0 / .25); transform:translate(0, -50%); transition:transform .3s var(--spring) }
+  input[type=checkbox].switch:checked { border-color:transparent; background:var(--ink-soft) }
   input[type=checkbox].switch:checked::after { content:none }
-  input[type=checkbox].switch:checked::before { background:var(--on-accent); transform:translate(14px, -50%) }
+  input[type=checkbox].switch:checked::before { background:var(--panel); transform:translate(14px, -50%) }
   input[type=checkbox]:disabled { cursor:default; opacity:.5 }
-  /* 작업 중만 보기 스위치: 테두리와 그림자 없이 불투명 단색 트랙(켜면 강조색). */
-  .working-only input[type=checkbox].switch { border-color:transparent; box-shadow:none; background:light-dark(color-mix(in srgb, var(--btn-face) 93%, var(--mute)), color-mix(in srgb, var(--btn-face) 72%, var(--mute))) }
-  .working-only input[type=checkbox].switch:checked { background:var(--accent) }
-  /* 반투명 면(sunset, 글래스 재질) 위에서는 트랙도 반투명이라야 면과 섞인다. */
-  :is(html[data-palette="sunset"], html[data-material="glass"]) .working-only input[type=checkbox].switch { background:color-mix(in srgb, var(--mute) 38%, transparent) }
-  :is(html[data-palette="sunset"], html[data-material="glass"]) .working-only input[type=checkbox].switch:checked { background:var(--accent) }
+  /* 반투명 면(글래스 재질의 세션 창) 위에서는 트랙도 반투명이라야 면과 섞인다. */
+  html[data-material="glass"] aside input[type=checkbox].switch { background:color-mix(in srgb, var(--mute) 38%, transparent) }
+  html[data-material="glass"] aside input[type=checkbox].switch:checked { background:var(--ink-soft) }
   #workspace { flex:1; min-height:0; display:grid }
   #flowPane, #chatPane { display:flex; flex-direction:column; min-height:0; min-width:0 }
   .pane-title { flex:none; box-sizing:border-box; height:var(--bar-sub); display:flex; align-items:center; margin:0; padding:0 16px; font-size:13px; font-weight:500; color:var(--mute); border-bottom:1px solid var(--line) }
   /* 작업 내용 칸의 카드는 창 좌우 여백 12px(오른쪽 --sbw 만큼 스크롤바 자리)이고 즐겨찾기 버튼은 카드 별과 같은 세로줄이다. */
-  #flowPane > .pane-title { padding-right:calc(max(12px, var(--sbw, 0px) + 2px) + 4px) }
+  #flowPane > .pane-title { padding-right:calc(max(12px, var(--sbw, 0px) + 2px) + 4px); background:var(--surface) }
   .pane-notice { padding:8px 16px 0 } .pane-notice:empty { display:none }
   /* 카드를 펼쳐 스크롤이 생겨도 카드 폭이 변하지 않게 세로 스크롤 자리를 항상 잡는다. scrollbar-gutter 는 구형 WebKit(macOS 15.2 미만)에 없어 overflow-y:scroll 로 둔다. 겹침형 스크롤바에서는 자리를 차지하지 않는다. */
   /* 카드는 창 좌우 여백 12px 로 가운데에 선다(겹침형 스크롤바). 고전형 스크롤바(--sbw, syncGutter 가 #flowPane 에 잰다)는 오른쪽 여백 자리를 쓰되, 왼쪽을 스크롤바 폭만큼 늘려 좌우를 맞춘다(스크롤바 2px 옆에 카드). */
   #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px max(2px, calc(12px - var(--sbw, 0px))) 12px max(12px, calc(var(--sbw, 0px) + 2px)); display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
+  /* 작업 내용 스크롤바는 얇고 옅게: 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다. */
+  :is(#flow, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
+  :is(#flow, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
+  :is(#flow, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
   #flow .ev { max-width:none }
   .q-focus { display:block; font-size:12px; color:var(--mute); margin-bottom:2px }
   .composer { display:flex; align-items:flex-end; gap:6px; padding:5px 5px 5px 4px; border:1px solid var(--line); border-radius:24px; background:var(--btn) }
@@ -789,27 +803,29 @@
   .cat svg { display:block }
   .cat svg { width:14px; height:14px; flex:none }
   .cat.question { --cat:var(--cat-question); color:var(--cq-ink) } .cat.result { --cat:var(--cat-result); color:var(--cr-ink) } .cat.plan { --cat:var(--cat-plan); color:var(--cp-ink) }
-  /* 즐겨찾기. 작업 내용 칸의 즐겨찾기 버튼과 카드의 별은 같은 세로줄에 선다(칸 오른쪽 여백 16px = 목록 여백 12px + 카드 테두리 1px + 3px).
+  /* 즐겨찾기. 작업 내용 칸의 즐겨찾기 버튼과 카드의 별은 같은 세로줄에 선다(카드 오른쪽 끝에서 별 중심까지 19px).
      카드의 별은 배경 없는 버튼(shadcn ghost)이라 제목 글을 가리지 않고, 머리줄(22px)의 세로 중심에 선다. */
   .icon-btn.small { width:28px; height:28px } .icon-btn.small svg { width:15px; height:15px }
   .pane-title .icon-btn.small { width:var(--tool); height:var(--tool) } .pane-title .icon-btn.small svg { width:16px; height:16px }
   .star svg { fill:none; transition:fill .15s }
   .star[aria-pressed="true"] { color:var(--accent-ink) }
   .star[aria-pressed="true"] svg { fill:var(--accent) }
-  .ev .card-star { position:absolute; top:calc(14px + 11px - var(--star) / 2); right:3px; z-index:2; width:var(--star); height:var(--star); border-color:transparent; background:transparent; box-shadow:none; color:var(--mute) }
-  .ev .card-star svg { width:16px; height:16px }
+  /* 카드 오른쪽 위에 펼치기 꺾쇠와 별이 나란히(24px 정사각, 아이콘 14px) 머리줄(22px)의 세로 중심에 선다. 별의 중심은 칸 즐겨찾기 버튼과 같은 세로줄(카드 오른쪽 끝에서 19px). 호버하면 다른 버튼과 같은 강조색 둥근 정사각 면이 보인다(ADR 0110). */
+  .ev :is(.card-star, .icon-btn.card-more) { position:absolute; top:13px; z-index:2; width:24px; height:24px; border:0; border-radius:6px; background:transparent; box-shadow:none; color:var(--mute) }
+  .ev .card-star { right:7px } .ev .icon-btn.card-more { right:33px }
+  .ev :is(.card-star, .card-more) svg { width:14px; height:14px }
   .ev .card-star[aria-pressed="true"] { color:var(--accent-ink) }
-  .ev .event-heading { padding-right:calc(var(--star) - 7px) }
-  /* 펼치기 꺾쇠는 카드 아래 가운데 별도 줄(높이 16, 누르는 자리 40px)이라 카드 본문(대화 열기)과 누르는 자리가 겹치지 않는다. 접힘 ∨, 펼침 ∧. 꺾쇠가 있으면 카드 아래 여백은 8px. */
-  .ev:has(> .card-more:not([hidden])) { padding-bottom:8px }
-  .ev .icon-btn.card-more { position:relative; z-index:2; display:grid; place-items:center; width:40px; height:16px; margin:2px auto 0; border-color:transparent; background:transparent; box-shadow:none; color:var(--mute) }
-  .ev .icon-btn.card-more::before { content:""; position:absolute; inset:-6px 0 -8px }
-  .ev .icon-btn.card-more svg { width:16px; height:16px; transition:transform .15s } .ev.expanded .card-more svg { transform:rotate(180deg) }
-  .ev .icon-btn.card-more[data-tip]:hover::after, .ev .icon-btn.card-more[data-tip]:focus-visible::after { top:auto; bottom:calc(100% + 6px); right:auto; left:50%; transform:translateX(-50%) }
+  .ev .event-heading { padding-right:56px }
+  .ev .icon-btn.card-more svg { transition:transform .15s } .ev.expanded .card-more svg { transform:rotate(180deg) }
   #flow.fav-only .ev:not(.fav) { display:none }
   /* 세션, 작업 내용, 대화 세 공간: 세션은 그림자, 작업 내용은 옅은 배경, 대화는 흰 바탕 */
   body { transition:grid-template-columns .3s ease }
-  aside { position:relative; z-index:6; border-right:0; box-shadow:1px 0 0 var(--line), 6px 0 18px light-dark(#00000012,#00000080) }
+  /* 세션과 작업 내용 창 오른쪽 그림자는 아주 옅게, 맨 위 40px 띠 아래에서만 그린다. 그래서 띠는 세 창 위로 끊기지 않는 한 줄이다(ADR 0110). 접힌 사이드바는 로고 말풍선이 오른쪽으로 나가므로 자르지 않는다. */
+  :root { --pane-clip:polygon(0 0, 100% 0, 100% var(--bar-top), calc(100% + 40px) var(--bar-top), calc(100% + 40px) 100%, 0 100%) }
+  aside { position:relative; z-index:6; border-right:0; box-shadow:1px 0 0 var(--line), var(--pane-shadow); clip-path:var(--pane-clip) }
+  /* 접힌 사이드바: 로고 말풍선이 오른쪽으로 나가므로 자르지 않고, 그림자 대신 맨 위 띠 아래에서 시작하는 1px 선만 둔다. */
+  body.side-collapsed aside { clip-path:none; box-shadow:none }
+  body.side-collapsed aside::after { content:""; position:absolute; top:var(--bar-top); right:0; bottom:0; width:1px; background:var(--line); pointer-events:none }
   body.side-collapsed { grid-template-columns:64px minmax(0, 1fr) }
   body.side-collapsed aside { overflow:visible }
   body.side-collapsed aside h1 { justify-content:center; padding:0 }
@@ -817,38 +833,26 @@
   body.side-collapsed .wordmark, body.side-collapsed .filter-row .pane-label { display:none }
   body.side-collapsed .filter-row { flex-direction:column; justify-content:center; height:auto; padding:12px 0; border-bottom:0 }
   /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 목록 머리, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
-  html[data-material="glass"]:not([data-palette="sunset"]) body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--glass-a) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--glass-b) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--glass-c) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
-  html[data-material="glass"]:not([data-palette="sunset"]) aside { background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
-  html[data-material="glass"]:not([data-palette="sunset"]) .list-pop { background:color-mix(in srgb, var(--pop-face) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
-  html[data-material="glass"]:not([data-palette="sunset"]) aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn-face) 70%, transparent) }
-  html[data-material="glass"]:not([data-palette="sunset"]) aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
-  html[data-material="glass"]:not([data-palette="sunset"]) :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
-  html[data-material="glass"]:not([data-palette="sunset"]) :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
+  html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--glass-a) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--glass-b) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--glass-c) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
+  /* 글래스 사이드바는 반투명이라 맨 위 띠와 맞닿는 1px 선을 남긴다(그림자를 자르지 않음). */
+  html[data-material="glass"] aside { clip-path:none; background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
+  html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--pop-face) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
+  html[data-material="glass"] aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn-face) 70%, transparent) }
+  html[data-material="glass"] aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
+  html[data-material="glass"] :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
+  html[data-material="glass"] :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
   /* 반투명 면 위에서는 칩 면을 한 단계 짙게 해 아이콘 3:1 을 지킨다 */
-  html[data-material="glass"]:not([data-palette="sunset"]) { --veil:light-dark(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) }
-  /* sunset 글래스(ADR 0107): 재질 설정과 무관하게 늘 글래스다(위 재질 글래스 규칙은 sunset 에 걸리지 않는다). 바탕은 창 전체 그라데이션이고, 사이드바, 머리 줄, 작업 내용, 대화 칸, 작은 창(PiP), 복습은 그 위의 반투명 면(--surface) 한 겹이다.
-     상시 흐림은 쓰지 않는다(뒤가 매끈한 그라데이션뿐이라 효과 없이 비용만 든다). 흐림은 뒤로 글자가 지나가는 고정 머리줄(설정과 시작 창 머리, 고정한 출력 칸)과 팝업에만 쓰고, 이들은 거의 불투명한 --pop-face 다.
-     구분은 면색 차이가 아니라 1px 반투명 선(--line)이고, 카드와 팝업은 그 선으로 둘러싼다. 카드 바닥(작업 내용 목록, 꼬리, 작은 창 카드 목록)은 한 겹만 쓰도록 비운다. */
-  html[data-palette="sunset"] body { background:var(--glass-bg); background-attachment:fixed }
-  html[data-palette="sunset"] :is(aside, .pip-head, .pip-chat, #review) { background:var(--surface) }
-  html[data-palette="sunset"] :is(footer, #flow, .pip-cards) { background:transparent }
-  html[data-palette="sunset"] #review::before { background:transparent }
-  html[data-palette="sunset"] :is(:is(#settings, #welcome) > header, .thread-source.pinned) { background:var(--pop-face); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px) }
-  html[data-palette="sunset"] :where(.ev, .a, .thread-source, .current-session, .pip-card, .wiki-entry, .wiki-pending, .set-card, .peer-row, .evidence-block, .queue-item, #modelScopeList, .list-pop, .session-pop, #settings, #welcome, #evidencePanel, .explain-menu .chips) { border-color:var(--line) }
-  html[data-palette="sunset"] :is(.list-pop, .session-pop, #settings, #welcome, #evidencePanel) { background:var(--pop-face); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
-  html[data-palette="sunset"] .sess-icon.live::after { box-shadow:none }
-  html[data-palette="sunset"] :is(.ev.on, .pip-card.on, .set-card.key) { border-color:var(--accent-strong) }
+  html[data-material="glass"] { --veil:light-dark(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
   body.side-collapsed aside :is(.icon-btn, .brand)[data-tip]:hover::after, body.side-collapsed aside :is(.icon-btn, .brand)[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
   #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns .32s ease }
   #workspace.resizing { transition:none; cursor:col-resize; user-select:none }
   #workspace[data-stage="none"] { --work-w:0px }
   #workspace[data-stage="none"] #flowPane { box-shadow:none }
-  /* 작업 내용 칸 오른쪽은 세션 창과 같은 그림자(1px 선과 6px 번짐)이고, 두 창 모두 오른쪽 영역보다 위(z-index)에 그려 그림자가 보인다. */
-  #flowPane { --edge:var(--line); position:relative; z-index:5; background:var(--pane-work); overflow:hidden; box-shadow:1px 0 0 var(--edge), 6px 0 18px light-dark(#00000012, #00000080) }
-  /* 맨 위 40px 띠: 세션 창의 로고 줄과 같은 높이로 세 창 위를 가로지른다. 작업 내용, 대화, 복습 창의 맨 위는 빈 띠와 아래 1px 선이다. */
-  #flowPane::before, #chatPane::before, #review::before { content:""; flex:none; box-sizing:border-box; height:var(--bar-top); border-bottom:1px solid var(--line) }
-  #review::before { background:var(--surface) }
+  /* 작업 내용 칸 오른쪽은 세션 창과 같은 옅은 그림자이고, 두 창 모두 오른쪽 영역보다 위(z-index)에 그려 그림자가 보인다. */
+  #flowPane { --edge:var(--line); position:relative; z-index:5; background:var(--pane-work); overflow:hidden; box-shadow:1px 0 0 var(--edge), var(--pane-shadow); clip-path:var(--pane-clip) }
+  /* 맨 위 40px 띠: 세션 창의 로고 줄과 같은 높이, 같은 면색으로 세 창 위를 한 줄로 가로지른다. 작업 내용, 대화, 복습 창의 맨 위는 빈 띠와 아래 1px 선이다. */
+  #flowPane::before, #chatPane::before, #review::before { content:""; flex:none; box-sizing:border-box; height:var(--bar-top); border-bottom:1px solid var(--line); background:var(--surface) }
   /* 갱신 시각과 버튼 두 개는 대화 제목 줄 오른쪽 끝에 있다(한 화면 배치에서는 위 머리줄로 옮겨 간다). */
   #headerTools { display:contents }
   .chat-head .header-status { flex:0 1 auto; min-width:0; overflow:hidden }
@@ -904,7 +908,7 @@
   @media (forced-colors: active) {
     .cat, .badge, .option-badge, .sess-code { border:1px solid transparent }
     :where(.cat, .chip, .crumb, .sess-code, .badge, .option-badge, .session-info > summary, .ev.error > b, .event-state[data-state="failed"]), .a.err::before { box-shadow:none }
-    .ev.on, .pip-card.on, .evidence-block.selected, .set-card.key { border-color:Highlight; outline:1px solid Highlight }
+    .ev.on, .pip-card.on, .evidence-block.selected { border-color:Highlight; outline:1px solid Highlight }
     .current-session { border-color:Highlight }
     .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor }
     .palette-swatch i { border:1px solid CanvasText }
@@ -924,7 +928,7 @@
 </nav>
 <p id="connectionNotice" role="status" hidden></p>
 <aside>
-  <h1><button id="homeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="7 5 17.5 22" fill="currentColor" aria-hidden="true"><circle cx="9" cy="7" r="1.9"/><circle cx="13.5" cy="7" r="1.9"/><circle cx="18" cy="7" r="1.9"/><circle cx="9" cy="11.5" r="1.9"/><circle cx="22.5" cy="11.5" r="1.9"/><circle cx="9" cy="16" r="1.9"/><circle cx="22.5" cy="16" r="1.9"/><circle cx="9" cy="20.5" r="1.9"/><circle cx="22.5" cy="20.5" r="1.9"/><circle cx="9" cy="25" r="1.9"/><circle cx="13.5" cy="25" r="1.9"/><circle cx="18" cy="25" r="1.9"/><circle cx="18" cy="11.5" r="1.4"/><circle cx="15.75" cy="16" r="1.4"/><circle cx="13.5" cy="20.5" r="1.4"/></svg><svg class="wordmark" viewBox="0 0 149.667 9.667" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><path transform="translate(.833 .833)" d="M0 0h0M8 0h0M0 2h0M8 2h0M2 4h0M6 4h0M2 6h0M6 6h0M4 8h0M12 0h0M14 0h0M16 0h0M14 2h0M14 4h0M14 6h0M12 8h0M14 8h0M16 8h0M20 0h0M22 0h0M24 0h0M20 2h0M26 2h0M20 4h0M22 4h0M24 4h0M20 6h0M26 6h0M20 8h0M22 8h0M24 8h0M30 0h0M32 0h0M34 0h0M36 0h0M30 2h0M30 4h0M32 4h0M34 4h0M30 6h0M30 8h0M32 8h0M34 8h0M36 8h0M42 0h0M44 0h0M46 0h0M40 2h0M40 4h0M40 6h0M42 8h0M44 8h0M46 8h0M52 0h0M54 0h0M50 2h0M56 2h0M50 4h0M56 4h0M50 6h0M56 6h0M52 8h0M54 8h0M60 0h0M62 0h0M64 0h0M60 2h0M66 2h0M60 4h0M66 4h0M60 6h0M66 6h0M60 8h0M62 8h0M64 8h0M70 0h0M72 0h0M74 0h0M76 0h0M70 2h0M70 4h0M72 4h0M74 4h0M70 6h0M70 8h0M72 8h0M74 8h0M76 8h0M80 0h0M82 0h0M84 0h0M80 2h0M86 2h0M80 4h0M82 4h0M84 4h0M80 6h0M84 6h0M80 8h0M86 8h0M94 0h0M96 0h0M98 0h0M94 2h0M100 2h0M94 4h0M100 4h0M94 6h0M100 6h0M94 8h0M96 8h0M98 8h0M106 0h0M108 0h0M104 2h0M110 2h0M104 4h0M110 4h0M104 6h0M110 6h0M106 8h0M108 8h0M116 0h0M118 0h0M120 0h0M114 2h0M114 4h0M114 6h0M116 8h0M118 8h0M120 8h0M124 0h0M126 0h0M128 0h0M130 0h0M124 2h0M124 4h0M126 4h0M128 4h0M124 6h0M124 8h0M126 8h0M128 8h0M130 8h0M134 0h0M140 0h0M134 2h0M136 2h0M140 2h0M134 4h0M138 4h0M140 4h0M134 6h0M140 6h0M134 8h0M140 8h0M144 0h0M146 0h0M148 0h0M146 2h0M146 4h0M146 6h0M146 8h0"/></svg></button>
+  <h1><button id="homeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 15.2 19.2" fill="currentColor" aria-hidden="true"><circle cx="1.6" cy="1.6" r="1.6"/><circle cx="5.6" cy="1.6" r="1.6"/><circle cx="9.6" cy="1.6" r="1.6"/><circle cx="1.6" cy="5.6" r="1.6"/><circle cx="13.6" cy="5.6" r="1.6"/><circle cx="1.6" cy="9.6" r="1.6"/><circle cx="13.6" cy="9.6" r="1.6"/><circle cx="1.6" cy="13.6" r="1.6"/><circle cx="13.6" cy="13.6" r="1.6"/><circle cx="1.6" cy="17.6" r="1.6"/><circle cx="5.6" cy="17.6" r="1.6"/><circle cx="9.6" cy="17.6" r="1.6"/><circle cx="9.6" cy="5.6" r="1.2"/><circle cx="7.6" cy="9.6" r="1.2"/><circle cx="5.6" cy="13.6" r="1.2"/></svg><svg class="wordmark" viewBox="0 0 187 12" fill="currentColor" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="11" cy="1" r="1"/><circle cx="1" cy="3.5" r="1"/><circle cx="11" cy="3.5" r="1"/><circle cx="3.5" cy="6" r="1"/><circle cx="8.5" cy="6" r="1"/><circle cx="3.5" cy="8.5" r="1"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="6" cy="11" r="1"/><circle cx="16" cy="1" r="1"/><circle cx="18.5" cy="1" r="1"/><circle cx="21" cy="1" r="1"/><circle cx="18.5" cy="3.5" r="1"/><circle cx="18.5" cy="6" r="1"/><circle cx="18.5" cy="8.5" r="1"/><circle cx="16" cy="11" r="1"/><circle cx="18.5" cy="11" r="1"/><circle cx="21" cy="11" r="1"/><circle cx="26" cy="1" r="1"/><circle cx="28.5" cy="1" r="1"/><circle cx="31" cy="1" r="1"/><circle cx="26" cy="3.5" r="1"/><circle cx="33.5" cy="3.5" r="1"/><circle cx="26" cy="6" r="1"/><circle cx="28.5" cy="6" r="1"/><circle cx="31" cy="6" r="1"/><circle cx="26" cy="8.5" r="1"/><circle cx="33.5" cy="8.5" r="1"/><circle cx="26" cy="11" r="1"/><circle cx="28.5" cy="11" r="1"/><circle cx="31" cy="11" r="1"/><circle cx="38.5" cy="1" r="1"/><circle cx="41" cy="1" r="1"/><circle cx="43.5" cy="1" r="1"/><circle cx="46" cy="1" r="1"/><circle cx="38.5" cy="3.5" r="1"/><circle cx="38.5" cy="6" r="1"/><circle cx="41" cy="6" r="1"/><circle cx="43.5" cy="6" r="1"/><circle cx="38.5" cy="8.5" r="1"/><circle cx="38.5" cy="11" r="1"/><circle cx="41" cy="11" r="1"/><circle cx="43.5" cy="11" r="1"/><circle cx="46" cy="11" r="1"/><circle cx="53.5" cy="1" r="1"/><circle cx="56" cy="1" r="1"/><circle cx="58.5" cy="1" r="1"/><circle cx="51" cy="3.5" r="1"/><circle cx="51" cy="6" r="1"/><circle cx="51" cy="8.5" r="1"/><circle cx="53.5" cy="11" r="1"/><circle cx="56" cy="11" r="1"/><circle cx="58.5" cy="11" r="1"/><circle cx="66" cy="1" r="1"/><circle cx="68.5" cy="1" r="1"/><circle cx="63.5" cy="3.5" r="1"/><circle cx="71" cy="3.5" r="1"/><circle cx="63.5" cy="6" r="1"/><circle cx="71" cy="6" r="1"/><circle cx="63.5" cy="8.5" r="1"/><circle cx="71" cy="8.5" r="1"/><circle cx="66" cy="11" r="1"/><circle cx="68.5" cy="11" r="1"/><circle cx="76" cy="1" r="1"/><circle cx="78.5" cy="1" r="1"/><circle cx="81" cy="1" r="1"/><circle cx="76" cy="3.5" r="1"/><circle cx="83.5" cy="3.5" r="1"/><circle cx="76" cy="6" r="1"/><circle cx="83.5" cy="6" r="1"/><circle cx="76" cy="8.5" r="1"/><circle cx="83.5" cy="8.5" r="1"/><circle cx="76" cy="11" r="1"/><circle cx="78.5" cy="11" r="1"/><circle cx="81" cy="11" r="1"/><circle cx="88.5" cy="1" r="1"/><circle cx="91" cy="1" r="1"/><circle cx="93.5" cy="1" r="1"/><circle cx="96" cy="1" r="1"/><circle cx="88.5" cy="3.5" r="1"/><circle cx="88.5" cy="6" r="1"/><circle cx="91" cy="6" r="1"/><circle cx="93.5" cy="6" r="1"/><circle cx="88.5" cy="8.5" r="1"/><circle cx="88.5" cy="11" r="1"/><circle cx="91" cy="11" r="1"/><circle cx="93.5" cy="11" r="1"/><circle cx="96" cy="11" r="1"/><circle cx="101" cy="1" r="1"/><circle cx="103.5" cy="1" r="1"/><circle cx="106" cy="1" r="1"/><circle cx="101" cy="3.5" r="1"/><circle cx="108.5" cy="3.5" r="1"/><circle cx="101" cy="6" r="1"/><circle cx="103.5" cy="6" r="1"/><circle cx="106" cy="6" r="1"/><circle cx="101" cy="8.5" r="1"/><circle cx="106" cy="8.5" r="1"/><circle cx="101" cy="11" r="1"/><circle cx="108.5" cy="11" r="1"/><circle cx="118.5" cy="1" r="1"/><circle cx="121" cy="1" r="1"/><circle cx="123.5" cy="1" r="1"/><circle cx="118.5" cy="3.5" r="1"/><circle cx="126" cy="3.5" r="1"/><circle cx="118.5" cy="6" r="1"/><circle cx="126" cy="6" r="1"/><circle cx="118.5" cy="8.5" r="1"/><circle cx="126" cy="8.5" r="1"/><circle cx="118.5" cy="11" r="1"/><circle cx="121" cy="11" r="1"/><circle cx="123.5" cy="11" r="1"/><circle cx="133.5" cy="1" r="1"/><circle cx="136" cy="1" r="1"/><circle cx="131" cy="3.5" r="1"/><circle cx="138.5" cy="3.5" r="1"/><circle cx="131" cy="6" r="1"/><circle cx="138.5" cy="6" r="1"/><circle cx="131" cy="8.5" r="1"/><circle cx="138.5" cy="8.5" r="1"/><circle cx="133.5" cy="11" r="1"/><circle cx="136" cy="11" r="1"/><circle cx="146" cy="1" r="1"/><circle cx="148.5" cy="1" r="1"/><circle cx="151" cy="1" r="1"/><circle cx="143.5" cy="3.5" r="1"/><circle cx="143.5" cy="6" r="1"/><circle cx="143.5" cy="8.5" r="1"/><circle cx="146" cy="11" r="1"/><circle cx="148.5" cy="11" r="1"/><circle cx="151" cy="11" r="1"/><circle cx="156" cy="1" r="1"/><circle cx="158.5" cy="1" r="1"/><circle cx="161" cy="1" r="1"/><circle cx="163.5" cy="1" r="1"/><circle cx="156" cy="3.5" r="1"/><circle cx="156" cy="6" r="1"/><circle cx="158.5" cy="6" r="1"/><circle cx="161" cy="6" r="1"/><circle cx="156" cy="8.5" r="1"/><circle cx="156" cy="11" r="1"/><circle cx="158.5" cy="11" r="1"/><circle cx="161" cy="11" r="1"/><circle cx="163.5" cy="11" r="1"/><circle cx="168.5" cy="1" r="1"/><circle cx="176" cy="1" r="1"/><circle cx="168.5" cy="3.5" r="1"/><circle cx="171" cy="3.5" r="1"/><circle cx="176" cy="3.5" r="1"/><circle cx="168.5" cy="6" r="1"/><circle cx="173.5" cy="6" r="1"/><circle cx="176" cy="6" r="1"/><circle cx="168.5" cy="8.5" r="1"/><circle cx="176" cy="8.5" r="1"/><circle cx="168.5" cy="11" r="1"/><circle cx="176" cy="11" r="1"/><circle cx="181" cy="1" r="1"/><circle cx="183.5" cy="1" r="1"/><circle cx="186" cy="1" r="1"/><circle cx="183.5" cy="3.5" r="1"/><circle cx="183.5" cy="6" r="1"/><circle cx="183.5" cy="8.5" r="1"/><circle cx="183.5" cy="11" r="1"/></svg></button>
   </h1>
   <div class="filter-row">
     <h2 class="pane-label" title="{{t:web.sessions.list}}">{{t:web.pane.sessions}}</h2>
@@ -1045,10 +1049,10 @@
   </div>
   <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
     <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral">{{t:settings.tab.general}}</button>
+    <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1">{{t:settings.tab.docent}}</button>
     <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1">{{t:web.pane.sessions}}</button>
     <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1">{{t:web.pane.work}}</button>
     <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1">{{t:web.pane.chat}}</button>
-    <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1">{{t:settings.tab.docent}}</button>
     <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1">{{t:settings.tab.link}}</button>
   </div>
   <section id="paneGeneral" class="settings-cards" role="tabpanel" aria-labelledby="tabGeneral">
@@ -1072,10 +1076,9 @@
       <h3>{{t:settings.look.title}}</h3>
       <div class="look-rows">
         <div class="depth-row"><label for="theme">{{t:settings.look.theme}}</label><select id="theme"><option value="auto">{{t:settings.look.theme.auto}}</option><option value="light">{{t:settings.look.theme.light}}</option><option value="dark">{{t:settings.look.theme.dark}}</option></select></div>
-        <div class="depth-row"><label for="palette">{{t:settings.look.palette}}</label><select id="palette"><option value="warm">{{t:settings.look.palette.warm}}</option><option value="sunset">{{t:settings.look.palette.sunset}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+        <div class="depth-row"><label for="palette">{{t:settings.look.palette}}</label><select id="palette"><option value="ink">{{t:settings.look.palette.ink}}</option><option value="warm">{{t:settings.look.palette.warm}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
         <div class="depth-row"><label for="material">{{t:settings.look.material}}</label><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></div>
       </div>
-      <p id="sunsetNote" class="notice" hidden>{{t:settings.look.sunset_note}}</p>
       <p class="notice">{{t:settings.look.notice}}</p>
     </section>
   </section>
@@ -1146,7 +1149,7 @@
     </section>
   </section>
   <section id="paneDocent" class="settings-cards" role="tabpanel" aria-labelledby="tabDocent" hidden>
-    <details id="preferences" class="set-card key">
+    <details id="preferences" class="set-card">
       <summary><h3>{{t:settings.mode.title}}</h3></summary>
       <table class="mode-table">
         <thead><tr><th scope="col">{{t:settings.mode.col.mode}}</th><th scope="col">{{t:settings.mode.col.scope}}</th></tr></thead>
@@ -1195,8 +1198,8 @@
         <details id="modelScopeBox">
           <summary>{{t:settings.model.scope}} <small id="modelScopeCount"></small></summary>
           <p class="notice">{{t:settings.model.scope_notice}}</p>
-          <div id="modelScopeList" role="group" aria-label="{{t:settings.model.scope}}"></div>
-          <div id="modelScopeActions"><button id="modelScopeSave" type="button">{{t:settings.model.scope_save}}</button><button id="modelScopeClear" type="button">{{t:settings.model.scope_clear}}</button></div>
+          <div id="modelScopeList" role="region" aria-label="{{t:settings.model.scope}}" tabindex="0"></div>
+          <div id="modelScopeActions"><button id="modelScopeClear" class="control" type="button" hidden>{{t:settings.model.scope_clear}}</button></div>
           <div id="modelScopeNotice" class="notice" role="status"></div>
         </details>
         <div id="modelCatalogNotice" class="notice" role="status"></div>
@@ -1226,10 +1229,9 @@
       <p id="tailscaleStatus" class="notice" role="status"></p>
     </section>
     <section class="set-card">
-      <h3>{{t:settings.peers.title}}</h3>
+      <div class="set-head"><h3>{{t:settings.peers.title}}</h3><button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button></div>
       <p class="notice">{{t:settings.peers.notice}}</p>
       <ul id="peerList" class="peer-list" aria-label="{{t:settings.peers.list}}"></ul>
-      <button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button>
       <ul id="peerFound" class="peer-list" aria-label="{{t:settings.peers.found}}"></ul>
       <form id="peerForm" class="peer-form">
         <input id="peerName" placeholder="{{t:settings.peers.name_placeholder}}" aria-label="{{t:settings.peers.name}}" maxlength="32" autocomplete="off" autocapitalize="off">
@@ -1322,10 +1324,10 @@ $("#settingsBtn").onclick = () => {
   loadPeers();
 };
 $("#settingsClose").onclick = () => $("#settings").close();
-const THEMES = ["auto", "dark", "light"], PALETTES = ["warm", "sunset", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"];
+const THEMES = ["auto", "dark", "light"], PALETTES = ["ink", "warm", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"];
 // 예전 색 테마 이름(ADR 0106 초안)은 새 이름으로 옮겨 읽는다.
 const PALETTE_LEGACY = { amber: "warm", violet: "catppuccin", blue: "tokyo", mono: "warm" };
-const savedPalette = () => { const v = saved("palette"), p = PALETTE_LEGACY[v] ?? v; return PALETTES.includes(p) ? p : "warm"; };
+const savedPalette = () => { const v = saved("palette"), p = PALETTE_LEGACY[v] ?? v; return PALETTES.includes(p) ? p : "ink"; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (text, action, cls = "control") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
 /*
@@ -1380,7 +1382,7 @@ if (saved("palette") !== null && saved("palette") !== palette) remember("palette
 let sessionRequest = 0, reviewRequest = 0, evidenceRequest = 0, sessionsRequest = 0;
 let refreshedAt = null, refreshFailed = false, glossary = [], historyLoading = false;
 const pastByThread = new Map(), preferencesPending = new Set();
-let modelCatalog = null, modelCatalogLoading = false, modelCatalogError = "", modelFormProfileId = null, modelDraft = "", scopeDraft = new Set(), sessionModelInfo = null;
+let modelCatalog = null, modelCatalogLoading = false, modelCatalogError = "", modelFormProfileId = null, modelDraft = "", sessionModelInfo = null;
 let prefetchInfo = null, prefetchFailed = false;
 const eventCards = new Map();
 const state = { draft: "", latest: null, focus: null, status: "" };
@@ -1440,7 +1442,7 @@ function applyTheme() {
     root.dataset.palette = palette;
     root.style.setProperty("--err-label", errLabel);
   }
-  $("#theme").value = theme; $("#palette").value = palette; $("#sunsetNote").hidden = palette !== "sunset";
+  $("#theme").value = theme; $("#palette").value = palette;
 }
 
 function setDraft(value, focus = false) {
@@ -1689,38 +1691,34 @@ function renderModelSelection() {
   $("#modelSave").disabled = !p || pending || modelDraft === (p.model ?? "") || (modelDraft !== "" && !selected);
 }
 
-/** 모델 범위 목록: 제공자별 체크 목록. 위 검색어로 거른다. 저장 전 선택은 scopeDraft 에 둔다. */
+/** 모델 목록(ADR 0112): 제공자별로 묶어 보여 주기만 한다. 위 검색어로 거른다. 저장된 범위(터미널에서 정함) 안의 모델에는 표시를 붙이고, 범위는 여기서 해제만 한다. */
 function renderModelScope() {
   const p = profiles.find((entry) => entry.id === profileId), box = $("#modelScopeList");
-  const query = $("#modelSearch").value.trim().toLocaleLowerCase();
+  const query = $("#modelSearch").value.trim().toLocaleLowerCase(), scope = new Set(p?.modelScope ?? []);
   box.replaceChildren();
   let provider = null;
   for (const model of modelCatalog ?? []) {
-    if (query && !scopeDraft.has(model.selector) && !`${model.provider} ${model.name} ${model.selector}`.toLocaleLowerCase().includes(query)) continue;
+    if (query && !`${model.provider} ${model.name} ${model.selector}`.toLocaleLowerCase().includes(query)) continue;
     if (model.provider !== provider) { provider = model.provider; box.append(el("div", "scope-group", provider)); }
-    const label = el("label"), input = el("input");
-    input.type = "checkbox"; input.checked = scopeDraft.has(model.selector); input.disabled = !p;
-    input.onchange = () => { input.checked ? scopeDraft.add(model.selector) : scopeDraft.delete(model.selector); renderModelScopeCount(); };
-    label.append(input, `${model.name} ${model.selector}`);
-    box.append(label);
+    const row = el("div", `scope-model${scope.has(model.selector) ? " in" : ""}`);
+    if (scope.has(model.selector)) row.title = t("settings.model.scope");
+    row.append(el("span", "scope-name", model.name), el("span", "scope-id", model.selector));
+    box.append(row);
   }
   renderModelScopeCount();
 }
 
 function renderModelScopeCount() {
   const p = profiles.find((entry) => entry.id === profileId);
-  const base = p?.modelScope?.length ? tn("web.model.scope_saved", p.modelScope.length) : t("web.model.scope_all");
-  const picked = p?.modelScope?.length ? scopeDraft.size !== p.modelScope.length : scopeDraft.size > 0;
-  $("#modelScopeCount").textContent = picked ? t("web.model.scope_picked", { base, n: scopeDraft.size }) : base;
-  $("#modelScopeSave").disabled = !p || preferencesPending.has(profileId) || !modelCatalog;
-  $("#modelScopeClear").disabled = !p || preferencesPending.has(profileId) || !p?.modelScope;
+  $("#modelScopeCount").textContent = p?.modelScope?.length ? tn("web.model.scope_saved", p.modelScope.length) : t("web.model.scope_all");
+  $("#modelScopeClear").hidden = !p?.modelScope?.length;
+  $("#modelScopeClear").disabled = !p || preferencesPending.has(profileId);
 }
 
 function renderModelSettings() {
   const p = profiles.find((entry) => entry.id === profileId);
   if (modelFormProfileId !== profileId) {
     modelFormProfileId = p?.id ?? null; modelDraft = p?.model ?? "";
-    scopeDraft = new Set(p?.modelScope ?? []);
     $("#modelSearch").value = ""; $("#modelNotice").textContent = ""; $("#modelScopeNotice").textContent = "";
   }
   const select = $("#docentModel"), query = $("#modelSearch").value.trim().toLocaleLowerCase();
@@ -2984,7 +2982,8 @@ function showCardText(card) {
   const { summary, title } = cardHeadline(card), start = summarySentences(card.source.text, 8), open = card.querySelector(".event-open");
   open.textContent = title; open.title = title;
   card.querySelector(".event-lead").textContent = summary ? start : start.slice(card.firstSentence.length).trim();
-  syncCardMore(card);
+  if (card.classList.contains("expanded")) setCardMore(card, true);
+  else syncCardMore(card);
 }
 
 /** 펼치기 꺾쇠는 펼칠 내용이 지금 보이는 글(잘리지 않은 첫 줄과 시작 문장)보다 많을 때만 둔다: 선택지, 코드나 표, 잘린 글, 남은 문장. 그리기 전이라 잴 수 없으면 둔다. */
@@ -2999,9 +2998,12 @@ function syncCardMore(card) {
 }
 
 const CARD_MORE_MAX = 600;
-/** 펼친 카드의 원문 앞부분: 문단 줄바꿈은 두고 굵게와 코드 표시만 뺀다. 600자를 넘으면 낱말 경계에서 잘라 말줄임. */
-function cardExcerpt(text) {
-  const plain = String(text).replace(/\*\*|__|`/g, "").replace(/\n{3,}/g, "\n\n").trim();
+/** 펼친 카드의 원문 앞부분: 문단 줄바꿈은 두고 굵게와 코드 표시만 뺀다. 카드 제목과 같은 첫 문장(skip)으로 시작하면 그 뒤부터 보인다. 600자를 넘으면 낱말 경계에서 잘라 말줄임. */
+function cardExcerpt(text, skip = "") {
+  let plain = String(text).replace(/\*\*|__|`/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\n{3,}/g, "\n\n").trim();
+  // 제목(summarySentences)은 줄 머리 기호(#, >, -, 1.)를 떼므로 같은 길이를 건너뛰고 비교한다.
+  const lead = plain.match(/^\s*(?:[#>*+-]+\s*|\d+[.)]\s+)*/)[0].length;
+  if (skip && plain.startsWith(skip, lead)) plain = plain.slice(lead + skip.length).trimStart();
   if (plain.length <= CARD_MORE_MAX) return plain;
   const cut = plain.slice(0, CARD_MORE_MAX), space = cut.search(/\s\S*$/);
   return `${(space > CARD_MORE_MAX * 0.7 ? cut.slice(0, space) : cut).trimEnd()}…`;
@@ -3014,7 +3016,11 @@ function setCardMore(card, expanded) {
   card.querySelector(".event-more")?.remove();
   if (expanded) {
     const box = el("div", "event-more");
-    box.append(cardExcerpt(card.source.text));
+    // 제목이 첫 문장 그대로 다 보일 때만 원문에서 그 문장을 건너뛴다. 건너뛰고 남는 글이 없으면(한 문장 카드) 원문 전체를 둔다.
+    const { summary } = cardHeadline(card), open = card.querySelector(".event-open");
+    const skip = !summary && open.scrollWidth <= open.clientWidth + 1 ? card.firstSentence : "";
+    const text = cardExcerpt(card.source.text, skip) || (card.source.options.length ? "" : cardExcerpt(card.source.text));
+    if (text) box.append(text);
     if (card.source.options.length) box.append(optionList(card.source.options, capture()));
     card.querySelector(".event-lead").after(box);
   }
@@ -3096,7 +3102,7 @@ function renderEvent(ev) {
   // 원문 전체는 카드를 눌렀을 때 대화 맨 위 메시지로 보인다. 카드에는 한 줄 요약과 시작 문장을 두고, 꺾쇠로 원문 앞부분과 선택지를 펼친다.
   const star = button("", () => toggleFavorite(card.focus), "icon-btn small star card-star"); star.innerHTML = STAR_SVG;
   const more = button("", () => setCardMore(card, !card.classList.contains("expanded")), "icon-btn small card-more"); more.innerHTML = Q_MORE_SVG;
-  card.append(heading, title, star, el("p", "event-lead"), status, more);
+  card.append(heading, title, more, star, el("p", "event-lead"), status);
   setCardMore(card, false);
   showCardText(card);
   eventCards.set(key, card); cardByThread.set(thread, card); toFlow(card); syncFavorites(); syncCardMore(card);
@@ -3392,8 +3398,8 @@ async function followLanguage() {
 $("#reloadLang").onclick = () => location.reload();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void followLanguage(); });
 
-/** 설정창 탭(ADR 0093): 일반, 세션, 작업 내용, 대화, 도슨트, 연결. 고른 탭은 탭 줄을 옆으로 밀어서라도 보이게 한다. 방향 키로도 옮겨 간다. */
-const SETTINGS_TAB_IDS = ["tabGeneral", "tabSession", "tabWork", "tabChat", "tabDocent", "tabLink"];
+/** 설정창 탭(ADR 0093, 0111): 일반, 도슨트, 세션, 작업 내용, 대화, 연결. 고른 탭은 탭 줄을 옆으로 밀어서라도 보이게 한다. 방향 키로도 옮겨 간다. */
+const SETTINGS_TAB_IDS = ["tabGeneral", "tabDocent", "tabSession", "tabWork", "tabChat", "tabLink"];
 const revealSettingsTab = () => $(".settings-tabs [aria-selected=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
 function showSettingsTab(id) {
   for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
@@ -3426,14 +3432,20 @@ function syncWorkPrefs() {
   document.documentElement.dataset.workLines = workPrefs.workLines;
   for (const key of Object.keys(WORK_PREFS)) $(`#${key}`).value = workPrefs[key];
 }
-for (const key of Object.keys(WORK_PREFS)) $(`#${key}`).onchange = () => {
-  workPrefs[key] = oneOf($(`#${key}`).value, WORK_PREFS[key], WORK_PREFS[key][0]);
-  remember(key, workPrefs[key]); syncWorkPrefs();
-  // 흐린 줄 수는 CSS 만 바뀐다. 카드 글과 작은 창 제목은 첫 줄 설정이 바뀔 때만 다시 만든다.
+/** 작업 내용 설정 하나를 저장 값으로 맞추고 화면에 바로 반영한다. 설정창에서 바꿀 때와 다른 창(탭, 앱)에서 바뀐 값을 받을 때 같이 쓴다. */
+function applyWorkPref(key, value) {
+  workPrefs[key] = oneOf(value, WORK_PREFS[key], WORK_PREFS[key][0]);
+  syncWorkPrefs();
+  // 흐린 줄 수는 CSS 만 바뀐다. 카드 글(펼친 원문 포함)과 작은 창 제목은 첫 줄 설정이 바뀔 때만 다시 만든다.
   if (key !== "workTitle") return;
   for (const card of eventCards.values()) showCardText(card);
   syncPip();
-};
+}
+for (const key of Object.keys(WORK_PREFS)) $(`#${key}`).onchange = () => { applyWorkPref(key, $(`#${key}`).value); remember(key, workPrefs[key]); };
+window.addEventListener("storage", (event) => {
+  if (event.key !== null && !event.key.startsWith("docent.")) return;
+  for (const key of Object.keys(WORK_PREFS)) if (event.key === null || event.key === `docent.${key}`) applyWorkPref(key, saved(key));
+});
 /** 대화 탭의 질문 보기(ADR 0093, 이 기기에만): 축약(기본)이나 원문 펼쳐 두기. 바꾸면 그려진 말풍선, 진행 중인 질문, 작은 창이 바로 따른다. */
 let questionFull = saved("questionView") === "full";
 $("#questionView").value = questionFull ? "full" : "short";
@@ -3697,7 +3709,7 @@ function showFailure(job, error, status) {
   const bubble = parts.bubble;
   parts.failure?.remove();
   parts.failure = box; parts.failureText = message; parts.bubble = null;
-  if (job.auto) { const more = card?.querySelector(".card-more"); if (more) more.before(box); else card?.append(box); parts.nodes = null; return; }
+  if (job.auto) { card?.append(box); parts.nodes = null; return; }
   const [question, steerBox] = parts.nodes ?? [questionNode(job.question, job.display, cardByThread.get(job.thread)?.source ? null : job.focus), el("div", "steer-lines")];
   if (bubble?.isConnected) bubble.replaceWith(box);
   else parts.nodes?.forEach((node) => node.remove());
@@ -4094,20 +4106,20 @@ $("#modelForm").onsubmit = async (e) => {
     if (profileId === c.profileId) { $("#preferencesSave").disabled = false; renderModelSelection(); }
   }
 };
-async function saveModelScope(scope) {
+/** 저장된 모델 범위를 지운다(범위는 터미널에서 정한다, ADR 0112). */
+async function clearModelScope() {
   const c = capture();
   if (preferencesPending.has(c.profileId)) return;
   preferencesPending.add(c.profileId); renderModelScopeCount(); $("#modelScopeNotice").textContent = t("web.saving");
   try {
-    const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { modelScope: scope } });
+    const p = await server.json(`/api/profiles/${encodeURIComponent(c.profileId)}`, { method: "PATCH", body: { modelScope: null } });
     profiles = profiles.map((entry) => entry.id === p.id ? p : entry);
-    if (profileId === p.id) { scopeDraft = new Set(p.modelScope ?? []); renderModelSettings(); }
-    if (isCurrent(c)) $("#modelScopeNotice").textContent = p.modelScope ? t("web.model.scope_saved_notice") : t("web.model.scope_cleared");
+    if (profileId === p.id) renderModelSettings();
+    if (isCurrent(c)) { $("#modelScopeNotice").textContent = t("web.model.scope_cleared"); $("#modelScopeBox > summary").focus(); }
   } catch (error) { if (isCurrent(c)) $("#modelScopeNotice").textContent = t("web.model.scope_failed", { message: error.message }); }
   finally { preferencesPending.delete(c.profileId); if (profileId === c.profileId) { renderModelSelection(); renderModelScopeCount(); } }
 }
-$("#modelScopeSave").onclick = () => saveModelScope([...scopeDraft]);
-$("#modelScopeClear").onclick = () => saveModelScope(null);
+$("#modelScopeClear").onclick = clearModelScope;
 $("#preferencesForm").onsubmit = async (e) => {
   e.preventDefault();
   if ($("#preferencesSave").disabled) return;
@@ -4129,7 +4141,7 @@ $("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
 $("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
-$("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "warm"; applyTheme(); remember("palette", palette); };
+$("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "ink"; applyTheme(); remember("palette", palette); };
 // 다른 탭에서 바꾼 테마, 색 테마, 재질, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
 window.addEventListener("storage", (event) => {
   if (event.key && !["docent.theme", "docent.palette", "docent.material", "docent.density", "docent.sideFont"].includes(event.key)) return;

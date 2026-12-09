@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 팔레트 대비 검사(ADR 0106, 0107): app/index.html 의 색 토큰(:root, html[data-palette])을 읽어 색 테마 8종 x 라이트와 다크 16조합의 대비를 WCAG 식으로 계산한다.
+// 팔레트 대비 검사(ADR 0106, 0110): app/index.html 의 색 토큰(:root, html[data-palette])을 읽어 색 테마 8종 x 라이트와 다크 16조합의 대비를 WCAG 식으로 계산한다.
 // 브라우저 없이 돈다. light-dark(), color-mix(in srgb), var(), linear-gradient(), rgb(r g b / 알파), 16진 색만 푼다.
-// 그라데이션 바탕(--glass-bg)이 있는 팔레트(sunset)는 면 토큰이 반투명이라, 바탕의 양 끝, 중간 정지점과 그 사이 중간색 표본 위에 사이드바 면, 그 위에 카드 면 순으로 합성해서 전 구간을 잰다.
+// 그라데이션 바탕(--glass-bg)이 있는 팔레트는 면 토큰이 반투명이라, 바탕의 양 끝, 중간 정지점과 그 사이 중간색 표본 위에 사이드바 면, 그 위에 카드 면 순으로 합성해서 전 구간을 잰다.
 // 글자는 4.5 이상(칩 안 글자와 오류 칩 글자는 7 이상), 아이콘과 점은 3 이상, 칩 면과 둘러싼 면의 색 차이(deltaE)는 5.5 이상, 글래스의 1px 선은 면과 4 이상 떨어져야 하고, 하나라도 모자라면 1로 끝난다.
 // 실행: npm run check:palette
 import { readFileSync } from "node:fs";
@@ -12,11 +12,16 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const html = readFileSync(join(root, "app/index.html"), "utf8").split("</style>")[0];
 // light-dark() 를 모르는 브라우저용 16진 폴백 블록은 건너뛰고 본 토큰 블록부터 읽는다.
 const css = html.slice(html.indexOf("@supports (color:light-dark("));
-const PALETTES = ["warm", "sunset", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"];
+const PALETTES = ["ink", "warm", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"];
 
 const blocks = { root: [] };
 for (const p of PALETTES) blocks[p] = [];
-for (const m of css.matchAll(/(?:^|\n)\s*(:root|html\[data-palette="([\w-]+)"\])\s*\{([^}]*)\}/g)) (m[2] ? blocks[m[2]] : blocks.root).push(m[3]);
+// 한 블록이 여러 팔레트에 걸릴 수 있다(html[data-palette="warm"], html[data-palette="duo-violet"] { … }). 문서 순서대로 쌓아 뒤 블록이 앞을 덮는다.
+for (const m of css.matchAll(/(?:^|\n)\s*(:root|html\[data-palette="[\w-]+"\](?:,\s*html\[data-palette="[\w-]+"\])*)\s*\{([^}]*)\}/g)) {
+	const names = [...m[1].matchAll(/data-palette="([\w-]+)"/g)].map((n) => n[1]);
+	if (!names.length) blocks.root.push(m[2]);
+	for (const name of names) blocks[name].push(m[2]);
+}
 
 const split = (text, sep) => {
 	const out = []; let depth = 0, start = 0;
@@ -30,7 +35,7 @@ const split = (text, sep) => {
 };
 const declarations = (palette) => {
 	const env = {};
-	for (const body of [...blocks.root, ...(palette === "warm" ? [] : blocks[palette])]) for (const d of split(body, ";")) { const i = d.indexOf(":"); if (d.startsWith("--") && i > 0) env[d.slice(0, i).trim()] = d.slice(i + 1).trim(); }
+	for (const body of [...blocks.root, ...(palette === "ink" ? [] : blocks[palette])]) for (const d of split(body, ";")) { const i = d.indexOf(":"); if (d.startsWith("--") && i > 0) env[d.slice(0, i).trim()] = d.slice(i + 1).trim(); }
 	return env;
 };
 
@@ -130,8 +135,6 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	for (const token of ["errfill", "errink", "blk"]) { const h = hue(one(token)); if (h > 8 && h < 350) failures.push(`${label} ${token} 색상각 ${h.toFixed(1)} (350~8도여야 함)`); }
 	rows.push(`${label.padEnd(18)} 최소 여유 x${worst.toFixed(2)}  칩 글자 최소 ${chipInk.toFixed(1)}  칩 면 색 차이 최소 ${chipSep.toFixed(1)}  오류 색상각 ${hue(one("errink")).toFixed(0)}도`);
 }
-// 반투명 면은 바탕 위에 --surface 한 겹을 깔고 카드 면을 얹는다고 가정하고 잰다. 바탕 위에 카드 면이 바로 얹히는 칸(작은 창 PiP, 복습)은 대비가 무너지므로 그 칸에 --surface 를 까는 규칙이 있어야 한다.
-if (!/html\[data-palette="sunset"\] :is\(aside, \.pip-head, \.pip-chat, #review\) \{ background:var\(--surface\) \}/.test(html)) failures.push("sunset: aside, .pip-head, .pip-chat, #review 에 --surface 를 까는 규칙이 없음(바탕 위에 카드 면이 바로 얹혀 대비가 무너짐)");
 console.log(rows.join("\n"));
 if (failures.length) { console.error(`\n실패 ${failures.length}건:\n${failures.join("\n")}`); process.exit(1); }
 console.log(`\n색 테마 ${PALETTES.length}종 x 라이트와 다크 ${PALETTES.length * 2}조합 대비 통과`);

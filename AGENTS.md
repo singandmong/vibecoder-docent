@@ -101,3 +101,7 @@
 - [0105 현재 세션 카드를 세션 창 맨 위로 되돌린다](docs/decisions/0105-current-session-card-in-sidebar.md)
 - [0106 테두리 없는 칩과 카드, 색 테마 템플릿 8종, 구동환경 고유 색](docs/decisions/0106-borderless-palettes-and-agent-colors.md)
 - [0107 현재 세션 카드 면과 가로선, 구동환경 색 점, 약간 입체인 칩, sunset 글래스](docs/decisions/0107-current-session-card-chips-and-sunset-glass.md)
+- [0110 기본 색 테마 ink, 끊기지 않는 맨 위 띠, 카드 버튼 자리](docs/decisions/0110-ink-default-one-top-band-and-card-buttons.md)
+- [0111 설정창 스위치, 탭 순서, 모델 범위 목록, 연결된 컴퓨터 카드](docs/decisions/0111-settings-switch-tab-order-model-scope-peers.md)
+- [0112 강조색은 강조할 곳에만, 보기 전용 모델 목록, 로고 비율](docs/decisions/0112-quiet-accent-read-only-model-list-logo-ratio.md)
+- [0113 정수 픽셀 격자의 벡터 로고](docs/decisions/0113-vector-logo-on-pixel-grid.md)
