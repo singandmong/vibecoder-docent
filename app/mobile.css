@@ -31,8 +31,8 @@
   :root { --tool:36px; --pin:36px; --side-pad:12px }
   .icon-btn, .icon-btn.small { width:36px; height:36px; flex:none }
   .icon-btn::before { content:""; position:absolute; inset:-4px }
-  /* 작업 카드의 꺾쇠와 별: 36px 로 보이고, 별 중심은 칸 즐겨찾기 버튼과 같은 세로줄(카드 오른쪽 끝에서 21px). 닿는 영역은 아래로 늘리지 않아 카드 제목(y 42)을 덮지 않는다. */
-  .ev :is(.card-star, .icon-btn.card-more) { top:6px; width:36px; height:36px } .ev .card-star { right:3px } .ev .icon-btn.card-more { right:47px }
+  /* 작업 카드의 꺾쇠와 별: 36px 로 보이고, 꺾쇠(오른쪽 끝) 중심은 카드 오른쪽 끝에서 21px. 닿는 영역은 아래로 늘리지 않아 카드 제목(y 42)을 덮지 않는다. */
+  .ev :is(.card-star, .icon-btn.card-more) { top:6px; width:36px; height:36px } .ev .icon-btn.card-more { right:3px } .ev .card-star { right:47px }
   .ev :is(.card-star, .icon-btn.card-more)::before { inset:-4px -4px 0 }
   .ev .event-heading { padding-right:86px }
   .search-row .icon-btn { width:40px; height:40px }
