@@ -355,7 +355,8 @@
   /* 현재 세션(ADR 0105, 0107): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 작업 카드와 같은 면(--panel) 하나이고, 네 영역은 면색이 아니라 1px 가로선(--line)으로만 가른다.
      1 현재 세션 칩(작업 중이면 점), 세션 정보, 세션 코드(오른쪽 끝) 2 이름(2줄) 3 설명(3줄) 4 경로 칩(기기와 구동환경이 첫 줄, 레포가 둘째 줄, 칩 하나는 한 줄이고 넘치면 말줄임)과 브랜치와 시간. 카드가 보이면 경로 칩이 지금 위치라 아래 목록에는 위치 줄을 두지 않는다. 이름과 설명 사이에는 선이 없다. 다크는 가장자리에 옅은 빛(inset 1px)을 둔다.
      줄 수를 자르는 행은 아래 패딩을 0 으로 두고 margin-bottom 으로 간격을 둬서, 잘린 줄이 패딩 자리에 비쳐 보이지 않게 한다. */
-  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid transparent; border-radius:8px; background:var(--panel); box-shadow:var(--shadow-sm), inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / .08)) }
+  /* 현재 세션 카드는 작업 내용의 선택한 카드(.ev.on)와 같은 면과 테두리다. */
+  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid var(--tint); border-color:light-dark(color-mix(in srgb, var(--accent-ink) 55%, var(--tint)), var(--tint)); border-radius:8px; background:var(--sel-face); box-shadow:var(--shadow-sm) }
   .current-session > * { min-width:0; padding:14px 17px } .current-session > * + * { border-top:1px solid var(--line) } .current-session > .current-about { border-top-color:transparent }
   .cat.current { --cat:var(--cat-current); color:var(--cc-ink); min-width:0 }
   .cat.current .cat-label { min-width:0; overflow:hidden; text-overflow:ellipsis }
