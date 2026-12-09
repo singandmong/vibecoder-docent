@@ -12,7 +12,7 @@
   body[data-mobile-view="sessions"] > main { display:none }
   body.side-collapsed aside { overflow:hidden }
   body.side-collapsed aside h1 { display:flex; justify-content:flex-start; border-bottom:1px solid var(--line) }
-  body.side-collapsed .brand { display:flex } body.side-collapsed .wordmark { display:block }
+  body.side-collapsed .brand { display:flex }
   body.side-collapsed :is(.filter-row, .search-row) { display:flex }
   /* 접힌 목록의 세로 줄(데스크톱)을 되돌린다: 영역 이름과 버튼이 한 줄에 선다. */
   body.side-collapsed .filter-row { flex-direction:row; justify-content:flex-start; height:52px; min-height:52px; padding:0 var(--side-pad); border-bottom:1px solid var(--line) }
