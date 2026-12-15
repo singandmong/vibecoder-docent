@@ -1,6 +1,7 @@
 //! PC 신원(`relay-key.json`), 짝짓기 코드, 짝지은 기기 장부(`relay-devices.json`). 두 파일 다 Unix 에서 0600.
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use base64::Engine;
 use docent_core::js::{JsValue, parse, stringify_indent};
@@ -11,6 +12,7 @@ use sha2::{Digest, Sha256};
 
 use super::B64;
 use crate::jv::{arr, object, s};
+use crate::store::locked;
 use crate::update::hex;
 
 pub const KEY_FILE: &str = "relay-key.json";
@@ -23,14 +25,25 @@ const LAST_SEEN_EVERY_MS: u64 = 60_000;
 const NAME_MAX_CHARS: usize = 64;
 
 /// 같은 폴더의 임시 파일(Unix 0600)에 쓰고 fsync 한 뒤 바꿔 끼운다. `store::write_atomic` 의 동기판.
+/// Windows 에서 대상이 잠깐 잠겨 있으면 `store::replace_file` 처럼 짧게 다시 시도한다. 실패하면 임시 파일은 지워진다.
 fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir)?;
     let mut temp = tempfile::Builder::new().prefix(".docent-relay-").tempfile_in(dir)?;
     temp.write_all(bytes)?;
     temp.as_file().sync_all()?;
-    temp.persist(path).map_err(|e| e.error)?;
-    Ok(())
+    let mut attempt = 0u64;
+    loop {
+        match temp.persist(path) {
+            Ok(_) => return Ok(()),
+            Err(e) if attempt < 20 && locked(&e.error) => {
+                temp = e.file;
+                std::thread::sleep(Duration::from_millis(10 + attempt * 10));
+                attempt += 1;
+            }
+            Err(e) => return Err(e.error),
+        }
+    }
 }
 
 fn invalid(file: &str) -> io::Error {
@@ -163,13 +176,14 @@ pub struct DeviceStore {
 }
 
 impl DeviceStore {
-    /// 파일이 없으면 빈 장부. JSON 이 망가졌으면 오류(빈 장부로 덮으면 짝지은 기기가 모두 사라진다). 모양이 틀린 줄은 버린다.
+    /// 파일이 없으면 빈 장부. JSON 이 망가졌거나 `devices` 배열이 없으면 오류(빈 장부로 덮으면 짝지은 기기가 모두 사라진다). 모양이 틀린 줄은 버린다.
     pub fn load(dir: &Path) -> io::Result<Self> {
         let path = dir.join(DEVICES_FILE);
         let devices = match std::fs::read(&path) {
             Ok(bytes) => {
                 let raw = parse(&String::from_utf8_lossy(&bytes)).map_err(|_| invalid(DEVICES_FILE))?;
-                raw.get("devices").as_array().map(|list| list.iter().filter_map(Device::from_js).collect()).unwrap_or_default()
+                let list = raw.get("devices").as_array().ok_or_else(|| invalid(DEVICES_FILE))?;
+                list.iter().filter_map(Device::from_js).collect()
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
             Err(e) => return Err(e),
@@ -188,48 +202,51 @@ impl DeviceStore {
     /// 새 기기를 더한다. 이미 있는 키면 이름과 `lastSeenAt` 만 바꾼다. 이름은 앞뒤 공백을 걷고 64자까지.
     pub fn register(&mut self, pub_raw: &[u8; 65], name: &str, now_ms: u64) -> io::Result<&Device> {
         let name: String = name.trim().chars().take(NAME_MAX_CHARS).collect();
-        let at = match self.devices.iter().position(|d| &d.pub_raw == pub_raw) {
+        let mut next = self.devices.clone();
+        let at = match next.iter().position(|d| &d.pub_raw == pub_raw) {
             Some(at) => {
-                let d = &mut self.devices[at];
+                let d = &mut next[at];
                 (d.name, d.last_seen_at) = (name, now_ms);
                 at
             }
             None => {
                 let mut id = [0u8; 8];
                 OsRng.fill_bytes(&mut id);
-                self.devices.push(Device { id: hex(&id), name, pub_raw: *pub_raw, created_at: now_ms, last_seen_at: now_ms });
-                self.devices.len() - 1
+                next.push(Device { id: hex(&id), name, pub_raw: *pub_raw, created_at: now_ms, last_seen_at: now_ms });
+                next.len() - 1
             }
         };
-        self.save()?;
+        self.commit(next)?;
         Ok(&self.devices[at])
     }
 
     /// 지웠으면 `true`.
     pub fn revoke(&mut self, id: &str) -> io::Result<bool> {
-        let before = self.devices.len();
-        self.devices.retain(|d| d.id != id);
-        if self.devices.len() == before {
+        if !self.devices.iter().any(|d| d.id == id) {
             return Ok(false);
         }
-        self.save()?;
+        self.commit(self.devices.iter().filter(|d| d.id != id).cloned().collect())?;
         Ok(true)
     }
 
     /// 마지막으로 쓴 값에서 60초 넘게 지났을 때만 바꾸고 쓴다. 썼으면 `true`.
     pub fn touch_last_seen_throttled(&mut self, id: &str, now_ms: u64) -> io::Result<bool> {
-        let Some(d) = self.devices.iter_mut().find(|d| d.id == id) else { return Ok(false) };
-        if now_ms.saturating_sub(d.last_seen_at) < LAST_SEEN_EVERY_MS {
+        let Some(at) = self.devices.iter().position(|d| d.id == id) else { return Ok(false) };
+        if now_ms.saturating_sub(self.devices[at].last_seen_at) < LAST_SEEN_EVERY_MS {
             return Ok(false);
         }
-        d.last_seen_at = now_ms;
-        self.save()?;
+        let mut next = self.devices.clone();
+        next[at].last_seen_at = now_ms;
+        self.commit(next)?;
         Ok(true)
     }
 
-    fn save(&self) -> io::Result<()> {
-        let value = object([("devices", arr(self.devices.iter().map(Device::to_js).collect()))]);
-        write_private(&self.path, format!("{}\n", stringify_indent(&value, "  ").unwrap_or_default()).as_bytes())
+    /// 디스크에 먼저 쓰고, 성공했을 때만 메모리를 바꾼다. 실패하면 메모리와 파일이 그대로 같다.
+    fn commit(&mut self, next: Vec<Device>) -> io::Result<()> {
+        let value = object([("devices", arr(next.iter().map(Device::to_js).collect()))]);
+        write_private(&self.path, format!("{}\n", stringify_indent(&value, "  ").unwrap_or_default()).as_bytes())?;
+        self.devices = next;
+        Ok(())
     }
 }
 
@@ -346,5 +363,40 @@ mod tests {
         assert!(!store.revoke(&dev.id).unwrap());
         assert!(store.find_by_pub(&pub_raw).is_none());
         assert_eq!(DeviceStore::load(dir.path()).unwrap().list().len(), 1);
+    }
+
+    #[test]
+    fn device_store_keeps_memory_unchanged_when_save_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = DeviceStore::load(dir.path()).unwrap();
+        let pub_raw = device_pub();
+        let dev = store.register(&pub_raw, "iPhone", 1_000).unwrap().clone();
+        let before = store.list().to_vec();
+
+        // 장부 파일 자리를 폴더로 바꾸면 바꿔 끼우기가 실패한다.
+        let path = dir.path().join(DEVICES_FILE);
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(store.revoke(&dev.id).is_err());
+        assert!(store.register(&device_pub(), "iPad", 2_000).is_err());
+        assert!(store.register(&pub_raw, "renamed", 2_000).is_err());
+        assert!(store.touch_last_seen_throttled(&dev.id, 999_000).is_err());
+        assert_eq!(store.list(), before.as_slice(), "쓰지 못한 변경은 메모리에도 남지 않는다");
+
+        // 다시 쓸 수 있게 되면 해지가 그대로 이뤄진다.
+        std::fs::remove_dir(&path).unwrap();
+        assert!(store.revoke(&dev.id).unwrap());
+        assert!(DeviceStore::load(dir.path()).unwrap().list().is_empty());
+    }
+
+    #[test]
+    fn device_store_rejects_valid_json_without_devices_array() {
+        let dir = tempfile::tempdir().unwrap();
+        for text in ["{}", "[]", r#"{"devices":null}"#, r#"{"devices":{}}"#] {
+            std::fs::write(dir.path().join(DEVICES_FILE), text).unwrap();
+            assert_eq!(DeviceStore::load(dir.path()).err().map(|e| e.kind()), Some(io::ErrorKind::InvalidData), "{text}");
+        }
+        std::fs::write(dir.path().join(DEVICES_FILE), r#"{"devices":[]}"#).unwrap();
+        assert!(DeviceStore::load(dir.path()).unwrap().list().is_empty());
     }
 }
