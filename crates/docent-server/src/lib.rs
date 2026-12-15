@@ -19,6 +19,7 @@ pub mod machine;
 pub mod models;
 pub mod peers;
 pub mod prefetch;
+pub mod relay;
 mod routes;
 pub mod runner;
 pub mod secret;

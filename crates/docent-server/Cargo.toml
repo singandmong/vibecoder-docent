@@ -26,6 +26,16 @@ tower = { version = "0.5", default-features = false }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 uuid = { version = "1", features = ["v4"] }
 
+# 휴대폰 중계(relay): P-256 서명과 ECDH, HKDF, AES-256-GCM. hkdf 0.12 는 digest 0.10 을 쓰므로 sha2 0.10 을 따로 이름 붙여 쓴다.
+p256 = { version = "0.13", features = ["ecdh", "ecdsa"] }
+aes-gcm = "0.10"
+hkdf = "0.12"
+sha2_10 = { package = "sha2", version = "0.10" }
+base64 = "0.22"
+rand_core = { version = "0.6", features = ["getrandom"] }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+
 # 비밀 저장소(계획 §2, §6). 백엔드는 OS 별로 고른다. Linux 는 순수 Rust 판(async-secret-service)을 먼저 쓰고,
 # 안 빌드되면 sync-secret-service + crypto-rust + vendored, 그것도 안 되면 환경변수만 쓴다(P6 CI 에서 확인).
 keyring = { version = "3", default-features = false }
