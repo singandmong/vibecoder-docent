@@ -58,7 +58,12 @@ export async function parseAndVerifyOffer(hashOrUrl) {
 	const offer = JSON.parse(dec.decode(fromB64u(found[1])));
 	const { v, sid, pub, relay, code, name = "" } = offer ?? {};
 	if (v !== 1 || typeof sid !== "string" || !/^[0-9a-f]{32}$/.test(sid)) throw new Error("bad offer");
-	if (typeof relay !== "string" || !/^wss?:\/\/[^/?#]+/.test(relay) || typeof name !== "string") throw new Error("bad offer");
+	if (typeof relay !== "string" || typeof name !== "string") throw new Error("bad offer");
+	let parsedRelay;
+	try { parsedRelay = new URL(relay); } catch { throw new Error("bad offer"); }
+	const httpsPage = globalThis.location?.protocol === "https:";
+	const protoOk = httpsPage ? parsedRelay.protocol === "wss:" : (parsedRelay.protocol === "ws:" || parsedRelay.protocol === "wss:");
+	if (!protoOk || !parsedRelay.hostname || parsedRelay.search || parsedRelay.hash) throw new Error("bad offer");
 	if (code !== undefined && (typeof code !== "string" || code.length !== 8)) throw new Error("bad offer");
 	const pubRaw = field(pub, 65);
 	// 곡선 위의 점인지도 여기서 본다.
@@ -74,9 +79,15 @@ function indexedDbSlot() {
 		open.onupgradeneeded = () => open.result.createObjectStore("keys");
 		open.onerror = () => reject(open.error);
 		open.onsuccess = () => {
-			const db = open.result, tx = db.transaction("keys", mode), request = action(tx.objectStore("keys"));
-			tx.oncomplete = () => { db.close(); resolve(request.result); };
-			tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+			const db = open.result;
+			try {
+				const tx = db.transaction("keys", mode), request = action(tx.objectStore("keys"));
+				tx.oncomplete = () => { db.close(); resolve(request.result); };
+				tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+			} catch (err) {
+				try { db.close(); } catch {}
+				reject(err);
+			}
 		};
 	});
 	return { get: () => run("readonly", (store) => store.get("device")), set: (pair) => run("readwrite", (store) => store.put(pair, "device")) };
@@ -97,16 +108,17 @@ function message(bytes, type) {
 	if (value?.type !== type) throw new Error(`expected ${type}`);
 	return value;
 }
+const MAX_COUNTER = (1n << 64n) - 1n;
 function counterBytes(counter) {
 	const head = new Uint8Array(8);
-	new DataView(head.buffer).setBigUint64(0, BigInt(counter));
+	new DataView(head.buffer).setBigUint64(0, counter);
 	return head;
 }
 const iv = (head) => cat(new Uint8Array(4), head);
 
 /** 핸드셰이크가 끝난 한 연결의 방향별 키와 카운터. 받기는 순서대로 하나씩 불러야 한다(번호가 하나라도 어긋나면 거부). */
 export class BrowserE2eeSession {
-	#send; #recv; #sendCounter = 0; #recvCounter = 0;
+	#send; #recv; #sendCounter = 0n; #recvCounter = 0n;
 	constructor(sendKey, recvKey) { this.#send = sendKey; this.#recv = recvKey; }
 
 	/** 32바이트 키 두 개(보낼 때, 받을 때)로 만든다. */
@@ -146,6 +158,7 @@ export class BrowserE2eeSession {
 	}
 
 	async encrypt(bytes) {
+		if (this.#sendCounter > MAX_COUNTER) throw new Error("counter exhausted");
 		const head = counterBytes(this.#sendCounter++);
 		return cat(head, new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: iv(head) }, this.#send, bytes)));
 	}
@@ -153,8 +166,9 @@ export class BrowserE2eeSession {
 	/** 변조, 다른 키, 재전송, 순서 바뀜은 throw. 거부한 프레임은 받는 카운터를 움직이지 않는다. */
 	async decrypt(frame) {
 		if (frame.length < 8 + 16) throw new Error("short frame");
+		if (this.#recvCounter > MAX_COUNTER) throw new Error("counter exhausted");
 		const head = frame.subarray(0, 8);
-		if (new DataView(head.buffer, head.byteOffset, 8).getBigUint64(0) !== BigInt(this.#recvCounter)) throw new Error("bad counter");
+		if (new DataView(head.buffer, head.byteOffset, 8).getBigUint64(0) !== this.#recvCounter) throw new Error("bad counter");
 		const plain = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: iv(head) }, this.#recv, frame.subarray(8)));
 		this.#recvCounter++;
 		return plain;

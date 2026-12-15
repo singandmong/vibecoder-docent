@@ -22,4 +22,4 @@ simple = { limit = 120, period = 60 }
 [[ratelimits]]
 name = "RL_GLOBAL"
 namespace_id = "1002"
-simple = { limit = 600, period = 60 }
+simple = { limit = 3000, period = 60 }

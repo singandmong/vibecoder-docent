@@ -201,7 +201,9 @@ impl DeviceStore {
 
     /// 새 기기를 더한다. 이미 있는 키면 이름과 `lastSeenAt` 만 바꾼다. 이름은 앞뒤 공백을 걷고 64자까지.
     pub fn register(&mut self, pub_raw: &[u8; 65], name: &str, now_ms: u64) -> io::Result<&Device> {
-        let name: String = name.trim().chars().take(NAME_MAX_CHARS).collect();
+        let cleaned: String = name.chars().filter(|c| !c.is_control()).collect();
+        let trimmed: String = cleaned.trim().chars().take(NAME_MAX_CHARS).collect();
+        let name = if trimmed.is_empty() { "Web".to_string() } else { trimmed };
         let mut next = self.devices.clone();
         let at = match next.iter().position(|d| &d.pub_raw == pub_raw) {
             Some(at) => {

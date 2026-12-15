@@ -195,7 +195,9 @@ fn origin_hostname(origin: &str) -> Option<String> {
 pub fn local_request(remote: SocketAddr, headers: &HeaderMap) -> bool {
     if headers.keys().any(|name| {
         let name = name.as_str();
-        matches!(name, "x-forwarded-for" | "x-forwarded-host" | "x-forwarded-proto") || name.starts_with("tailscale-")
+        name.starts_with("x-forwarded-")
+            || name.starts_with("tailscale-")
+            || matches!(name, "forwarded" | "x-real-ip" | "cf-connecting-ip" | "true-client-ip" | "via")
     }) {
         return false;
     }
@@ -327,5 +329,11 @@ mod tests {
         assert!(!with(Some(("x-forwarded-proto", "https"))));
         assert!(!with(Some(("tailscale-user-login", "user@example.com"))));
         assert!(!with(Some(("tailscale-funnel-request", "?1"))));
+        assert!(!with(Some(("x-forwarded-port", "443"))));
+        assert!(!with(Some(("forwarded", "for=192.0.2.60;proto=https"))));
+        assert!(!with(Some(("x-real-ip", "192.0.2.60"))));
+        assert!(!with(Some(("cf-connecting-ip", "192.0.2.60"))));
+        assert!(!with(Some(("true-client-ip", "192.0.2.60"))));
+        assert!(!with(Some(("via", "1.1 cloudflare"))));
     }
 }

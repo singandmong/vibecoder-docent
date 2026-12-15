@@ -6,12 +6,21 @@
 // - PC 가 암호화 채널로 보낸 `{"t":"revoked"}` 를 받을 때만 onRevoked 를 부르고 짝짓기를 지운다(평문 4401 만으로는 지우지 않는다). 1012 는 PC 가 다시 켜지는 중이다.
 import { BrowserE2eeSession, fromB64, toB64 } from "./relay-crypto.mjs";
 
-const PING_EVERY = 25_000, PONG_WITHIN = 30_000, HANDSHAKE = 15_000, BACKOFF_MAX = 30_000;
+const PING_EVERY = 25_000, PONG_WITHIN = 30_000, PROBE_PONG = 4_000, HANDSHAKE = 15_000, BACKOFF_MAX = 30_000, MIN_STABLE = 30_000;
 const MAX_BODY = 64 * 1024, MAX_REQ_JSON = 128 * 1024 - 24;
 const NO_BODY = new Set([204, 205, 304]);
 const enc = new TextEncoder(), dec = new TextDecoder();
 const abortError = (signal) => signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function bodyToBytes(body) {
+	if (body == null) return null;
+	if (typeof body === "string") return enc.encode(body);
+	if (body instanceof Uint8Array) return body;
+	if (body instanceof ArrayBuffer) return new Uint8Array(body);
+	if (ArrayBuffer.isView(body)) return new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+	throw new TypeError("unsupported relay request body");
+}
 
 /**
  * config: parseAndVerifyOffer 가 준 offer(`code` 가 있으면 처음 짝짓기). options:
@@ -19,23 +28,39 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
  * `onRevoked()`(PC 가 암호화 채널로 보낸 revoked), `WebSocket`(시험에서 바꿔 끼운다).
  */
 export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => key, onPaired, onRevoked, WebSocket: Socket = globalThis.WebSocket } = {}) {
-	let offer = config, live = null, connecting = null, failures = 0, revoked = false, nextId = 0;
+	let offer = config, live = null, connecting = null, failures = 0, revoked = false, closed = false, nextId = 0;
 
 	async function open() {
 		const ws = new Socket(`${offer.relay.replace(/\/+$/, "")}/v1/ws?server_id=${offer.sid}&role=phone&v=1`);
 		ws.binaryType = "arraybuffer";
 		const inbox = [];
 		let wake = null, session = null, sending = Promise.resolve(), receiving = Promise.resolve();
-		let opened = false, pcSeen = false, ping = null, pong = null, handshakeTimer = null;
-		const conn = { pending: new Map(), failure: null, send };
+		let opened = false, pcSeen = false, ping = null, pong = null, handshakeTimer = null, stableTimer = null, lastTick = Date.now();
+		const conn = { pending: new Map(), failure: null, send, close: () => fail(new Error(t("web.relay.lost")), 1000) };
 		const poke = () => { wake?.(); wake = null; };
+		const sendPing = (within) => {
+			if (conn.failure || !opened) return;
+			try { ws.send('{"type":"ping"}'); } catch { fail(new Error(t("web.relay.lost"))); return; }
+			if (within < PONG_WITHIN && pong) { clearTimeout(pong); pong = null; }
+			pong ??= setTimeout(() => fail(new Error(t("web.relay.lost"))), within);
+		};
+		const onWake = () => {
+			if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+			if (session && !conn.failure) sendPing(PROBE_PONG);
+		};
+		function detachListeners() {
+			if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onWake);
+			if (typeof window !== "undefined") window.removeEventListener("online", onWake);
+		}
 		function fail(error, code = 1000) {
 			if (conn.failure) return;
 			conn.failure = error;
-			clearInterval(ping); clearTimeout(pong); clearTimeout(handshakeTimer);
-			try { ws.close(code); } catch {}
+			clearInterval(ping); clearTimeout(pong); clearTimeout(handshakeTimer); clearTimeout(stableTimer);
+			detachListeners();
+			if (live === conn) live = null;
 			for (const entry of [...conn.pending.values()]) entry.fail(error);
 			poke();
+			try { ws.close(code); } catch {}
 		}
 		function send(msg) {
 			sending = sending.then(async () => {
@@ -59,16 +84,30 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 
 		ws.onopen = () => {
 			opened = true;
+			lastTick = Date.now();
 			ping = setInterval(() => {
-				ws.send('{"type":"ping"}');
-				pong ??= setTimeout(() => fail(new Error(t("web.relay.lost"))), PONG_WITHIN);
+				const now = Date.now();
+				const drifted = now - lastTick > PING_EVERY * 2;
+				lastTick = now;
+				sendPing(drifted ? PROBE_PONG : PONG_WITHIN);
 			}, PING_EVERY);
+			if (typeof document !== "undefined") document.addEventListener("visibilitychange", onWake);
+			if (typeof window !== "undefined") window.addEventListener("online", onWake);
 		};
 		const markRevoked = () => {
 			if (revoked) return;
 			revoked = true;
 			fail(new Error(t("web.relay.revoked")), 4401);
 			onRevoked?.();
+		};
+		const enqueueDecrypt = (bytes) => {
+			receiving = receiving.then(async () => {
+				const msg = JSON.parse(dec.decode(await session.decrypt(bytes)));
+				if (msg.t === "revoked" || msg.type === "revoked") { markRevoked(); return; }
+				if (conn.failure) return;
+				const entry = conn.pending.get(msg.id);
+				if (entry && Object.hasOwn(entry.on, msg.t)) entry.on[msg.t](msg);
+			}).catch(() => fail(new Error(t("web.relay.lost")), 4400));
 		};
 		ws.onclose = ({ code }) => {
 			// PC 가 보낸 암호화 `revoked` 프레임이 close 직전에 도착했을 수 있으니, 이미 받은 복호화 큐를 마친 뒤 닫힘을 확정한다.
@@ -88,19 +127,21 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 			const bytes = new Uint8Array(data);
 			if (!session) { inbox.push(bytes); poke(); return; }
 			// 복호화는 카운터 순서대로 하나씩.
-			receiving = receiving.then(async () => {
-				const msg = JSON.parse(dec.decode(await session.decrypt(bytes)));
-				if (msg.t === "revoked" || msg.type === "revoked") { markRevoked(); return; }
-				if (conn.failure) return;
-				const entry = conn.pending.get(msg.id);
-				if (entry && Object.hasOwn(entry.on, msg.t)) entry.on[msg.t](msg);
-			}).catch(() => fail(new Error(t("web.relay.lost")), 4400));
+			enqueueDecrypt(bytes);
 		};
 		handshakeTimer = setTimeout(() => fail(new Error(t(opened && !pcSeen ? "web.relay.pc_offline" : "web.relay.unreachable"))), HANDSHAKE);
 
 		try {
 			while ((await next()) instanceof Uint8Array);
 			session = await BrowserE2eeSession.handshake((bytes) => ws.send(bytes), nextFrame, offer, deviceKey, deviceName);
+			// auth_ok 복호화 도중 먼저 도착해 inbox 에 쌓인 이진 프레임(예: 즉시 revoked)을 빠짐없이 복호화 큐로 넘긴다.
+			while (inbox.length) {
+				const item = inbox.shift();
+				if (item instanceof Uint8Array) enqueueDecrypt(item);
+			}
+			// 복호화 도중 이미 닫혔다면 실패한 연결을 돌려주지 않는다.
+			if (conn.failure) throw conn.failure;
+			stableTimer = setTimeout(() => { failures = 0; }, MIN_STABLE);
 		} catch (error) {
 			if (error?.revoked) {
 				markRevoked();
@@ -116,13 +157,19 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 	}
 
 	async function connection() {
+		if (closed) throw new Error(t("web.relay.lost"));
 		if (live && !live.failure) return live;
 		connecting ??= (async () => {
 			try {
-				if (failures) await sleep(Math.min(1000 * 2 ** (failures - 1), BACKOFF_MAX));
+				if (failures) {
+					const base = Math.min(1000 * 2 ** (failures - 1), BACKOFF_MAX);
+					await sleep(base + Math.floor(Math.random() * base * 0.5));
+				}
+				if (closed) throw new Error(t("web.relay.lost"));
 				if (revoked) throw new Error(t("web.relay.revoked"));
-				live = await open();
-				failures = 0;
+				const conn = await open();
+				if (closed) { conn.close(); throw new Error(t("web.relay.lost")); }
+				live = conn;
 				if (offer.code) {
 					const { code, ...paired } = offer;
 					offer = paired;
@@ -139,11 +186,12 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 		return connecting;
 	}
 
-	return async function relayFetch(url, init = {}) {
+	async function relayFetch(url, init = {}) {
 		const { signal } = init;
 		if (signal?.aborted) throw abortError(signal);
 		if (revoked) throw new Error(t("web.relay.revoked"));
-		const bodyBytes = init.body == null ? null : typeof init.body === "string" ? enc.encode(init.body) : new Uint8Array(init.body);
+		if (closed) throw new Error(t("web.relay.lost"));
+		const bodyBytes = bodyToBytes(init.body);
 		if (bodyBytes && bodyBytes.byteLength > MAX_BODY) {
 			return new Response(JSON.stringify({ error: t("server.http.too_large") }), { status: 413, headers: { "content-type": "application/json; charset=utf-8" } });
 		}
@@ -157,7 +205,9 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 		}
 		const conn = await connection();
 		if (signal?.aborted) throw abortError(signal);
+		if (conn.failure) throw conn.failure;
 		return new Promise((resolve, reject) => {
+			if (conn.failure) { reject(conn.failure); return; }
 			let stream = null;
 			const done = () => { conn.pending.delete(id); signal?.removeEventListener("abort", onAbort); };
 			const entry = {
@@ -181,5 +231,11 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 			signal?.addEventListener("abort", onAbort, { once: true });
 			conn.send(req);
 		});
+	}
+	relayFetch.close = () => {
+		closed = true;
+		live?.close();
+		live = null;
 	};
+	return relayFetch;
 }

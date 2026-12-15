@@ -3,6 +3,7 @@ import {
   MAX_FRAME_BYTES,
   MAX_PENDING_PCS,
   MAX_PHONES_PER_ROOM,
+  MAX_UNPROVEN_PHONE_FRAMES,
   PC_PROOF_TIMEOUT_MS,
   RelayRoom,
   computeServerId,
@@ -197,6 +198,35 @@ describe("relay core", () => {
     const sig = await key.sign(proofText(key.serverId, stale.json()[0].nonce));
     await room.onMessage("stale", JSON.stringify({ type: "proof", pub: b64u(key.pub), sig: b64u(sig) }));
     expect(stale.closed).toBe(4408);
+  });
+
+  test("closes_phone_sending_while_pc_offline_or_exceeding_unproven_frame_cap", async () => {
+    const key = await pcKey();
+    const offlineRoom = new RelayRoom(key.serverId, verifyPcSignature);
+    const early = new FakeSocket("early");
+    offlineRoom.onConnect("phone", early);
+    await offlineRoom.onMessage("early", new Uint8Array([1, 2, 3]));
+    expect(early.closed).toBe(1012);
+
+    const { room, pc } = await provenRoom();
+    const spammer = new FakeSocket("spam");
+    room.onConnect("phone", spammer);
+    for (let i = 0; i < MAX_UNPROVEN_PHONE_FRAMES; i++) {
+      await room.onMessage("spam", new Uint8Array([i]));
+      expect(spammer.closed).toBeNull();
+    }
+    await room.onMessage("spam", new Uint8Array([99]));
+    expect(spammer.closed).toBe(4429);
+
+    // Proven phone is not limited by MAX_UNPROVEN_PHONE_FRAMES.
+    const good = new FakeSocket("good");
+    room.onConnect("phone", good);
+    const goodId = pc.json().filter((m) => m.type === "phone_open").at(-1)!.phoneId;
+    await room.onMessage("pc", JSON.stringify({ type: "phone_proven", phoneId: goodId }));
+    for (let i = 0; i < MAX_UNPROVEN_PHONE_FRAMES + 5; i++) {
+      await room.onMessage("good", new Uint8Array([i]));
+    }
+    expect(good.closed).toBeNull();
   });
 
   test("proven_pc_closes_one_phone_and_ignores_unknown_ids", async () => {

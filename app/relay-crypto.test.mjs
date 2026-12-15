@@ -31,6 +31,8 @@ test("rejects_forged_offer_where_sid_does_not_match_pub", async () => {
 	// 모양이 틀린 offer.
 	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { v: 2 }))));
 	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { relay: "https://relay.test" }))));
+	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { relay: "wss://relay.test?x=1" }))));
+	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { relay: "wss://relay.test#frag" }))));
 	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { code: "123" }))));
 	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { pub: `${b64u(pc.pub)}=` }))));
 	await assert.rejects(parseAndVerifyOffer("#offer=not-json"));
@@ -214,6 +216,22 @@ test("relay_fetch_streams_chunks_and_handles_abort_and_4401_revoke", async () =>
 	assert.equal(revokedCalls, 1);
 	await assert.rejects(relayFetch(new URL("https://app.test/api/big?x=1")), /web\.relay\.revoked/);
 	assert.equal(relay.sockets.length, 3);
+});
+
+test("relay_fetch_rejects_unsupported_body_and_supports_close", async () => {
+	const pc = await pcIdentity();
+	const offer = await parseAndVerifyOffer(offerLink(offerJson(pc)));
+	const relay = fakeRelay(pc, async (req, send) => {
+		await send({ t: "head", id: req.id, s: 200, h: {} });
+		await send({ t: "end", id: req.id });
+	});
+	const deviceKey = await getOrCreateDeviceKey({ async get() {}, async set() {} });
+	const relayFetch = createRelayFetch(offer, { deviceKey, deviceName: "iPhone", WebSocket: relay.Socket });
+	await assert.rejects(relayFetch(new URL("https://app.test/api/ask"), { method: "POST", body: new FormData() }), TypeError);
+	const ok = await relayFetch(new URL("https://app.test/api/health"));
+	assert.equal(ok.status, 200);
+	relayFetch.close();
+	await assert.rejects(relayFetch(new URL("https://app.test/api/health")), /web\.relay\.lost/);
 });
 
 test("handshake_authenticated_revoke_calls_onRevoked", async () => {
