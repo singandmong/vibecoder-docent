@@ -49,7 +49,7 @@ const index = readFileSync(join(app, "index.html"), "utf8")
   .replaceAll("__DOCENT_VERSION__", version)
   .replaceAll("__DOCENT_RELEASE__", version)
   .replaceAll("__DOCENT_LANG__", "ko")
-  .replaceAll("__DOCENT_I18N__", catalog)
+  .replaceAll("__DOCENT_I18N__", () => catalog)
   .replace("<head>", '<head>\n  <meta name="docent-mode" content="relay">');
 if (/\{\{t:|__DOCENT_/.test(index)) throw new Error("index.html 에 치환되지 않은 자리표시가 남았다");
 writeFileSync(join(out, "index.html"), index);

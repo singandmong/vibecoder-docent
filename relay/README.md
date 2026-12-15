@@ -25,7 +25,7 @@ npx wrangler pages deploy dist-pages
 Cloudflare 대신 Bun으로 중계 서버를 띄울 수 있습니다. 앞단에 HTTPS(wss)를 붙여 주세요.
 
 ```sh
-RELAY_HOST=0.0.0.0 RELAY_PORT=8787 bun relay/bun-server.ts
+RELAY_HOST=0.0.0.0 PORT=8787 bun relay/bun-server.ts
 ```
 
 ## 4. PC 설정
