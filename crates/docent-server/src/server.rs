@@ -178,6 +178,7 @@ pub async fn serve() -> ExitCode {
     // 종료 차례(0.x 와 같다): ① 듣기를 멈춘다. 열린 SSE 와 NDJSON 연결은 여기서 끊지 않는다. ② 봇을 멈춘다(이 뒤에는 저장소의 늦은 답도 봇을 켜지 못한다).
     // ③ 작업을 먼저 중단해 요청이 실패가 아니라 중단으로 남게 하고, ④ 설명 프로세스를 함께 정리한다. ⑤ 끝낸다.
     app.share.stop_listening();
+    app.relay.stop();
     app.stop_bot().await;
     tokio::join!(app.ask.close(), app.runner.close());
     // 쓰는 도중인 변경이 끝나기를 기다린 뒤 나간다. 반쯤 쓴 임시 파일을 두고 exit 하지 않는다.
@@ -211,6 +212,10 @@ pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, dea
     // 옛 host=tailscale 설정이나 설정창에서 켜 둔 공유(tailscale 참)는 loopback 과 따로 연다. 실패해도 loopback 은 살아 있다.
     if app.settings.host_input == "tailscale" || app.settings.config.get("tailscale") == &JsValue::Bool(true) {
         Share::keep_opening(app.clone());
+    }
+    // 설정창에서 켜 둔 휴대폰 중계는 다시 붙는다. 중계 주소가 빠졌으면 꺼진 채로 둔다(설정창에 보인다).
+    if app.settings.config.get("relayEnabled") == &JsValue::Bool(true) {
+        let _ = app.relay.start(app);
     }
     boot.start(app, store, deadline);
     Ok(())

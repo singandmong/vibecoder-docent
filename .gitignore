@@ -16,3 +16,4 @@ _local/
 dist/
 target/
 node_modules
+dist-pages/

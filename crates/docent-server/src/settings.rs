@@ -58,6 +58,10 @@ pub struct Settings {
     /// `TYPESAFE_URL`, `TYPESAFE_MODEL`.
     pub jev_config: JevConfig,
     pub open_on_listen: bool,
+    /// 휴대폰 중계 서버의 WebSocket 주소(`ws://` 나 `wss://`). `DOCENT_RELAY_URL`, 없으면 config.json `relayUrl`.
+    pub relay_url: Option<String>,
+    /// 짝짓기 QR 이 여는 PWA 주소. `DOCENT_RELAY_APP_URL`, 없으면 config.json `relayAppUrl`.
+    pub relay_app_url: Option<String>,
 }
 
 /// JS 의 `Number(text)` 중 포트에 쓰이는 꼴: 십진(부호, 소수, 지수)과 접두어 `0x`/`0o`/`0b`(부호 없음). 빈 글은 0, 읽지 못하면 NaN.
@@ -115,7 +119,14 @@ impl Settings {
         let host_input = env("DOCENT_HOST").or_else(|| config_host.clone()).unwrap_or_else(|| "127.0.0.1".to_string());
         // host=tailscale 은 loopback 에 더해 테일스케일 주소에도 여는 뜻이다. 테일스케일 주소는 늦게 생길 수 있어 따로 연다.
         let host = if host_input == "tailscale" { "127.0.0.1".to_string() } else { host_input.clone() };
+        // 빈 글은 정하지 않은 것과 같다. 끝의 `/` 는 떼어 `<주소>/v1/ws` 로 붙인다.
+        let url = |var: &str, key: &str| {
+            let text = env(var).or_else(|| config.get(key).as_str().map(|v| v.to_utf8_lossy()))?;
+            Some(trim(&text).trim_end_matches('/').to_string()).filter(|v| !v.is_empty())
+        };
         Ok(Self {
+            relay_url: url("DOCENT_RELAY_URL", "relayUrl"),
+            relay_app_url: url("DOCENT_RELAY_APP_URL", "relayAppUrl"),
             sessions_home: env("HOME").map(PathBuf::from).or_else(|| os_home(env)),
             port: port_of(port).ok_or_else(|| t(home_language(Some(&docent_home)), "server.settings.bad_port").to_string())?,
             env_peers: env_peers(env("DOCENT_PEERS").as_deref()),

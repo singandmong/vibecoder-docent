@@ -19,6 +19,7 @@ pub mod machine;
 pub mod models;
 pub mod peers;
 pub mod prefetch;
+pub mod relay;
 mod routes;
 pub mod runner;
 pub mod secret;
@@ -77,6 +78,8 @@ pub struct App {
     pub peers: Peers,
     /// 듣는 주소와 테일스케일 공유.
     pub share: Share,
+    /// 휴대폰 중계(`/api/relay*`)와 중계 연결 워커.
+    pub relay: Arc<relay::RelayManager>,
     /// 준비 줄에 쓰는 프롬프트 파일.
     pub prompt: PathBuf,
     /// 서버 줄 출력. 시험이 바꿔 잡는다.
@@ -121,6 +124,7 @@ impl App {
         let ask = Ask::new(Arc::new(runner.clone()), store.clone(), catalog.clone(), prompts, notify, jev.clone());
         let hub = Hub::new(watch.clone(), ask.clone(), store.clone());
         let _ = hub_slot.set(Arc::downgrade(&hub));
+        let relay = Arc::new(relay::RelayManager::new(settings.docent_home.clone(), settings.relay_url.clone(), settings.relay_app_url.clone()));
         Ok(Self {
             settings,
             store,
@@ -134,6 +138,7 @@ impl App {
             version,
             peers,
             share: Share::default(),
+            relay,
             prompt: docent,
             log: Arc::new(|line| println!("{line}")),
             secret_failures: Mutex::default(),

@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### 더함
+
+- Tailscale 없이도 휴대폰에서 로컬 PC의 도슨트에 연결할 수 있는 Cloudflare Durable Objects 절전 중계 서버(`relay/`)와 Cloudflare Pages 호스팅 PWA 빌드(`npm run build:pages`)를 추가했습니다.
+- PC와 휴대폰이 브라우저 내장 Web Crypto API(P-256 + HKDF-SHA256 + AES-256-GCM)로 직접 종단 암호화하며, 로그인이나 클라우드 저장소 없이 QR과 8자리 일회용 코드로 짝짓습니다.
+- PC 설정의 연결 탭에 휴대폰 연결 스위치, 짝짓기 QR과 코드, 연결된 기기 목록과 기기별 즉시 끊기 기능을 추가했습니다.
+
+### 고침
+
+- 로컬 전용 요청 판별(`local_request`)이 `X-Forwarded-*` 및 `Tailscale-*` 프록시 헤더가 붙은 요청을 거부하도록 보강했습니다.
+
 ## [1.6.0] - 2026-12-10
 
 1.x 를 쓰고 있다면 웹 설정 > 연결 > 업데이트, 텔레그램 `/update`, `docent update`, macOS 앱의 업데이트 확인으로 받을 수 있습니다. 작은 창(PiP)은 없어졌습니다.

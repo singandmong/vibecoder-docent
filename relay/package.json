@@ -1,0 +1,9 @@
+{
+  "name": "docent-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "start": "bun bun-server.ts"
+  }
+}
