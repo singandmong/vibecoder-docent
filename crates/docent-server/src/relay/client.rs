@@ -32,7 +32,7 @@ const PONG_WITHIN: Duration = Duration::from_secs(30);
 const BACKOFF_MAX: Duration = Duration::from_secs(30);
 /// 연결과 PC 증명, 휴대폰의 `hello`+`auth` 를 기다리는 한도.
 const HANDSHAKE: Duration = Duration::from_secs(10);
-/// 암호화 전 `chunk` 하나의 본문 상한. base64 와 JSON, 암호 꼬리를 더해도 중계 프레임 한도(64 KiB) 안이다.
+/// 암호화 전 `chunk` 하나의 본문 상한. base64 와 JSON, 암호 꼬리를 더해도 중계 프레임 한도(128 KiB) 안이다.
 const CHUNK: usize = 32 * 1024;
 /// 휴대폰 하나에 쌓아 둘 수 있는 들어온 프레임 수. 넘치면 그 휴대폰만 끊는다(연결 전체가 한 휴대폰 때문에 서지 않게).
 const PHONE_QUEUE: usize = 64;
@@ -160,6 +160,10 @@ fn close_message(id: &[u8; 16], code: u16) -> Message {
     Message::text(format!(r#"{{"type":"phone_close","phoneId":"{}","code":{code}}}"#, hex(id)))
 }
 
+fn proven_message(id: &[u8; 16]) -> Message {
+    Message::text(format!(r#"{{"type":"phone_proven","phoneId":"{}"}}"#, hex(id)))
+}
+
 struct PhoneCtx {
     manager: Arc<RelayManager>,
     app: Weak<App>,
@@ -199,11 +203,17 @@ async fn phone_session(ctx: &PhoneCtx, mut inbound: mpsc::Receiver<Vec<u8>>) -> 
         Ok(frame) => frame?,
         Err(_) => return Some(BAD),
     };
-    let Some(auth) = e2ee.decrypt(&auth).ok().and_then(|plain| verify_device_auth(&plain, &ctx.identity.server_id, &nonce_p, &nonce_c).ok()) else { return Some(REVOKED) };
+    // 중계가 변조한 auth 프레임에 암호화 revoked 를 보내면 중계가 짝짓기를 지울 수 있게 되므로, 복호화·서명 실패는 BAD(4400) 로만 끊는다.
+    let Ok(plain) = e2ee.decrypt(&auth) else { return Some(BAD) };
+    let Ok(auth) = verify_device_auth(&plain, &ctx.identity.server_id, &nonce_p, &nonce_c) else { return Some(BAD) };
     // 기기 장부는 디스크에 바로 쓴다. 비동기 작업자를 막지 않게 따로 돈다.
     let manager = ctx.manager.clone();
-    let Some(mut revoked) = tokio::task::spawn_blocking(move || manager.authorize(&auth)).await.ok().flatten() else { return Some(REVOKED) };
+    let Some(mut revoked) = tokio::task::spawn_blocking(move || manager.authorize(&auth)).await.ok().flatten() else {
+        let _ = ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#).await;
+        return Some(REVOKED);
+    };
     ctx.seal(&mut e2ee, br#"{"type":"auth_ok"}"#).await?;
+    let _ = ctx.out.send(proven_message(&ctx.id)).await;
 
     // 요청 작업이 보내는 평문 답. 여기서 차례대로 암호화해 카운터 순서를 지킨다.
     let (replies, mut replies_rx) = mpsc::channel::<String>(16);
@@ -213,7 +223,10 @@ async fn phone_session(ctx: &PhoneCtx, mut inbound: mpsc::Receiver<Vec<u8>>) -> 
     loop {
         tokio::select! {
             biased;
-            _ = revoked.changed() => return Some(REVOKED),
+            _ = revoked.changed() => {
+                let _ = ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#).await;
+                return Some(REVOKED);
+            }
             Some(reply) = replies_rx.recv() => ctx.seal(&mut e2ee, reply.as_bytes()).await?,
             Some(_) = tasks.join_next(), if !tasks.is_empty() => {}
             frame = inbound.recv() => {

@@ -139,7 +139,9 @@ export class BrowserE2eeSession {
 		const devSig = new Uint8Array(await subtle.sign(SIGN, deviceKey.privateKey, cat(sid, nonceP, nonceC, devPub)));
 		const auth = { type: "auth", devPub: b64u(devPub), devName: deviceName, ...(offer.code ? { pairCode: offer.code } : {}), sig: b64u(devSig) };
 		sendRaw(await session.encrypt(json(auth)));
-		message(await session.decrypt(await recvRaw()), "auth_ok");
+		const reply = JSON.parse(dec.decode(await session.decrypt(await recvRaw())));
+		if (reply?.t === "revoked" || reply?.type === "revoked") throw Object.assign(new Error("revoked"), { revoked: true });
+		if (reply?.type !== "auth_ok") throw new Error("expected auth_ok");
 		return session;
 	}
 

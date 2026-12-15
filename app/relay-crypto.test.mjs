@@ -60,8 +60,8 @@ test("device_key_is_non_extractable_and_reused", async () => {
 });
 
 /** 중계 서버와 PC 를 한데 흉내 낸다. 휴대폰 소켓마다 hello, welcome, auth, auth_ok 뒤 요청을 `handle` 로 넘긴다. */
-function fakeRelay(pc, handle) {
-	const relay = { sockets: [], auths: [], frames: [] };
+function fakeRelay(pc, handle, { rejectAuth = false } = {}) {
+	const relay = { sockets: [], auths: [], frames: [], senders: [] };
 	relay.Socket = class {
 		constructor(url) {
 			this.url = url; this.readyState = 0;
@@ -99,6 +99,12 @@ function fakeRelay(pc, handle) {
 			assert.ok(await subtle.verify(SIGN, devKey, fromB64u(auth.sig), cat(enc.encode(pc.sid), nonceP, nonceC, devPub)), "auth signature");
 			relay.auths.push(auth);
 			const send = async (msg) => this.push(await session.encrypt(enc.encode(JSON.stringify(msg))));
+			relay.senders.push(send);
+			if (rejectAuth) {
+				await send({ t: "revoked" });
+				this.close(4401);
+				return;
+			}
 			await send({ type: "auth_ok" });
 			for (;;) {
 				const frame = await next();
@@ -167,6 +173,22 @@ test("relay_fetch_streams_chunks_and_handles_abort_and_4401_revoke", async () =>
 	assert.equal((await sawAbort).id, relay.frames.find((f) => f.p === "/api/live?id=s1").id);
 	await assert.rejects(relayFetch(new URL("https://app.test/api/big?x=1"), { signal: controller.signal }), { name: "AbortError" });
 
+	// 55 KiB 본문(64 KiB 한도 안)은 정상 전달, 64 KiB 초과는 소켓을 끊지 않고 요청 단위 413 을 돌려준다.
+	const largeOkBody = JSON.stringify({ question: "a".repeat(55 * 1024) });
+	const largeOk = await relayFetch(new URL("https://app.test/api/ask"), { method: "POST", headers: { "content-type": "application/json" }, body: largeOkBody });
+	assert.equal(largeOk.status, 201);
+	assert.equal((await largeOk.text()).length, largeOkBody.length);
+	const tooLarge = await relayFetch(new URL("https://app.test/api/ask"), { method: "POST", body: "x".repeat(64 * 1024 + 1) });
+	assert.equal(tooLarge.status, 413);
+	// 본문이 64 KiB 이하라도 헤더와 합쳐 128 KiB 직렬화 한도를 넘으면 소켓을 끊지 않고 413 을 돌려준다.
+	const tooLargeEnvelope = await relayFetch(new URL("https://app.test/api/ask"), {
+		method: "POST",
+		headers: { "x-pad": "h".repeat(50 * 1024) },
+		body: "x".repeat(64 * 1024),
+	});
+	assert.equal(tooLargeEnvelope.status, 413);
+	assert.equal(relay.sockets.length, 1, "한도 초과 요청은 소켓을 끊지 않는다");
+
 	// PC 가 다시 켜지면(1012) 다음 요청이 새로 붙는다. 짝지은 뒤라 코드는 보내지 않는다.
 	relay.sockets[0].close(1012);
 	await new Promise((r) => setTimeout(r, 20));
@@ -175,14 +197,34 @@ test("relay_fetch_streams_chunks_and_handles_abort_and_4401_revoke", async () =>
 	assert.equal(relay.sockets.length, 2);
 	assert.equal("pairCode" in relay.auths[1], false);
 
-	// 4401(해지): 열린 요청은 실패하고, onRevoked 가 한 번 불리고, 다시 붙지 않는다.
+	// 중계가 혼자 평문 4401 로 닫아도(PC 암호화 revoked 없음) 짝짓기를 지우지 않고 다시 붙을 수 있다.
+	relay.sockets[1].close(4401);
+	await new Promise((r) => setTimeout(r, 20));
+	assert.equal(revokedCalls, 0);
+	const afterFake4401 = await relayFetch(new URL("https://app.test/api/ask"), { method: "POST", body: "{}" });
+	assert.equal(await afterFake4401.text(), "{}");
+	assert.equal(relay.sockets.length, 3);
+
+	// PC 가 암호화 채널로 `{"t":"revoked"}` 를 보내고 4401 로 닫을 때만 onRevoked 가 한 번 불리고 다시 붙지 않는다.
 	const hanging = relayFetch(new URL("https://app.test/api/hang"));
 	await new Promise((r) => setTimeout(r, 20));
-	relay.sockets[1].close(4401);
+	await relay.senders[2]({ t: "revoked" });
+	relay.sockets[2].close(4401);
 	await assert.rejects(hanging, /web\.relay\.revoked/);
 	assert.equal(revokedCalls, 1);
 	await assert.rejects(relayFetch(new URL("https://app.test/api/big?x=1")), /web\.relay\.revoked/);
-	assert.equal(relay.sockets.length, 2);
+	assert.equal(relay.sockets.length, 3);
+});
+
+test("handshake_authenticated_revoke_calls_onRevoked", async () => {
+	const pc = await pcIdentity();
+	const offer = await parseAndVerifyOffer(offerLink(offerJson(pc)));
+	const relay = fakeRelay(pc, () => {}, { rejectAuth: true });
+	const deviceKey = await getOrCreateDeviceKey({ async get() {}, async set() {} });
+	let revokedCalls = 0;
+	const relayFetch = createRelayFetch(offer, { deviceKey, deviceName: "iPhone", WebSocket: relay.Socket, onRevoked: () => revokedCalls++ });
+	await assert.rejects(relayFetch(new URL("https://app.test/api/health")), /web\.relay\.revoked/);
+	assert.equal(revokedCalls, 1);
 });
 
 test("handshake_rejects_welcome_signed_by_another_key", async () => {

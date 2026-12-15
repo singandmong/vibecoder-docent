@@ -3,10 +3,11 @@
 // (crates/docent-server/src/relay/client.rs 규격):
 // - 휴대폰 → PC: `req {id,m,p,h,b?}`, `abort {id}`. PC → 휴대폰: `head {id,s,h}`, `chunk {id,d}`, `end {id}`, `err {id,e}`. `b`, `d` 는 표준 base64.
 // - 25초마다 `{"type":"ping"}`, 30초 안에 `pong` 이 없으면 닫는다. 끊긴 뒤에는 다음 요청이 1초에서 30초까지 두 배씩 기다렸다 다시 붙는다.
-// - 4401(해지, 짝짓기 거부)로 닫히면 onRevoked 를 한 번 부르고 다시 붙지 않는다. 1012 는 PC 가 다시 켜지는 중이다.
+// - PC 가 암호화 채널로 보낸 `{"t":"revoked"}` 를 받을 때만 onRevoked 를 부르고 짝짓기를 지운다(평문 4401 만으로는 지우지 않는다). 1012 는 PC 가 다시 켜지는 중이다.
 import { BrowserE2eeSession, fromB64, toB64 } from "./relay-crypto.mjs";
 
 const PING_EVERY = 25_000, PONG_WITHIN = 30_000, HANDSHAKE = 15_000, BACKOFF_MAX = 30_000;
+const MAX_BODY = 64 * 1024, MAX_REQ_JSON = 128 * 1024 - 24;
 const NO_BODY = new Set([204, 205, 304]);
 const enc = new TextEncoder(), dec = new TextDecoder();
 const abortError = (signal) => signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
@@ -15,7 +16,7 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 /**
  * config: parseAndVerifyOffer 가 준 offer(`code` 가 있으면 처음 짝짓기). options:
  * `deviceKey`(getOrCreateDeviceKey), `deviceName`, `t`(화면 글), `onPaired(offer)`(코드를 쓴 짝짓기가 받아들여짐, 코드를 뺀 offer),
- * `onRevoked()`(4401), `WebSocket`(시험에서 바꿔 끼운다).
+ * `onRevoked()`(PC 가 암호화 채널로 보낸 revoked), `WebSocket`(시험에서 바꿔 끼운다).
  */
 export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => key, onPaired, onRevoked, WebSocket: Socket = globalThis.WebSocket } = {}) {
 	let offer = config, live = null, connecting = null, failures = 0, revoked = false, nextId = 0;
@@ -63,13 +64,17 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 				pong ??= setTimeout(() => fail(new Error(t("web.relay.lost"))), PONG_WITHIN);
 			}, PING_EVERY);
 		};
+		const markRevoked = () => {
+			if (revoked) return;
+			revoked = true;
+			fail(new Error(t("web.relay.revoked")), 4401);
+			onRevoked?.();
+		};
 		ws.onclose = ({ code }) => {
-			if (code === 4401 && !revoked) {
-				revoked = true;
-				fail(new Error(t("web.relay.revoked")));
-				onRevoked?.();
-			}
-			fail(new Error(t(code === 1012 ? "web.relay.pc_offline" : session ? "web.relay.lost" : "web.relay.unreachable")));
+			// PC 가 보낸 암호화 `revoked` 프레임이 close 직전에 도착했을 수 있으니, 이미 받은 복호화 큐를 마친 뒤 닫힘을 확정한다.
+			const closeError = new Error(t(code === 1012 ? "web.relay.pc_offline" : session ? "web.relay.lost" : "web.relay.unreachable"));
+			if (session) void receiving.finally(() => fail(closeError));
+			else fail(closeError);
 		};
 		ws.onmessage = ({ data }) => {
 			if (typeof data === "string") {
@@ -84,8 +89,9 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 			if (!session) { inbox.push(bytes); poke(); return; }
 			// 복호화는 카운터 순서대로 하나씩.
 			receiving = receiving.then(async () => {
-				if (conn.failure) return;
 				const msg = JSON.parse(dec.decode(await session.decrypt(bytes)));
+				if (msg.t === "revoked" || msg.type === "revoked") { markRevoked(); return; }
+				if (conn.failure) return;
 				const entry = conn.pending.get(msg.id);
 				if (entry && Object.hasOwn(entry.on, msg.t)) entry.on[msg.t](msg);
 			}).catch(() => fail(new Error(t("web.relay.lost")), 4400));
@@ -95,7 +101,11 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 		try {
 			while ((await next()) instanceof Uint8Array);
 			session = await BrowserE2eeSession.handshake((bytes) => ws.send(bytes), nextFrame, offer, deviceKey, deviceName);
-		} catch {
+		} catch (error) {
+			if (error?.revoked) {
+				markRevoked();
+				throw new Error(t("web.relay.revoked"));
+			}
 			// welcome 서명이 QR 의 PC 공개키와 맞지 않거나 규격이 틀렸다. 먼저 닫혔으면 그 까닭을 그대로 낸다.
 			fail(new Error(t("web.relay.bad_pc")), 4400);
 			throw conn.failure;
@@ -133,13 +143,20 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 		const { signal } = init;
 		if (signal?.aborted) throw abortError(signal);
 		if (revoked) throw new Error(t("web.relay.revoked"));
+		const bodyBytes = init.body == null ? null : typeof init.body === "string" ? enc.encode(init.body) : new Uint8Array(init.body);
+		if (bodyBytes && bodyBytes.byteLength > MAX_BODY) {
+			return new Response(JSON.stringify({ error: t("server.http.too_large") }), { status: 413, headers: { "content-type": "application/json; charset=utf-8" } });
+		}
+		const target = new URL(url);
+		const id = nextId = (nextId + 1) % 2 ** 32;
+		const req = { t: "req", id, m: (init.method ?? "GET").toUpperCase(), p: target.pathname + target.search, h: Object.fromEntries(new Headers(init.headers)) };
+		if (bodyBytes) req.b = toB64(bodyBytes);
+		// 서버 본문 한도(64 KiB)의 base64 와 헤더, GCM 꼬리를 합쳐도 중계 프레임 한도(128 KiB)를 넘지 않게 미리 막아 소켓을 지킨다.
+		if (enc.encode(JSON.stringify(req)).byteLength > MAX_REQ_JSON) {
+			return new Response(JSON.stringify({ error: t("server.http.too_large") }), { status: 413, headers: { "content-type": "application/json; charset=utf-8" } });
+		}
 		const conn = await connection();
 		if (signal?.aborted) throw abortError(signal);
-		const id = nextId = (nextId + 1) % 2 ** 32;
-		const target = new URL(url);
-		const req = { t: "req", id, m: (init.method ?? "GET").toUpperCase(), p: target.pathname + target.search, h: Object.fromEntries(new Headers(init.headers)) };
-		// HttpTransport 는 본문을 문자열로 준다. 중계 프레임 한도(64 KiB) 때문에 본문은 48 KiB 남짓까지다.
-		if (init.body != null) req.b = toB64(typeof init.body === "string" ? enc.encode(init.body) : init.body);
 		return new Promise((resolve, reject) => {
 			let stream = null;
 			const done = () => { conn.pending.delete(id); signal?.removeEventListener("abort", onAbort); };

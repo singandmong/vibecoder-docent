@@ -56,16 +56,18 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 struct Room {
     pc: Option<UnboundedSender<Message>>,
     phones: HashMap<[u8; 16], UnboundedSender<Message>>,
+    proven: Vec<[u8; 16]>,
 }
 
 fn phone_event(kind: &str, id: &[u8; 16]) -> Message {
     Message::text(format!(r#"{{"type":"{kind}","phoneId":"{}"}}"#, hex(id)))
 }
 
-async fn fake_relay() -> String {
+async fn fake_relay() -> (String, Arc<Mutex<Room>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("ws://{}", listener.local_addr().unwrap());
     let room: Arc<Mutex<Room>> = Arc::default();
+    let shared = room.clone();
     tokio::spawn(async move {
         loop {
             let Ok((tcp, _)) = listener.accept().await else { return };
@@ -87,7 +89,7 @@ async fn fake_relay() -> String {
             });
         }
     });
-    url
+    (url, shared)
 }
 
 async fn pc_side(ws: WebSocketStream<TcpStream>, server_id: String, room: Arc<Mutex<Room>>) {
@@ -122,7 +124,9 @@ async fn pc_side(ws: WebSocketStream<TcpStream>, server_id: String, room: Arc<Mu
                 Some(Ok(Message::Text(t))) if t.as_str() == r#"{"type":"ping"}"# => tx.send(Message::text(r#"{"type":"pong"}"#)).unwrap(),
                 Some(Ok(Message::Text(t))) => {
                     let v = parse(&t).unwrap();
-                    if text(&v, "type") == "phone_close" {
+                    if text(&v, "type") == "phone_proven" {
+                        lock(&room).proven.push(unhex16(&text(&v, "phoneId")));
+                    } else if text(&v, "type") == "phone_close" {
                         let JsValue::Number(code) = v.get("code") else { panic!("phone_close without code") };
                         if let Some(phone) = lock(&room).phones.remove(&unhex16(&text(&v, "phoneId"))) {
                             let _ = phone.send(Message::Close(Some(CloseFrame { code: (*code as u16).into(), reason: "closed by pc".into() })));
@@ -275,10 +279,42 @@ impl Phone {
         sink.send(Message::binary(e2ee.encrypt(auth.as_bytes()).unwrap())).await.unwrap();
         let mut phone = Phone { sink, stream, e2ee };
         match phone.recv().await {
-            Got::Frame(v) if text(&v, "type") == "auth_ok" => Ok(phone),
-            Got::Closed(code) => Err(code),
-            other => panic!("{other:?}"),
+            Got::Frame(v) if v.get("type").as_str().is_some_and(|s| s.eq_str("auth_ok")) => Ok(phone),
+            Got::Frame(v) if v.get("t").as_str().is_some_and(|s| s.eq_str("revoked")) => match phone.recv().await {
+                Got::Closed(code) => Err(code),
+                other => panic!("expected close after encrypted revoked, got {other:?}"),
+            },
+            other => panic!("expected auth_ok or encrypted revoked before close, got {other:?}"),
         }
+    }
+
+    /// 변조된 auth 프레임을 보냈을 때 PC 가 암호화 revoked 없이 BAD(4400) 로만 닫는지 본다.
+    async fn connect_tampered_auth(offer: &Offer) -> Got {
+        let (ws, _) = tokio_tungstenite::connect_async(format!("{}/v1/ws?server_id={}&role=phone&v=1", offer.relay, offer.sid)).await.unwrap();
+        let (mut sink, mut stream) = ws.split();
+        let ready = parse(&String::from_utf8(next_raw(&mut stream).await.unwrap()).unwrap()).unwrap();
+        assert_eq!(text(&ready, "type"), "ready");
+
+        let eph = EphemeralSecret::random(&mut OsRng);
+        let eph_raw = eph.public_key().to_encoded_point(false);
+        let mut np = [0u8; 32];
+        OsRng.fill_bytes(&mut np);
+        let hello = format!(r#"{{"type":"hello","ephPub":"{}","nonce":"{}"}}"#, B64.encode(eph_raw.as_bytes()), B64.encode(np));
+        sink.send(Message::binary(hello.into_bytes())).await.unwrap();
+        let welcome = parse(&String::from_utf8(next_raw(&mut stream).await.unwrap()).unwrap()).unwrap();
+        let eph_pc = B64.decode(text(&welcome, "ephPub")).unwrap();
+        let nc = B64.decode(text(&welcome, "nonce")).unwrap();
+        let shared = eph.diffie_hellman(&PublicKey::from_sec1_bytes(&eph_pc).unwrap());
+        let mut okm = [0u8; 64];
+        Hkdf::<sha2_10::Sha256>::new(Some(&[&np[..], &nc].concat()), shared.raw_secret_bytes()).expand(b"docent-e2ee-v1", &mut okm).unwrap();
+        let mut e2ee = E2eeSession::new(okm[..32].try_into().unwrap(), okm[32..].try_into().unwrap());
+
+        let mut bad_frame = e2ee.encrypt(br#"{"type":"auth"}"#).unwrap();
+        let last = bad_frame.len() - 1;
+        bad_frame[last] ^= 0xff;
+        sink.send(Message::binary(bad_frame)).await.unwrap();
+        let mut phone = Phone { sink, stream, e2ee };
+        phone.recv().await
     }
 
     async fn recv(&mut self) -> Got {
@@ -419,7 +455,7 @@ async fn relay_enable_without_url_returns_400() {
 
 #[tokio::test]
 async fn non_local_cannot_call_relay_admin_api() {
-    let relay = fake_relay().await;
+    let (relay, _) = fake_relay().await;
     let server = start(Some(&relay)).await;
     for extra in ["x-forwarded-for: 100.64.0.2\r\n", "tailscale-user-login: a@example.com\r\n"] {
         assert_eq!(server.http("GET", "/api/relay", "", extra).await.0, 403, "{extra}");
@@ -432,7 +468,7 @@ async fn non_local_cannot_call_relay_admin_api() {
 
 #[tokio::test]
 async fn relay_pair_fetch_stream_block_admin_and_revoke_closes_live() {
-    let relay = fake_relay().await;
+    let (relay, room) = fake_relay().await;
     let server = start(Some(&relay)).await;
     let (status, body) = server.http("POST", "/api/relay", r#"{"enabled":true}"#, "").await;
     assert_eq!(status, 200, "{body:?}");
@@ -446,10 +482,18 @@ async fn relay_pair_fetch_stream_block_admin_and_revoke_closes_live() {
     let offer = offer_of(&offer_url);
     assert_eq!((offer.code.as_str(), offer.relay.as_str(), offer.sid.as_str()), (code.as_str(), relay.as_str(), text(&state, "serverId").as_str()));
 
-    // 틀린 코드는 4401, 맞는 코드로 짝짓는다. 짝지은 뒤 코드는 버려진다.
+    // 중계가 변조한 auth 프레임은 암호화 revoked 없이 4400 으로만 닫힌다.
+    assert!(matches!(Phone::connect_tampered_auth(&offer).await, Got::Closed(4400)));
+
+    // 틀린 코드는 암호화 revoked 뒤 4401, 맞는 코드로 짝짓는다. 짝지은 뒤 코드는 버려진다.
     let dev = SigningKey::random(&mut OsRng);
     assert_eq!(Phone::connect(&offer, &SigningKey::random(&mut OsRng), Some("ZZZZZZZZ")).await.err(), Some(4401));
     let mut phone = Phone::connect(&offer, &dev, Some(&code)).await.expect("paired");
+    let end = Instant::now() + Duration::from_secs(2);
+    while lock(&room).proven.is_empty() {
+        assert!(Instant::now() < end, "PC must emit phone_proven after auth_ok");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
     let (_, state) = server.http("GET", "/api/relay", "", "").await;
     assert_eq!(state.get("code"), &JsValue::Null);
     let devices = state.get("devices").as_array().unwrap().clone();
@@ -490,15 +534,19 @@ async fn relay_pair_fetch_stream_block_admin_and_revoke_closes_live() {
     assert_eq!(status, 200, "{state:?}");
     assert_eq!(state.get("devices").as_array().unwrap().len(), 0);
     let revoked = Instant::now();
+    let mut saw_encrypted_revoked = false;
     let closed = tokio::time::timeout(Duration::from_secs(1), async {
         loop {
-            if let Got::Closed(code) = phone.recv().await {
-                return code;
+            match phone.recv().await {
+                Got::Frame(v) if v.get("t").as_str().is_some_and(|s| s.eq_str("revoked")) => saw_encrypted_revoked = true,
+                Got::Frame(_) => {}
+                Got::Closed(code) => return code,
             }
         }
     })
     .await
     .expect("live stream closes within 1s");
+    assert!(saw_encrypted_revoked, "해지 시 PC 가 암호화 채널로 revoked 프레임을 먼저 보낸다");
     assert_eq!(closed, 4401);
     while server.app.live_connections.load(Ordering::SeqCst) != 0 {
         assert!(revoked.elapsed() < Duration::from_secs(1), "server-side live subscription outlived the revoke");

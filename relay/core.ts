@@ -1,8 +1,10 @@
 // Runtime-independent relay room: PC proof, phone multiplexing, size and seat limits.
 // The relay only moves opaque bytes; payloads are end-to-end encrypted by PC and phone.
 
-export const MAX_FRAME_BYTES = 65536;
+export const MAX_FRAME_BYTES = 131072;
 export const MAX_PHONES_PER_ROOM = 8;
+export const MAX_PENDING_PCS = 4;
+export const PC_PROOF_TIMEOUT_MS = 15_000;
 const PHONE_ID_BYTES = 16;
 const enc = new TextEncoder();
 
@@ -19,6 +21,7 @@ export interface PeerState {
   proven: boolean;
   nonce?: string;
   phoneId?: string;
+  connectedAt?: number;
 }
 
 export type ProofVerifier = (pcPubRaw: Uint8Array, nonceHex: string, serverId: string, sigP1363: Uint8Array) => Promise<boolean>;
@@ -58,16 +61,21 @@ export class RelayRoom {
     return this.peers.size === 0;
   }
 
-  onConnect(role: "pc" | "phone", sock: PeerSocket): void {
+  onConnect(role: "pc" | "phone", sock: PeerSocket, now = Date.now()): void {
     if (role === "pc") {
+      this.prunePendingPcs(now);
       const nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
-      this.add(sock, { role, proven: false, nonce });
+      this.add(sock, { role, proven: false, nonce, connectedAt: now });
       sock.send(JSON.stringify({ type: "challenge", nonce }));
       return;
     }
     if (this.phones.size >= MAX_PHONES_PER_ROOM) {
-      sock.close(1013, "room full");
-      return;
+      const unauth = [...this.phones.values()].find((id) => !this.peers.get(id)?.state.proven);
+      if (!unauth) {
+        sock.close(1013, "room full");
+        return;
+      }
+      this.closePeer(unauth, 4429, "replaced");
     }
     const idBytes = crypto.getRandomValues(new Uint8Array(PHONE_ID_BYTES));
     const phoneId = hex(idBytes);
@@ -146,7 +154,22 @@ export class RelayRoom {
     peer.sock.close(code, reason);
   }
 
-  /** `{"type":"phone_close","phoneId","code"}` from the proven PC ends one phone (e.g. 4401 on failed auth). */
+  private prunePendingPcs(now: number): void {
+    const pending: string[] = [];
+    for (const [id, peer] of this.peers) {
+      if (peer.state.role !== "pc" || peer.state.proven) continue;
+      if (peer.state.connectedAt != null && now - peer.state.connectedAt > PC_PROOF_TIMEOUT_MS) {
+        this.closePeer(id, 4408, "proof timeout");
+      } else {
+        pending.push(id);
+      }
+    }
+    while (pending.length >= MAX_PENDING_PCS) {
+      this.closePeer(pending.shift()!, 4429, "too many pending pcs");
+    }
+  }
+
+  /** Proven PC control messages: `phone_close` ends one phone; `phone_proven` marks an authenticated phone seat. */
   private pcControl(text: string): void {
     let msg: { type?: unknown; phoneId?: unknown; code?: unknown } | null;
     try {
@@ -154,10 +177,18 @@ export class RelayRoom {
     } catch {
       return;
     }
-    if (msg?.type !== "phone_close" || typeof msg.phoneId !== "string") return;
+    if (typeof msg?.phoneId !== "string") return;
     const id = this.phones.get(msg.phoneId);
     const phone = id ? this.peers.get(id) : undefined;
     if (!id || !phone) return;
+    if (msg.type === "phone_proven") {
+      if (!phone.state.proven) {
+        phone.state = { ...phone.state, proven: true };
+        phone.sock.attach?.(phone.state);
+      }
+      return;
+    }
+    if (msg.type !== "phone_close") return;
     const c = msg.code;
     const code = typeof c === "number" && Number.isInteger(c) && (c === 1000 || (c >= 4000 && c <= 4999)) ? c : 4401;
     // Remove without onClose so the PC is not told about a close it asked for.
@@ -167,6 +198,10 @@ export class RelayRoom {
   }
 
   private async checkProof(sockId: string, peer: Peer, text: string): Promise<void> {
+    if (peer.state.connectedAt != null && Date.now() - peer.state.connectedAt > PC_PROOF_TIMEOUT_MS) {
+      this.closePeer(sockId, 4408, "proof timeout");
+      return;
+    }
     let ok = false;
     try {
       const msg = JSON.parse(text) as { type?: unknown; pub?: unknown; sig?: unknown };

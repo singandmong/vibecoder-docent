@@ -1469,7 +1469,7 @@ async function copyText(text, status) {
   try { await navigator.clipboard.writeText(text); status.textContent = t("settings.relay.copied"); }
   catch (e) { status.textContent = t("settings.relay.copy_failed", { message: e.message }); }
 }
-/** 짝지은 컴퓨터로 가는 fetch. 없으면 짝짓기 창을 띄우고 짝지을 때까지 기다린다. 해지(4401)되면 저장을 지우고 짝짓기 창으로 돌아간다. */
+/** 짝지은 컴퓨터로 가는 fetch. 없으면 짝짓기 창을 띄우고 짝지을 때까지 기다린다. PC 가 암호화 채널로 해지하면 저장을 지우고 짝짓기 창으로 돌아간다. */
 async function relayConnect() {
   for (const card of document.querySelectorAll("[data-pc-only]")) card.hidden = true;
   const [{ createRelayFetch }, { b64u, getOrCreateDeviceKey, parseAndVerifyOffer }] = await Promise.all([import("/relay-transport.mjs"), import("/relay-crypto.mjs")]);

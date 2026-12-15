@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
   MAX_FRAME_BYTES,
+  MAX_PENDING_PCS,
   MAX_PHONES_PER_ROOM,
+  PC_PROOF_TIMEOUT_MS,
   RelayRoom,
   computeServerId,
   verifyPcSignature,
   type PeerSocket,
+  type PeerState,
 } from "./core.ts";
 import { startBunRelay } from "./bun-server.ts";
 
@@ -16,7 +19,11 @@ type Msg = { type: string; nonce: string; phoneId: string; pcOnline?: boolean };
 class FakeSocket implements PeerSocket {
   sent: Sent[] = [];
   closed: number | null = null;
+  attached: PeerState | null = null;
   constructor(public id: string) {}
+  attach(state: PeerState) {
+    this.attached = state;
+  }
   send(data: string | ArrayBuffer | Uint8Array) {
     this.sent.push(typeof data === "string" ? data : new Uint8Array(data));
   }
@@ -142,16 +149,54 @@ describe("relay core", () => {
     expect(pc.closed).toBe(1009);
   });
 
-  test("enforces_max_8_phones_per_room", async () => {
-    const { room } = await provenRoom();
-    const phones = Array.from({ length: MAX_PHONES_PER_ROOM + 1 }, (_, i) => new FakeSocket(`ph${i}`));
-    phones.forEach((p) => room.onConnect("phone", p));
-    expect(phones.slice(0, 8).every((p) => p.closed === null)).toBe(true);
-    expect(phones[8].closed).toBe(1013);
-    room.onClose("ph0");
+  test("evicts_unauthenticated_phone_seats_and_protects_proven_ones", async () => {
+    const { room, pc } = await provenRoom();
+    const unauth = Array.from({ length: MAX_PHONES_PER_ROOM }, (_, i) => new FakeSocket(`u${i}`));
+    unauth.forEach((p) => room.onConnect("phone", p));
+    expect(unauth.every((p) => p.closed === null)).toBe(true);
+
+    // 9th phone evicts the oldest unauthenticated phone instead of being blocked.
+    const real = new FakeSocket("real");
+    room.onConnect("phone", real);
+    expect(unauth[0].closed).toBe(4429);
+    expect(real.closed).toBeNull();
+
+    // Mark all 8 current phones as proven by the PC; now the room is genuinely full.
+    const activeIds = pc.json().filter((m) => m.type === "phone_open").slice(1).map((m) => m.phoneId);
+    for (const phoneId of activeIds) {
+      await room.onMessage("pc", JSON.stringify({ type: "phone_proven", phoneId }));
+    }
+    const ninth = new FakeSocket("ninth");
+    room.onConnect("phone", ninth);
+    expect(ninth.closed).toBe(1013);
+
+    room.onClose("real");
     const again = new FakeSocket("again");
     room.onConnect("phone", again);
     expect(again.closed).toBeNull();
+  });
+
+  test("bounds_and_expires_pending_pc_proofs", async () => {
+    const key = await pcKey();
+    const room = new RelayRoom(key.serverId, verifyPcSignature);
+    const t0 = 1_000_000;
+    const pending = Array.from({ length: MAX_PENDING_PCS + 1 }, (_, i) => new FakeSocket(`pc${i}`));
+    pending.forEach((s, i) => room.onConnect("pc", s, t0 + i * 100));
+    expect(pending[0].closed).toBe(4429);
+    expect(pending.slice(1).every((s) => s.closed === null)).toBe(true);
+
+    // Expired pending PCs are pruned on the next connect.
+    const fresh = new FakeSocket("fresh");
+    room.onConnect("pc", fresh, t0 + PC_PROOF_TIMEOUT_MS + 1000);
+    expect(pending.slice(1).every((s) => s.closed === 4408)).toBe(true);
+    expect(fresh.closed).toBeNull();
+
+    // A stale pending PC that sends a valid proof after timeout is rejected with 4408.
+    const stale = new FakeSocket("stale");
+    room.onConnect("pc", stale, Date.now() - PC_PROOF_TIMEOUT_MS - 1000);
+    const sig = await key.sign(proofText(key.serverId, stale.json()[0].nonce));
+    await room.onMessage("stale", JSON.stringify({ type: "proof", pub: b64u(key.pub), sig: b64u(sig) }));
+    expect(stale.closed).toBe(4408);
   });
 
   test("proven_pc_closes_one_phone_and_ignores_unknown_ids", async () => {
@@ -197,10 +242,22 @@ describe("relay core", () => {
     first.onConnect("phone", phone);
     const { phoneId } = pc.json().find((m) => m.type === "phone_open")!;
 
+    await first.onMessage("pc", JSON.stringify({ type: "phone_proven", phoneId }));
+    expect(phone.attached).toEqual({ role: "phone", proven: true, phoneId });
+
     // A fresh room (new DO instance) learns the sockets only from their saved state.
     const room = new RelayRoom(key.serverId, verifyPcSignature);
     room.restore(pc, { role: "pc", proven: true });
-    room.restore(phone, { role: "phone", proven: false, phoneId });
+    room.restore(phone, phone.attached!);
+    // Restored proven phone is protected from eviction when 8 proven phones fill the room.
+    for (let i = 1; i < MAX_PHONES_PER_ROOM; i++) {
+      const p = new FakeSocket(`rp${i}`);
+      room.restore(p, { role: "phone", proven: true, phoneId: i.toString(16).padStart(32, "0") });
+    }
+    const overflow = new FakeSocket("overflow");
+    room.onConnect("phone", overflow);
+    expect(overflow.closed).toBe(1013);
+    expect(phone.closed).toBeNull();
     const idBytes = Uint8Array.from(Buffer.from(phoneId, "hex"));
     await room.onMessage("ph", new Uint8Array([5]));
     expect(pc.bins().at(-1)).toEqual(Uint8Array.from([...idBytes, 5]));

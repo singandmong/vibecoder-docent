@@ -43,6 +43,7 @@ jobs:
       - run: npm run build
       - name: Check committed assets
         run: git diff --exit-code -- app/assets
+      - run: npm run build:pages
       - run: node --test tests/*.test.mjs app/*.test.mjs
 
   # 릴리스 서명(ADR 0098)이 태그 전에 깨진 것을 잡는다. 비밀값은 저장소 안 push 에만 있다.
