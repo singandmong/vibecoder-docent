@@ -654,22 +654,22 @@
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
      본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
      태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
-  #settings, #welcome { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; overflow-y:scroll; scrollbar-gutter:stable; box-shadow:0 10px 40px #0003 }
-  #welcome { width:min(520px, calc(100% - 32px)); margin-block:12vh auto }
-  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
-  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome select, #welcome input, #welcome .control, #welcome form button, #welcome label { font-size:var(--fs-body) }
-  #settings .notice, #settings .set-list, #welcome .notice { font-size:var(--fs-sub) }
+  #settings, #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; overflow-y:scroll; scrollbar-gutter:stable; box-shadow:0 10px 40px #0003 }
+  #welcome, #pairing { width:min(520px, calc(100% - 32px)); margin-block:12vh auto }
+  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
+  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome select, #welcome input, #welcome .control, #welcome form button, #welcome label, #pairing input, #pairing .control { font-size:var(--fs-body) }
+  #settings .notice, #settings .set-list, #welcome .notice, #pairing .notice, #pairing .set-list { font-size:var(--fs-sub) }
   /* 세로로 쌓인 폼(flex 세로)에서 입력칸이 줄어들지 않게 최소 높이도 같이 둔다. */
-  #settings input:not([type=checkbox]), #settings select, #welcome input:not([type=checkbox]) { height:var(--control-h); min-height:var(--control-h) }
-  #settings input:not([type=checkbox]), #welcome input:not([type=checkbox]) { padding:0 12px; box-shadow:var(--shadow-xs) }
+  #settings input:not([type=checkbox]), #settings select, #welcome input:not([type=checkbox]), #pairing input { height:var(--control-h); min-height:var(--control-h) }
+  #settings input:not([type=checkbox]), #welcome input:not([type=checkbox]), #pairing input { padding:0 12px; box-shadow:var(--shadow-xs) }
   /* 세션 탭의 카드 모양 단추: 팝오버의 .seg 를 설정창 본문 크기와 입력칸 높이로. 숨긴 라디오에는 입력칸 높이를 주지 않는다. */
   #settings .seg { flex:none; box-sizing:border-box; width:190px; height:var(--control-h) }
   #settings .seg label { display:grid; place-items:center; padding:0 }
   #settings .seg input { height:auto; min-height:0; padding:0; box-shadow:none }
-  :is(#settings, #welcome) .notice .control { display:flex; width:max-content; margin-top:8px }
-  :is(#settings, #welcome)::backdrop { background:#0006 }
-  :is(#settings, #welcome) > header { position:sticky; top:0; z-index:1 }
-  :is(#settings, #welcome) h2 { margin:0; font-size:var(--fs-title) }
+  :is(#settings, #welcome, #pairing) .notice .control { display:flex; width:max-content; margin-top:8px }
+  :is(#settings, #welcome, #pairing)::backdrop { background:#0006 }
+  :is(#settings, #welcome, #pairing) > header { position:sticky; top:0; z-index:1 }
+  :is(#settings, #welcome, #pairing) h2 { margin:0; font-size:var(--fs-title) }
   .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
   #welcomeFind { margin-top:10px }
   .settings-cards { display:flex; flex-direction:column; gap:14px; padding:14px 20px 20px }
@@ -709,8 +709,15 @@
   .peer-empty { font-size:var(--fs-sub); color:var(--mute) }
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .peer-form input { flex:1 1 140px; min-width:0 }
-  :is(#settings, #welcome) h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
-  :is(#settings, #welcome) .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
+  /* 설정 연결 탭: 휴대폰 연결(중계). QR 은 어두운 테마에서도 흰 바탕이어야 카메라가 읽는다. */
+  .relay-offer { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:12px }
+  .relay-qr { flex:none; padding:8px; border-radius:8px; background:#fff; line-height:0 }
+  .relay-qr svg { width:184px; height:184px }
+  .relay-code { display:block; font-size:var(--fs-title); font-weight:600; letter-spacing:.08em; font-variant-numeric:tabular-nums }
+  .relay-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px }
+  .pair-video { display:block; width:100%; max-height:50vh; margin-top:10px; border-radius:8px; background:#000; object-fit:cover }
+  :is(#settings, #welcome, #pairing) h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
+  :is(#settings, #welcome, #pairing) .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
   #settings .depth-row { margin:0; gap:12px }
   #settings .depth-row > :first-child { min-width:96px }
   #settings .depth-row select { min-width:190px }
@@ -1044,7 +1051,7 @@
     <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1">{{t:settings.tab.link}}</button>
   </div>
   <section id="paneGeneral" class="settings-cards" role="tabpanel" aria-labelledby="tabGeneral">
-    <section class="set-card">
+    <section class="set-card" data-pc-only>
       <h3>{{t:settings.language.title}}</h3>
       <div class="depth-row"><label for="language">{{t:settings.language.label}}</label><select id="language">
         <!-- 언어 이름은 그 언어로 쓴다(어느 화면 언어에서도 같다). -->
@@ -1197,7 +1204,8 @@
     </section>
   </section>
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
-    <section class="set-card">
+    <!-- data-pc-only: 서버를 켠 컴퓨터의 화면에서만 쓰는 카드. 휴대폰 중계 화면에서는 숨긴다. -->
+    <section class="set-card" data-pc-only>
       <h3>{{t:web.machine.title}}</h3>
       <p class="notice">{{t:web.machine.notice}}</p>
       <form id="machineForm" class="peer-form">
@@ -1206,7 +1214,7 @@
       </form>
       <p id="machineStatus" class="notice" role="status"></p>
     </section>
-    <section class="set-card">
+    <section class="set-card" data-pc-only>
       <h3>{{t:settings.share.title}}</h3>
       <label class="auto"><input type="checkbox" class="switch" id="tailscaleShare"> {{t:settings.share.switch}}</label>
       <ul class="set-list">
@@ -1216,7 +1224,7 @@
       </ul>
       <p id="tailscaleStatus" class="notice" role="status"></p>
     </section>
-    <section class="set-card">
+    <section class="set-card" data-pc-only>
       <div class="set-head"><h3>{{t:settings.peers.title}}</h3><button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button></div>
       <p class="notice">{{t:settings.peers.notice}}</p>
       <ul id="peerList" class="peer-list" aria-label="{{t:settings.peers.list}}"></ul>
@@ -1228,18 +1236,34 @@
       </form>
       <p id="peerNotice" class="notice" role="status"></p>
     </section>
+    <section class="set-card" data-pc-only>
+      <h3>{{t:settings.relay.title}}</h3>
+      <label class="auto"><input type="checkbox" class="switch" id="relayEnabled" disabled> {{t:settings.relay.switch}}</label>
+      <p class="notice">{{t:settings.relay.notice}}</p>
+      <p id="relayStatus" class="notice" role="status"></p>
+      <div id="relayOffer" class="relay-offer" hidden>
+        <div id="relayQr" class="relay-qr" role="img" aria-label="{{t:settings.relay.qr}}"></div>
+        <div><span class="notice">{{t:settings.relay.code}}</span><strong id="relayCode" class="relay-code"></strong><span id="relayExpires" class="notice"></span></div>
+      </div>
+      <div id="relayActions" class="relay-actions" hidden>
+        <button id="relayNewCode" class="control" type="button">{{t:settings.relay.new_code}}</button>
+        <button id="relayCopy" class="control" type="button">{{t:settings.relay.copy}}</button>
+      </div>
+      <ul id="relayDevices" class="peer-list" aria-label="{{t:settings.relay.devices}}"></ul>
+      <p id="relayNotice" class="notice" role="status"></p>
+    </section>
     <section class="set-card">
       <h3>{{t:settings.install.title}}</h3>
       <p id="installHelp" class="notice"></p>
       <button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button>
     </section>
-    <section class="set-card">
+    <section class="set-card" data-pc-only>
       <h3>{{t:settings.update.title}}</h3>
       <p id="updateStatus" class="notice" role="status"></p>
       <button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button>
       <button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button>
     </section>
-    <section class="set-card">
+    <section class="set-card" data-pc-only>
       <h3>{{t:web.welcome.again_title}}</h3>
       <p class="notice">{{t:web.welcome.again_notice}}</p>
       <button id="welcomeAgain" class="control" type="button">{{t:web.welcome.again}}</button>
@@ -1277,6 +1301,34 @@
     <button id="welcomeNext" class="control" type="button">{{t:web.welcome.next}}</button>
   </div>
 </dialog>
+<!-- 휴대폰 중계 화면의 짝짓기(짝지은 컴퓨터가 없을 때만 뜬다). iPhone Safari 탭은 홈 화면 앱과 저장 공간이 따로라 설치 안내를, 그 밖에는 연결 링크 입력을 보인다. -->
+<dialog id="pairing" aria-labelledby="pairingTitle">
+  <header><h2 id="pairingTitle">{{t:web.pair.title}}</h2></header>
+  <div class="settings-cards">
+    <section id="pairInstall" class="set-card" hidden>
+      <h3>{{t:web.pair.install_title}}</h3>
+      <p class="notice">{{t:web.pair.install_notice}}</p>
+      <ol class="set-list">
+        <li>{{t:web.pair.install_li1}}</li>
+        <li>{{t:web.pair.install_li2}}</li>
+        <li>{{t:web.pair.install_li3}}</li>
+      </ol>
+      <button id="pairCopy" class="control" type="button">{{t:settings.relay.copy}}</button>
+      <p id="pairCopyStatus" class="notice" role="status"></p>
+    </section>
+    <section id="pairLink" class="set-card" hidden>
+      <h3>{{t:web.pair.link_title}}</h3>
+      <p class="notice">{{t:web.pair.link_notice}}</p>
+      <form id="pairForm" class="peer-form">
+        <input id="pairInput" aria-label="{{t:web.pair.link_label}}" placeholder="https://…/#offer=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="control" type="submit">{{t:web.pair.connect}}</button>
+      </form>
+      <div class="relay-actions"><button id="pairScan" class="control" type="button" hidden>{{t:web.pair.scan}}</button></div>
+      <video id="pairVideo" class="pair-video" playsinline muted hidden></video>
+      <p id="pairStatus" class="notice" role="status"></p>
+    </section>
+  </div>
+</dialog>
 <section id="evidencePanel" role="dialog" aria-modal="false" aria-labelledby="evidenceTitle" hidden>
   <header><div><div id="evidenceTitle" class="t">{{t:web.evidence.title}}</div><div class="m">{{t:web.evidence.sub}}</div></div><button id="evidenceClose" class="control" type="button">{{t:web.close}}</button></header>
   <div id="evidenceBody" aria-live="polite"></div>
@@ -1288,6 +1340,9 @@ import { DOMAINS, EXPLAIN_ACTIONS, actionOf, answerFocus, answerMeta, cardDispla
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
 import { AUTO_LABEL, LEVELS, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, levelKey, levelValueLabel, shortPath, splitTitle } from "/session-view.mjs";
+// 짝짓기 링크(`#offer=`, 짝짓기 코드가 들어 있다)는 읽자마자 주소창과 방문 기록에서 지운다.
+let OFFER_HASH = /(?:^|#)offer=/.test(location.hash) ? location.hash : "";
+if (OFFER_HASH) history.replaceState(null, "", location.pathname + location.search);
 const $ = (s) => document.querySelector(s);
 // 화면 글(ADR 0095 4절): 서버가 지금 언어의 카탈로그를 #i18n 에 넣는다. 키 완전성은 crates/docent-core/tests/i18n.rs 가 지킨다.
 const I18N = JSON.parse($("#i18n").textContent);
@@ -1307,9 +1362,11 @@ $("#settingsBtn").onclick = () => {
   $("#settings").showModal(); revealSettingsTab();
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
   loadPrefetch();
+  if (RELAY) return;
   loadMachine();
   loadTailscale();
   loadPeers();
+  loadRelay();
 };
 $("#settingsClose").onclick = () => $("#settings").close();
 const THEMES = ["auto", "dark", "light"], PALETTES = ["ink", "warm", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"];
@@ -1401,8 +1458,95 @@ const branchChip = (s) => {
   return chip;
 };
 
+/**
+ * 휴대폰 중계 화면(호스팅 PWA): 빌드가 넣는 `<meta name="docent-mode" content="relay">`, 주소의 `#offer=`, 저장된 짝짓기 중 하나면 이 모드다.
+ * 요청은 중계 WebSocket 위 종단 암호화 채널로 간다(relay-transport.mjs). 컴퓨터 관리 카드는 숨긴다.
+ */
+const RELAY = $('meta[name="docent-mode"]')?.content === "relay" || Boolean(OFFER_HASH) || Boolean(saved("relayOffer"));
 /** 서버와 주고받는 일은 터미널과 같은 transport 가 한다. 오류에는 서버가 준 문구가 실린다 (ADR 0055). */
-const server = new HttpTransport(location.origin, undefined, t);
+const server = new HttpTransport(location.origin, RELAY ? await relayConnect() : undefined, t);
+async function copyText(text, status) {
+  try { await navigator.clipboard.writeText(text); status.textContent = t("settings.relay.copied"); }
+  catch (e) { status.textContent = t("settings.relay.copy_failed", { message: e.message }); }
+}
+/** 짝지은 컴퓨터로 가는 fetch. 없으면 짝짓기 창을 띄우고 짝지을 때까지 기다린다. 해지(4401)되면 저장을 지우고 짝짓기 창으로 돌아간다. */
+async function relayConnect() {
+  for (const card of document.querySelectorAll("[data-pc-only]")) card.hidden = true;
+  const [{ createRelayFetch }, { b64u, getOrCreateDeviceKey, parseAndVerifyOffer }] = await Promise.all([import("/relay-transport.mjs"), import("/relay-crypto.mjs")]);
+  const deviceKey = await getOrCreateDeviceKey();
+  const deviceName = /iPhone|iPad|Android/.exec(navigator.userAgent)?.[0] ?? "Web";
+  const connect = (offer, onRevoked) => createRelayFetch(offer, {
+    deviceKey, deviceName, t, onRevoked,
+    onPaired: (paired) => remember("relayOffer", `#offer=${b64u(new TextEncoder().encode(JSON.stringify(paired)))}`),
+  });
+  const revoked = () => {
+    try { localStorage.removeItem("docent.relayOffer"); } catch {}
+    void pair(t("web.relay.revoked")).then(() => location.reload());
+  };
+  const stored = OFFER_HASH ? null : await parseAndVerifyOffer(saved("relayOffer") ?? "").catch(() => null);
+  if (stored) return connect(stored, revoked);
+  let onRevoked = () => {};
+  const relayFetch = await pair("", (offer, refused) => connect(offer, () => { onRevoked(); refused(); }));
+  onRevoked = revoked;
+  return relayFetch;
+
+  /** 짝짓기 창. iPhone Safari 탭은 홈 화면 앱과 저장 공간이 따로라 짝짓지 않고(코드는 홈 화면 앱이 쓴다) 설치 안내와 링크 복사만 보인다. */
+  function pair(message, start = (offer, refused) => connect(offer, refused)) {
+    const dialog = $("#pairing");
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const safariTab = ios && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+    $("#pairInstall").hidden = !safariTab;
+    $("#pairLink").hidden = safariTab;
+    dialog.oncancel = (event) => event.preventDefault();
+    if (!dialog.open) dialog.showModal();
+    if (safariTab) {
+      const link = OFFER_HASH && location.origin + location.pathname + OFFER_HASH;
+      $("#pairCopy").hidden = !link;
+      $("#pairCopyStatus").textContent = message || (link ? "" : t("web.pair.need_qr"));
+      $("#pairCopy").onclick = () => copyText(link, $("#pairCopyStatus"));
+      return new Promise(() => {});
+    }
+    return new Promise((resolve) => {
+      const status = $("#pairStatus"), video = $("#pairVideo"), scan = $("#pairScan");
+      status.textContent = message;
+      let stopScan = null;
+      const attempt = async (link) => {
+        let offer = null;
+        try { offer = await parseAndVerifyOffer(link); } catch {}
+        if (!offer?.code) { status.textContent = t("web.pair.bad_link"); return; }
+        status.textContent = t("web.pair.connecting", { name: offer.name || offer.sid.slice(0, 8) });
+        let refused = false;
+        const relayFetch = start(offer, () => { refused = true; });
+        try { await relayFetch(`${location.origin}/api/health`); }
+        catch (e) { status.textContent = refused ? t("web.pair.refused") : t("web.pair.failed", { message: e.message }); return; }
+        stopScan?.();
+        dialog.close();
+        resolve(relayFetch);
+      };
+      $("#pairForm").onsubmit = (event) => { event.preventDefault(); void attempt($("#pairInput").value); };
+      scan.hidden = !("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia);
+      scan.onclick = async () => {
+        if (stopScan) { stopScan(); return; }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          let timer = 0;
+          stopScan = () => { clearTimeout(timer); for (const track of stream.getTracks()) track.stop(); video.srcObject = null; video.hidden = true; stopScan = null; };
+          video.srcObject = stream; video.hidden = false;
+          await video.play();
+          const look = async () => {
+            if (!stopScan) return;
+            const link = (await detector.detect(video).catch(() => [])).map((code) => code.rawValue).find((value) => /#offer=/.test(value));
+            if (link) { stopScan(); void attempt(link); } else timer = setTimeout(look, 300);
+          };
+          void look();
+        } catch (e) { stopScan?.(); status.textContent = t("web.pair.scan_failed", { message: e.message }); }
+      };
+      // QR 로 바로 연 링크는 한 번만 쓴다(해지 뒤 다시 뜬 창에서는 이미 쓴 코드다).
+      if (OFFER_HASH) { void attempt(OFFER_HASH); OFFER_HASH = ""; }
+    });
+  }
+}
 /**
  * 설명 요청(진행 중인 설명, 대기 질문, 중단과 바로잡기, 다시 붙기, 미리 설명, 실시간 사건)은 session-client 가 맡는다.
  * 웹은 입력창 하나를 쓰므로, 중단한 질문은 지금 세션·프로필의 입력창이 비어 있을 때만 돌아온다.
@@ -2616,6 +2760,8 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   const pop = el("div", "session-pop"), link = el("a", null, t("web.info.transcript"));
   pop.setAttribute("popover", "manual");
   link.href = `/api/transcript?id=${encodeURIComponent(s.id)}`; link.target = "_blank"; link.rel = "noopener";
+  // 중계 화면의 주소는 컴퓨터가 아니라 호스팅 PWA 다. 새 창으로 여는 전사 링크는 거기서 열리지 않는다.
+  link.hidden = RELAY;
   pop.append(fields, actions, link); info.append(pop); $("#sessionInfo").replaceChildren(info);
   syncSessionPop(info);
 }
@@ -3278,6 +3424,51 @@ async function discoverPeers(find, found, notice) {
   } finally { find.disabled = false; }
 }
 $("#peerDiscover").onclick = () => discoverPeers($("#peerDiscover"), $("#peerFound"), $("#peerNotice"));
+/** 휴대폰 연결(중계): 켜고 끄기, 짝짓기 QR 과 코드, 짝지은 기기와 기기별 끊기. 이 컴퓨터의 화면에서만 된다. */
+let relayInfo = null;
+function renderRelay(info) {
+  relayInfo = info;
+  const box = $("#relayEnabled");
+  box.checked = info.enabled;
+  box.disabled = !info.enabled && !info.relayUrl;
+  $("#relayStatus").textContent = !info.enabled ? t(info.relayUrl ? "settings.relay.off" : "server.relay.no_url")
+    : info.status === "connected" ? t("settings.relay.connected") : info.status === "error" ? info.error ?? "" : t("settings.relay.connecting");
+  $("#relayOffer").hidden = !info.offerUrl;
+  // QR SVG 는 이 컴퓨터의 서버가 qrcode 크레이트로 그린 것이다.
+  $("#relayQr").innerHTML = info.qrSvg ?? "";
+  $("#relayCode").textContent = info.code ?? "";
+  $("#relayExpires").textContent = info.codeExpiresAt ? t("settings.relay.expires", { time: new Date(info.codeExpiresAt).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) }) : "";
+  $("#relayActions").hidden = !info.enabled;
+  $("#relayCopy").hidden = !info.offerUrl;
+  $("#relayDevices").replaceChildren(...(info.devices.length ? info.devices.map((device) => {
+    const row = el("li", "peer-row"), main = el("div", "peer-main");
+    main.append(el("span", "peer-name", device.name), el("span", "peer-sub", t("settings.relay.last_seen", { time: rel(device.lastSeenAt) })));
+    const off = button(t("settings.relay.revoke"), () => relayAction(off, () => server.json(`/api/relay/devices/${encodeURIComponent(device.id)}`, { method: "DELETE" }), t("settings.relay.revoked", { name: device.name })));
+    row.append(main, off);
+    return row;
+  }) : [el("li", "peer-empty", t("settings.relay.no_devices"))]));
+}
+async function loadRelay() {
+  const card = $("#relayEnabled").closest(".set-card");
+  try { renderRelay(await server.json("/api/relay")); card.hidden = false; }
+  catch (e) {
+    // 0.x Node 서버에는 휴대폰 연결이 없다.
+    if (e.status === 404) card.hidden = true;
+    else $("#relayStatus").textContent = t("web.share.status_failed", { message: e.message });
+  }
+}
+async function relayAction(busy, request, done = "") {
+  busy.disabled = true;
+  $("#relayNotice").textContent = "";
+  let info = relayInfo;
+  try { info = await request(); $("#relayNotice").textContent = done; }
+  catch (e) { $("#relayNotice").textContent = t("settings.relay.failed", { message: e.message }); }
+  finally { busy.disabled = false; }
+  if (info) renderRelay(info);
+}
+$("#relayEnabled").onchange = () => relayAction($("#relayEnabled"), () => server.json("/api/relay", { method: "POST", body: { enabled: $("#relayEnabled").checked } }));
+$("#relayNewCode").onclick = () => relayAction($("#relayNewCode"), () => server.json("/api/relay/code", { method: "POST" }));
+$("#relayCopy").onclick = () => copyText(relayInfo?.offerUrl ?? "", $("#relayNotice"));
 /** 첫 실행 안내(이름 확인, 컴퓨터 연결, 끝). 서버를 켠 컴퓨터의 화면에서 처음 열 때 한 번 뜨고, 닫거나 끝내면 이 브라우저에 완료 표시를 남긴다. 설정 연결 탭에서 다시 볼 수 있다. */
 const welcome = $("#welcome"), welcomeSteps = [...welcome.querySelectorAll("[data-step]")];
 let welcomeStep = 0;
@@ -3300,6 +3491,7 @@ $("#welcomeFind").onclick = () => discoverPeers($("#welcomeFind"), $("#welcomeFo
 welcome.addEventListener("close", () => { try { localStorage.setItem("docent.welcomeDone", "1"); } catch {} });
 $("#welcomeAgain").onclick = () => { $("#settings").close(); void loadMachine(); openWelcome(); };
 async function maybeWelcome() {
+  if (RELAY) return;
   try { if (localStorage.getItem("docent.welcomeDone")) return; } catch { return; }
   if (!(await loadMachine())?.editable) return;
   // 이미 다른 컴퓨터를 연결한 사용자(업데이트로 처음 이 화면을 보는 경우)에게는 띄우지 않고 완료로 친다.
@@ -3354,6 +3546,8 @@ $("#updateApply").onclick = async () => {
 $("#reloadNew").onclick = () => location.reload();
 /** 서버가 이 화면보다 새 버전이면 새로고침 버튼을 보인다. 다른 기기에서 서버가 업데이트됐을 때도 알아챈다. */
 async function checkServerVersion() {
+  // 호스팅 PWA 는 새로 읽어도 컴퓨터의 버전으로 바뀌지 않는다.
+  if (RELAY) return;
   try {
     const { version } = await server.health();
     const stale = typeof version === "string" && version !== PAGE_VERSION;
@@ -3379,6 +3573,8 @@ $("#language").onchange = async () => {
  * 다시 읽으면 작은 창이 닫히고, 입력 초안과 진행 중인 설명 화면은 이 창의 메모리에만 있다. 그럴 때는 자동으로 읽지 않고 버튼만 보인다.
  */
 async function followLanguage() {
+  // 호스팅 PWA 의 언어는 빌드 때 정해진다. 따라가 새로 읽으면 끝없이 다시 읽는다.
+  if (RELAY) return;
   try {
     const { language } = await server.health();
     if (typeof language !== "string" || language === LANG) return;
@@ -4018,7 +4214,7 @@ async function initialize() {
   if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) await select(s); }
   void maybeWelcome();
 }
-initialize(); setInterval(() => { renderRefreshed(); loadSessions(); loadSessionPrefs(); loadPrefetch(); checkServerVersion(); }, 15000);
+initialize(); setInterval(() => { renderRefreshed(); loadSessions(); loadSessionPrefs(); loadPrefetch(); checkServerVersion(); if (!RELAY && $("#settings").open) loadRelay(); }, 15000);
 </script>
 </body>
 </html>

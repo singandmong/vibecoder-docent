@@ -50,7 +50,7 @@ fn screen_sources() -> Vec<String> {
 }
 const JS_SOURCES: [&str; 2] = ["app/conversations.mjs", "app/session-view.mjs"];
 /// 웹 화면 내장 파일과 Markdown 번들 소스(L3). 잔존 검사는 리터럴 대신 주석을 뺀 줄로 한다(`web_hangul_lines`).
-const WEB_SOURCES: [&str; 8] = ["app/index.html", "app/markdown.jsx", "app/mobile.css", "app/mobile.mjs", "app/offline.html", "app/session-client.mjs", "app/sw.js", "app/transport.mjs"];
+const WEB_SOURCES: [&str; 10] = ["app/index.html", "app/markdown.jsx", "app/mobile.css", "app/mobile.mjs", "app/offline.html", "app/relay-crypto.mjs", "app/relay-transport.mjs", "app/session-client.mjs", "app/sw.js", "app/transport.mjs"];
 /// 웹 모듈 중 ko 글 묶음(`const KO = {`)을 둔 파일. 표는 카탈로그 ko 와 대조한다.
 const WEB_KO_TABLES: [&str; 2] = ["app/session-client.mjs", "app/transport.mjs"];
 
