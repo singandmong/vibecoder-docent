@@ -191,7 +191,14 @@ fn origin_hostname(origin: &str) -> Option<String> {
 }
 
 /// 이 컴퓨터의 주소로 연 화면에서 온 요청인가. 루프백 소켓, 루프백 Host, 있으면 루프백 Origin 이 모두 맞아야 한다.
+/// Tailscale Serve 같은 프록시는 루프백 소켓에서 원래 Host 를 그대로 넘기므로, 프록시 헤더가 하나라도 있으면 거절한다.
 pub fn local_request(remote: SocketAddr, headers: &HeaderMap) -> bool {
+    if headers.keys().any(|name| {
+        let name = name.as_str();
+        matches!(name, "x-forwarded-for" | "x-forwarded-host" | "x-forwarded-proto") || name.starts_with("tailscale-")
+    }) {
+        return false;
+    }
     let from_here = match remote.ip() {
         IpAddr::V4(a) => a == Ipv4Addr::LOCALHOST,
         IpAddr::V6(a) => a == Ipv6Addr::LOCALHOST || a.to_ipv4_mapped() == Some(Ipv4Addr::LOCALHOST),
@@ -301,5 +308,24 @@ mod tests {
         headers.insert(header::ORIGIN, "http://[::1]:4747".parse().unwrap());
         headers.insert(header::HOST, "100.101.102.103:4747".parse().unwrap());
         assert!(!local_request(here, &headers));
+    }
+
+    #[test]
+    fn local_request_rejects_forwarded_and_tailscale_headers() {
+        let here: SocketAddr = "127.0.0.1:5000".parse().unwrap();
+        let with = |extra: Option<(&'static str, &'static str)>| {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::HOST, "localhost:4747".parse().unwrap());
+            if let Some((name, value)) = extra {
+                headers.insert(name, value.parse().unwrap());
+            }
+            local_request(here, &headers)
+        };
+        assert!(with(None));
+        assert!(!with(Some(("x-forwarded-for", "100.64.0.2"))));
+        assert!(!with(Some(("x-forwarded-host", "mac.tail1234.ts.net"))));
+        assert!(!with(Some(("x-forwarded-proto", "https"))));
+        assert!(!with(Some(("tailscale-user-login", "user@example.com"))));
+        assert!(!with(Some(("tailscale-funnel-request", "?1"))));
     }
 }
