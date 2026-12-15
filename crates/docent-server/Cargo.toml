@@ -35,6 +35,7 @@ base64 = "0.22"
 rand_core = { version = "0.6", features = ["getrandom"] }
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 
 # 비밀 저장소(계획 §2, §6). 백엔드는 OS 별로 고른다. Linux 는 순수 Rust 판(async-secret-service)을 먼저 쓰고,
 # 안 빌드되면 sync-secret-service + crypto-rust + vendored, 그것도 안 되면 환경변수만 쓴다(P6 CI 에서 확인).

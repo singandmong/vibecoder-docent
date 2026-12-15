@@ -302,3 +302,8 @@ crates/docent-tui/src/theme.rs	색은 #rrggbb
 crates/docent-tui/src/width.rs	width_tables.rs 의 16진 범위
 crates/docent-tui/src/width.rs	바이트 위치는 글자 경계
 crates/docent-tui/src/width.rs	글자 경계
+
+# 휴대폰 중계(relay): 개발자용 expect, allow 이유, 기기 장부 파일 오류(io::Error 글)
+crates/docent-server/src/relay/crypto.rs	64바이트는 HKDF-SHA256 한도 안이다
+crates/docent-server/src/relay/crypto.rs	계획의 인터페이스(Task 4 가 그대로 쓴다)
+crates/docent-server/src/relay/identity.rs	{file} 를 읽지 못했어요

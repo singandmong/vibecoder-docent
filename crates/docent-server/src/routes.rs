@@ -16,6 +16,7 @@ use docent_core::js::{JsValue, stringify, to_js_string};
 use docent_core::review::glossary;
 use docent_core::watch::{SessionWatch, Sender, render_notice};
 use http_body_util::BodyExt;
+use tokio::sync::watch;
 
 use crate::App;
 use crate::assets::{STATIC_ASSETS, web_file};
@@ -60,9 +61,8 @@ async fn live(app: &App, ctx: &Ctx) -> Result<Reply> {
     let connections = app.live_connections.clone();
     connections.fetch_add(1, Ordering::SeqCst);
     let (mut body, stream) = http_body_util::channel::Channel::<axum::body::Bytes>::new(16);
-    let conn = ctx.conn;
+    let closed = ctx.gone();
     tokio::spawn(async move {
-        let closed = peer_closed(conn);
         tokio::pin!(closed);
         let mut ping = tokio::time::interval_at(tokio::time::Instant::now() + PING, PING);
         loop {
@@ -125,11 +125,21 @@ async fn respond_ask(app: &App, ctx: &Ctx, input: &JsValue) -> Result<Reply> {
     }
     let mut lines = job.subscribe();
     let (mut tx, body) = http_body_util::channel::Channel::<axum::body::Bytes>::new(16);
+    let gone = ctx.relay.is_some().then(|| ctx.gone());
     tokio::spawn(async move {
-        while let Some(line) = lines.recv().await {
-            if tx.send_data(ndjson_line(&line).into()).await.is_err() {
-                break;
+        // 중계 요청이 멈추면(기기 해지, 휴대폰의 abort) 다음 줄을 기다리지 않고 바로 닫는다. 작업은 계속한다.
+        let forward = async {
+            while let Some(line) = lines.recv().await {
+                if tx.send_data(ndjson_line(&line).into()).await.is_err() {
+                    break;
+                }
             }
+        };
+        match gone {
+            Some(gone) => {
+                tokio::select! { _ = forward => {}, _ = gone => {} }
+            }
+            None => forward.await,
         }
     });
     Ok(reply(200, &[(header::CONTENT_TYPE, &content_type), (header::CACHE_CONTROL, "no-store"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], Body::new(body)))
@@ -197,6 +207,8 @@ struct Ctx {
     headers: HeaderMap,
     remote: SocketAddr,
     conn: ConnFd,
+    /// 중계로 온 요청의 끊김 신호(보내는 쪽이 버려지면 끝). 있으면 중계 요청이고 이 컴퓨터의 요청이 아니다.
+    relay: Option<watch::Receiver<()>>,
 }
 
 impl Ctx {
@@ -215,7 +227,18 @@ impl Ctx {
     }
 
     fn local(&self) -> bool {
-        local_request(self.remote, &self.headers)
+        self.relay.is_none() && local_request(self.remote, &self.headers)
+    }
+
+    /// 상대가 떠나면 끝난다. 브라우저는 소켓이 닫힐 때, 중계 요청은 요청 작업이 멈출 때(기기 해지, 휴대폰의 abort).
+    fn gone(&self) -> impl Future<Output = ()> + Send + 'static {
+        let (conn, relay) = (self.conn, self.relay.clone());
+        async move {
+            match relay {
+                Some(mut cancel) => while cancel.changed().await.is_ok() {},
+                None => peer_closed(conn).await,
+            }
+        }
     }
 }
 
@@ -233,6 +256,7 @@ pub async fn handle(State(app): State<Arc<App>>, ConnectInfo(remote): ConnectInf
         headers: parts.headers,
         remote,
         conn: parts.extensions.get::<ConnFd>().copied().unwrap_or(ConnFd(None)),
+        relay: None,
     };
     // 연결이 끊겨도 처리는 끝까지 한다(0.x 는 쓰기 사슬이 소켓과 무관하게 끝난다). hyper 는 연결이 닫히면 처리기 future 를 버리므로 따로 띄운다.
     // 본문도 띄우기 전에 받는다. 연결 쪽이 닫힌 뒤에는 hyper 가 본문 줄기를 더 밀어 주지 않는다.
@@ -276,11 +300,33 @@ async fn guarded(app: &App, ctx: &Ctx, body: Body) -> Reply {
     if site.as_deref() == Some("cross-site") {
         return error_reply(&Error::new(403, t(lang, "server.routes.cross_site")));
     }
+    answer(app, ctx, body).await
+}
+
+async fn answer(app: &App, ctx: &Ctx, body: Body) -> Reply {
     match route(app, ctx, body).await {
         Ok(Some(res)) => res,
         Ok(None) => json(404, &object([("error", s("not found"))])),
-        Err(e) => error_reply(&Error { message: e.message_in(lang).to_string(), ..e }),
+        Err(e) => error_reply(&Error { message: e.message_in(app.store.lang()).to_string(), ..e }),
     }
+}
+
+/// 휴대폰 중계로 온 요청(`relay/client.rs`). 허용 경로(`is_relay_allowed`, 정규형만)가 아니면 403. 이 컴퓨터의 요청이 아니므로 `require_local` 은 늘 거절한다.
+/// 브라우저가 아니라 Host, sec-fetch-site 가드는 보지 않는다. `cancel` 의 보내는 쪽이 버려지면 열린 SSE, NDJSON 스트림이 닫힌다.
+/// `handle` 처럼 처리는 따로 띄워, 요청이 멈춰도 쓰기는 끝까지 한다.
+pub(crate) async fn dispatch_relay(app: &Arc<App>, method: Method, uri: String, headers: HeaderMap, body: Vec<u8>, cancel: watch::Receiver<()>) -> Reply {
+    let lang = app.store.lang();
+    let (raw, query) = uri.split_once('?').unwrap_or((&uri, ""));
+    let path = pathname(raw);
+    let mut res = if path != raw || !crate::relay::allowlist::is_relay_allowed(&method, &path) {
+        error_reply(&Error::new(403, t(lang, "server.relay.forbidden")))
+    } else {
+        let ctx = Ctx { method, path, query: query.to_string(), headers, remote: SocketAddr::from(([0, 0, 0, 0], 0)), conn: ConnFd(None), relay: Some(cancel) };
+        let app = app.clone();
+        tokio::spawn(async move { answer(&app, &ctx, Body::from(body)).await }).await.unwrap_or_else(|_| error_reply(&Error::internal(t(lang, "server.routes.failed"))))
+    };
+    res.headers_mut().insert(header::CACHE_CONTROL, "no-store".parse().expect("static header"));
+    res
 }
 
 fn static_reply(ctx: &Ctx, app: &App) -> Option<Reply> {
@@ -432,6 +478,21 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             peers::require_local(ctx.local(), lang)?;
             return ok(app.peers.discover().await?);
         }
+        // 휴대폰 중계 설정은 이 컴퓨터의 화면에서만 본다. 짝짓기 코드와 QR 이 들어 있다.
+        "/api/relay" if get => {
+            peers::require_local(ctx.local(), lang)?;
+            return ok(app.relay.status(lang)?);
+        }
+        "/api/relay" if post => {
+            peers::require_local(ctx.local(), lang)?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            let JsValue::Bool(on) = input.get("enabled") else { return Err(Error::new(400, t(lang, "server.relay.enabled_bool"))) };
+            return ok(app.relay.set_enabled(app, *on).await?);
+        }
+        "/api/relay/code" if post => {
+            peers::require_local(ctx.local(), lang)?;
+            return ok(app.relay.new_code(lang)?);
+        }
         "/api/update" if get => return ok(update::status(app, ctx.local(), ctx.param("fresh").as_deref() == Some("1")).await?),
         "/api/update" if post => {
             let input = read_json_object(&ctx.headers, body, lang).await?;
@@ -549,6 +610,10 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         let input = read_json_object(&ctx.headers, body, lang).await?;
         return ok(learning::update_profile(store, &s(&id), &input).await?);
     }
+    if let Some(id) = tail(path, "/api/relay/devices/").filter(|_| ctx.method == Method::DELETE) {
+        peers::require_local(ctx.local(), lang)?;
+        return ok(app.relay.revoke(&decode_uri_component(id)?, lang)?);
+    }
     if let Some(id) = tail(path, "/api/learning/").filter(|_| patch) {
         let id = decode_uri_component(id)?;
         let input = read_json_object(&ctx.headers, body, lang).await?;
@@ -594,7 +659,7 @@ mod tests {
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         let mut headers = HeaderMap::new();
         headers.insert(header::CONTENT_TYPE, "application/json".parse().unwrap());
-        let ctx = Ctx { method, path: path.to_string(), query: query.to_string(), headers, remote: "127.0.0.1:1".parse().unwrap(), conn: ConnFd(None) };
+        let ctx = Ctx { method, path: path.to_string(), query: query.to_string(), headers, remote: "127.0.0.1:1".parse().unwrap(), conn: ConnFd(None), relay: None };
         let res = match route(app, &ctx, Body::from(body.to_string())).await {
             Ok(Some(res)) => res,
             Ok(None) => panic!("no route {target}"),
