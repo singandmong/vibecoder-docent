@@ -1,0 +1,25 @@
+name = "docent-relay"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "RELAY_ROOM"
+class_name = "RelayDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayDurableObject"]
+
+# Connection attempts per IP (mobile CGNAT headroom) and across the whole relay.
+[[ratelimits]]
+name = "RL_PER_IP"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "RL_GLOBAL"
+namespace_id = "1002"
+simple = { limit = 600, period = 60 }

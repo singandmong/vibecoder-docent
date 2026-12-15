@@ -1,0 +1,189 @@
+import { describe, expect, test } from "bun:test";
+import {
+  MAX_FRAME_BYTES,
+  MAX_PHONES_PER_ROOM,
+  RelayRoom,
+  computeServerId,
+  verifyPcSignature,
+  type PeerSocket,
+} from "./core.ts";
+import { startBunRelay } from "./bun-server.ts";
+
+type Sent = string | Uint8Array;
+// Control frames the relay sends in these tests; JSON comes from our own code under test.
+type Msg = { type: string; nonce: string; phoneId: string; pcOnline?: boolean };
+
+class FakeSocket implements PeerSocket {
+  sent: Sent[] = [];
+  closed: number | null = null;
+  constructor(public id: string) {}
+  send(data: string | ArrayBuffer | Uint8Array) {
+    this.sent.push(typeof data === "string" ? data : new Uint8Array(data));
+  }
+  close(code: number) {
+    this.closed = code;
+  }
+  json(): Msg[] {
+    return this.sent.filter((m): m is string => typeof m === "string").map((m) => JSON.parse(m) as Msg);
+  }
+  bins(): Uint8Array[] {
+    return this.sent.filter((m): m is Uint8Array => typeof m !== "string");
+  }
+}
+
+const b64u = (b: Uint8Array) => Buffer.from(b).toString("base64url");
+const proofText = (serverId: string, nonce: string) =>
+  new TextEncoder().encode(`${serverId}\0${nonce}\0docent-relay-proof-v1`);
+
+async function pcKey() {
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const pub = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const sign = async (msg: Uint8Array) =>
+    new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, kp.privateKey, msg));
+  return { pub, sign, serverId: await computeServerId(pub) };
+}
+
+async function provenRoom() {
+  const key = await pcKey();
+  const room = new RelayRoom(key.serverId, verifyPcSignature);
+  const pc = new FakeSocket("pc");
+  room.onConnect("pc", pc);
+  const { nonce } = pc.json()[0];
+  const sig = await key.sign(proofText(key.serverId, nonce));
+  await room.onMessage("pc", JSON.stringify({ type: "proof", pub: b64u(key.pub), sig: b64u(sig) }));
+  return { room, pc, key };
+}
+
+describe("relay core", () => {
+  test("rejects_pc_with_wrong_server_id_or_signature", async () => {
+    const key = await pcKey();
+    expect(key.serverId).toMatch(/^[0-9a-f]{32}$/);
+
+    // Valid signature, but the key does not hash to this room's server_id.
+    const other = await pcKey();
+    const room1 = new RelayRoom(key.serverId, verifyPcSignature);
+    const pc1 = new FakeSocket("pc1");
+    room1.onConnect("pc", pc1);
+    const c1 = pc1.json()[0];
+    expect(c1.type).toBe("challenge");
+    expect(c1.nonce).toMatch(/^[0-9a-f]{64}$/);
+    const sig1 = await other.sign(proofText(key.serverId, c1.nonce));
+    await room1.onMessage("pc1", JSON.stringify({ type: "proof", pub: b64u(other.pub), sig: b64u(sig1) }));
+    expect(pc1.closed).toBe(4401);
+
+    // Right key, signature over a different nonce.
+    const room2 = new RelayRoom(key.serverId, verifyPcSignature);
+    const pc2 = new FakeSocket("pc2");
+    room2.onConnect("pc", pc2);
+    const sig2 = await key.sign(proofText(key.serverId, "00".repeat(32)));
+    await room2.onMessage("pc2", JSON.stringify({ type: "proof", pub: b64u(key.pub), sig: b64u(sig2) }));
+    expect(pc2.closed).toBe(4401);
+
+    // A failed PC must not have taken the seat: phones see no PC.
+    const phone = new FakeSocket("ph");
+    room2.onConnect("phone", phone);
+    expect(phone.json()[0]).toEqual({ type: "ready", pcOnline: false });
+  });
+
+  test("admits_proven_pc_and_relays_opaque_frames", async () => {
+    const { room, pc, key } = await provenRoom();
+    expect(pc.closed).toBeNull();
+    expect(pc.json()[1]).toEqual({ type: "ready" });
+
+    const phone = new FakeSocket("ph");
+    room.onConnect("phone", phone);
+    expect(phone.json()[0]).toEqual({ type: "ready", pcOnline: true });
+    const open = pc.json().find((m) => m.type === "phone_open")!;
+    expect(open.phoneId).toMatch(/^[0-9a-f]{32}$/);
+    const idBytes = Uint8Array.from(Buffer.from(open.phoneId, "hex"));
+
+    // phone -> pc, binary and text, prefixed with the 16-byte phone id.
+    await room.onMessage("ph", new Uint8Array([0, 1, 2, 255]));
+    await room.onMessage("ph", "hi");
+    const [b1, b2] = pc.bins();
+    expect(b1).toEqual(Uint8Array.from([...idBytes, 0, 1, 2, 255]));
+    expect(b2).toEqual(Uint8Array.from([...idBytes, ...new TextEncoder().encode("hi")]));
+
+    // pc -> phone, header stripped, payload untouched.
+    await room.onMessage("pc", Uint8Array.from([...idBytes, 9, 8, 7]).buffer);
+    expect(phone.bins()[0]).toEqual(new Uint8Array([9, 8, 7]));
+
+    // A second proven PC replaces the first; the first is closed with 1008.
+    const pc2 = new FakeSocket("pc2");
+    room.onConnect("pc", pc2);
+    expect(pc.closed).toBeNull();
+    const { nonce } = pc2.json()[0];
+    const sig = await key.sign(proofText(key.serverId, nonce));
+    await room.onMessage("pc2", JSON.stringify({ type: "proof", pub: b64u(key.pub), sig: b64u(sig) }));
+    expect(pc.closed).toBe(1008);
+    expect(phone.closed).toBe(1012);
+
+    // Phone leaving notifies the PC; PC leaving closes phones with 1012.
+    const phone2 = new FakeSocket("ph2");
+    room.onConnect("phone", phone2);
+    const open2 = pc2.json().find((m) => m.type === "phone_open")!;
+    room.onClose("ph2");
+    expect(pc2.json().at(-1)).toEqual({ type: "phone_close", phoneId: open2.phoneId });
+    const phone3 = new FakeSocket("ph3");
+    room.onConnect("phone", phone3);
+    room.onClose("pc2");
+    expect(phone3.closed).toBe(1012);
+  });
+
+  test("closes_oversized_frame_with_1009", async () => {
+    const { room, pc } = await provenRoom();
+    const phone = new FakeSocket("ph");
+    room.onConnect("phone", phone);
+    await room.onMessage("ph", new Uint8Array(MAX_FRAME_BYTES));
+    expect(phone.closed).toBeNull();
+    await room.onMessage("ph", new Uint8Array(MAX_FRAME_BYTES + 1));
+    expect(phone.closed).toBe(1009);
+    await room.onMessage("pc", "x".repeat(MAX_FRAME_BYTES + 1));
+    expect(pc.closed).toBe(1009);
+  });
+
+  test("enforces_max_8_phones_per_room", async () => {
+    const { room } = await provenRoom();
+    const phones = Array.from({ length: MAX_PHONES_PER_ROOM + 1 }, (_, i) => new FakeSocket(`ph${i}`));
+    phones.forEach((p) => room.onConnect("phone", p));
+    expect(phones.slice(0, 8).every((p) => p.closed === null)).toBe(true);
+    expect(phones[8].closed).toBe(1013);
+    room.onClose("ph0");
+    const again = new FakeSocket("again");
+    room.onConnect("phone", again);
+    expect(again.closed).toBeNull();
+  });
+
+  test("bun_adapter_ping_pong_and_health", async () => {
+    const relay = startBunRelay(0);
+    try {
+      expect(relay.port).toBeGreaterThan(0);
+      const health = await fetch(`http://127.0.0.1:${relay.port}/health`);
+      expect(health.status).toBe(200);
+      expect(await health.text()).toBe("ok");
+
+      const sid = "ab".repeat(16);
+      const bad = new WebSocket(`${relay.url}/v1/ws?server_id=${sid}&role=phone&v=2`);
+      const closed = Promise.withResolvers<number>();
+      bad.addEventListener("close", (e) => closed.resolve(e.code));
+      expect(await closed.promise).toBe(1008);
+
+      const ws = new WebSocket(`${relay.url}/v1/ws?server_id=${sid}&role=phone&v=1`);
+      const msgs: string[] = [];
+      const pong = Promise.withResolvers<void>();
+      const opened = Promise.withResolvers<void>();
+      ws.addEventListener("message", (e) => {
+        msgs.push(String(e.data));
+        if (e.data === '{"type":"pong"}') pong.resolve();
+      });
+      ws.addEventListener("open", () => opened.resolve());
+      await opened.promise;
+      ws.send('{"type":"ping"}');
+      await pong.promise;
+      expect(JSON.parse(msgs[0])).toEqual({ type: "ready", pcOnline: false });
+      ws.close();
+    } finally {
+      relay.stop();
+    }
+  });
+});
