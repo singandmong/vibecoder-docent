@@ -139,12 +139,18 @@ impl RelayManager {
     /// `POST /api/relay {enabled}`. 켜고 끈 것은 config.json `relayEnabled` 에 남겨 다음 시작에도 따른다.
     pub async fn set_enabled(self: &Arc<Self>, app: &App, on: bool) -> Result<JsValue> {
         let lang = app.store.lang();
+        if on && self.relay_url.is_none() {
+            return Err(Error::new(400, t(lang, "server.relay.no_url")));
+        }
+        app.store.save_config(&object([("relayEnabled", JsValue::Bool(on))])).await?;
         if on {
-            self.start(app)?;
+            if let Err(err) = self.start(app) {
+                let _ = app.store.save_config(&object([("relayEnabled", JsValue::Bool(false))])).await;
+                return Err(err);
+            }
         } else {
             self.stop();
         }
-        app.store.save_config(&object([("relayEnabled", JsValue::Bool(on))])).await?;
         self.status(lang)
     }
 
