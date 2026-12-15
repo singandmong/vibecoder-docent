@@ -1,0 +1,36 @@
+# Docent relay
+
+휴대폰이 PC의 Docent 화면을 밖에서 볼 수 있게 이어 주는 중계 서버입니다. 중계 서버는 암호화된 내용만 전달하고 내용을 읽지 못합니다.
+
+## 1. 중계 서버 배포 (Cloudflare Workers)
+
+처음 배포하기 전에 `relay/wrangler.toml`의 Rate Limiting `namespace_id` 자리표시 값 `1001`, `1002`를 내 Cloudflare 계정에서 겹치지 않는 값으로 바꾸세요.
+
+```sh
+cd relay
+npx wrangler deploy
+```
+
+## 2. 휴대폰 화면 배포 (Cloudflare Pages)
+
+저장소 루트에서 실행합니다.
+
+```sh
+npm run build:pages
+npx wrangler pages deploy dist-pages
+```
+
+## 3. 직접 운영하는 서버(VPS)에서 실행
+
+Cloudflare 대신 Bun으로 중계 서버를 띄울 수 있습니다. 앞단에 HTTPS(wss)를 붙여 주세요.
+
+```sh
+RELAY_HOST=0.0.0.0 RELAY_PORT=8787 bun relay/bun-server.ts
+```
+
+## 4. PC 설정
+
+PC의 Docent가 위 주소를 쓰도록 환경 변수나 `config.json`으로 알려 줍니다.
+
+- `DOCENT_RELAY_URL` 또는 `config.json`의 `relayUrl`: 중계 서버 주소 (예: `wss://docent-relay.example.workers.dev`)
+- `DOCENT_RELAY_APP_URL` 또는 `config.json`의 `relayAppUrl`: 휴대폰 화면 주소 (예: `https://docent.pages.dev`)

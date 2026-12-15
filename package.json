@@ -31,7 +31,8 @@
     "transcript": "node scripts/transcript-omp.mjs",
     "transcript:claude": "node scripts/transcript-claude.mjs",
     "check:design": "node scripts/check-design.mjs",
-    "check:palette": "node scripts/check-palette-contrast.mjs"
+    "check:palette": "node scripts/check-palette-contrast.mjs",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "devDependencies": {
     "@streamdown/cjk": "1.0.4",
