@@ -1,163 +1,221 @@
-# 휴대폰 연결 1단계: 터미널 명령 없이 Tailscale로 잇기
+# 휴대폰 연결 1단계: Tailscale 위에서 QR과 짝짓기 코드로 잇기
 
 Date: 2026-12-15
-Status: 초안. 주인 승인 전.
+Status: 초안 3판. 주인 승인 전. 1판(Tailscale 자동화만) → 2판(같은 기능 도구 조사 뒤 짝짓기 추가) → 3판(세 모델 검토 반영).
 
 ## 왜
 
-최종 목표는 누구나 App Store에서 받아 쓰는 공식 앱이다. 순서는 주인이 정했다. PWA를 먼저 다듬어 배포하고, 사용자가 늘면 공식 앱으로 간다. 텔레그램은 한계가 있어 주력으로 삼지 않는다.
+최종 목표는 누구나 App Store에서 받아 쓰는 공식 앱이다. 순서는 주인이 정했다. PWA를 먼저 배포하고, 사용자가 늘면 공식 앱으로 간다. 텔레그램은 주력이 아니다.
 
-가장 큰 걸림돌은 "PC나 앱에서 쓰는 세션을 누구나 쉽게 휴대폰으로 불러올 수 있는가"다. 지금은 개발자만 할 수 있다. 사용자가 PC와 휴대폰에 Tailscale을 깔고, 같은 계정으로 로그인하고, 터미널에서 `docent-mobile --enable`을 직접 쳐야 한다.
+가장 큰 걸림돌은 "PC에서 쓰는 세션을 누구나 쉽게 휴대폰으로 불러올 수 있는가"다. 지금은 Tailscale을 양쪽에 깔고 터미널에서 `docent-mobile --enable`을 쳐야 하고, 그 뒤에는 tailnet 안의 어떤 기기든 세션을 읽을 수 있다.
 
-1단계는 우리 쪽 비용 0원으로 이 과정을 "설치하고, 화면의 안내를 따라 누르고, QR을 찍는다"까지 줄인다. 휴대폰 사용자가 Tailscale 앱을 한 번 깔고 로그인하는 불편은 감수한다(주인 결정 2026-12-15).
+주인 요청(2026-12-15): Ovis, Rex, Herdr, Orca, Collie 같은 웹과 모바일 연동 도구와 같은 방식으로, 어렵지 않게.
+
+## 조사: 다른 도구는 어떻게 했나
+
+| 도구 | 휴대폰 형태 | 길 | 짝짓기 | 해지 |
+|---|---|---|---|---|
+| [Collie](https://github.com/AltanS/collie/blob/main/docs/five-minute-install.md) | PWA | `tailscale serve` HTTPS | 설치 QR, 홈 화면 앱 안에서 8자 코드(10분) 입력 → 기기 토큰 | `collie devices revoke` |
+| [Rex](https://www.superlogical.com/rex/docs/linux/remote-access.md) | 네이티브 iOS | 앱에 내장한 Tailscale 노드 또는 SSH | tailnet 주소를 담은 QR | Tailscale 신원 |
+| [Herdr](https://herdr.dev/mobile/) | 네이티브 iOS, Android | SSH(밖에서는 Tailscale) | 휴대폰 앱에서 SSH 기계 추가 | SSH 키 |
+| [Orca](https://orca.dev/docs/mobile) | 네이티브(베타) | Orca Relay, 같은 LAN, Tailscale 중 선택 | 일회용 코드(10분) → 기기별 토큰 | 기기별 해지 |
+| [Ovis](https://github.com/ovis-sh/ovis/blob/main/docs/guide.md) | 네이티브와 웹 | 직접 연결 먼저, 안 되면 자체 relay(종단 암호화) | 계정 로그인, QR(10분), 6자리 코드 | 기기별 해지 |
+
+공통 패턴:
+
+1. 세션은 PC 서버가 갖고 휴대폰은 얇은 화면이다. 우리와 같다(ADR 0037).
+2. 가장 단순한 길은 사설망(Tailscale, SSH) 직접 연결이다. 중계 서버를 필수로 요구하는 도구는 없다. 중계는 "집 밖 어디서나"가 필요할 때 계정과 함께 붙이는 선택지다(Orca, Ovis).
+3. **짝짓기는 QR이나 10분짜리 일회용 코드 한 번, 그 뒤 기기별 토큰, PC에서 기기별 해지.** Herdr를 뺀 넷이 같은 모양이다.
+4. 모두 공개 인터넷 노출(Funnel)을 금지한다.
+
+우리 1단계(PWA, Tailscale Serve)와 가장 가까운 것은 **Collie**다. 같은 PWA, 같은 `tailscale serve`, 같은 Funnel 금지. Collie에서 가져올 것은 3번, 짝짓기와 기기 토큰이다. 1판에는 이것이 없었다.
+
+iPhone 제약: 홈 화면 앱은 설치 뒤 Safari와 저장소가 따로다. Collie 문서는 Safari에서 한 짝짓기가 홈 화면 앱으로 넘어가지 않는다고 적는다. WebKit은 Safari 17.2부터 추가하는 순간의 쿠키를 복사할 수 있다고 밝혔지만([WebKit 17.2](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)) 그 뒤로는 갈린다. 그래서 iPhone은 홈 화면 앱 안에서 짝짓는 것을 기본 안내로 한다.
+
+Rex처럼 Tailscale 노드를 앱 안에 넣으면 PC에 Tailscale 앱이 필요 없지만, Go 라이브러리를 Rust 빌드에 묶어야 해서 1단계에서는 하지 않는다.
+
+## 설계 절차
+
+1. 현재 코드 읽기: `docent mobile` CLI, 공유 스위치, PWA, 설치 스크립트, 이 컴퓨터 판정(`local_request`).
+2. 연결 방식 넷 비교(중계, Cloudflare 터널, 같은 Wi-Fi, Tailscale) 뒤 주인 결정: 1단계 Tailscale, 2단계 중계.
+3. 1판 작성, 다른 모델의 빌더 점검으로 사실 오류 4건 수정.
+4. 같은 기능 도구 다섯 조사(위 표) 뒤 2판: 짝짓기 추가, 나머지는 덜어냄.
+5. 다른 모델 셋(Gemini 4 Carbon, Claude Fable 5.2, GPT 6.3 Astra)의 검토와 반영(문서 끝 "검토 반영").
 
 ## 목표
 
-- 설치 뒤 사용자가 터미널 명령을 직접 치지 않고도 휴대폰 연결까지 끝낸다.
-- PC 화면이 지금 상태(Tailscale 없음, 로그인 안 함, HTTPS 꺼짐, 연결됨 등)와 다음에 누를 것을 한 가지씩 알려 준다.
-- 연결이 끝나면 PC 화면에 QR이 뜨고, 휴대폰 카메라로 찍으면 도슨트가 열린다. 그다음 홈 화면 추가 안내가 이어진다.
-- 휴대폰은 연결한 PC 한 대를 통해 그 PC에 붙은 다른 컴퓨터(ADR 0080)의 세션까지 본다. 새로 만들 것은 없다.
+- 설치 뒤 터미널 명령 없이 휴대폰 연결까지 끝낸다.
+- 짝지은 기기만 세션과 문답을 본다. PC 화면에서 기기별로 끊으면 열려 있던 연결도 바로 닫힌다.
 - macOS, Linux, Windows에서 같은 흐름이다.
 
 ## 하지 않는 것
 
-- 중계 서버, Cloudflare, 우리가 운영하는 어떤 서버. 2단계 일이다.
-- QR 짝짓기 인증, 종단 암호화. 2단계 중계 서버와 함께 만든다. 1단계의 신뢰 경계는 지금처럼 사용자의 tailnet이다.
-- 네이티브 iOS 앱, App Store, TestFlight.
-- Tailscale 자체를 대신 설치하기. macOS는 관리자 승인과 시스템 확장 허용이 필요해 자동화하지 않는다. 설치 페이지를 열어 줄 뿐이다.
-- 휴대폰 화면 디자인 개편. 기존 PWA(ADR 0037) 그대로 쓰고, 처음 열었을 때의 홈 화면 추가 안내 하나만 더한다(4절).
+- 중계 서버, 계정, 종단 암호화(2단계, Ovis와 Orca 방식).
+- 네이티브 앱, App Store.
+- Tailscale 대신 설치하기, Tailscale 노드 내장(Rex 방식).
+- 푸시 알림, tailnet 안 휴대폰 목록 보여 주기, Tailscale 사용자 이름으로 제한하기(Collie의 `COLLIE_TRUSTED_USER`). 필요해지면 더한다.
+- 컴퓨터끼리 잇기(ADR 0080)의 인증. 1단계는 그 길을 읽기 4개로 좁히기만 한다(정한 것 2절).
 
 ## 실패로 보는 것
 
-- 사용자가 결국 README를 열어 명령을 복사해야 끝나는 흐름.
-- Funnel(인터넷 공개)을 켜거나, 다른 서비스가 쓰던 443 설정을 덮어쓰는 것. 지금 `docent mobile`이 거절하는 경우는 계속 거절한다.
-- 휴대폰이나 tailnet 안의 다른 기기가 PC의 공유 설정을 켜고 끌 수 있게 되는 것.
-- 연결 방식이 바뀌면(2단계) 휴대폰 화면을 다시 만들어야 하는 구조.
+- 결국 README의 명령을 복사해야 끝나는 흐름.
+- Funnel을 켜거나 다른 서비스의 443을 덮어쓰는 것.
+- 짝짓지 않은 기기나 끊은 기기가 어느 주소로든 세션이나 문답을 읽거나 질문하는 것.
+- 휴대폰이 PC의 공유, 짝짓기, 다른 컴퓨터, 업데이트 설정을 바꾸는 것.
 
-## 지금 상태
+## 사용자 흐름
 
-- `crates/docent/src/mobile.rs`: `docent mobile [--enable]`. 서버 건강 확인, `tailscale status --json`으로 로그인과 DNS 이름 확인, `tailscale serve status --json`으로 Funnel과 443 점유 확인, `--enable`일 때만 `tailscale serve --bg --https=443 http://127.0.0.1:<port>` 실행 뒤 다시 읽어 확인한다. Tailscale 실행 파일은 `TAILSCALE_BIN` 또는 PATH의 `tailscale`만 본다.
-- `crates/docent-server/src/share.rs`: 설정의 "다른 기기에서 열기" 스위치. Tailscale IPv4에 HTTP로 추가로 듣는다. Serve와는 별개다. 실행 파일 후보로 macOS 앱 안 경로(`/Applications/Tailscale.app/Contents/MacOS/Tailscale`)까지 본다.
-- `app/mobile.mjs`: 기기 구분 없이 늘 실행되어 서비스 워커를 등록하고, 설치 안내 글을 `#installHelp`에 넣는다. 그 글과 `#installApp` 버튼은 설정 > 연결 탭의 "휴대폰에 설치하기" 카드(`app/index.html` 1231행 부근) 안에만 있다. 휴대폰으로 처음 열면 세션 화면이 나오고 설치 안내는 보이지 않는다. PC 설정창에도 같은 카드가 보인다.
-- `app/index.html`의 `#welcome` 대화상자: 첫 실행 단계 화면. 지금은 다른 컴퓨터 연결과 기기 이름 단계가 있다. `maybeWelcome()`은 이미 붙은 다른 컴퓨터가 있으면 띄우지 않는다.
-- `crates/docent/tests/mobile_cli.rs`: CLI 시험의 가짜 `status.json`에는 `CertDomains`와 `CurrentTailnet`이 없다. 실제 Tailscale도 HTTPS가 꺼져 있으면 `CertDomains`를 생략한다.
-- `crates/docent-app/src/policy.rs`: macOS 앱 창은 서버 출처와 `https://` 밖의 이동을 막는다. 웹 화면만으로는 로컬 앱(Tailscale.app)을 열 수 없다.
-- `install.sh`: 설치 끝에 `다음에 할 명령: docent setup`을 출력하고 멈춘다. `DOCENT_SETUP=yes`일 때만 `docent setup --yes`를 돈다.
-- `crates/docent-server/src/http.rs` `local_request`: 소켓이 loopback이고 Host와 Origin이 loopback 이름일 때만 "이 컴퓨터의 화면"이다. Serve를 거친 휴대폰 요청은 Host가 `*.ts.net`이라 여기서 걸러진다.
-- `crates/docent-server/src/routes.rs`: `POST /api/host`(다른 기기에서 열기 켜고 끄기)에는 이 컴퓨터 확인이 없다. 코드 주석이 알려진 결함으로 적어 두었다.
-- 이 컴퓨터의 `tailscale status --json`에서 확인한 필드: `BackendState`, `Self.DNSName`, `CertDomains`(HTTPS 인증서를 쓸 수 있으면 비어 있지 않음), `CurrentTailnet.MagicDNSEnabled`, 각 `Peer`의 `OS`(`iOS` 등)와 `Online`.
+```mermaid
+sequenceDiagram
+  participant U as 사용자
+  participant PC as PC 화면 (설정 > 연결 > 휴대폰)
+  participant S as docent 서버
+  participant P as iPhone
+  U->>PC: 휴대폰 연결 켜기
+  PC->>S: POST /api/mobile {on:true}
+  S->>S: 휴대폰 전용 loopback 포트를 열고 tailscale serve --bg --https=443
+  PC-->>U: QR(주소) + 8자 코드(10분)
+  U->>P: 카메라로 QR → Safari → 홈 화면에 추가
+  U->>P: 홈 화면 아이콘으로 열기 → 코드 입력
+  P->>S: POST /api/pair {code, name}
+  S-->>P: 기기 쿠키
+  P->>S: 이후 모든 요청(쿠키)
+```
 
-## 제약
+PC 카드가 보여 주는 상태는 하나씩이다.
 
-- 서버 하나, 같은 HTTP 인터페이스(ADR 0037). 휴대폰도 같은 4747 서버를 Serve로 본다.
-- 실행 중 CDN 금지, 자산은 패키지에 포함(ADR 0015, 0037).
-- 관리자 권한(sudo)을 쓰지 않는다(ADR 0089).
-- 화면 문구에 가운데 점과 엠 대시를 쓰지 않는다. 화면을 고치면 `docs/design-check.md`의 검사를 통과한다.
-- PC가 꺼지면 휴대폰도 설명을 받지 못한다. 상시 서비스(ADR 0089의 LaunchAgent, systemd, Run 키)가 켜져 있어야 휴대폰이 늘 붙는다.
-
-## 접근
-
-검토한 방식과 고른 것:
-
-| 방식 | 내용 | 대가 |
+| 상태 | 안내 | 버튼 |
 |---|---|---|
-| A. 직접 운영하는 중계 서버 | PC와 휴대폰이 바깥 서버로 모이고 QR 짝짓기, 종단 암호화 | 서버 운영과 비용(Cloudflare Durable Objects 기준 하루 50명까지 0원, 1,000명이면 월 약 $85로 추정), 인증 설계 |
-| B. Cloudflare 터널 자동 설치 | 사용자 PC마다 공개 주소 | PC가 인터넷에 노출, 인증 필수, 다른 회사 실행 파일 동봉, 무료 터널은 주소가 바뀜 |
-| C. 같은 Wi-Fi 전용 | 사설 주소로 직접 접속 | 밖에서 안 됨, 사설 주소에 정식 HTTPS가 어려워 iPhone PWA 기능이 막힘 |
-| D. Tailscale 자동화 | 지금 구조 그대로, 명령과 판단만 화면으로 옮김 | 사용자가 휴대폰에도 Tailscale을 깔고 로그인. 무료 플랜은 비상업용 조건 |
+| `no_tailscale` | 이 컴퓨터에 Tailscale을 깔아 주세요 | 내려받기 페이지 열기 |
+| `logged_out` | Tailscale에 로그인해 주세요 | 없음(로그인하면 저절로 다음) |
+| `https_off` | Tailscale 관리 콘솔에서 HTTPS를 켜 주세요 | 관리 콘솔 DNS 페이지 열기 |
+| `busy` | 다른 서비스가 HTTPS 443을 써서 건드리지 않았어요 | 없음 |
+| `funnel` | 인터넷 공개(Funnel)가 켜져 있어 거절했어요 | 없음 |
+| `off` | 준비됐어요 | 휴대폰 연결 켜기 |
+| `on` | QR, 코드, 휴대폰 안내 세 줄, 짝지은 기기 목록 | 새 코드, 기기별 끊기, 연결 끄기 |
 
-**고른 것: 1단계는 D, 2단계는 A.** 주인 결정(2026-12-15). D는 비용이 0원이고 지금 코드가 거의 다 있다. A는 공식 앱에 결국 필요하므로 사용자가 늘 때 만든다. B는 사용자 PC마다 보안을 지켜야 하고, C는 "누구나 어디서나"에 못 미친다.
+휴대폰 안내 세 줄: 휴대폰에 Tailscale 앱을 깔고 같은 계정으로 로그인, QR을 찍고 홈 화면에 추가, 홈 화면 아이콘으로 열어 코드 입력.
+
+짝짓지 않은 기기가 Serve 주소를 열면 세션 화면 대신 짝짓기 화면이 나온다. 코드 칸은 늘 보인다(노트북, iPad, Android 브라우저도 짝지을 수 있게). iPhone이나 iPad의 Safari 탭(`navigator.standalone === false`)이면 그 위에 "홈 화면에 추가한 뒤 그 앱에서 코드를 넣으세요" 안내를 더한다.
 
 ## 정한 것
 
-### 1. 사용자 흐름
+### 1. 휴대폰 전용 포트
 
-PC 화면(설정 > 연결 탭의 새 카드 "휴대폰 연결", 그리고 첫 실행 `#welcome`의 새 단계)이 상태를 하나 보여 주고 버튼 하나를 준다.
+Serve는 4747이 아니라 **휴대폰 전용 loopback 포트**(기본 4748, 설정 `mobilePort`)로 보낸다. `tailscale serve --bg --https=443 http://127.0.0.1:4748`.
 
-```mermaid
-stateDiagram-v2
-  [*] --> no_tailscale
-  no_tailscale --> logged_out: Tailscale 설치
-  logged_out --> https_off: 로그인
-  https_off --> off: 관리 콘솔에서 HTTPS 켜기
-  off --> on: "휴대폰 연결 켜기"
-  on --> off: "끄기"
-  off --> busy: 443을 다른 서비스가 씀
-  off --> funnel: Funnel이 켜져 있음
-```
+이유: Tailscale Serve는 SNI로 처리기를 고르고 클라이언트의 `Host`를 그대로 넘긴다([serve.go](https://github.com/tailscale/tailscale/blob/main/ipn/ipnlocal/serve.go)). 4747로 보내면 tailnet 기기가 `Host: localhost`를 붙여 "이 컴퓨터의 화면"(`local_request`, `crates/docent-server/src/http.rs:194`)으로 통과하고, 짝짓기 코드와 `/api/peers`, `/api/update`까지 닿는다. 지금 `docent mobile --enable`에도 있는 구멍이다. 헤더로 가려내는 대신 포트를 나누면 판정이 필요 없다.
 
-| 상태 | 화면 안내 | 버튼 |
+이 포트의 규칙:
+
+- 어떤 요청도 "이 컴퓨터"가 아니다. `require_local` 경로는 모두 403.
+- 정적 자산(`routes.rs`의 `static_reply` 경로: `/`, 매니페스트, 아이콘, `/sw.js`, `/offline.html`, 폰트, CSS, JS)은 쿠키 없이 준다. 홈 화면 추가와 짝짓기 화면에 필요하다. `/`는 `Cache-Control: no-store`.
+- `POST /api/pair`만 쿠키 없이 받는 API다. 그 밖의 `/api/*`(`/api/health` 포함)는 기기 쿠키가 없거나 끊긴 기기면 401.
+- `Tailscale-Funnel-Request` 헤더가 있으면 403(Funnel이 켜져도 닫힘).
+- `Origin`이 있으면 그 호스트가 `Host`와 같아야 한다. 아니면 403. 같은 tailnet의 다른 `*.ts.net` 기기는 브라우저 기준 같은 사이트라 `Sec-Fetch-Site` 검사(ADR 0075)를 통과하기 때문이다.
+- Host 검사(ADR 0075)는 그대로 먼저 돈다.
+- 연결을 끄면 이 포트도 닫는다.
+
+4747은 지금 그대로다. Serve로 붙였던 다른 컴퓨터 연결(`https://<기기>.ts.net` 주소, `peers.rs` 404행 부근)은 이 변화 뒤 401을 받는다. 그때 "4747 주소로 다시 붙이세요"를 보여 주고 CHANGELOG에 적는다.
+
+### 2. Tailscale 주소 공유(100.x:4747)를 읽기 넷으로 좁힘
+
+주인 결정(2026-12-15). 설정의 "다른 기기에서 열기" 스위치로 연 Tailscale IPv4 리스너(`share.rs`)는 다른 컴퓨터 연결이 쓰는 읽기 넷만 받는다: `GET /api/health`, `GET /api/sessions?local=1`, `GET /api/transcript`, 프로필 없는 `GET /api/live`(`peers.rs`가 부르는 경로). 나머지(화면, 문답, 질문, 설정 쓰기)는 403.
+
+- 이유: 그대로 두면 짝짓지 않은 기기와 끊은 휴대폰이 이 주소로 세션을 읽고 질문할 수 있어 짝짓기가 무의미하다(세 모델 공통 지적).
+- 결과: 사람이 브라우저로 `http://100.x:4747`을 여는 길은 사라진다. 휴대폰과 다른 기기의 사람은 휴대폰 연결(짝짓기)로 들어온다. 스위치 이름과 설명을 "다른 컴퓨터가 이 컴퓨터 세션을 읽게 하기"로 바꾸고 CHANGELOG에 깨지는 변화로 적는다.
+- 컴퓨터끼리의 인증(peer 토큰)은 2단계로 미룬다. 1단계에서 이 길은 tailnet 안 기기가 세션 읽기를 할 수 있는 채로 남는다는 것을 스위치 설명에 적는다.
+
+### 3. 짝짓기 코드와 기기 쿠키
+
+- 코드: 8자, 헷갈리는 글자(0, O, 1, I) 뺀 영대문자와 숫자 32종, 운영체제의 암호학적 난수로 뽑는다(40비트). 10분, 한 번 쓰면 끝, 동시에 하나(새 코드를 만들면 옛 코드는 무효). 서버 메모리에만 둔다. 확인과 소비는 하나의 잠금 안에서 한다(동시에 두 기기가 넣으면 하나만 성공). 틀린 코드가 5번 오면 그 코드를 버린다. 사용자는 "새 코드"를 누른다.
+- 쿠키: 32바이트 무작위 값. 이름 `__Host-docent_device`, `HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=34560000`(400일), `Domain` 없음. `__Host-` 접두사는 같은 tailnet의 다른 기기가 상위 도메인 쿠키를 심는 것을 막는다. 쿠키를 쓰는 이유는 스크립트가 값을 읽지 못하고(`HttpOnly`), 웹 화면의 `fetch` 스트림(`app/transport.mjs`의 `/api/live` 읽기)과 일반 요청에 저절로 붙기 때문이다.
+- 저장: `~/.docent/devices.json`에 기기마다 `{id, name, createdAt, lastSeenAt, tokenSha256}`. 원래 값은 저장하지 않는다. 서버도 `createdAt`부터 400일이 지나면 거절한다. `lastSeenAt`은 분 단위로만 디스크에 쓴다. 모르는 필드는 보존한다(ADR 0088 계약).
+- 끊기: 목록에서 지우면 그 쿠키는 다음 요청부터 401이고, **그 기기로 열려 있던 `/api/live`와 `/api/ask` 스트림을 바로 닫는다.** 스트림을 열 때 기기 id를 달아 두고, 끊을 때 그 id의 스트림만 닫는다. 같은 세션을 보는 다른 화면의 공유 감시기와 진행 중인 설명 작업은 그대로 둔다.
+
+### 4. 서버 API
+
+| 경로 | 받는 곳 | 하는 일 |
 |---|---|---|
-| `no_tailscale` | 이 컴퓨터에 Tailscale이 없어요 | Tailscale 내려받기 페이지 열기 |
-| `logged_out` | Tailscale 앱(또는 `tailscale up`)으로 로그인해 주세요 | 없음. 로그인하면 화면이 저절로 다음 단계로 간다 |
-| `https_off` | tailnet에서 HTTPS 인증서를 켜야 해요 | Tailscale 관리 콘솔의 DNS 설정 열기 |
-| `busy` | 다른 서비스가 HTTPS 443을 쓰고 있어 건드리지 않았어요 | 없음 |
-| `funnel` | 인터넷 공개(Funnel)가 켜져 있어 거절했어요 | 없음 |
-| `off` | 준비됐어요 | 휴대폰 연결 켜기 |
-| `on` | QR, 주소, 휴대폰 2단계 안내, tailnet 안의 휴대폰 목록 | 끄기 |
+| `GET /api/mobile` | 4747, 이 컴퓨터만 | 상태, `on`이면 `url`, `qr`(SVG), 지금 코드와 남은 시간, 기기 목록 |
+| `POST /api/mobile {on}` | 4747, 이 컴퓨터만 | 켜기: 전용 포트를 열고 지금 `--enable`과 같은 검사, 실행, 다시 읽어 확인, 코드 하나 발급. 끄기: 443 처리기가 우리 것일 때만 Serve를 끄고 전용 포트를 닫음 |
+| `POST /api/mobile/code` | 4747, 이 컴퓨터만 | 새 코드 |
+| `DELETE /api/mobile/devices/<id>` | 4747, 이 컴퓨터만 | 기기 끊기 |
+| `POST /api/pair {code, name}` | 전용 포트 | 짝짓기 |
 
-`on` 화면의 휴대폰 안내:
+- "이 컴퓨터만"은 `peers::require_local`(403)이다.
+- `POST /api/host`에도 `require_local`을 더한다(알려진 결함, `routes.rs` 411행 주석).
+- 상태 판정, Serve 조작, 코드는 서버 한 곳에 있다. **`docent mobile` CLI는 실행 중인 서버의 loopback API를 부른다.** `docent mobile`은 `GET /api/mobile`, `docent mobile --enable`은 `POST /api/mobile {on:true}`를 부르고 주소와 코드를 출력한다(Collie의 `collie pair`, 에이전트와 터미널 사용자용). 서버가 이 API를 모르는 옛 버전이면 Serve를 건드리지 않고 "서버를 업데이트하세요"로 끝낸다. `crates/docent/tests/mobile_cli.rs`의 가짜 서버에 이 응답을 더한다. 가짜 `TAILSCALE_BIN` 시험은 서버 시험으로 옮긴다.
+- Tailscale 실행 파일 찾기를 하나로: `TAILSCALE_BIN`, PATH, OS 기본 위치(macOS 앱 안, Windows `C:\Program Files\Tailscale\tailscale.exe`). `share.rs`도 같은 함수.
+- `https_off`: `tailscale status --json`의 `CertDomains`가 비었거나 `CurrentTailnet.MagicDNSEnabled`가 거짓.
+- QR은 Rust `qrcode` 크레이트로 SVG를 만든다. 담는 것은 주소뿐이다.
 
-1. 휴대폰에 Tailscale 앱을 깔고 이 컴퓨터와 같은 계정으로 로그인한다(App Store, Google Play 링크).
-2. 이 QR을 카메라로 찍는다. 열린 페이지에서 홈 화면에 추가한다.
+### 5. 화면
 
-tailnet에 `OS`가 `iOS` 또는 `android`이고 `Online`인 기기가 있으면 "휴대폰이 tailnet에 들어왔어요: <이름>"을 보여 줘서 1번이 끝났는지 알 수 있게 한다. 화면은 상태가 `on`이 될 때까지 몇 초 간격으로 다시 읽는다. 사용자가 Tailscale 앱에서 로그인하고 돌아오면 저절로 다음 단계가 보인다.
+- PC: 설정 > 연결 탭에 "휴대폰 연결" 카드 하나. 기존 "휴대폰에 설치하기" 카드는 이 컴퓨터의 화면에서 숨긴다. 첫 실행 `#welcome`에는 카드를 복제하지 않고 그 탭을 여는 한 줄만 둔다.
+- 휴대폰: 짝짓기 화면 하나. 짝지은 뒤는 지금 PWA 그대로.
+- 401 처리: 전용 포트에서 API가 401을 주면 웹 화면은 실시간 재연결과 주기 조회를 멈추고 짝짓기 화면으로 돌아간다(`app/session-client.mjs`의 재시도, `app/transport.mjs`).
+- 화면을 고치므로 `docs/design-check.md` 검사(휴대폰 폭과 키보드 높이 포함).
 
-### 2. 서버 API
+### 6. 설치 자동화
 
-- `GET /api/mobile`: 위 상태 하나와 그에 딸린 값. `on`이면 `url`(`https://<DNSName>/`), `qr`(SVG 문자열), `phones`(이름, OS, 온라인 여부). 모든 상태에 `method: "tailscale"`을 넣는다(2단계 이음매, 아래).
-- `POST /api/mobile` `{ "on": true | false }`: 켜기는 지금 `--enable`과 같은 검사와 실행, 다시 읽어 확인. 끄기는 443 처리기가 우리 대상(`http://127.0.0.1:<port>`)일 때만 `tailscale serve --https=443 off`. 남의 것이면 건드리지 않고 `busy`.
-- 둘 다 이 컴퓨터의 화면에서만 받는다(`peers::require_local`, 403). tailnet 이름과 휴대폰 목록도 휴대폰이나 다른 기기에 보여 줄 이유가 없다.
-- 상태 판정과 Serve 조작은 한 곳에 둔다. `docent mobile` CLI는 그 함수를 부르는 얇은 껍데기가 된다. 지금 CLI의 거절 규칙과 문구 키(`cli.mobile.*`)를 옮기고, CLI도 같은 `https_off` 판정을 쓴다(내 판단: 판정을 둘로 나누지 않는다). `https_off`용 `cli.mobile.*` 문구 키를 세 언어팩에 더하고, `mobile_cli.rs`의 가짜 `status.json`에 `CertDomains`와 `CurrentTailnet.MagicDNSEnabled`를 넣는다. 그 밖의 CLI 시험 기대값은 바꾸지 않는다.
-- Tailscale 실행 파일 찾기를 하나로 합친다. `TAILSCALE_BIN`이 있으면 그것, 없으면 PATH의 `tailscale`, 그다음 OS별 기본 위치(macOS 앱 안 경로, Windows `C:\Program Files\Tailscale\tailscale.exe`). `share.rs`도 같은 함수를 쓴다. 시험이 가짜 실행 파일을 넣을 수 있도록 서버에서도 `TAILSCALE_BIN`을 읽는다.
-- `https_off` 판정은 `CertDomains`가 비었거나 `MagicDNSEnabled`가 거짓일 때다.
+주인 결정(2026-12-15): 자동 실행을 유지한다.
 
-### 3. QR
+- `install.sh`: 표준 출력이 단말이고 `/dev/tty`를 열 수 있으면 설치 끝에 `docent setup`을 `/dev/tty`에서 이어 실행한다. `DOCENT_SETUP=no`면 건너뛰고, `DOCENT_SETUP=yes`는 지금 그대로(`setup --yes`)다. `install.ps1`도 대화형 콘솔에서 같다.
+- `docent setup` 대화형 끝에 "휴대폰에서도 쓸까요?". 예이면 상시 서비스를 확인하고(없으면 등록을 권함) 브라우저로 설정의 연결 탭을 연다. `--yes`는 묻지 않는다.
+- `INSTALL-AGENT.md`: 설치 명령에 `DOCENT_SETUP=yes`를 붙인다(에이전트가 대화형 질문에서 멈추지 않게). 휴대폰을 원하면 에이전트는 `docent-mobile --enable`을 실행하고 출력된 코드를 사용자에게 전한다.
 
-서버가 SVG로 만든다. Rust `qrcode` 크레이트(MIT 또는 Apache-2.0)를 `docent-server`에 더하고 `THIRD_PARTY_NOTICES.md`에 적는다(내 판단: 웹 묶음에 JS 의존성을 더하지 않고, 실행 중 CDN 금지와 맞다). QR에는 `url`만 담는다. 비밀값이 없다.
+### 7. 배포
 
-### 4. 휴대폰 쪽
+평소 릴리스 절차. `CHANGELOG.md`에 깨지는 변화 셋을 적는다.
 
-- 이 컴퓨터가 아닌 화면(Serve로 연 휴대폰)이 홈 화면 앱이 아닌 브라우저로 열렸으면, 세션 화면 위에 홈 화면 추가 안내를 한 번 보여 준다(내 판단: QR을 찍은 사람이 설정 탭까지 찾아가지 않아도 되게). 닫으면 그 기기에서는 다시 띄우지 않는다(localStorage). 안내 글은 iOS Safari 기준(공유 버튼, 홈 화면에 추가)과 Android 기준을 나눠 쓰고, 실기기에서 보이는 메뉴 이름에 맞춘다. 화면 검사는 `docs/design-check.md`의 휴대폰 폭과 키보드 높이 경우를 포함한다.
-- 설정 > 연결 탭의 기존 "휴대폰에 설치하기" 카드는 이 컴퓨터의 화면에서는 숨긴다. 새 "휴대폰 연결" 카드가 그 자리를 맡는다. 휴대폰 화면에서는 그대로 둔다.
-- 그 밖의 휴대폰 화면은 바꾸지 않는다.
+1. 이미 `docent-mobile --enable`로 쓰던 휴대폰은 업데이트 뒤 한 번 짝지어야 한다.
+2. 브라우저로 `http://100.x:4747`을 열던 길이 닫힌다. 휴대폰 연결을 쓴다.
+3. `https://<기기>.ts.net` 주소로 붙인 다른 컴퓨터 연결은 4747 주소로 다시 붙인다.
 
-### 5. 설치 자동화
+README "모바일 PWA" 절, `INSTALL-AGENT.md`를 고친다. 새 ADR `docs/decisions/0118-*`로 결정을 남기고 ADR 0037의 3번과 ADR 0075 1절의 "모바일 PWA는 Serve를 거쳐 4747" 부분을 대체한다고 적는다.
 
-- `install.sh`: 설치가 끝난 뒤 표준 출력이 단말이고(`[ -t 1 ]`) `/dev/tty`를 열 수 있으면 `docent setup`을 `/dev/tty`에서 대화형으로 바로 이어 실행한다. `curl | sh`는 표준 입력이 스크립트라서 `/dev/tty`를 써야 한다. 그 밖에는 지금처럼 다음 명령만 알려 준다. 에이전트도 단말을 가질 수 있어 단말 유무만으로는 가릴 수 없으므로, `DOCENT_SETUP=no`(설정 건너뜀)를 새로 받는다. `DOCENT_SETUP=yes`는 지금 동작 그대로다. `install.ps1`도 대화형 콘솔일 때 같은 일을 하고 같은 변수를 받는다.
-- `INSTALL-AGENT.md`: 설치 명령에 `DOCENT_SETUP=yes`를 붙이도록 고쳐 에이전트가 대화형 설정에서 멈추지 않게 한다. 사용자가 휴대폰을 고르면 에이전트는 지금처럼 `docent-mobile --enable`을 쓴다(같은 판정 함수를 거친다). 상시 서비스 등록 금칙은 바꾸지 않는다(내 판단: 에이전트 설치 정책은 이번 범위 밖).
-- `docent setup`의 대화형 순서 끝에 "휴대폰에서도 쓸까요?"를 더한다. 예이면 상시 서비스가 켜져 있는지 확인하고(꺼져 있으면 서비스 등록을 먼저 권한다), 브라우저로 설정의 휴대폰 연결 카드를 연다. 연결 자체는 브라우저 화면에서 한다. 터미널에 같은 흐름을 또 만들지 않는다. `--yes`는 이 질문에 아니오다(에이전트 설치는 휴대폰을 묻지 않는다).
-- DMG 앱: 첫 실행에서 백그라운드 서버를 켠 뒤 열리는 `#welcome`에 휴대폰 연결 단계가 있으므로 앱 코드는 바꾸지 않는다. `#welcome`이 뜨지 않는 경우(이미 다른 컴퓨터가 붙어 있음)에도 설정 > 연결의 카드로 같은 일을 한다.
+## 2단계 이음매
 
-### 6. 기존 "다른 기기에서 열기" 스위치
-
-남긴다. 컴퓨터끼리 잇는 HTTP 대기(ADR 0080)라 휴대폰 연결과 목적이 다르다. 두 카드의 설명 문구에서 차이를 분명히 한다. 휴대폰은 새 카드를 쓰라고 적는다.
-
-### 7. 보안
-
-- `POST /api/host`에 이 컴퓨터 확인(`require_local`)을 더한다(내 판단: 이번 작업으로 Serve를 켜는 사용자가 늘면 tailnet 안의 기기가 이 스위치를 건드릴 수 있는 경로가 넓어진다. 웹 화면은 이 컴퓨터에서만 이 스위치를 보여 주도록 맞춘다).
-- 휴대폰 연결 카드에 "같은 Tailscale 계정에 들어온 기기는 세션을 볼 수 있어요"를 적는다. 1단계의 인증은 tailnet 그 자체다.
-- Funnel 거절, 남의 443 보존은 그대로다.
-
-### 8. 배포
-
-평소 릴리스 절차 그대로다. `CHANGELOG.md`의 `Unreleased`, 버전 갱신, `v<버전>` 태그. README의 "모바일 PWA" 절과 `INSTALL-AGENT.md`를 새 흐름으로 고친다. 결정은 새 ADR(`docs/decisions/0118-*`)로 남기고 ADR 0037의 3번(모바일 HTTPS는 `--enable`을 명시해야 설정)을 이 ADR이 대체한다고 적는다. 화면에서 명시적으로 켜는 동작은 그대로 사용자의 선택이다.
-
-## 2단계를 위한 이음매
-
-- 휴대폰 화면은 자기 출처(origin)만 쓴다. Tailscale 이름을 코드에 박지 않는다. 지금도 그렇다.
-- `GET /api/mobile`의 `method` 필드. 2단계에서 `"relay"`가 더해지면 같은 카드가 다른 안내와 QR을 보여 준다. 1단계에서는 값 하나뿐이고 추상화 계층은 만들지 않는다.
+짝짓기 코드, 기기 쿠키, 기기 목록, 끊기는 길(Tailscale, 중계)과 상관없는 모양이다. 2단계 중계도 같은 것을 쓴다. 1단계에서 추상화 계층이나 길 구분 필드는 만들지 않는다.
 
 ## 검증
 
-- 서버 시험: 가짜 `TAILSCALE_BIN`으로 상태 일곱 가지와 켜기, 끄기, 남의 443 보존, Funnel 거절, 이 컴퓨터가 아닌 요청 403(`/api/mobile`, `/api/host`). `docent mobile` CLI 시험은 픽스처 보강 뒤 기존 기대값 그대로 초록, `https_off` 경우 하나를 더한다.
-- `install.sh`: 단말 없음(지금 동작), `DOCENT_SETUP=yes`(지금 동작), `DOCENT_SETUP=no`(건너뜀), 단말 있음(setup이 이어 돎). 기존 설치 시험 워크플로를 깨지 않는다.
-- 화면: `docs/design-check.md`의 검사(관리자 기기에서는 Jev 판정까지).
-- 실기기: 주인 iPhone으로 처음부터 끝까지 한 번. 휴대폰 연결 켜기, QR 찍기, 홈 화면 추가, 세션 목록, 질문하고 답 스트림 받기, 끄기 뒤 접속 안 됨.
+- 서버 시험(가짜 `TAILSCALE_BIN`): 상태 일곱 가지, 켜기와 끄기, 남의 443 보존, Funnel 거절, 끄면 전용 포트 닫힘.
+- 전용 포트: 정적 자산 쿠키 없이 200, `/api/*` 쿠키 없음 401, `Host: localhost`를 붙여도 `require_local` 경로 403, `Tailscale-Funnel-Request` 403, 다른 `Origin` 403.
+- 짝짓기: 맞는 코드 성공, 만료, 재사용, 5번 틀림, 동시 두 제출 중 하나만 성공, 끊은 쿠키 401, 끊으면 열린 `/api/live`와 `/api/ask` 스트림이 닫힘, 400일 지난 기기 거절.
+- 100.x 리스너: 읽기 넷 200, 그 밖 403. 다른 컴퓨터 연결 기존 시험 초록.
+- 이 컴퓨터(4747 loopback): 쿠키 없이 지금 그대로.
+- CLI 시험: 서버 API를 부르는 경로, 옛 서버 거절.
+- `install.sh`: 단말 없음, `DOCENT_SETUP=yes`, `DOCENT_SETUP=no`, 단말 있음.
+- 화면 검사: `docs/design-check.md`.
+- 실기기: 주인 iPhone으로 켜기, QR, 홈 화면 추가, 코드, 세션 목록, 질문과 답 스트림, PC에서 끊기 뒤 화면이 짝짓기로 돌아감, 연결 끄기.
 
 ## 빌더에게 맡기는 것
 
-- 상태 판정 함수를 둘 크레이트와 모듈 위치.
-- 다시 읽는 간격, QR 크기와 카드 안 배치, 문구(위 의미를 지키는 한). ko, en, zh-CN 언어팩 모두.
-- `https_off`일 때 여는 관리 콘솔 주소의 정확한 형태와 `tailscale serve`가 HTTPS 꺼짐에서 내는 출력 처리. 실제 CLI로 확인해 정한다.
-- Linux에서 `tailscale serve`가 운영자 권한 부족으로 실패할 때 보여 줄 안내(`sudo tailscale set --operator=$USER` 한 줄을 알려 주되 우리가 실행하지는 않는다).
+- 모듈 위치, 다시 읽는 간격, QR 크기와 배치, 문구(ko, en, zh-CN).
+- `mobilePort`가 이미 쓰일 때의 처리(다른 포트를 고르고 Serve 대상을 그 포트로).
+- `https_off`에서 여는 관리 콘솔 주소와 `tailscale serve`가 HTTPS 꺼짐에서 내는 출력 처리(실제 CLI로 확인).
+- Linux 운영자 권한 부족 때 안내(`sudo tailscale set --operator=$USER`를 알려 주되 실행하지 않음).
+- 기기 이름 기본값(사용자 에이전트에서 iPhone, Android 정도).
+
+## 검토 반영
+
+세 모델 모두 실제 요청 모델로 응답했다(세션 기록의 `resolvedModelIsFallback: false`). 결론은 셋 다 "고치면 통과".
+
+| 지적 | Carbon | Fable 5.2 | Astra 6.3 | 반영 |
+|---|---|---|---|---|
+| Serve가 Host를 그대로 넘겨 `Host: localhost`로 짝짓기와 이 컴퓨터 판정 우회 | 높음 | 높음 | 높음 | 휴대폰 전용 loopback 포트(Astra 안). 1절 |
+| 100.x:4747 공유가 짝짓기와 끊기를 우회 | 중간 | 높음 | 높음 | 읽기 넷만 남김(주인 결정). 2절 |
+| 쿠키 없이 열어야 할 정적 경로 미정, 설치가 막힘 | 높음 | 중간 | 중간 | 정적 자산 허용, `/api/*` 401. 1절 |
+| 끊어도 열린 스트림이 계속 흐름 | | 중간 | 높음 | 기기 id로 스트림 닫기. 3절 |
+| CLI가 서버 메모리의 코드를 모름 | 높음 | | 중간 | CLI가 서버 API 호출, 옛 서버 거절. 4절 |
+| `EventSource` 주장 틀림(실제는 `fetch` 스트림) | 중간 | 낮음 | 중간 | 쿠키 근거 고침. 3절 |
+| 401 뒤 화면이 재시도만 반복 | 중간 | | 중간 | 짝짓기 화면으로 복귀. 5절 |
+| 같은 tailnet이 같은 사이트라 쿠키 주입, 출처 검사 통과 | 중간 | | 높음 | `__Host-` 쿠키, `Origin`과 `Host` 일치 검사. 1, 3절 |
+| 브라우저 탭에서 짝짓기 막으면 노트북, iPad, Android가 잠김 | | 중간 | | 코드 칸 늘 보임, iOS 탭만 안내 |
+| 코드 난수, 원자적 소비, 동시 제출 | | | 중간 | 3절, 검증에 동시 제출 |
+| `lastSeenAt` 매 요청 디스크 쓰기 | 중간 | | | 분 단위 |
+| Serve 주소로 붙인 다른 컴퓨터가 401 | | 낮음 | | 안내와 CHANGELOG |
+| `#welcome` 카드 복제, `method` 필드 과설계 | 낮음 | 낮음 | | 둘 다 뺌 |
+| 설치 끝 자동 setup이 에이전트를 멈춤, 빼자 | 낮음 | 낮음 | | 유지(주인 결정), `DOCENT_SETUP=no`와 안내서 `DOCENT_SETUP=yes` |
