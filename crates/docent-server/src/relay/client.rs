@@ -186,7 +186,7 @@ impl PhoneCtx {
 /// 휴대폰 하나. 끊을 이유(닫기 코드)가 있으면 중계에 알린다. 휴대폰이 먼저 떠났으면 알릴 것이 없다. 끝나면 phoneId 를 돌려준다.
 async fn phone(ctx: PhoneCtx, inbound: mpsc::Receiver<Vec<u8>>) -> [u8; 16] {
     if let Some(code) = phone_session(&ctx, inbound).await {
-        let _ = ctx.out.send(close_message(&ctx.id, code)).await;
+        let _ = timeout(Duration::from_secs(1), ctx.out.send(close_message(&ctx.id, code))).await;
     }
     ctx.id
 }
@@ -209,7 +209,7 @@ async fn phone_session(ctx: &PhoneCtx, mut inbound: mpsc::Receiver<Vec<u8>>) -> 
     // 기기 장부는 디스크에 바로 쓴다. 비동기 작업자를 막지 않게 따로 돈다.
     let manager = ctx.manager.clone();
     let Some(mut revoked) = tokio::task::spawn_blocking(move || manager.authorize(&auth)).await.ok().flatten() else {
-        let _ = ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#).await;
+        let _ = timeout(Duration::from_secs(1), ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#)).await;
         return Some(REVOKED);
     };
     ctx.seal(&mut e2ee, br#"{"type":"auth_ok"}"#).await?;
@@ -224,7 +224,9 @@ async fn phone_session(ctx: &PhoneCtx, mut inbound: mpsc::Receiver<Vec<u8>>) -> 
         tokio::select! {
             biased;
             _ = revoked.changed() => {
-                let _ = ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#).await;
+                // 송신 큐가 막혀도 열린 SSE/NDJSON 구독부터 즉시 끊는다.
+                drop(tasks);
+                let _ = timeout(Duration::from_secs(1), ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#)).await;
                 return Some(REVOKED);
             }
             Some(reply) = replies_rx.recv() => ctx.seal(&mut e2ee, reply.as_bytes()).await?,
