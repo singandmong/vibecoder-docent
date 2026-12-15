@@ -154,6 +154,62 @@ describe("relay core", () => {
     expect(again.closed).toBeNull();
   });
 
+  test("proven_pc_closes_one_phone_and_ignores_unknown_ids", async () => {
+    const { room, pc } = await provenRoom();
+    const a = new FakeSocket("a");
+    const b = new FakeSocket("b");
+    room.onConnect("phone", a);
+    room.onConnect("phone", b);
+    const [openA, openB] = pc.json().filter((m) => m.type === "phone_open");
+    const before = pc.sent.length;
+
+    await room.onMessage("pc", JSON.stringify({ type: "phone_close", phoneId: "00".repeat(16), code: 4401 }));
+    await room.onMessage("pc", "null");
+    expect(a.closed).toBeNull();
+
+    await room.onMessage("pc", JSON.stringify({ type: "phone_close", phoneId: openA.phoneId, code: 4401 }));
+    expect(a.closed).toBe(4401);
+    // Out-of-range code falls back to 4401; the PC gets no echo for closes it asked for.
+    await room.onMessage("pc", JSON.stringify({ type: "phone_close", phoneId: openB.phoneId, code: 1011 }));
+    expect(b.closed).toBe(4401);
+    expect(pc.sent.length).toBe(before);
+
+    // A closed phone's frames go nowhere.
+    await room.onMessage("a", new Uint8Array([1]));
+    expect(pc.bins().length).toBe(0);
+  });
+
+  test("duplicate_in_flight_proof_does_not_replace_itself", async () => {
+    const key = await pcKey();
+    const room = new RelayRoom(key.serverId, verifyPcSignature);
+    const pc = new FakeSocket("pc");
+    room.onConnect("pc", pc);
+    const sig = await key.sign(proofText(key.serverId, pc.json()[0].nonce));
+    const proof = JSON.stringify({ type: "proof", pub: b64u(key.pub), sig: b64u(sig) });
+    await Promise.all([room.onMessage("pc", proof), room.onMessage("pc", proof)]);
+    expect(pc.closed).toBeNull();
+    expect(pc.json().filter((m) => m.type === "ready").length).toBe(1);
+  });
+
+  test("restore_rebuilds_room_after_hibernation", async () => {
+    const { room: first, pc, key } = await provenRoom();
+    const phone = new FakeSocket("ph");
+    first.onConnect("phone", phone);
+    const { phoneId } = pc.json().find((m) => m.type === "phone_open")!;
+
+    // A fresh room (new DO instance) learns the sockets only from their saved state.
+    const room = new RelayRoom(key.serverId, verifyPcSignature);
+    room.restore(pc, { role: "pc", proven: true });
+    room.restore(phone, { role: "phone", proven: false, phoneId });
+    const idBytes = Uint8Array.from(Buffer.from(phoneId, "hex"));
+    await room.onMessage("ph", new Uint8Array([5]));
+    expect(pc.bins().at(-1)).toEqual(Uint8Array.from([...idBytes, 5]));
+    await room.onMessage("pc", Uint8Array.from([...idBytes, 6]));
+    expect(phone.bins().at(-1)).toEqual(new Uint8Array([6]));
+    room.onClose("ph");
+    expect(pc.json().at(-1)).toEqual({ type: "phone_close", phoneId });
+  });
+
   test("bun_adapter_ping_pong_and_health", async () => {
     const relay = startBunRelay(0);
     try {

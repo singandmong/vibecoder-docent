@@ -21,7 +21,7 @@ export interface PeerState {
   phoneId?: string;
 }
 
-export type ProofVerifier = (pcPubRaw: Uint8Array<ArrayBuffer>, nonceHex: string, serverId: string, sigP1363: Uint8Array<ArrayBuffer>) => Promise<boolean>;
+export type ProofVerifier = (pcPubRaw: Uint8Array, nonceHex: string, serverId: string, sigP1363: Uint8Array) => Promise<boolean>;
 
 type Peer = { sock: PeerSocket; state: PeerState; idBytes?: Uint8Array };
 
@@ -32,12 +32,13 @@ export async function computeServerId(pcPubRaw: Uint8Array): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", input)).subarray(0, 16));
 }
 
-export async function verifyPcSignature(pcPubRaw: Uint8Array<ArrayBuffer>, nonceHex: string, serverId: string, sigP1363: Uint8Array<ArrayBuffer>): Promise<boolean> {
+export async function verifyPcSignature(pcPubRaw: Uint8Array, nonceHex: string, serverId: string, sigP1363: Uint8Array): Promise<boolean> {
   if (sigP1363.length !== 64) return false;
   try {
-    const key = await crypto.subtle.importKey("raw", pcPubRaw, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    // Copies give WebCrypto ArrayBuffer-backed views (inputs may sit on a SharedArrayBuffer).
+    const key = await crypto.subtle.importKey("raw", new Uint8Array(pcPubRaw), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
     const msg = enc.encode(`${serverId}\0${nonceHex}\0docent-relay-proof-v1`);
-    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sigP1363, msg);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, new Uint8Array(sigP1363), msg);
   } catch {
     return false;
   }
@@ -109,6 +110,7 @@ export class RelayRoom {
     }
     if (typeof data === "string") {
       if (!peer.state.proven) await this.checkProof(sockId, peer, data);
+      else if (sockId === this.pcId) this.pcControl(data);
       return;
     }
     if (sockId !== this.pcId || bytes.byteLength < PHONE_ID_BYTES) return;
@@ -144,6 +146,26 @@ export class RelayRoom {
     peer.sock.close(code, reason);
   }
 
+  /** `{"type":"phone_close","phoneId","code"}` from the proven PC ends one phone (e.g. 4401 on failed auth). */
+  private pcControl(text: string): void {
+    let msg: { type?: unknown; phoneId?: unknown; code?: unknown } | null;
+    try {
+      msg = JSON.parse(text) as typeof msg;
+    } catch {
+      return;
+    }
+    if (msg?.type !== "phone_close" || typeof msg.phoneId !== "string") return;
+    const id = this.phones.get(msg.phoneId);
+    const phone = id ? this.peers.get(id) : undefined;
+    if (!id || !phone) return;
+    const c = msg.code;
+    const code = typeof c === "number" && Number.isInteger(c) && (c === 1000 || (c >= 4000 && c <= 4999)) ? c : 4401;
+    // Remove without onClose so the PC is not told about a close it asked for.
+    this.peers.delete(id);
+    this.phones.delete(msg.phoneId);
+    phone.sock.close(code, "closed by pc");
+  }
+
   private async checkProof(sockId: string, peer: Peer, text: string): Promise<void> {
     let ok = false;
     try {
@@ -157,7 +179,8 @@ export class RelayRoom {
     } catch {
       ok = false;
     }
-    if (this.peers.get(sockId) !== peer) return; // closed while verifying
+    // Closed while verifying, or an earlier in-flight proof from this socket already won.
+    if (this.peers.get(sockId) !== peer || this.pcId === sockId) return;
     if (!ok) {
       this.closePeer(sockId, 4401, "bad proof");
       return;

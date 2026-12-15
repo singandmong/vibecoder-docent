@@ -47,8 +47,9 @@ export default {
 
     // Bindings are absent under a bare local runtime; then every connection passes.
     const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
-    const [perIp, global] = await Promise.all([env.RL_PER_IP?.limit({ key: ip }), env.RL_GLOBAL?.limit({ key: "global" })]);
-    if (perIp?.success === false || global?.success === false) return new Response("too many requests", { status: 429 });
+    // Per-IP first, so one IP cannot spend the global budget.
+    if ((await env.RL_PER_IP?.limit({ key: ip }))?.success === false) return new Response("too many requests", { status: 429 });
+    if ((await env.RL_GLOBAL?.limit({ key: "global" }))?.success === false) return new Response("too many requests", { status: 429 });
 
     if (url.searchParams.get("v") !== "1") {
       const { 0: client, 1: server } = new WebSocketPair();
@@ -107,7 +108,11 @@ function wrap(ws: CfWebSocket, id: string, sid: string): PeerSocket {
   return {
     id,
     send: (d) => ws.send(d),
-    close: (c, r) => ws.close(c, r),
+    // Drop the attachment first so a CLOSING socket is not restored into the room after hibernation.
+    close: (c, r) => {
+      ws.serializeAttachment(null);
+      ws.close(c, r);
+    },
     attach: (s) => ws.serializeAttachment({ ...s, id, sid } satisfies Attachment),
   };
 }
