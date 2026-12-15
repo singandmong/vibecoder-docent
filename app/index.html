@@ -1035,7 +1035,7 @@
 <dialog id="settings" aria-labelledby="settingsTitle">
   <header><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><svg class="lc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
   <div class="profile-box">
-    <div class="profile-row"><label for="profile">{{t:settings.profile}}</label><select id="profile" aria-label="{{t:settings.profile}}" disabled></select><button id="profileNew" class="control" type="button" aria-expanded="false" aria-controls="profileCreate" disabled>{{t:settings.profile.add}}</button></div>
+    <div class="profile-row"><label for="profile">{{t:settings.profile}}</label><select id="profile" aria-label="{{t:settings.profile}}" disabled></select><button id="profileNew" class="control" data-pc-only type="button" aria-expanded="false" aria-controls="profileCreate" disabled>{{t:settings.profile.add}}</button></div>
     <form id="profileCreate" hidden>
       <label for="profileName">{{t:settings.profile.new_name}}</label><input id="profileName" maxlength="80" required autocomplete="off" />
       <button id="profileCreateSubmit" type="submit">{{t:settings.profile.create}}</button>

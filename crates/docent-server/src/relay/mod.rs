@@ -176,7 +176,6 @@ impl RelayManager {
         if let Some(worker) = inner.worker.take() {
             worker.abort();
         }
-        inner.sessions.clear();
     }
 
     /// `POST /api/relay/code`. 앞 코드는 버린다.
