@@ -17,8 +17,10 @@ use futures_util::{SinkExt, StreamExt};
 use http_body_util::BodyExt;
 use tokio::sync::{mpsc, watch};
 use tokio::task::{AbortHandle, JoinHandle, JoinSet};
+use rand_core::{OsRng, RngCore};
 use tokio::time::{Instant, sleep, sleep_until, timeout, timeout_at};
 use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 use super::crypto::{E2eeSession, accept_hello, verify_device_auth};
 use super::identity::PcIdentity;
@@ -30,8 +32,14 @@ use crate::update::hex;
 const PING_EVERY: Duration = Duration::from_secs(25);
 const PONG_WITHIN: Duration = Duration::from_secs(30);
 const BACKOFF_MAX: Duration = Duration::from_secs(30);
+/// 이 시간 넘게 유지된 연결만 안정으로 보고 재연결 기다림을 1초로 되돌린다.
+const MIN_STABLE: Duration = Duration::from_secs(30);
+const WRITE_TIMEOUT: Duration = Duration::from_secs(15);
 /// 연결과 PC 증명, 휴대폰의 `hello`+`auth` 를 기다리는 한도.
 const HANDSHAKE: Duration = Duration::from_secs(10);
+/// 중계 프레임 상한(128 KiB) + 휴대폰 식별자(16 B). 비신뢰 중계의 큰 프레임 버퍼링을 막는다.
+const MAX_WIRE_FRAME: usize = 128 * 1024 + 16;
+const MAX_PHONES: usize = 16;
 /// 암호화 전 `chunk` 하나의 본문 상한. base64 와 JSON, 암호 꼬리를 더해도 중계 프레임 한도(128 KiB) 안이다.
 const CHUNK: usize = 32 * 1024;
 /// 휴대폰 하나에 쌓아 둘 수 있는 들어온 프레임 수. 넘치면 그 휴대폰만 끊는다(연결 전체가 한 휴대폰 때문에 서지 않게).
@@ -39,20 +47,27 @@ const PHONE_QUEUE: usize = 64;
 const REVOKED: u16 = 4401;
 const BAD: u16 = 4400;
 
+fn jittered(base: Duration) -> Duration {
+    let extra = (OsRng.next_u32() as u64 % 501) * base.as_millis() as u64 / 1000;
+    base + Duration::from_millis(extra)
+}
+
 /// 꺼질 때까지 붙고 끊기고 다시 붙기를 되풀이한다. 상태는 `generation` 을 붙여 관리자에게 알린다.
 pub(super) fn spawn(manager: Arc<RelayManager>, app: Weak<App>, identity: Arc<PcIdentity>, url: String, generation: u64) -> JoinHandle<()> {
     tokio::spawn(async move {
         let mut delay = Duration::from_secs(1);
         loop {
+            let started = Instant::now();
             match connection(&manager, &app, &identity, &url, generation).await {
-                // 붙었다가 끊겼다. 기다림을 처음으로 돌린다.
                 Ok(()) => {
-                    delay = Duration::from_secs(1);
+                    if started.elapsed() >= MIN_STABLE {
+                        delay = Duration::from_secs(1);
+                    }
                     manager.report(generation, "connecting", None);
                 }
                 Err(e) => manager.report(generation, "error", Some(e)),
             }
-            sleep(delay).await;
+            sleep(jittered(delay)).await;
             delay = (delay * 2).min(BACKOFF_MAX);
         }
     })
@@ -69,11 +84,20 @@ fn text_of(msg: &Message) -> Option<JsValue> {
 async fn connection(manager: &Arc<RelayManager>, app: &Weak<App>, identity: &Arc<PcIdentity>, url: &str, generation: u64) -> Result<(), String> {
     let sid = &identity.server_id;
     let target = format!("{url}/v1/ws?server_id={sid}&role=pc&v=1");
-    let (ws, _) = timeout(HANDSHAKE, tokio_tungstenite::connect_async(target)).await.map_err(|_| "timeout".to_string())?.map_err(|e| e.to_string())?;
+    let mut cfg = WebSocketConfig::default();
+    cfg.max_message_size = Some(MAX_WIRE_FRAME);
+    cfg.max_frame_size = Some(MAX_WIRE_FRAME);
+    let (ws, _) = timeout(HANDSHAKE, tokio_tungstenite::connect_async_with_config(target, Some(cfg), false))
+        .await
+        .map_err(|_| "timeout".to_string())?
+        .map_err(|e| e.to_string())?;
     let (mut sink, mut stream) = ws.split();
     let handshake = async {
         let challenge = stream.next().await.and_then(Result::ok).and_then(|m| text_of(&m)).filter(|v| is_str(v.get("type"), "challenge"));
-        let nonce = challenge.and_then(|v| v.get("nonce").as_str().map(|n| n.to_utf8_lossy())).ok_or("no challenge")?;
+        let nonce = challenge
+            .and_then(|v| v.get("nonce").as_str().map(|n| n.to_utf8_lossy()))
+            .filter(|n| n.len() == 64 && n.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+            .ok_or("no challenge")?;
         let sig = identity.sign_p1363(format!("{sid}\0{nonce}\0docent-relay-proof-v1").as_bytes());
         let proof = object([("type", s("proof")), ("pub", s(&B64.encode(identity.pub_raw))), ("sig", s(&B64.encode(sig)))]);
         sink.send(Message::text(stringify(&proof).unwrap_or_default())).await.map_err(|_| "closed")?;
@@ -84,7 +108,8 @@ async fn connection(manager: &Arc<RelayManager>, app: &Weak<App>, identity: &Arc
     manager.report(generation, "connected", None);
 
     let (out, mut outgoing) = mpsc::channel::<Message>(64);
-    let mut phones: HashMap<[u8; 16], mpsc::Sender<Vec<u8>>> = HashMap::new();
+    let mut phones: HashMap<[u8; 16], (u64, mpsc::Sender<Vec<u8>>)> = HashMap::new();
+    let mut next_seq: u64 = 0;
     // 연결이 끝나면 휴대폰 작업과 그 위의 요청도 모두 멈춘다.
     let mut tasks = JoinSet::new();
     let mut ping = tokio::time::interval_at(Instant::now() + PING_EVERY, PING_EVERY);
@@ -92,33 +117,35 @@ async fn connection(manager: &Arc<RelayManager>, app: &Weak<App>, identity: &Arc
     loop {
         tokio::select! {
             Some(msg) = outgoing.recv() => {
-                if sink.send(msg).await.is_err() {
+                if !matches!(timeout(WRITE_TIMEOUT, sink.send(msg)).await, Ok(Ok(()))) {
                     return Ok(());
                 }
             }
             _ = ping.tick() => {
                 if waiting.is_none() {
                     waiting = Some(Instant::now() + PONG_WITHIN);
-                    if sink.send(Message::text(r#"{"type":"ping"}"#)).await.is_err() {
+                    if !matches!(timeout(WRITE_TIMEOUT, sink.send(Message::text(r#"{"type":"ping"}"#))).await, Ok(Ok(()))) {
                         return Ok(());
                     }
                 }
             }
             _ = sleep_until(waiting.unwrap_or_else(Instant::now)), if waiting.is_some() => return Ok(()),
-            // 끝난 휴대폰(스스로 닫았거나 떠났다)은 장부에서 지운다.
+            // 끝난 휴대폰(스스로 닫았거나 떠났다)은 같은 세대일 때만 장부에서 지운다.
             Some(done) = tasks.join_next(), if !tasks.is_empty() => {
-                if let Ok(id) = done {
+                if let Ok((id, seq)) = done && phones.get(&id).is_some_and(|(cur, _)| *cur == seq) {
                     phones.remove(&id);
                 }
             }
             msg = stream.next() => match msg {
-                Some(Ok(Message::Binary(frame))) if frame.len() >= 16 => {
+                Some(Ok(Message::Binary(frame))) if frame.len() >= 16 && frame.len() <= MAX_WIRE_FRAME => {
                     let id: [u8; 16] = frame[..16].try_into().expect("16");
-                    let Some(phone) = phones.get(&id) else { continue };
+                    let Some((_, phone)) = phones.get(&id) else { continue };
                     if phone.try_send(frame[16..].to_vec()).is_err() {
                         // 넘쳤거나 이미 끝난 휴대폰. 끝난 작업은 스스로 닫기를 보냈다.
                         if !phone.is_closed() {
-                            let _ = sink.send(close_message(&id, BAD)).await;
+                            if !matches!(timeout(WRITE_TIMEOUT, sink.send(close_message(&id, BAD))).await, Ok(Ok(()))) {
+                                return Ok(());
+                            }
                         }
                         phones.remove(&id);
                     }
@@ -129,9 +156,20 @@ async fn connection(manager: &Arc<RelayManager>, app: &Weak<App>, identity: &Arc
                     match (v.get("type").as_str().map(|t| t.to_utf8_lossy()).as_deref(), phone_id) {
                         (Some("pong"), _) => waiting = None,
                         (Some("phone_open"), Some(id)) => {
+                            if phones.contains_key(&id) {
+                                continue;
+                            }
+                            if phones.len() >= MAX_PHONES {
+                                if !matches!(timeout(WRITE_TIMEOUT, sink.send(close_message(&id, 1013))).await, Ok(Ok(()))) {
+                                    return Ok(());
+                                }
+                                continue;
+                            }
+                            next_seq += 1;
+                            let seq = next_seq;
                             let (tx, rx) = mpsc::channel(PHONE_QUEUE);
-                            phones.insert(id, tx);
-                            tasks.spawn(phone(PhoneCtx { manager: manager.clone(), app: app.clone(), identity: identity.clone(), id, out: out.clone() }, rx));
+                            phones.insert(id, (seq, tx));
+                            tasks.spawn(phone(PhoneCtx { manager: manager.clone(), app: app.clone(), identity: identity.clone(), id, out: out.clone() }, rx, seq));
                         }
                         // 보내는 쪽을 버리면 그 휴대폰 작업이 끝나고 요청도 멈춘다.
                         (Some("phone_close"), Some(id)) => drop(phones.remove(&id)),
@@ -183,12 +221,12 @@ impl PhoneCtx {
     }
 }
 
-/// 휴대폰 하나. 끊을 이유(닫기 코드)가 있으면 중계에 알린다. 휴대폰이 먼저 떠났으면 알릴 것이 없다. 끝나면 phoneId 를 돌려준다.
-async fn phone(ctx: PhoneCtx, inbound: mpsc::Receiver<Vec<u8>>) -> [u8; 16] {
+/// 휴대폰 하나. 끊을 이유(닫기 코드)가 있으면 중계에 알린다. 휴대폰이 먼저 떠났으면 알릴 것이 없다. 끝나면 `(phoneId, seq)` 를 돌려준다.
+async fn phone(ctx: PhoneCtx, inbound: mpsc::Receiver<Vec<u8>>, seq: u64) -> ([u8; 16], u64) {
     if let Some(code) = phone_session(&ctx, inbound).await {
         let _ = ctx.out.send(close_message(&ctx.id, code)).await;
     }
-    ctx.id
+    (ctx.id, seq)
 }
 
 async fn phone_session(ctx: &PhoneCtx, mut inbound: mpsc::Receiver<Vec<u8>>) -> Option<u16> {
@@ -229,7 +267,19 @@ async fn phone_session(ctx: &PhoneCtx, mut inbound: mpsc::Receiver<Vec<u8>>) -> 
                 let _ = ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#).await;
                 return Some(REVOKED);
             }
-            Some(reply) = replies_rx.recv() => ctx.seal(&mut e2ee, reply.as_bytes()).await?,
+            Some(reply) = replies_rx.recv() => {
+                // 송신 큐가 가득 찬 상태에서 해지 신호가 오면 기다림을 끊고 열린 요청부터 버린다.
+                let Ok(frame) = e2ee.encrypt(reply.as_bytes()) else { return Some(BAD) };
+                tokio::select! {
+                    biased;
+                    _ = revoked.changed() => {
+                        drop(tasks);
+                        let _ = ctx.seal(&mut e2ee, br#"{"t":"revoked"}"#).await;
+                        return Some(REVOKED);
+                    }
+                    ok = ctx.send(&frame) => { ok?; }
+                }
+            }
             Some(_) = tasks.join_next(), if !tasks.is_empty() => {}
             frame = inbound.recv() => {
                 let Ok(plain) = e2ee.decrypt(&frame?) else { return Some(BAD) };

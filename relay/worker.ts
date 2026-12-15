@@ -96,6 +96,9 @@ export class RelayDurableObject {
   // compatibility_date >= 2026-04-07 auto-replies to the close frame, so no ws.close() here.
   async webSocketClose(ws: CfWebSocket): Promise<void> {
     const a = ws.deserializeAttachment() as Attachment | null;
+    try {
+      ws.serializeAttachment(null);
+    } catch {}
     if (a) this.room?.onClose(a.id);
   }
 
@@ -107,12 +110,24 @@ export class RelayDurableObject {
 function wrap(ws: CfWebSocket, id: string, sid: string): PeerSocket {
   return {
     id,
-    send: (d) => ws.send(d),
+    send: (d) => {
+      try {
+        ws.send(d);
+      } catch {}
+    },
     // Drop the attachment first so a CLOSING socket is not restored into the room after hibernation.
     close: (c, r) => {
-      ws.serializeAttachment(null);
-      ws.close(c, r);
+      try {
+        ws.serializeAttachment(null);
+      } catch {}
+      try {
+        ws.close(c, r);
+      } catch {}
     },
-    attach: (s) => ws.serializeAttachment({ ...s, id, sid } satisfies Attachment),
+    attach: (s) => {
+      try {
+        ws.serializeAttachment({ ...s, id, sid } satisfies Attachment);
+      } catch {}
+    },
   };
 }

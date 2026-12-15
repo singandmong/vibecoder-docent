@@ -178,6 +178,7 @@ impl RelayManager {
     pub fn stop(&self) {
         let mut inner = self.lock();
         inner.enabled = false;
+        inner.code = None;
         inner.generation += 1;
         if let Some(worker) = inner.worker.take() {
             worker.abort();
@@ -214,6 +215,9 @@ impl RelayManager {
     /// 판단과 끊기 신호 등록을 한 락 안에서 해 해지와 엇갈려도 끊기지 않은 연결이 남지 않는다. 장부를 디스크에 쓸 수 있어 비동기 작업자 밖에서 부른다.
     fn authorize(&self, auth: &AuthPayload) -> Option<watch::Receiver<()>> {
         let mut inner = self.lock();
+        if !inner.enabled {
+            return None;
+        }
         let inner = &mut *inner;
         let now = now_ms();
         let store = devices(&mut inner.devices, &self.dir).ok()?;

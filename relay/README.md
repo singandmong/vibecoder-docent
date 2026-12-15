@@ -11,18 +11,19 @@ cd relay
 npx wrangler deploy
 ```
 
-## 2. 휴대폰 화면 배포 (Cloudflare Pages)
+## 2. 휴대폰 화면 배포 (Cloudflare Workers Static Assets)
 
-저장소 루트에서 실행합니다.
+저장소 루트에서 실행합니다. 현재 1차 호스팅 빌드는 한국어(ko) 단일 정적 판이며, `relay/wrangler.pages.toml`은 빌드된 `dist-pages/`만 올립니다(루트 `app/`의 서버 파일은 올리지 않습니다).
 
 ```sh
 npm run build:pages
-npx wrangler pages deploy dist-pages
+npx wrangler deploy -c relay/wrangler.pages.toml
+curl -I https://<배포-주소>/   # Content-Security-Policy, X-Content-Type-Options, Cache-Control 확인
 ```
 
 ## 3. 직접 운영하는 서버(VPS)에서 실행
 
-Cloudflare 대신 Bun으로 중계 서버를 띄울 수 있습니다. 앞단에 HTTPS(wss)를 붙여 주세요.
+Cloudflare 대신 Bun으로 중계 서버를 띄울 수 있습니다. 앞단에 HTTPS(wss)와 IP당 연결 수 제한(리버스 프록시 속도 제한)을 붙여 주세요.
 
 ```sh
 RELAY_HOST=0.0.0.0 PORT=8787 bun relay/bun-server.ts

@@ -655,7 +655,7 @@
      본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
      태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
   #settings, #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; overflow-y:scroll; scrollbar-gutter:stable; box-shadow:0 10px 40px #0003 }
-  #welcome, #pairing { width:min(520px, calc(100% - 32px)); margin-block:12vh auto }
+  #welcome, #pairing { width:min(520px, calc(100% - 32px)); margin-block:12vh auto; overflow-y:auto; scrollbar-gutter:auto }
   @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
   #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome select, #welcome input, #welcome .control, #welcome form button, #welcome label, #pairing input, #pairing .control { font-size:var(--fs-body) }
   #settings .notice, #settings .set-list, #welcome .notice, #pairing .notice, #pairing .set-list { font-size:var(--fs-sub) }
@@ -749,9 +749,9 @@
   /* 카드는 창 좌우 여백 12px 로 가운데에 선다(겹침형 스크롤바). 고전형 스크롤바(--sbw, syncGutter 가 #flowPane 에 잰다)는 오른쪽 여백 자리를 쓰되, 왼쪽을 스크롤바 폭만큼 늘려 좌우를 맞춘다(스크롤바 2px 옆에 카드). */
   #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px max(2px, calc(12px - var(--sbw, 0px))) 12px max(12px, calc(var(--sbw, 0px) + 2px)); display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
   /* 작업 내용, 대화, 설정창 스크롤바는 얇고 옅게(8px): 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다. */
-  :is(#flow, #log, #settings, #welcome, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
-  :is(#flow, #log, #settings, #welcome, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #log, #settings, #welcome, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
-  :is(#flow, #log, #settings, #welcome, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
+  :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
+  :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
+  :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
   #flow .ev { max-width:none }
   .q-focus { display:block; font-size:12px; color:var(--mute); margin-bottom:2px }
   .composer { display:flex; align-items:flex-end; gap:6px; padding:5px 5px 5px 4px; border:1px solid var(--line); border-radius:24px; background:var(--btn) }
@@ -1252,6 +1252,11 @@
       <ul id="relayDevices" class="peer-list" aria-label="{{t:settings.relay.devices}}"></ul>
       <p id="relayNotice" class="notice" role="status"></p>
     </section>
+    <section id="relayPairedCard" class="set-card" hidden>
+      <h3>{{t:settings.relay.paired_title}}</h3>
+      <p id="relayPairedNotice" class="notice"></p>
+      <button id="relayDisconnect" class="control" type="button">{{t:settings.relay.disconnect}}</button>
+    </section>
     <section class="set-card">
       <h3>{{t:settings.install.title}}</h3>
       <p id="installHelp" class="notice"></p>
@@ -1340,10 +1345,12 @@ import { DOMAINS, EXPLAIN_ACTIONS, actionOf, answerFocus, answerMeta, cardDispla
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
 import { AUTO_LABEL, LEVELS, agentLabel, drill, hasOtherHosts, hostLabel, isAuto, isWorking, levelKey, levelValueLabel, shortPath, splitTitle } from "/session-view.mjs";
-// 짝짓기 링크(`#offer=`, 짝짓기 코드가 들어 있다)는 읽자마자 주소창과 방문 기록에서 지운다.
-let OFFER_HASH = /(?:^|#)offer=/.test(location.hash) ? location.hash : "";
-if (OFFER_HASH) history.replaceState(null, "", location.pathname + location.search);
 const $ = (s) => document.querySelector(s);
+// 중계 모드는 호스팅 정적 빌드가 심은 `<meta name="docent-mode" content="relay">` 로만 판정한다(로컬 서버 화면이 #offer= 로 중계 모드에 빠지지 않게).
+const RELAY = $('meta[name="docent-mode"]')?.content === "relay";
+// 짝짓기 링크(`#offer=`, 짝짓기 코드가 들어 있다)는 중계 화면에서 읽자마자 주소창과 방문 기록에서 지운다.
+let OFFER_HASH = RELAY && /(?:^|#)offer=/.test(location.hash) ? location.hash : "";
+if (OFFER_HASH) history.replaceState(null, "", location.pathname + location.search);
 // 화면 글(ADR 0095 4절): 서버가 지금 언어의 카탈로그를 #i18n 에 넣는다. 키 완전성은 crates/docent-core/tests/i18n.rs 가 지킨다.
 const I18N = JSON.parse($("#i18n").textContent);
 const LANG = document.documentElement.lang;
@@ -1458,11 +1465,6 @@ const branchChip = (s) => {
   return chip;
 };
 
-/**
- * 휴대폰 중계 화면(호스팅 PWA): 빌드가 넣는 `<meta name="docent-mode" content="relay">`, 주소의 `#offer=`, 저장된 짝짓기 중 하나면 이 모드다.
- * 요청은 중계 WebSocket 위 종단 암호화 채널로 간다(relay-transport.mjs). 컴퓨터 관리 카드는 숨긴다.
- */
-const RELAY = $('meta[name="docent-mode"]')?.content === "relay" || Boolean(OFFER_HASH) || Boolean(saved("relayOffer"));
 /** 서버와 주고받는 일은 터미널과 같은 transport 가 한다. 오류에는 서버가 준 문구가 실린다 (ADR 0055). */
 const server = new HttpTransport(location.origin, RELAY ? await relayConnect() : undefined, t);
 async function copyText(text, status) {
@@ -1472,78 +1474,151 @@ async function copyText(text, status) {
 /** 짝지은 컴퓨터로 가는 fetch. 없으면 짝짓기 창을 띄우고 짝지을 때까지 기다린다. PC 가 암호화 채널로 해지하면 저장을 지우고 짝짓기 창으로 돌아간다. */
 async function relayConnect() {
   for (const card of document.querySelectorAll("[data-pc-only]")) card.hidden = true;
-  const [{ createRelayFetch }, { b64u, getOrCreateDeviceKey, parseAndVerifyOffer }] = await Promise.all([import("/relay-transport.mjs"), import("/relay-crypto.mjs")]);
-  const deviceKey = await getOrCreateDeviceKey();
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const safariTab = ios && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+  const openDialog = (installOnly) => {
+    const dialog = $("#pairing");
+    $("#pairInstall").hidden = !installOnly;
+    $("#pairLink").hidden = installOnly;
+    dialog.oncancel = (event) => event.preventDefault();
+    if (!dialog.open) dialog.showModal();
+    return dialog;
+  };
+  if (safariTab) {
+    openDialog(true);
+    const link = OFFER_HASH && location.origin + location.pathname + OFFER_HASH;
+    $("#pairCopy").hidden = !link;
+    $("#pairCopyStatus").textContent = link ? "" : t("web.pair.need_qr");
+    $("#pairCopy").onclick = () => copyText(link, $("#pairCopyStatus"));
+    return new Promise(() => {});
+  }
+
+  let createRelayFetch, b64u, getOrCreateDeviceKey, parseAndVerifyOffer, deviceKey;
+  try {
+    [{ createRelayFetch }, { b64u, getOrCreateDeviceKey, parseAndVerifyOffer }] = await Promise.all([import("/relay-transport.mjs"), import("/relay-crypto.mjs")]);
+    deviceKey = await getOrCreateDeviceKey();
+  } catch (e) {
+    openDialog(false);
+    $("#pairStatus").textContent = t("web.pair.storage_failed");
+    return new Promise(() => {});
+  }
+
   const deviceName = /iPhone|iPad|Android/.exec(navigator.userAgent)?.[0] ?? "Web";
-  const connect = (offer, onRevoked) => createRelayFetch(offer, {
-    deviceKey, deviceName, t, onRevoked,
-    onPaired: (paired) => remember("relayOffer", `#offer=${b64u(new TextEncoder().encode(JSON.stringify(paired)))}`),
-  });
+  const applyPairedUi = (offer) => {
+    const label = offer.name || offer.sid.slice(0, 8);
+    if (offer.name) I18N["session.local_host"] = offer.name;
+    $("#relayPairedCard").hidden = false;
+    $("#relayPairedNotice").textContent = t("settings.relay.paired_notice", { name: label });
+    $("#relayDisconnect").onclick = () => {
+      try { localStorage.removeItem("docent.relayOffer"); } catch {}
+      location.reload();
+    };
+  };
+  const saveOffer = (paired) => {
+    try {
+      localStorage.setItem("docent.relayOffer", `#offer=${b64u(new TextEncoder().encode(JSON.stringify(paired)))}`);
+      return true;
+    } catch { return false; }
+  };
+  const connect = (offer, onRevoked, onPaired) => createRelayFetch(offer, { deviceKey, deviceName, t, onRevoked, onPaired });
   const revoked = () => {
     try { localStorage.removeItem("docent.relayOffer"); } catch {}
     void pair(t("web.relay.revoked")).then(() => location.reload());
   };
-  const stored = OFFER_HASH ? null : await parseAndVerifyOffer(saved("relayOffer") ?? "").catch(() => null);
-  if (stored) return connect(stored, revoked);
+
+  const stored = await parseAndVerifyOffer(saved("relayOffer") ?? "").catch(() => null);
+  const incoming = OFFER_HASH ? await parseAndVerifyOffer(OFFER_HASH).catch(() => null) : null;
+  if (stored && !incoming) {
+    applyPairedUi(stored);
+    return connect(stored, revoked);
+  }
+  // 이미 다른 컴퓨터와 짝지어진 상태에서 새 링크를 열면 자동으로 덮어쓰지 않고 확인을 받는다.
+  if (stored && incoming && incoming.sid !== stored.sid) {
+    const link = location.origin + location.pathname + OFFER_HASH;
+    OFFER_HASH = "";
+    const curName = stored.name || stored.sid.slice(0, 8);
+    const nextName = incoming.name || incoming.sid.slice(0, 8);
+    $("#pairInput").value = link;
+    let onRevoked = () => {};
+    const relayFetch = await pair(t("web.pair.replace_confirm", { current: curName, next: nextName }), (offer, refused, onPaired) => connect(offer, () => { onRevoked(); refused(); }, onPaired), false);
+    onRevoked = revoked;
+    return relayFetch;
+  }
+
   let onRevoked = () => {};
-  const relayFetch = await pair("", (offer, refused) => connect(offer, () => { onRevoked(); refused(); }));
+  const relayFetch = await pair("", (offer, refused, onPaired) => connect(offer, () => { onRevoked(); refused(); }, onPaired), true);
   onRevoked = revoked;
   return relayFetch;
 
-  /** 짝짓기 창. iPhone Safari 탭은 홈 화면 앱과 저장 공간이 따로라 짝짓지 않고(코드는 홈 화면 앱이 쓴다) 설치 안내와 링크 복사만 보인다. */
-  function pair(message, start = (offer, refused) => connect(offer, refused)) {
-    const dialog = $("#pairing");
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const safariTab = ios && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
-    $("#pairInstall").hidden = !safariTab;
-    $("#pairLink").hidden = safariTab;
-    dialog.oncancel = (event) => event.preventDefault();
-    if (!dialog.open) dialog.showModal();
-    if (safariTab) {
-      const link = OFFER_HASH && location.origin + location.pathname + OFFER_HASH;
-      $("#pairCopy").hidden = !link;
-      $("#pairCopyStatus").textContent = message || (link ? "" : t("web.pair.need_qr"));
-      $("#pairCopy").onclick = () => copyText(link, $("#pairCopyStatus"));
-      return new Promise(() => {});
-    }
+  /** 짝짓기 창. 중복 제출과 카메라 스캔을 직렬화하고, 성공한 연결만 저장한다. */
+  function pair(message, start = (offer, refused, onPaired) => connect(offer, refused, onPaired), autoHash = true) {
+    const dialog = openDialog(false);
     return new Promise((resolve) => {
       const status = $("#pairStatus"), video = $("#pairVideo"), scan = $("#pairScan");
+      const submitBtn = $("#pairForm button[type=submit]"), inputEl = $("#pairInput");
       status.textContent = message;
-      let stopScan = null;
+      let stopScan = null, busy = false, settled = false;
+      const setBusy = (on) => { busy = on; if (submitBtn) submitBtn.disabled = on; inputEl.disabled = on; };
       const attempt = async (link) => {
+        if (busy || settled) return;
         let offer = null;
         try { offer = await parseAndVerifyOffer(link); } catch {}
         if (!offer?.code) { status.textContent = t("web.pair.bad_link"); return; }
+        setBusy(true);
         status.textContent = t("web.pair.connecting", { name: offer.name || offer.sid.slice(0, 8) });
-        let refused = false;
-        const relayFetch = start(offer, () => { refused = true; });
+        let refused = false, pairedOffer = null;
+        const relayFetch = start(offer, () => { refused = true; }, (paired) => { pairedOffer = paired; });
         try { await relayFetch(`${location.origin}/api/health`); }
-        catch (e) { status.textContent = refused ? t("web.pair.refused") : t("web.pair.failed", { message: e.message }); return; }
+        catch (e) {
+          relayFetch.close?.();
+          setBusy(false);
+          status.textContent = refused ? t("web.pair.refused") : t("web.pair.failed", { message: e.message });
+          return;
+        }
+        if (pairedOffer && !saveOffer(pairedOffer)) {
+          relayFetch.close?.();
+          setBusy(false);
+          status.textContent = t("web.pair.storage_failed");
+          return;
+        }
+        settled = true;
         stopScan?.();
+        applyPairedUi(pairedOffer ?? offer);
         dialog.close();
         resolve(relayFetch);
       };
-      $("#pairForm").onsubmit = (event) => { event.preventDefault(); void attempt($("#pairInput").value); };
-      scan.hidden = !("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia);
+      $("#pairForm").onsubmit = (event) => { event.preventDefault(); void attempt(inputEl.value); };
+      scan.hidden = true;
+      if ("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia) {
+        Promise.resolve(BarcodeDetector.getSupportedFormats?.() ?? ["qr_code"]).then((formats) => {
+          if (formats.includes("qr_code")) scan.hidden = false;
+        }).catch(() => {});
+      }
       scan.onclick = async () => {
         if (stopScan) { stopScan(); return; }
+        let stream = null;
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
           const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          if (settled) { for (const track of stream.getTracks()) track.stop(); return; }
           let timer = 0;
           stopScan = () => { clearTimeout(timer); for (const track of stream.getTracks()) track.stop(); video.srcObject = null; video.hidden = true; stopScan = null; };
           video.srcObject = stream; video.hidden = false;
           await video.play();
           const look = async () => {
-            if (!stopScan) return;
+            if (!stopScan || settled) return;
             const link = (await detector.detect(video).catch(() => [])).map((code) => code.rawValue).find((value) => /#offer=/.test(value));
             if (link) { stopScan(); void attempt(link); } else timer = setTimeout(look, 300);
           };
           void look();
-        } catch (e) { stopScan?.(); status.textContent = t("web.pair.scan_failed", { message: e.message }); }
+        } catch (e) {
+          if (stream) for (const track of stream.getTracks()) track.stop();
+          stopScan?.();
+          status.textContent = t("web.pair.scan_failed", { message: e.message });
+        }
       };
       // QR 로 바로 연 링크는 한 번만 쓴다(해지 뒤 다시 뜬 창에서는 이미 쓴 코드다).
-      if (OFFER_HASH) { void attempt(OFFER_HASH); OFFER_HASH = ""; }
+      if (autoHash && OFFER_HASH) { const h = OFFER_HASH; OFFER_HASH = ""; void attempt(h); }
     });
   }
 }
@@ -1901,7 +1976,10 @@ async function loadModelCatalog() {
   finally { modelCatalogLoading = false; renderModelSettings(); }
 }
 
+let profilesLoading = false;
 async function loadProfiles() {
+  if (profilesLoading) return;
+  profilesLoading = true;
   try {
     profiles = await server.json("/api/profiles");
     profileId = profiles.some((p) => p.id === saved("profile")) ? saved("profile") : "default";
@@ -1919,6 +1997,8 @@ async function loadProfiles() {
   } catch (e) {
     $("#profileNotice").textContent = t("web.profile.load_failed", { message: e.message });
     $("#profileNotice").append(button(t("web.reload"), loadProfiles));
+  } finally {
+    profilesLoading = false;
   }
 }
 
@@ -2153,6 +2233,12 @@ async function loadSessions() {
     renderSessions();
     if (fresh) { syncHeaderTitle(); renderSessionInfo(fresh, { keepOpen: true }); }
     refreshedAt = new Date().toISOString(); refreshFailed = false;
+    // 시작할 때 PC 가 꺼져 있어 프로필을 못 읽었으면, 세션이 다시 읽힐 때 자동으로 프로필도 복구한다.
+    if (!profilesReady && !profilesLoading) {
+      void loadProfiles().then(() => {
+        if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) void select(s); }
+      });
+    }
   } catch { if (request === sessionsRequest) refreshFailed = true; }
   renderRefreshed();
 }
@@ -3425,7 +3511,7 @@ async function discoverPeers(find, found, notice) {
 }
 $("#peerDiscover").onclick = () => discoverPeers($("#peerDiscover"), $("#peerFound"), $("#peerNotice"));
 /** 휴대폰 연결(중계): 켜고 끄기, 짝짓기 QR 과 코드, 짝지은 기기와 기기별 끊기. 이 컴퓨터의 화면에서만 된다. */
-let relayInfo = null;
+let relayInfo = null, relayPollTimer = 0, relayPollTries = 0, relayActionSeq = 0, lastRelayQr = "", lastRelayDevicesKey = "";
 function renderRelay(info) {
   relayInfo = info;
   const box = $("#relayEnabled");
@@ -3434,37 +3520,59 @@ function renderRelay(info) {
   $("#relayStatus").textContent = !info.enabled ? t(info.relayUrl ? "settings.relay.off" : "server.relay.no_url")
     : info.status === "connected" ? t("settings.relay.connected") : info.status === "error" ? info.error ?? "" : t("settings.relay.connecting");
   $("#relayOffer").hidden = !info.offerUrl;
-  // QR SVG 는 이 컴퓨터의 서버가 qrcode 크레이트로 그린 것이다.
-  $("#relayQr").innerHTML = info.qrSvg ?? "";
+  // QR SVG 는 이 컴퓨터의 서버가 qrcode 크레이트로 그린 것이다. 같은 QR 은 다시 그리지 않는다.
+  const qr = info.qrSvg ?? "";
+  if (qr !== lastRelayQr) { $("#relayQr").innerHTML = qr; lastRelayQr = qr; }
   $("#relayCode").textContent = info.code ?? "";
   $("#relayExpires").textContent = info.codeExpiresAt ? t("settings.relay.expires", { time: new Date(info.codeExpiresAt).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) }) : "";
-  $("#relayActions").hidden = !info.enabled;
+  $("#relayActions").hidden = !info.enabled || !info.appUrl;
+  $("#relayNewCode").hidden = !info.appUrl;
   $("#relayCopy").hidden = !info.offerUrl;
-  $("#relayDevices").replaceChildren(...(info.devices.length ? info.devices.map((device) => {
-    const row = el("li", "peer-row"), main = el("div", "peer-main");
-    main.append(el("span", "peer-name", device.name), el("span", "peer-sub", t("settings.relay.last_seen", { time: rel(device.lastSeenAt) })));
-    const off = button(t("settings.relay.revoke"), () => relayAction(off, () => server.json(`/api/relay/devices/${encodeURIComponent(device.id)}`, { method: "DELETE" }), t("settings.relay.revoked", { name: device.name })));
-    row.append(main, off);
-    return row;
-  }) : [el("li", "peer-empty", t("settings.relay.no_devices"))]));
+  const devicesKey = JSON.stringify(info.devices.map((d) => [d.id, d.name, rel(d.lastSeenAt)]));
+  if (devicesKey !== lastRelayDevicesKey) {
+    lastRelayDevicesKey = devicesKey;
+    $("#relayDevices").replaceChildren(...(info.devices.length ? info.devices.map((device) => {
+      const row = el("li", "peer-row"), main = el("div", "peer-main");
+      main.append(el("span", "peer-name", device.name), el("span", "peer-sub", t("settings.relay.last_seen", { time: rel(device.lastSeenAt) })));
+      const off = button(t("settings.relay.revoke"), () => relayAction(off, () => server.json(`/api/relay/devices/${encodeURIComponent(device.id)}`, { method: "DELETE" }), t("settings.relay.revoked", { name: device.name })));
+      row.append(main, off);
+      return row;
+    }) : [el("li", "peer-empty", t("settings.relay.no_devices"))]));
+  }
+  clearTimeout(relayPollTimer);
+  if (info.enabled && info.status === "connecting" && $("#settings").open && relayPollTries < 10) {
+    relayPollTries++;
+    relayPollTimer = setTimeout(() => void loadRelay(), 1000);
+  } else if (!info.enabled || info.status !== "connecting") {
+    relayPollTries = 0;
+  }
 }
 async function loadRelay() {
+  const seq = relayActionSeq;
   const card = $("#relayEnabled").closest(".set-card");
-  try { renderRelay(await server.json("/api/relay")); card.hidden = false; }
-  catch (e) {
+  try {
+    const info = await server.json("/api/relay");
+    if (seq !== relayActionSeq) return;
+    renderRelay(info);
+    card.hidden = false;
+  } catch (e) {
+    if (seq !== relayActionSeq) return;
     // 0.x Node 서버에는 휴대폰 연결이 없다.
     if (e.status === 404) card.hidden = true;
     else $("#relayStatus").textContent = t("web.share.status_failed", { message: e.message });
   }
 }
 async function relayAction(busy, request, done = "") {
+  const seq = ++relayActionSeq;
+  relayPollTries = 0;
+  clearTimeout(relayPollTimer);
   busy.disabled = true;
   $("#relayNotice").textContent = "";
   let info = relayInfo;
-  try { info = await request(); $("#relayNotice").textContent = done; }
-  catch (e) { $("#relayNotice").textContent = t("settings.relay.failed", { message: e.message }); }
+  try { info = await request(); if (seq === relayActionSeq) $("#relayNotice").textContent = done; }
+  catch (e) { if (seq === relayActionSeq) $("#relayNotice").textContent = t("settings.relay.failed", { message: e.message }); }
   finally { busy.disabled = false; }
-  if (info) renderRelay(info);
+  if (seq === relayActionSeq && info) renderRelay(info);
 }
 $("#relayEnabled").onchange = () => relayAction($("#relayEnabled"), () => server.json("/api/relay", { method: "POST", body: { enabled: $("#relayEnabled").checked } }));
 $("#relayNewCode").onclick = () => relayAction($("#relayNewCode"), () => server.json("/api/relay/code", { method: "POST" }));

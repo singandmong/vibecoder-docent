@@ -1,4 +1,5 @@
 // Cloudflare Pages 용 정적 휴대폰 화면(dist-pages/)을 만든다. 서버 없이 중계(relay) 모드로만 동작한다.
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -37,9 +38,8 @@ const files = [
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "assets"), { recursive: true });
 for (const [to, from] of files) cpSync(join(app, from), join(out, to));
-cpSync(join(app, "i18n"), join(out, "i18n"), { recursive: true, filter: (p) => !/\.(tsv|txt)$/.test(p) });
 
-// routes.rs 의 render_index 와 같은 치환. 기본 언어는 ko.
+// routes.rs 의 render_index 와 같은 치환. 현재 호스팅 PWA 1차 빌드는 한국어(ko) 단일 정적 판이다.
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const ko = JSON.parse(readFileSync(join(app, "i18n/ko.json"), "utf8"));
 const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -52,11 +52,22 @@ const index = readFileSync(join(app, "index.html"), "utf8")
   .replaceAll("__DOCENT_I18N__", () => catalog)
   .replace("<head>", '<head>\n  <meta name="docent-mode" content="relay">');
 if (/\{\{t:|__DOCENT_/.test(index)) throw new Error("index.html 에 치환되지 않은 자리표시가 남았다");
+if (!index.includes('<meta name="docent-mode" content="relay">')) throw new Error("docent-mode 메타가 빠졌다");
 writeFileSync(join(out, "index.html"), index);
 
+// 인라인 <script>(테마, 메인 모듈; application/json 제외)의 SHA-256 해시를 계산해 unsafe-inline 없이 CSP 를 잠근다.
+const scriptHashes = [];
+for (const match of index.matchAll(/<script(?:\s+([^>]*))?>([\s\S]*?)<\/script>/g)) {
+  const attrs = match[1] ?? "";
+  if (/type\s*=\s*["']application\/json["']/i.test(attrs) || /\bsrc\s*=/i.test(attrs)) continue;
+  scriptHashes.push(`'sha256-${createHash("sha256").update(match[2], "utf8").digest("base64")}'`);
+}
+if (scriptHashes.length < 2) throw new Error(`예상한 인라인 스크립트(2개)를 찾지 못했다: ${scriptHashes.length}`);
+
 writeFileSync(join(out, "_headers"), `/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'
+  Content-Security-Policy: default-src 'self'; script-src 'self' ${scriptHashes.join(" ")}; connect-src 'self' wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
 
 /
   Cache-Control: no-store

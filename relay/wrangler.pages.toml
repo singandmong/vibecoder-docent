@@ -1,0 +1,8 @@
+name = "docent-mobile"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = false
+
+[assets]
+directory = "../dist-pages"

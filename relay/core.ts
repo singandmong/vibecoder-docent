@@ -5,6 +5,7 @@ export const MAX_FRAME_BYTES = 131072;
 export const MAX_PHONES_PER_ROOM = 8;
 export const MAX_PENDING_PCS = 4;
 export const PC_PROOF_TIMEOUT_MS = 15_000;
+export const MAX_UNPROVEN_PHONE_FRAMES = 8;
 const PHONE_ID_BYTES = 16;
 const enc = new TextEncoder();
 
@@ -26,7 +27,7 @@ export interface PeerState {
 
 export type ProofVerifier = (pcPubRaw: Uint8Array, nonceHex: string, serverId: string, sigP1363: Uint8Array) => Promise<boolean>;
 
-type Peer = { sock: PeerSocket; state: PeerState; idBytes?: Uint8Array };
+type Peer = { sock: PeerSocket; state: PeerState; idBytes?: Uint8Array; frames: number };
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -88,7 +89,7 @@ export class RelayRoom {
   /** Re-register a socket that survived hibernation, without re-sending handshakes. */
   restore(sock: PeerSocket, state: PeerState): void {
     const idBytes = state.phoneId ? Uint8Array.from(state.phoneId.match(/../g) ?? [], (h) => parseInt(h, 16)) : undefined;
-    this.peers.set(sock.id, { sock, state, idBytes });
+    this.peers.set(sock.id, { sock, state, idBytes, frames: 0 });
     if (state.role === "pc" && state.proven) this.pcId = sock.id;
     if (state.phoneId) this.phones.set(state.phoneId, sock.id);
   }
@@ -109,7 +110,15 @@ export class RelayRoom {
     }
     if (!isPc) {
       const pc = this.pcId ? this.peers.get(this.pcId) : undefined;
-      if (!pc) return;
+      if (!pc) {
+        // Normal phones wait for ready {pcOnline:true} before sending; close abusive idle-wake senders.
+        this.closePeer(sockId, 1012, "pc offline");
+        return;
+      }
+      if (!peer.state.proven && ++peer.frames > MAX_UNPROVEN_PHONE_FRAMES) {
+        this.closePeer(sockId, 4429, "unproven frame limit");
+        return;
+      }
       const frame = new Uint8Array(PHONE_ID_BYTES + bytes.byteLength);
       frame.set(peer.idBytes!);
       frame.set(bytes, PHONE_ID_BYTES);
@@ -142,7 +151,7 @@ export class RelayRoom {
   }
 
   private add(sock: PeerSocket, state: PeerState, idBytes?: Uint8Array): void {
-    this.peers.set(sock.id, { sock, state, idBytes });
+    this.peers.set(sock.id, { sock, state, idBytes, frames: 0 });
     if (state.phoneId) this.phones.set(state.phoneId, sock.id);
     sock.attach?.(state);
   }
