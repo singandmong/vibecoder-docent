@@ -55,14 +55,16 @@ if (/\{\{t:|__DOCENT_/.test(index)) throw new Error("index.html 에 치환되지
 if (!index.includes('<meta name="docent-mode" content="relay">')) throw new Error("docent-mode 메타가 빠졌다");
 writeFileSync(join(out, "index.html"), index);
 
-// 인라인 <script>(테마, 메인 모듈; application/json 제외)의 SHA-256 해시를 계산해 unsafe-inline 없이 CSP 를 잠근다.
+// index.html 과 offline.html 의 인라인 <script>(application/json 제외)의 SHA-256 해시를 모두 계산해 unsafe-inline 없이 CSP 를 잠근다.
 const scriptHashes = [];
-for (const match of index.matchAll(/<script(?:\s+([^>]*))?>([\s\S]*?)<\/script>/g)) {
-  const attrs = match[1] ?? "";
-  if (/type\s*=\s*["']application\/json["']/i.test(attrs) || /\bsrc\s*=/i.test(attrs)) continue;
-  scriptHashes.push(`'sha256-${createHash("sha256").update(match[2], "utf8").digest("base64")}'`);
+for (const html of [index, readFileSync(join(out, "offline.html"), "utf8")]) {
+  for (const match of html.matchAll(/<script(?:\s+([^>]*))?>([\s\S]*?)<\/script>/g)) {
+    const attrs = match[1] ?? "";
+    if (/type\s*=\s*["']application\/json["']/i.test(attrs) || /\bsrc\s*=/i.test(attrs)) continue;
+    scriptHashes.push(`'sha256-${createHash("sha256").update(match[2], "utf8").digest("base64")}'`);
+  }
 }
-if (scriptHashes.length < 2) throw new Error(`예상한 인라인 스크립트(2개)를 찾지 못했다: ${scriptHashes.length}`);
+if (scriptHashes.length < 3) throw new Error(`예상한 인라인 스크립트(3개)를 찾지 못했다: ${scriptHashes.length}`);
 
 writeFileSync(join(out, "_headers"), `/*
   Content-Security-Policy: default-src 'self'; script-src 'self' ${scriptHashes.join(" ")}; connect-src 'self' wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'

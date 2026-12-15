@@ -1559,6 +1559,7 @@ async function relayConnect() {
       status.textContent = message;
       let stopScan = null, busy = false, settled = false;
       const setBusy = (on) => { busy = on; if (submitBtn) submitBtn.disabled = on; inputEl.disabled = on; };
+      setBusy(false);
       const attempt = async (link) => {
         if (busy || settled) return;
         let offer = null;
@@ -1582,6 +1583,7 @@ async function relayConnect() {
           return;
         }
         settled = true;
+        setBusy(false);
         stopScan?.();
         applyPairedUi(pairedOffer ?? offer);
         dialog.close();
