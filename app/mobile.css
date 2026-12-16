@@ -3,15 +3,14 @@
 #connectionNotice { position:fixed; z-index:40; bottom:env(safe-area-inset-bottom, 0px); left:0; right:0; margin:0; padding:10px 16px; background:var(--soft); color:var(--ink); text-align:center; font-size:14px }
 @media (max-width:600px) {
   html { height:100%; overflow:hidden }
-  body, body.side-collapsed { height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px); padding-bottom:env(safe-area-inset-bottom, 0px) }
-  #mobileNav { display:flex; gap:4px; padding:6px 8px; background:var(--surface); border-bottom:1px solid var(--line); grid-row:1; grid-column:1; z-index:7 }
-  #mobileNav button { flex:1; min-width:0; min-height:44px; border:0; border-radius:10px; padding:6px; font:inherit; background:transparent }
-  #mobileNav button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent) }
-  body > aside, body > main { grid-row:2; grid-column:1; min-height:0; width:100% }
+  body, body.side-collapsed { height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto auto; transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
+  #mobileNav { display:flex; gap:4px; padding:4px 8px calc(4px + env(safe-area-inset-bottom, 0px)); background:var(--surface); border-top:1px solid var(--line); grid-row:3; grid-column:1 }
+  #mobileNav button { flex:1; min-width:0; min-height:44px; border:0; border-radius:var(--radius); padding:4px; font:inherit; font-size:13px; font-weight:500; line-height:1.25; background:transparent; color:var(--mute) }
+  #mobileNav button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); font-weight:600 }
+  body > aside, body > main { grid-row:1; grid-column:1; min-height:0; width:100% }
   body:not([data-mobile-view="sessions"]) > aside { display:none }
   body[data-mobile-view="sessions"] > main { display:none }
   body.side-collapsed aside { overflow:hidden }
-  body.side-collapsed aside h1 { display:flex; justify-content:flex-start; border-bottom:1px solid var(--line) }
   body.side-collapsed .brand { display:flex }
   body.side-collapsed :is(.filter-row, .search-row) { display:flex }
   /* 접힌 목록의 세로 줄(데스크톱)을 되돌린다: 영역 이름과 버튼이 한 줄에 선다. */
@@ -19,12 +18,12 @@
   body.side-collapsed .filter-row .pane-label { display:block }
   body.side-collapsed #sessions, body.side-collapsed #drillBar, body.side-collapsed #sessionNotice:not(:empty) { display:block }
   body.side-collapsed .aside-tools { flex-direction:row; margin-left:auto }
-  #sideToggle, .resizer { display:none }
-  aside h1 { flex-wrap:nowrap; gap:6px }
-  /* 머리줄(갱신 시각과 새로고침만 남음)과 앱 이름 줄은 같은 44px, 영역 이름 줄(세션, 작업 내용, 대화)은 같은 52px. */
-  #mainHeader, aside h1, body.side-collapsed aside h1 { box-sizing:border-box; height:44px; min-height:44px; padding:0 12px }
-  /* 갱신 시각과 새로고침은 데스크톱에서는 대화 제목 줄에 있고, 여기서는 이 머리줄로 옮겨 온다(index.html 의 placeHeaderTools). 맨 위 40px 띠는 이 머리줄과 앱 이름 줄이 대신한다. */
-  #mainHeader { display:flex; justify-content:flex-start }
+  #sideToggle, #settingsBtn, .resizer, aside h1, .search-box kbd { display:none }
+  #homeBtn { display:grid; place-items:center; flex:none; width:32px; min-height:44px }
+  #homeBtn .logo { animation:none; width:11.4px }
+  #homeBtn .logo * { animation:none }
+  #flowPane :is(.header-status, #threadClose) { display:none }
+  #filter { padding-inline-end:10px }
   #flowPane::before, #chatPane::before, #review::before { display:none }
   .filter-row, .pane-title { box-sizing:border-box; height:52px; min-height:52px }
   /* 버튼은 36px로 보이고 손가락이 닿는 영역은 44px. 오른쪽 아이콘(새로고침, 즐겨찾기만 보기, 카드 별)은 한 세로줄에 선다. */
@@ -38,6 +37,8 @@
   .search-row .icon-btn { width:40px; height:40px }
   .thread-source-head .icon-btn { width:36px; height:36px }
   .header-status { font-size:12px }
+  .chat-head .header-status { display:none }
+  .chat-head:has(.chat-sub:empty) .header-status { display:flex }
   #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) }
   #workspace > section { grid-row:1; grid-column:1 }
   body[data-mobile-view="work"] #chatPane { display:none }
@@ -78,7 +79,9 @@
   #settings .tabs-wrap { margin:4px 12px 0 }
   #settings .settings-tabs { gap:4px }
   #settings .settings-tabs [role=tab] { padding:0 18px }
-  #settings .settings-cards { padding:12px }
+  #settings { --fs-body:14px; --fs-title:18px; --fs-h:15px; scrollbar-gutter:auto }
+  #settings .settings-cards { gap:12px; padding:12px }
+  #settings .set-card { padding:14px }
   .peer-form input { flex-basis:100% }
   #settings .profile-row, #settings .depth-row { flex-wrap:wrap }
   #settings .depth-row select { min-width:0; max-width:100% }
@@ -88,5 +91,5 @@
   #review { min-height:0 }
   .review-head { gap:8px; padding:12px }
   .review-head .t { font-size:16px }
-  #connectionNotice { bottom:0 }
+  #connectionNotice { position:static; grid-row:2; grid-column:1; padding:8px 12px; font-size:13px }
 }
