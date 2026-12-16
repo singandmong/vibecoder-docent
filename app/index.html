@@ -652,11 +652,13 @@
   #sessions { flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable; --card-l:var(--side-pad); --inset-r:max(0px, calc(var(--side-pad) - var(--sbw, 0px))) }
   /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
      본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
-     태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 본문을 16px 이상으로 둔다. */
-  #settings, #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; overflow-y:scroll; scrollbar-gutter:stable; box-shadow:0 10px 40px #0003 }
+     태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 입력칸 안 글(--fs-input)만 16px 이상으로 둔다. */
+  #settings, #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --fs-input:var(--fs-body); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; overflow-y:scroll; scrollbar-gutter:stable; box-shadow:0 10px 40px #0003 }
   #welcome, #pairing { width:min(520px, calc(100% - 32px)); margin-block:12vh auto; overflow-y:auto; scrollbar-gutter:auto }
-  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-body:max(16px, var(--content-size, 14px)); --fs-title:calc(var(--fs-body) + 4px); --fs-sub:calc(var(--fs-body) - 2px); --control-h:calc(var(--fs-body) + 24px) } #settings .settings-tabs { height:44px } }
-  #settings select, #settings input, #settings textarea, #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome select, #welcome input, #welcome .control, #welcome form button, #welcome label, #pairing input, #pairing .control { font-size:var(--fs-body) }
+  /* 태블릿과 모바일: 글자 단계는 데스크톱과 같고, 입력칸 안 글만 16px 이상이다(16px 미만이면 iOS 가 화면을 확대한다). 입력칸과 탭은 손가락에 맞게 높인다. */
+  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-input:max(16px, var(--fs-body)); --control-h:calc(var(--fs-input) + 24px) } #settings .settings-tabs { height:44px } }
+  #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome .control, #welcome form button, #welcome label, #pairing .control { font-size:var(--fs-body) }
+  #settings select, #settings input, #settings textarea, #welcome select, #welcome input, #pairing input { font-size:var(--fs-input) }
   #settings .notice, #settings .set-list, #welcome .notice, #pairing .notice, #pairing .set-list { font-size:var(--fs-sub) }
   /* 세로로 쌓인 폼(flex 세로)에서 입력칸이 줄어들지 않게 최소 높이도 같이 둔다. */
   #settings input:not([type=checkbox]), #settings select, #welcome input:not([type=checkbox]), #pairing input { height:var(--control-h); min-height:var(--control-h) }
@@ -673,7 +675,13 @@
   #welcomeFind { margin-top:10px }
   .settings-cards { display:flex; flex-direction:column; gap:14px; padding:14px 20px 20px }
   /* 설정창 탭(ADR 0093): shadcn Tabs 의 칸 모양. 고른 탭 자체에 바탕을 둬 탭 이름 길이와 상관없이 겹친다. 탭은 내용 폭보다 줄지 않고, 넘치면 탭 줄을 옆으로 민다. */
-  .settings-tabs { flex:none; display:flex; gap:2px; height:36px; margin:4px 20px 0; padding:3px; box-sizing:border-box; border-radius:10px; background:var(--muted); overflow-x:auto; overscroll-behavior-x:contain; scroll-padding-inline:3px; scrollbar-width:none }
+  /* 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠 버튼(.tabs-more)이 뜬다. 누르면 그쪽으로 밀린다. 고른 탭은 꺾쇠에 가리지 않게 scroll-padding 을 둔다.
+     z-index:0 으로 쌓임 영역을 따로 둬, 내용을 밀어 올릴 때 꺾쇠가 위에 고정된 제목 줄(닫기 버튼)을 덮지 않는다. */
+  .tabs-wrap { flex:none; position:relative; z-index:0; margin:4px 20px 0 }
+  .tabs-more { position:absolute; z-index:1; top:0; bottom:0; width:32px; display:grid; place-items:center; padding:0; border:0; background:var(--muted); color:var(--ink); cursor:pointer }
+  .tabs-more.prev { left:0; border-radius:10px 0 0 10px } .tabs-more.next { right:0; border-radius:0 10px 10px 0 }
+  .tabs-more svg { width:16px; height:16px }
+  .settings-tabs { display:flex; gap:2px; height:36px; padding:3px; box-sizing:border-box; border-radius:10px; background:var(--muted); overflow-x:auto; overscroll-behavior-x:contain; scroll-padding-inline:36px; scrollbar-width:none }
   .settings-tabs::-webkit-scrollbar { display:none }
   .settings-tabs [role=tab] { flex:1 0 auto; min-width:64px; font:inherit; font-size:var(--fs-body); font-weight:500; white-space:nowrap; color:var(--mute); background:none; border:0; border-radius:var(--radius); padding:0 12px; cursor:pointer; transition:color .15s, background-color .2s, box-shadow .2s }
   .settings-tabs [role=tab]:focus-visible { color:var(--ink) }
@@ -1044,6 +1052,8 @@
     </form>
     <div id="profileNotice" class="notice" role="status"></div>
   </div>
+  <div class="tabs-wrap">
+  <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-left" data-size="16"></i></button>
   <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
     <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral">{{t:settings.tab.general}}</button>
     <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1">{{t:settings.tab.docent}}</button>
@@ -1051,6 +1061,8 @@
     <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1">{{t:web.pane.work}}</button>
     <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1">{{t:web.pane.chat}}</button>
     <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1">{{t:settings.tab.link}}</button>
+  </div>
+  <button class="tabs-more next" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-right" data-size="16"></i></button>
   </div>
   <section id="paneGeneral" class="settings-cards" role="tabpanel" aria-labelledby="tabGeneral">
     <section class="set-card" data-pc-only>
@@ -3674,6 +3686,17 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /** 설정창 탭(ADR 0093, 0111): 일반, 도슨트, 세션, 작업 내용, 대화, 연결. 고른 탭은 탭 줄을 옆으로 밀어서라도 보이게 한다. 방향 키로도 옮겨 간다. */
 const SETTINGS_TAB_IDS = ["tabGeneral", "tabDocent", "tabSession", "tabWork", "tabChat", "tabLink"];
 const revealSettingsTab = () => $(".settings-tabs [aria-selected=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
+// 탭 줄이 넘칠 때만 가려진 쪽의 꺾쇠를 보인다. 탭은 방향 키로도 옮기므로 꺾쇠는 보조 기술과 탭 순서에서 뺀다.
+{
+  const bar = $(".settings-tabs"), prev = $(".tabs-more.prev"), next = $(".tabs-more.next");
+  const sync = () => { prev.hidden = bar.scrollLeft <= 1; next.hidden = bar.scrollLeft >= bar.scrollWidth - bar.clientWidth - 1; };
+  bar.addEventListener("scroll", sync, { passive: true });
+  // 탭 줄 바깥 크기는 그대로인데 탭만 넓어지는 때(본문 글자 키우기, 언어 바꾸기)도 다시 잰다.
+  const watch = new ResizeObserver(sync);
+  for (const el of [bar, ...bar.children]) watch.observe(el);
+  prev.onclick = () => bar.scrollBy({ left: -bar.clientWidth * 0.6, behavior: "smooth" });
+  next.onclick = () => bar.scrollBy({ left: bar.clientWidth * 0.6, behavior: "smooth" });
+}
 function showSettingsTab(id) {
   for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
     const on = tab.id === id;
