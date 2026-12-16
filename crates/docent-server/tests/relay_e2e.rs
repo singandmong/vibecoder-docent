@@ -381,8 +381,8 @@ struct Server {
     _dir: tempfile::TempDir,
 }
 
-/// 큰 대화록(사용자 글 4000자 × 40)을 가진 세션 하나와 함께 연다. `relay` 가 있으면 중계 주소와 PWA 주소를 정한다.
-async fn start(relay: Option<&str>) -> Server {
+/// 큰 대화록(사용자 글 4000자 × 40)을 가진 세션 하나와 함께 연다. 중계 주소는 `relay`(시험용 가짜 중계)로 정한다.
+async fn start(relay: &str) -> Server {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path().to_path_buf();
     let session = home.join(".claude/projects/project/session.jsonl");
@@ -392,19 +392,17 @@ async fn start(relay: Option<&str>) -> Server {
         .map(|i| format!("{{\"type\":\"user\",\"uuid\":\"u{i}\",\"cwd\":\"/project\",\"timestamp\":\"2026-01-01T00:{:02}:00Z\",\"message\":{{\"role\":\"user\",\"content\":\"{i} {long}\"}}}}\n", i % 60))
         .collect();
     std::fs::write(&session, lines).unwrap();
-    let mut vars: HashMap<String, String> = [
+    let vars: HashMap<String, String> = [
         ("HOME", home.to_string_lossy().into_owned()),
         ("DOCENT_HOME", home.join("state").to_string_lossy().into_owned()),
         ("DOCENT_PORT", "0".to_string()),
         ("DOCENT_PEERS", String::new()),
+        ("DOCENT_RELAY_URL", relay.to_string()),
+        ("DOCENT_RELAY_APP_URL", "https://app.example/".to_string()),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_string(), v))
     .collect();
-    if let Some(relay) = relay {
-        vars.insert("DOCENT_RELAY_URL".into(), relay.to_string());
-        vars.insert("DOCENT_RELAY_APP_URL".into(), "https://app.example/".into());
-    }
     let get = move |name: &str| vars.get(name).cloned();
     let state = home.join("state");
     std::fs::create_dir_all(&state).unwrap();
@@ -444,19 +442,9 @@ impl Server {
 }
 
 #[tokio::test]
-async fn relay_enable_without_url_returns_400() {
-    let server = start(None).await;
-    let (status, body) = server.http("POST", "/api/relay", r#"{"enabled":true}"#, "").await;
-    assert_eq!(status, 400, "{body:?}");
-    assert!(body.get("error").as_str().is_some());
-    let (status, body) = server.http("GET", "/api/relay", "", "").await;
-    assert_eq!((status, body.get("enabled"), body.get("status")), (200, &JsValue::Bool(false), &JsValue::str("off")));
-}
-
-#[tokio::test]
 async fn non_local_cannot_call_relay_admin_api() {
     let (relay, _) = fake_relay().await;
-    let server = start(Some(&relay)).await;
+    let server = start(&relay).await;
     for extra in ["x-forwarded-for: 100.64.0.2\r\n", "tailscale-user-login: a@example.com\r\n"] {
         assert_eq!(server.http("GET", "/api/relay", "", extra).await.0, 403, "{extra}");
         assert_eq!(server.http("POST", "/api/relay", r#"{"enabled":true}"#, extra).await.0, 403, "{extra}");
@@ -469,7 +457,7 @@ async fn non_local_cannot_call_relay_admin_api() {
 #[tokio::test]
 async fn relay_pair_fetch_stream_block_admin_and_revoke_closes_live() {
     let (relay, room) = fake_relay().await;
-    let server = start(Some(&relay)).await;
+    let server = start(&relay).await;
     let (status, body) = server.http("POST", "/api/relay", r#"{"enabled":true}"#, "").await;
     assert_eq!(status, 200, "{body:?}");
     let state = server.wait_connected().await;

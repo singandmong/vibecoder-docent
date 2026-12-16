@@ -109,3 +109,4 @@
 - [0115 선택 면을 옅게, 선택 표시는 1px 테두리](docs/decisions/0115-quieter-selected-surface.md)
 - [0116 별은 카드 즐겨찾기 한 가지 뜻](docs/decisions/0116-one-star-meaning.md)
 - [0117 글자에서 D 로 바뀌는 점 로고](docs/decisions/0117-dot-logo-intro-animation.md)
+- [0118 휴대폰 연결과 기본 중계 서버](docs/decisions/0118-phone-connect-hosted-relay-default.md)

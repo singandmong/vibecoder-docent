@@ -31,7 +31,7 @@ RELAY_HOST=0.0.0.0 PORT=8787 bun relay/bun-server.ts
 
 ## 4. PC 설정
 
-PC의 Docent가 위 주소를 쓰도록 환경 변수나 `config.json`으로 알려 줍니다.
+따로 정하지 않으면 PC의 Docent는 프로그램에 든 기본 주소(`wss://docent-relay.gisul-worker.workers.dev`, `https://docent-mobile.gisul-worker.workers.dev`)를 씁니다. 직접 띄운 서버를 쓰려면 환경 변수나 `config.json`으로 알려 줍니다.
 
 - `DOCENT_RELAY_URL` 또는 `config.json`의 `relayUrl`: 중계 서버 주소 (예: `wss://docent-relay.example.workers.dev`)
 - `DOCENT_RELAY_APP_URL` 또는 `config.json`의 `relayAppUrl`: 휴대폰 화면 주소 (예: `https://docent.pages.dev`)

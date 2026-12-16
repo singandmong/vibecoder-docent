@@ -115,6 +115,19 @@ The Docent works in Korean, English, and Simplified Chinese (ko, en, zh-CN). Pic
 
 On a phone, connect to the Docent on your computer. The phone does not run omp itself, so the computer must be on. With the same server address and profile, you pick up the web app's Q&A as it is.
 
+### Phone connection (QR)
+
+1. On the computer, open the Docent and turn on **Settings > Connect > Phone connection**.
+2. Scan the QR code with the phone's camera. The page that opens pairs with the computer and works right away.
+
+No login, account, Tailscale, or extra app is needed. The computer and the phone each open an outbound connection to a relay server, and the content is encrypted so that only the two devices can read it. Records and learning memory stay on the computer. Paired devices can be disconnected one by one from the same card (ADR 0118).
+
+- To use it often, choose **Add to Home Screen** in the browser menu. On iPhone, Safari tabs and home screen apps keep separate storage, so in the home screen app make a **new code** on the computer and paste the link from **Copy pairing link** to pair once more.
+- The QR code and the pairing link contain the pairing code. Do not send them to anyone else.
+- The default relay server is `wss://docent-relay.gisul-worker.workers.dev` and the phone page is `https://docent-mobile.gisul-worker.workers.dev`. To use your own, set the `DOCENT_RELAY_URL` and `DOCENT_RELAY_APP_URL` environment variables or `relayUrl` and `relayAppUrl` in `~/.docent/config.json` ([relay/README.md](relay/README.md)).
+
+### Connect over Tailscale
+
 ```sh
 # Computer: start the Docent first
 docent --no-open
@@ -311,6 +324,7 @@ Plain text you send is a question about the followed session, and replying to a 
 
 - Original sessions are read from `~/.omp` and `~/.claude` on each computer. New Q&A, learning memory, and favorites are saved by default in `~/.docent/learning.json` on your computer. The older `questions.jsonl` is read only, as the default profile's past Q&A. A profile is not a login.
 - Card summaries, questions, and answers go to Telegram servers only when you turn on the Telegram bot (`DOCENT_TELEGRAM_TOKEN`). The token is taken only from an environment variable and is never written to a file.
+- The computer opens an outbound connection to the relay server only when you turn on Phone connection. The relay forwards encrypted content without reading or storing it, and sees only connection metadata such as addresses and times.
 - The app listens only on `127.0.0.1` by default. **There is no authentication**, so use `--host tailscale` only on a trusted private network and never expose it with Tailscale Funnel or similar. Viewing a remote session passes the transcript contents between the two computers.
 - `DOCENT_HOME` changes the Docent data folder. `DOCENT_PORT`, `DOCENT_HOST`, and `DOCENT_PEERS` set the port, host, and peers, and `OMP_BIN` sets the omp executable. If `OMP_BIN` is a `.js`, `.mjs`, or `.cjs` file, it runs with the Node in use (the JS entry point of an npm-installed omp, ADR 0062). `TYPESAFE_API_KEY` is an optional environment variable for Jev judgments. Never write secrets in a config file.
 - Do not edit the same data folder from several servers at once. Choosing a profile in this app is not access control, and there is no authentication feature for exposing it externally.

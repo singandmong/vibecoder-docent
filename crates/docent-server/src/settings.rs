@@ -58,10 +58,10 @@ pub struct Settings {
     /// `TYPESAFE_URL`, `TYPESAFE_MODEL`.
     pub jev_config: JevConfig,
     pub open_on_listen: bool,
-    /// 휴대폰 중계 서버의 WebSocket 주소(`ws://` 나 `wss://`). `DOCENT_RELAY_URL`, 없으면 config.json `relayUrl`.
-    pub relay_url: Option<String>,
-    /// 짝짓기 QR 이 여는 PWA 주소. `DOCENT_RELAY_APP_URL`, 없으면 config.json `relayAppUrl`.
-    pub relay_app_url: Option<String>,
+    /// 휴대폰 중계 서버의 WebSocket 주소(`ws://` 나 `wss://`). `DOCENT_RELAY_URL`, 없으면 config.json `relayUrl`, 그것도 없으면 `DEFAULT_RELAY_URL`.
+    pub relay_url: String,
+    /// 짝짓기 QR 이 여는 PWA 주소. `DOCENT_RELAY_APP_URL`, 없으면 config.json `relayAppUrl`, 그것도 없으면 `DEFAULT_RELAY_APP_URL`.
+    pub relay_app_url: String,
 }
 
 /// JS 의 `Number(text)` 중 포트에 쓰이는 꼴: 십진(부호, 소수, 지수)과 접두어 `0x`/`0o`/`0b`(부호 없음). 빈 글은 0, 읽지 못하면 NaN.
@@ -104,6 +104,10 @@ fn env_peers(text: Option<&str>) -> JsObject {
     peers
 }
 
+/// 따로 정하지 않았을 때 쓰는 중계 서버와 휴대폰 화면 주소(ADR 0118).
+pub const DEFAULT_RELAY_URL: &str = "wss://docent-relay.gisul-worker.workers.dev";
+pub const DEFAULT_RELAY_APP_URL: &str = "https://docent-mobile.gisul-worker.workers.dev";
+
 impl Settings {
     pub fn resolve(env: Env, docent_home: PathBuf, config: JsValue) -> Result<Self, String> {
         let port = match env("DOCENT_PORT") {
@@ -120,13 +124,14 @@ impl Settings {
         // host=tailscale 은 loopback 에 더해 테일스케일 주소에도 여는 뜻이다. 테일스케일 주소는 늦게 생길 수 있어 따로 연다.
         let host = if host_input == "tailscale" { "127.0.0.1".to_string() } else { host_input.clone() };
         // 빈 글은 정하지 않은 것과 같다. 끝의 `/` 는 떼어 `<주소>/v1/ws` 로 붙인다.
-        let url = |var: &str, key: &str| {
-            let text = env(var).or_else(|| config.get(key).as_str().map(|v| v.to_utf8_lossy()))?;
-            Some(trim(&text).trim_end_matches('/').to_string()).filter(|v| !v.is_empty())
+        let url = |var: &str, key: &str, default: &str| {
+            let text = env(var).or_else(|| config.get(key).as_str().map(|v| v.to_utf8_lossy())).unwrap_or_default();
+            let text = trim(&text).trim_end_matches('/').to_string();
+            if text.is_empty() { default.to_string() } else { text }
         };
         Ok(Self {
-            relay_url: url("DOCENT_RELAY_URL", "relayUrl"),
-            relay_app_url: url("DOCENT_RELAY_APP_URL", "relayAppUrl"),
+            relay_url: url("DOCENT_RELAY_URL", "relayUrl", DEFAULT_RELAY_URL),
+            relay_app_url: url("DOCENT_RELAY_APP_URL", "relayAppUrl", DEFAULT_RELAY_APP_URL),
             sessions_home: env("HOME").map(PathBuf::from).or_else(|| os_home(env)),
             port: port_of(port).ok_or_else(|| t(home_language(Some(&docent_home)), "server.settings.bad_port").to_string())?,
             env_peers: env_peers(env("DOCENT_PEERS").as_deref()),
@@ -173,6 +178,14 @@ mod tests {
         assert_eq!((e.port, e.host.as_str(), e.host_input.as_str()), (6000, "127.0.0.1", "tailscale"));
         assert_eq!(e.docent_home, PathBuf::from("/s"));
         assert_eq!(e.sessions_home, Some(PathBuf::from("/h")));
+    }
+
+    #[test]
+    fn relay_urls_follow_env_then_config_then_hosted_default() {
+        let d = resolve(&[("HOME", "/h"), ("DOCENT_RELAY_URL", " ")], "{}").unwrap();
+        assert_eq!((d.relay_url.as_str(), d.relay_app_url.as_str()), (DEFAULT_RELAY_URL, DEFAULT_RELAY_APP_URL));
+        let c = resolve(&[("HOME", "/h"), ("DOCENT_RELAY_APP_URL", "https://app.example/")], r#"{"relayUrl":"ws://127.0.0.1:8787/","relayAppUrl":"https://ignored.example"}"#).unwrap();
+        assert_eq!((c.relay_url.as_str(), c.relay_app_url.as_str()), ("ws://127.0.0.1:8787", "https://app.example"));
     }
 
     #[test]
