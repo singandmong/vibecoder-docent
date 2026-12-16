@@ -473,7 +473,7 @@ async fn relay_pair_fetch_stream_block_admin_and_revoke_closes_live() {
     // 릴레이가 변조한 auth 프레임은 암호화 revoked 없이 4400 으로만 닫힌다.
     assert!(matches!(Phone::connect_tampered_auth(&offer).await, Got::Closed(4400)));
 
-    // 틀린 코드는 암호화 revoked 뒤 4401, 맞는 코드로 페어링하는다. 페어링한 뒤 코드는 버려진다.
+    // 틀린 코드는 암호화 revoked 뒤 4401, 맞는 코드로 페어링한다. 페어링한 뒤 코드는 버려진다.
     let dev = SigningKey::random(&mut OsRng);
     assert_eq!(Phone::connect(&offer, &SigningKey::random(&mut OsRng), Some("ZZZZZZZZ")).await.err(), Some(4401));
     let mut phone = Phone::connect(&offer, &dev, Some(&code)).await.expect("paired");
