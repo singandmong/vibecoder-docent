@@ -127,7 +127,7 @@ async fn respond_ask(app: &App, ctx: &Ctx, input: &JsValue) -> Result<Reply> {
     let (mut tx, body) = http_body_util::channel::Channel::<axum::body::Bytes>::new(16);
     let gone = ctx.relay.is_some().then(|| ctx.gone());
     tokio::spawn(async move {
-        // 중계 요청이 멈추면(기기 해지, 휴대폰의 abort) 다음 줄을 기다리지 않고 바로 닫는다. 작업은 계속한다.
+        // 릴레이 요청이 멈추면(기기 해지, 휴대폰의 abort) 다음 줄을 기다리지 않고 바로 닫는다. 작업은 계속한다.
         let forward = async {
             while let Some(line) = lines.recv().await {
                 if tx.send_data(ndjson_line(&line).into()).await.is_err() {
@@ -207,7 +207,7 @@ struct Ctx {
     headers: HeaderMap,
     remote: SocketAddr,
     conn: ConnFd,
-    /// 중계로 온 요청의 끊김 신호(보내는 쪽이 버려지면 끝). 있으면 중계 요청이고 이 컴퓨터의 요청이 아니다.
+    /// 릴레이로 온 요청의 끊김 신호(보내는 쪽이 버려지면 끝). 있으면 릴레이 요청이고 이 컴퓨터의 요청이 아니다.
     relay: Option<watch::Receiver<()>>,
 }
 
@@ -230,7 +230,7 @@ impl Ctx {
         self.relay.is_none() && local_request(self.remote, &self.headers)
     }
 
-    /// 상대가 떠나면 끝난다. 브라우저는 소켓이 닫힐 때, 중계 요청은 요청 작업이 멈출 때(기기 해지, 휴대폰의 abort).
+    /// 상대가 떠나면 끝난다. 브라우저는 소켓이 닫힐 때, 릴레이 요청은 요청 작업이 멈출 때(기기 해지, 휴대폰의 abort).
     fn gone(&self) -> impl Future<Output = ()> + Send + 'static {
         let (conn, relay) = (self.conn, self.relay.clone());
         async move {
@@ -311,7 +311,7 @@ async fn answer(app: &App, ctx: &Ctx, body: Body) -> Reply {
     }
 }
 
-/// 휴대폰 중계로 온 요청(`relay/client.rs`). 허용 경로(`is_relay_allowed`, 정규형만)가 아니면 403. 이 컴퓨터의 요청이 아니므로 `require_local` 은 늘 거절한다.
+/// 모바일 릴레이로 온 요청(`relay/client.rs`). 허용 경로(`is_relay_allowed`, 정규형만)가 아니면 403. 이 컴퓨터의 요청이 아니므로 `require_local` 은 늘 거절한다.
 /// 브라우저가 아니라 Host, sec-fetch-site 가드는 보지 않는다. `cancel` 의 보내는 쪽이 버려지면 열린 SSE, NDJSON 스트림이 닫힌다.
 /// `handle` 처럼 처리는 따로 띄워, 요청이 멈춰도 쓰기는 끝까지 한다.
 pub(crate) async fn dispatch_relay(app: &Arc<App>, method: Method, uri: String, headers: HeaderMap, body: Vec<u8>, cancel: watch::Receiver<()>) -> Reply {
@@ -478,7 +478,7 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             peers::require_local(ctx.local(), lang)?;
             return ok(app.peers.discover().await?);
         }
-        // 휴대폰 중계 설정은 이 컴퓨터의 화면에서만 본다. 짝짓기 코드와 QR 이 들어 있다.
+        // 모바일 릴레이 설정은 이 컴퓨터의 화면에서만 본다. 페어링 코드와 QR 이 들어 있다.
         "/api/relay" if get => {
             peers::require_local(ctx.local(), lang)?;
             return ok(app.relay.status(lang)?);

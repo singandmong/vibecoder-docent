@@ -213,7 +213,7 @@ pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, dea
     if app.settings.host_input == "tailscale" || app.settings.config.get("tailscale") == &JsValue::Bool(true) {
         Share::keep_opening(app.clone());
     }
-    // 설정창에서 켜 둔 휴대폰 중계는 다시 붙는다. 중계 주소가 빠졌으면 꺼진 채로 둔다(설정창에 보인다).
+    // 설정창에서 켜 둔 모바일 릴레이는 다시 붙는다. 릴레이 주소가 빠졌으면 꺼진 채로 둔다(설정창에 보인다).
     if app.settings.config.get("relayEnabled") == &JsValue::Bool(true) {
         let _ = app.relay.start(app);
     }

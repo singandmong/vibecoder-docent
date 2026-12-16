@@ -650,7 +650,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		return top;
 	}
 
-	/** 시작 때와 짝지은 직후. explicit 로 저장된 세션이 있으면 그것을 되살린다. */
+	/** 시작 때와 페어링한 직후. explicit 로 저장된 세션이 있으면 그것을 되살린다. */
 	async function resumeFollow() {
 		if (owner === null || stopped) return;
 		const saved = state.following;
@@ -699,7 +699,7 @@ export function createTelegramBot({ api, config, statePath, pairPath, ports, now
 		const id = message.from.id;
 		if (!Number.isSafeInteger(id)) return false;
 		await ports.saveOwner(id);
-		await rm(pairPath, { force: true }).catch((error) => logError("짝짓기 파일을 지우지 못했어요", error));
+		await rm(pairPath, { force: true }).catch((error) => logError("페어링 파일을 지우지 못했어요", error));
 		if (owner !== id) {
 			// 이전 주인의 작업은 멈추고, 그 출력은 epoch 가 달라 새 주인에게 가지 않는다.
 			const old = active;

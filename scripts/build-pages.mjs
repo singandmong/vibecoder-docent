@@ -1,4 +1,4 @@
-// Cloudflare Pages 용 정적 휴대폰 화면(dist-pages/)을 만든다. 서버 없이 중계(relay) 모드로만 동작한다.
+// Cloudflare Pages 용 정적 휴대폰 화면(dist-pages/)을 만든다. 서버 없이 릴레이(relay) 모드로만 동작한다.
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";

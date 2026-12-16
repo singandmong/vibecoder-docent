@@ -264,7 +264,7 @@ crates/docent-server/src/telegram/bot.rs	docent: 텔레그램 다른 곳에서�
 crates/docent-server/src/telegram/bot.rs	업데이트를 받지 못했어요
 crates/docent-server/src/telegram/bot.rs	서버가 이미 내려가는 중이에요
 crates/docent-server/src/telegram/bot.rs	주인을 저장하지 못했어요
-crates/docent-server/src/telegram/bot.rs	짝짓기 파일을 지우지 못했어요
+crates/docent-server/src/telegram/bot.rs	페어링 파일을 지우지 못했어요
 crates/docent-server/src/telegram/bot.rs	{method} 실패
 crates/docent-server/src/telegram/follow.rs	세션 목록을 읽지 못했어요
 crates/docent-server/src/telegram/follow.rs	서버가 내려가는 중이에요
@@ -303,7 +303,7 @@ crates/docent-tui/src/width.rs	width_tables.rs 의 16진 범위
 crates/docent-tui/src/width.rs	바이트 위치는 글자 경계
 crates/docent-tui/src/width.rs	글자 경계
 
-# 휴대폰 중계(relay): 개발자용 expect, allow 이유, 기기 장부 파일 오류(io::Error 글)
+# 모바일 릴레이(relay): 개발자용 expect, allow 이유, 기기 장부 파일 오류(io::Error 글)
 crates/docent-server/src/relay/crypto.rs	64바이트는 HKDF-SHA256 한도 안이다
 crates/docent-server/src/relay/crypto.rs	계획의 인터페이스(Task 4 가 그대로 쓴다)
 crates/docent-server/src/relay/identity.rs	{file} 를 읽지 못했어요

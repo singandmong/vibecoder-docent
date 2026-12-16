@@ -4,7 +4,7 @@
 Rust 의 봇은 서버의 `App`(허브, 설명 엔진, 설정, peers)을 직접 부르므로 같은 방식은 쓸 수 없다. 그래서 가짜 Telegram 서버, 실제 `App`, 세션 파일, (설명이 필요할 때) 가짜 omp 를 쓰는 바깥 시험으로 옮겼다.
 새 시험은 `crates/docent-server/tests/` 에 있다.
 
-- `telegram_bot.rs` 43개: 짝짓기, 따라가기, 메뉴, 카드, 상태 파일, 오류 처리, 업데이트, 설정. 모델을 부르지 않는다.
+- `telegram_bot.rs` 43개: 페어링, 따라가기, 메뉴, 카드, 상태 파일, 오류 처리, 업데이트, 설정. 모델을 부르지 않는다.
 - `telegram_ask.rs` 13개: 질문, 초안, 대기열, 멈춤, 바로잡기, 카드 버튼, 미리 설명. 가짜 omp(sh 스크립트, 문 파일이 있는 동안 답을 붙든다)를 쓰고 `cfg(unix)` 다.
 - `telegram_common/mod.rs`: 가짜 Bot API 서버, 가짜 업데이트 포트(`FakeUpdates`), 임시 서버 조립.
 - `telegram_api.rs` 8개, `telegram_start.rs` 1개: D1 몫(Bot API 호출, 수명).
@@ -39,11 +39,11 @@ DOCENT_BIN=$CARGO_TARGET_DIR/debug/docent DOCENT_NO_KEYRING=1 \
 | 2 | 266 주인이 아닌 사람과 그룹 채팅은 아무 일도 일으키지 않는다 | 옮김 | bot::strangers_groups_and_foreign_buttons_do_nothing | |
 | 3 | 279 주인이 아닌 계정의 콜백 버튼은 open 도 답도 만들지 않는다 | 옮김 | bot::strangers_groups_and_foreign_buttons_do_nothing | |
 | 4 | 288 맞는 코드로 /start 하면 주인이 저장되고 파일이 지워지고 답 하나와 구독 하나 | 옮김 | bot::pairing_saves_the_owner_removes_the_file_and_answers_once | 구독은 따라가기 상태로 본다 |
-| 5 | 305 틀린 코드와 만료된 코드에는 아무 호출도 하지 않는다 | 겹침 | telegram-server 짝짓기 2개 | |
+| 5 | 305 틀린 코드와 만료된 코드에는 아무 호출도 하지 않는다 | 겹침 | telegram-server 페어링 2개 | |
 | 6 | 316 주인이 코드 없이 /start 하면 도움말 하나 | 옮김 | bot::the_owner_gets_help_for_start_without_a_code | |
-| 7 | 325 다시 짝짓기: 새 주인의 글만 처리되고 이전 주인의 글은 무시 | 옮김 | bot::pairing_again_hands_the_bot_to_the_new_account_and_clears_old_buttons | 이전 주인의 메시지, 버튼, 질문 대상 기록 비움까지 본다 |
-| 8 | 338 다른 계정으로 다시 짝짓기하면 진행 중인 설명을 멈추고 그 출력이 새 계정에 가지 않는다 | 옮김 | ask::pairing_a_new_account_cancels_the_explanation_and_drops_its_output | |
-| 9 | 368 다시 짝짓기한 뒤 늦게 끝난 open 의 오류와 던진 오류는 아무도 받지 못한다 | 뺌 | | `open` 을 던지게 하는 포트가 없다. 늦게 끝난 결과를 버리는 규칙(`epoch` 검사)은 8번이 지킨다 |
+| 7 | 325 다시 페어링: 새 주인의 글만 처리되고 이전 주인의 글은 무시 | 옮김 | bot::pairing_again_hands_the_bot_to_the_new_account_and_clears_old_buttons | 이전 주인의 메시지, 버튼, 질문 대상 기록 비움까지 본다 |
+| 8 | 338 다른 계정으로 다시 페어링하면 진행 중인 설명을 멈추고 그 출력이 새 계정에 가지 않는다 | 옮김 | ask::pairing_a_new_account_cancels_the_explanation_and_drops_its_output | |
+| 9 | 368 다시 페어링한 뒤 늦게 끝난 open 의 오류와 던진 오류는 아무도 받지 못한다 | 뺌 | | `open` 을 던지게 하는 포트가 없다. 늦게 끝난 결과를 버리는 규칙(`epoch` 검사)은 8번이 지킨다 |
 | 10 | 393 자동 따라가기: 시작하면 첫 세션을 구독하고 첫 항목이 바뀌면 옮기며 안내 | 바뀜 | bot::without_a_choice_nothing_is_followed_and_no_card_is_sent, bot::a_newer_session_does_not_take_over_the_chosen_one, bot::an_old_automatic_choice_is_dropped_once_with_a_notice | ADR 0099: 자동 따라가기를 없앴다. 고른 세션만 따라간다 |
 | 11 | 409 옛 s: 버튼은 계속 동작하고, 직접 고르면 고정되어 옮기지 않는다 | 옮김 | bot::an_old_pick_button_still_works_and_the_old_auto_button_stops_following, bot::the_session_menu_drills_down_goes_back_and_pins_the_choice | ADR 0099: 옛 자동 버튼은 따라가기 멈추기 |
 | 12 | 430 자동 따라가기와 첫 연결은 자동 실행 세션을 건너뛴다 | 바뀜 | bot::pairing_saves_the_owner_removes_the_file_and_answers_once | ADR 0099: 첫 연결은 아무것도 따라가지 않고 세션 메뉴를 띄운다 |

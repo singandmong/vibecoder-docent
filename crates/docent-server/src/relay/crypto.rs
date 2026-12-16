@@ -138,12 +138,12 @@ pub fn accept_hello(pc: &PcIdentity, hello_bytes: &[u8]) -> Result<(Vec<u8>, E2e
     Ok((welcome.into_bytes(), E2eeSession::new(c2p, p2c), nonce_p, nonce_c))
 }
 
-/// 복호화한 `auth` 프레임. 등록 여부와 짝짓기 코드 확인은 부르는 쪽 몫이다.
+/// 복호화한 `auth` 프레임. 등록 여부와 페어링 코드 확인은 부르는 쪽 몫이다.
 #[derive(Debug)]
 pub struct AuthPayload {
     pub dev_pub: [u8; 65],
     pub dev_name: String,
-    /// 처음 짝지을 때만 온다. 8글자.
+    /// 처음 페어링할 때만 온다. 8글자.
     pub pair_code: Option<String>,
 }
 

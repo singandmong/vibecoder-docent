@@ -1,4 +1,4 @@
-//! 중계로 들어온 요청이 부를 수 있는 경로(스펙 4.3절 23개). 정확히 같아야 하고, `PATCH /api/profiles/:id` 만 한 마디 `:id` 를 받는다.
+//! 릴레이로 들어온 요청이 부를 수 있는 경로(스펙 4.3절 23개). 정확히 같아야 하고, `PATCH /api/profiles/:id` 만 한 마디 `:id` 를 받는다.
 use axum::http::Method;
 
 use crate::http::pathname;

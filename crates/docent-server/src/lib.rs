@@ -78,7 +78,7 @@ pub struct App {
     pub peers: Peers,
     /// 듣는 주소와 테일스케일 공유.
     pub share: Share,
-    /// 휴대폰 중계(`/api/relay*`)와 중계 연결 워커.
+    /// 모바일 릴레이(`/api/relay*`)와 릴레이 연결 워커.
     pub relay: Arc<relay::RelayManager>,
     /// 준비 줄에 쓰는 프롬프트 파일.
     pub prompt: PathBuf,

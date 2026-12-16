@@ -1,5 +1,5 @@
-//! 휴대폰 중계(Task 4). 인프로세스 가짜 중계(`relay/core.ts` 와 같은 규격)와 가짜 휴대폰으로
-//! 짝짓기, 암호화 채널 위 요청과 큰 응답 쪼개기, 관리 경로 차단, 해지 즉시 끊김을 본다. 포트는 모두 0 으로 연다.
+//! 모바일 릴레이(Task 4). 인프로세스 가짜 릴레이(`relay/core.ts` 와 같은 규격)와 가짜 휴대폰으로
+//! 페어링, 암호화 채널 위 요청과 큰 응답 쪼개기, 관리 경로 차단, 해지 즉시 끊김을 본다. 포트는 모두 0 으로 연다.
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -50,7 +50,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap()
 }
 
-// ---- 가짜 중계 ----
+// ---- 가짜 릴레이 ----
 
 #[derive(Default)]
 struct Room {
@@ -134,7 +134,7 @@ async fn pc_side(ws: WebSocketStream<TcpStream>, server_id: String, room: Arc<Mu
                     }
                 }
                 Some(Ok(Message::Binary(b))) if b.len() >= 16 => {
-                    assert!(b.len() <= 65536 + 16, "PC 프레임 {} 바이트는 중계 한도(64 KiB)를 넘는다", b.len());
+                    assert!(b.len() <= 65536 + 16, "PC 프레임 {} 바이트는 릴레이 한도(64 KiB)를 넘는다", b.len());
                     let id: [u8; 16] = b[..16].try_into().unwrap();
                     if let Some(phone) = lock(&room).phones.get(&id) {
                         let _ = phone.send(Message::binary(b[16..].to_vec()));
@@ -381,7 +381,7 @@ struct Server {
     _dir: tempfile::TempDir,
 }
 
-/// 큰 대화록(사용자 글 4000자 × 40)을 가진 세션 하나와 함께 연다. 중계 주소는 `relay`(시험용 가짜 중계)로 정한다.
+/// 큰 대화록(사용자 글 4000자 × 40)을 가진 세션 하나와 함께 연다. 릴레이 주소는 `relay`(시험용 가짜 릴레이)로 정한다.
 async fn start(relay: &str) -> Server {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path().to_path_buf();
@@ -470,10 +470,10 @@ async fn relay_pair_fetch_stream_block_admin_and_revoke_closes_live() {
     let offer = offer_of(&offer_url);
     assert_eq!((offer.code.as_str(), offer.relay.as_str(), offer.sid.as_str()), (code.as_str(), relay.as_str(), text(&state, "serverId").as_str()));
 
-    // 중계가 변조한 auth 프레임은 암호화 revoked 없이 4400 으로만 닫힌다.
+    // 릴레이가 변조한 auth 프레임은 암호화 revoked 없이 4400 으로만 닫힌다.
     assert!(matches!(Phone::connect_tampered_auth(&offer).await, Got::Closed(4400)));
 
-    // 틀린 코드는 암호화 revoked 뒤 4401, 맞는 코드로 짝짓는다. 짝지은 뒤 코드는 버려진다.
+    // 틀린 코드는 암호화 revoked 뒤 4401, 맞는 코드로 페어링하는다. 페어링한 뒤 코드는 버려진다.
     let dev = SigningKey::random(&mut OsRng);
     assert_eq!(Phone::connect(&offer, &SigningKey::random(&mut OsRng), Some("ZZZZZZZZ")).await.err(), Some(4401));
     let mut phone = Phone::connect(&offer, &dev, Some(&code)).await.expect("paired");
@@ -509,7 +509,7 @@ async fn relay_pair_fetch_stream_block_admin_and_revoke_closes_live() {
         let res = phone.request(10 + i as u32, method, path, (!body.is_empty()).then_some(body)).await;
         assert_eq!(res.status, 403, "{method} {path}");
     }
-    assert_eq!(server.http("GET", "/api/relay", "", "").await.1.get("enabled"), &JsValue::Bool(true), "중계로 온 끄기 요청은 듣지 않는다");
+    assert_eq!(server.http("GET", "/api/relay", "", "").await.1.get("enabled"), &JsValue::Bool(true), "릴레이로 온 끄기 요청은 듣지 않는다");
 
     // 열린 라이브 스트림은 PC 에서 기기를 해지하면 1초 안에 끝난다(휴대폰 소켓 4401, 서버 쪽 구독도 정리).
     phone.open(20, "GET", &format!("/api/live?id={SESSION}"), None).await;

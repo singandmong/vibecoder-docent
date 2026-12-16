@@ -1,4 +1,4 @@
-//! 짝짓기 코드(`telegram-pair.json`). `docent telegram pair` 가 쓰고 서버가 읽는다. 10분 동안만 쓸 수 있고, 짝짓기가 끝나면 지운다.
+//! 페어링 코드(`telegram-pair.json`). `docent telegram pair` 가 쓰고 서버가 읽는다. 10분 동안만 쓸 수 있고, 페어링이 끝나면 지운다.
 use std::io;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};

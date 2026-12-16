@@ -179,7 +179,7 @@ async function runPair(f) {
 	return match[1];
 }
 
-test("짝짓기: pair 명령의 코드로 /start 하면 config.json 에 주인이 저장된다", async (t) => {
+test("페어링: pair 명령의 코드로 /start 하면 config.json 에 주인이 저장된다", async (t) => {
 	const api = await fakeTelegram(t);
 	const f = await fixture(t, withBot(api));
 	await started(f);
@@ -192,7 +192,7 @@ test("짝짓기: pair 명령의 코드로 /start 하면 config.json 에 주인�
 	assert.equal(f.serverOutput().includes(code), false);
 });
 
-test("짝짓기: 만료된 코드는 저장하지 않는다", async (t) => {
+test("페어링: 만료된 코드는 저장하지 않는다", async (t) => {
 	const api = await fakeTelegram(t);
 	const f = await fixture(t, withBot(api));
 	await started(f);
@@ -204,7 +204,7 @@ test("짝짓기: 만료된 코드는 저장하지 않는다", async (t) => {
 	assert.equal(api.count("sendMessage"), 0);
 });
 
-test("짝짓기: 틀린 코드는 저장하지 않고 답하지 않는다", async (t) => {
+test("페어링: 틀린 코드는 저장하지 않고 답하지 않는다", async (t) => {
 	const api = await fakeTelegram(t);
 	const f = await fixture(t, withBot(api));
 	await started(f);

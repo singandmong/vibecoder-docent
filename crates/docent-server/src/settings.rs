@@ -58,9 +58,9 @@ pub struct Settings {
     /// `TYPESAFE_URL`, `TYPESAFE_MODEL`.
     pub jev_config: JevConfig,
     pub open_on_listen: bool,
-    /// 휴대폰 중계 서버의 WebSocket 주소(`ws://` 나 `wss://`). `DOCENT_RELAY_URL`, 없으면 config.json `relayUrl`, 그것도 없으면 `DEFAULT_RELAY_URL`.
+    /// 모바일 릴레이 서버의 WebSocket 주소(`ws://` 나 `wss://`). `DOCENT_RELAY_URL`, 없으면 config.json `relayUrl`, 그것도 없으면 `DEFAULT_RELAY_URL`.
     pub relay_url: String,
-    /// 짝짓기 QR 이 여는 PWA 주소. `DOCENT_RELAY_APP_URL`, 없으면 config.json `relayAppUrl`, 그것도 없으면 `DEFAULT_RELAY_APP_URL`.
+    /// 페어링 QR 이 여는 PWA 주소. `DOCENT_RELAY_APP_URL`, 없으면 config.json `relayAppUrl`, 그것도 없으면 `DEFAULT_RELAY_APP_URL`.
     pub relay_app_url: String,
 }
 
@@ -104,7 +104,7 @@ fn env_peers(text: Option<&str>) -> JsObject {
     peers
 }
 
-/// 따로 정하지 않았을 때 쓰는 중계 서버와 휴대폰 화면 주소(ADR 0118).
+/// 따로 정하지 않았을 때 쓰는 릴레이 서버와 휴대폰 화면 주소(ADR 0118).
 pub const DEFAULT_RELAY_URL: &str = "wss://docent-relay.gisul-worker.workers.dev";
 pub const DEFAULT_RELAY_APP_URL: &str = "https://docent-mobile.gisul-worker.workers.dev";
 

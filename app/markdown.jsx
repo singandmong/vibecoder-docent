@@ -92,6 +92,9 @@ function render(entry) {
 }
 
 /** 같은 요소에 다시 부르면 root 를 새로 만들지 않고 다시 그린다. 스트리밍 중 내용이 한 프레임 비어 대화창이 떨리던 것을 막는다. */
+// 화면 아이콘도 이 묶음에 함께 싣는다(정적 파일을 늘리지 않으려고). 불러오는 순간 정적 마크업의 아이콘 자리를 채운다.
+export { icon } from "./icons.mjs";
+
 export function mountMarkdown(element, text, options = {}) {
   let entry = mounts.get(element);
   if (!entry) {

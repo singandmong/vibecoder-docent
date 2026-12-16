@@ -110,3 +110,4 @@
 - [0116 별은 카드 즐겨찾기 한 가지 뜻](docs/decisions/0116-one-star-meaning.md)
 - [0117 글자에서 D 로 바뀌는 점 로고](docs/decisions/0117-dot-logo-intro-animation.md)
 - [0118 휴대폰 연결과 기본 중계 서버](docs/decisions/0118-phone-connect-hosted-relay-default.md)
+- [0119 Kubai 아이콘과 모바일 연결 용어](docs/decisions/0119-kubai-icons-and-mobile-terms.md)

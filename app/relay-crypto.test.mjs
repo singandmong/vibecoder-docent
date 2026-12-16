@@ -1,4 +1,4 @@
-// 휴대폰 중계의 브라우저 쪽(app/relay-crypto.mjs, app/relay-transport.mjs). Node 내장 crypto.subtle 로 돈다.
+// 모바일 릴레이의 브라우저 쪽(app/relay-crypto.mjs, app/relay-transport.mjs). Node 내장 crypto.subtle 로 돈다.
 // 가짜 PC 는 crates/docent-server/src/relay/crypto.rs 의 바이트 규격을 이 파일에서 따로 이어 붙여 검증한다(모듈 코드를 다시 쓰지 않는다).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -24,7 +24,7 @@ const offerLink = (json) => `https://app.test/#offer=${b64u(enc.encode(JSON.stri
 
 test("rejects_forged_offer_where_sid_does_not_match_pub", async () => {
 	const pc = await pcIdentity(), other = await pcIdentity();
-	// 중계나 링크를 바꾼 사람이 자기 공개키를 넣고 원래 sid 를 남긴 경우.
+	// 릴레이나 링크를 바꾼 사람이 자기 공개키를 넣고 원래 sid 를 남긴 경우.
 	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { pub: b64u(other.pub) }))));
 	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { sid: other.sid }))));
 	await assert.rejects(parseAndVerifyOffer(offerLink(offerJson(pc, { sid: "0".repeat(32) }))));
@@ -47,7 +47,7 @@ test("parses_valid_offer_from_fragment", async () => {
 	assert.deepEqual(await parseAndVerifyOffer(link), want);
 	assert.deepEqual(await parseAndVerifyOffer(link.slice(link.indexOf("#"))), want, "location.hash");
 	assert.deepEqual(await parseAndVerifyOffer(`  ${link}\n`), want, "붙여 넣은 링크의 앞뒤 빈칸");
-	// 짝지은 뒤 저장하는 offer 에는 코드가 없다.
+	// 페어링한 뒤 저장하는 offer 에는 코드가 없다.
 	const { code, ...paired } = want;
 	assert.equal(code, "01ABCDEF");
 	assert.deepEqual(await parseAndVerifyOffer(offerLink(paired)), paired);
@@ -61,7 +61,7 @@ test("device_key_is_non_extractable_and_reused", async () => {
 	assert.equal(await getOrCreateDeviceKey(memory), first);
 });
 
-/** 중계 서버와 PC 를 한데 흉내 낸다. 휴대폰 소켓마다 hello, welcome, auth, auth_ok 뒤 요청을 `handle` 로 넘긴다. */
+/** 릴레이 서버와 PC 를 한데 흉내 낸다. 휴대폰 소켓마다 hello, welcome, auth, auth_ok 뒤 요청을 `handle` 로 넘긴다. */
 function fakeRelay(pc, handle, { rejectAuth = false } = {}) {
 	const relay = { sockets: [], auths: [], frames: [], senders: [] };
 	relay.Socket = class {
@@ -191,7 +191,7 @@ test("relay_fetch_streams_chunks_and_handles_abort_and_4401_revoke", async () =>
 	assert.equal(tooLargeEnvelope.status, 413);
 	assert.equal(relay.sockets.length, 1, "한도 초과 요청은 소켓을 끊지 않는다");
 
-	// PC 가 다시 켜지면(1012) 다음 요청이 새로 붙는다. 짝지은 뒤라 코드는 보내지 않는다.
+	// PC 가 다시 켜지면(1012) 다음 요청이 새로 붙는다. 페어링한 뒤라 코드는 보내지 않는다.
 	relay.sockets[0].close(1012);
 	await new Promise((r) => setTimeout(r, 20));
 	const again = await relayFetch(new URL("https://app.test/api/ask"), { method: "POST", body: "{}" });
@@ -199,7 +199,7 @@ test("relay_fetch_streams_chunks_and_handles_abort_and_4401_revoke", async () =>
 	assert.equal(relay.sockets.length, 2);
 	assert.equal("pairCode" in relay.auths[1], false);
 
-	// 중계가 혼자 평문 4401 로 닫아도(PC 암호화 revoked 없음) 짝짓기를 지우지 않고 다시 붙을 수 있다.
+	// 릴레이가 혼자 평문 4401 로 닫아도(PC 암호화 revoked 없음) 페어링을 지우지 않고 다시 붙을 수 있다.
 	relay.sockets[1].close(4401);
 	await new Promise((r) => setTimeout(r, 20));
 	assert.equal(revokedCalls, 0);
@@ -248,12 +248,12 @@ test("handshake_authenticated_revoke_calls_onRevoked", async () => {
 test("handshake_rejects_welcome_signed_by_another_key", async () => {
 	const pc = await pcIdentity(), impostor = await pcIdentity();
 	const offer = await parseAndVerifyOffer(offerLink(offerJson(pc)));
-	// 중계가 PC 인 척 자기 키로 welcome 에 서명한다.
+	// 릴레이가 PC 인 척 자기 키로 welcome 에 서명한다.
 	const relay = fakeRelay({ ...impostor, sid: pc.sid }, () => {});
 	const deviceKey = await getOrCreateDeviceKey({ async get() {}, async set() {} });
 	const relayFetch = createRelayFetch(offer, { deviceKey, deviceName: "iPhone", WebSocket: relay.Socket });
 	await assert.rejects(relayFetch(new URL("https://app.test/api/sessions")));
-	assert.equal(relay.auths.length, 0, "auth(짝짓기 코드)는 검증 전에 나가지 않는다");
+	assert.equal(relay.auths.length, 0, "auth(페어링 코드)는 검증 전에 나가지 않는다");
 });
 
 test("interop_with_rust_docent_server_e2ee", async () => {

@@ -322,7 +322,7 @@ test("주인이 코드 없이 /start 하면 도움말 하나를 받는다", asyn
 	assert.ok(texts[0].includes("/session") && texts[0].includes("/stop"));
 });
 
-test("다시 짝짓기: 새 주인의 글만 처리되고 이전 주인의 글은 무시된다", async (t) => {
+test("다시 페어링: 새 주인의 글만 처리되고 이전 주인의 글은 무시된다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	await writeFile(h.pairPath, JSON.stringify({ code: CODE, expiresAt: T0 + 600_000 }));
@@ -335,7 +335,7 @@ test("다시 짝짓기: 새 주인의 글만 처리되고 이전 주인의 글�
 	assert.equal(h.ports.opens[0].question, "새 주인의 질문");
 });
 
-test("다른 계정으로 다시 짝짓기하면 진행 중인 설명을 멈추고 그 출력이 새 계정에 가지 않는다", async (t) => {
+test("다른 계정으로 다시 페어링하면 진행 중인 설명을 멈추고 그 출력이 새 계정에 가지 않는다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	await h.send(h.msg("42번의 비밀 질문"));
@@ -365,7 +365,7 @@ test("다른 계정으로 다시 짝짓기하면 진행 중인 설명을 멈추�
 	assert.ok(final.params.text.includes("결론이에요"));
 });
 
-test("다른 계정으로 다시 짝짓기한 뒤 늦게 끝난 open 의 오류와 던진 오류는 아무도 받지 못한다", async (t) => {
+test("다른 계정으로 다시 페어링한 뒤 늦게 끝난 open 의 오류와 던진 오류는 아무도 받지 못한다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
 	const gates = [];

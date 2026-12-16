@@ -48,7 +48,7 @@ flowchart TD
 | `serve` (숨김) | 서버를 앞에서 실행. 시험 도우미 `DOCENT_BIN` 이 쓴다 |
 | `start`, `stop`, `open` | 서버 켜기, 끄기, 브라우저 열기. `start` 는 서비스 정의가 있고 `--port/--host/--peer` 옵션이 없고 다른 `DOCENT_PORT`/`DOCENT_HOME` 이 주어지지 않았을 때만 서비스를 켜고, 그 밖에는 0.x 처럼 떼어 낸 백그라운드 프로세스로 띄운다. `stop` 은 `/api/health` 의 pid 로 관리 서비스를 찾아(`launchctl list` 의 PID 열, `systemctl --user status <pid>`) 그 이름으로 이번 로그인 동안 서비스를 멈추고 "`service uninstall` 이 영구로 끈다"고 알린다. 못 찾으면 SIGTERM 을 보내고 보고한다 |
 | `tui` | 0.x 의 `docent-tui`(`bin/docent-tui.mjs`)와 같다(0.x `docent` 에는 `tui` 하위 명령이 없었다). 떠 있는 서버에만 붙는다. 서버를 켜는 방법을 알려 줄 수는 있지만 직접 켜지 않는다 |
-| `mobile`, `herdr`, `telegram pair` | 휴대폰 접속, Herdr 연동, 텔레그램 짝짓기 |
+| `mobile`, `herdr`, `telegram pair` | 휴대폰 접속, Herdr 연동, 텔레그램 페어링 |
 | `doctor`, `update`, `install-omp` | 점검, 업데이트, omp 확장 설치 |
 | `service install\|uninstall\|status` | LaunchAgent, systemd 사용자 유닛, Windows 로그인 시작 |
 | `setup`, `secret set`, `uninstall` | 첫 설정, 비밀값 저장, 제거 |
@@ -79,7 +79,7 @@ flowchart TD
    - `requestSignature` 도 1번의 직렬화기를 쓴다. 저장된 요청을 다시 보내도 같은 서명이 나와야 한다.
    - 자르기 상한은 골든이 정한다. 예: 사용자 4000, 시스템 1500, 도구 인자 100, 제목 60, Antigravity 제목 80 과 도구 결과 300, 첫 줄 140, 질문 1500, 선택지 400, 사건 머리 600, Claude 하위 에이전트 300, 400, 8000, 3000, 4000, `FOCUS_MAX` 7800, trim `MAX_CHARS` 120000.
 5. **저장 파일:** 모르는 필드를 잃지 않게 `serde_json::Value` 로 감싼다(디스크 파일만. API 입력은 엄격하게 둔다. 예: PATCH profiles 는 모르는 필드를 거절). 원자 교체(임시 파일, fsync, rename, Windows 재시도 20회). 프로세스 하나가 순서대로 쓴다.
-   - 파일: `learning.json`, `config.json`, `telegram.json`, `telegram-pair.json`(CLI 가 쓰고 서버가 읽는다. 10분 뒤 만료, 짝짓기가 끝나면 삭제, 0600), `questions.jsonl`(읽기 전용, 깨진 줄은 건너뜀), `server.log`. `legacyKeywords`, `favorites`, `sessionPrefs` 는 파일이 아니라 `learning.json` 의 필드다.
+   - 파일: `learning.json`, `config.json`, `telegram.json`, `telegram-pair.json`(CLI 가 쓰고 서버가 읽는다. 10분 뒤 만료, 페어링이 끝나면 삭제, 0600), `questions.jsonl`(읽기 전용, 깨진 줄은 건너뜀), `server.log`. `legacyKeywords`, `favorites`, `sessionPrefs` 는 파일이 아니라 `learning.json` 의 필드다.
    - 읽을 때 바로잡기: 옛 프로필의 `autoExplain ??= true`(새 프로필은 false), `compactAnswerCopies`.
    - 출력 모양: `learning.json` 은 한 줄 compact + LF, `config.json`, `telegram.json`, `telegram-pair.json` 은 2칸 들여쓰기 + LF.
    - `learning.json` 이 깨졌으면 시끄럽게 실패하고 깨진 동안 덮어쓰지 않는다. `config.json` 과 `telegram.json` 은 기본값으로 물러난다.

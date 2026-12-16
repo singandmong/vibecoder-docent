@@ -1,4 +1,4 @@
-//! 중계 서버로 나가는 WebSocket 하나(`relay/core.ts` 규격)와 그 위의 휴대폰들.
+//! 릴레이 서버로 나가는 WebSocket 하나(`relay/core.ts` 규격)와 그 위의 휴대폰들.
 //! - 연결: `<relayUrl>/v1/ws?server_id=<32hex>&role=pc&v=1`, `challenge` 에 `proof`(서명 `serverId \0 nonce \0 docent-relay-proof-v1`), `ready`.
 //!   끊기면 1초에서 30초까지 두 배씩 기다렸다 다시 붙는다. 25초마다 `{"type":"ping"}`, 30초 안에 `pong` 이 없으면 끊고 다시 붙는다.
 //! - 휴대폰: 이진 프레임 `[phoneId 16B][내용]`. `phone_open` 마다 작업 하나가 `hello`/`welcome`/`auth` 뒤 암호화 채널로 요청을 받는다.
@@ -37,10 +37,10 @@ const MIN_STABLE: Duration = Duration::from_secs(30);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(15);
 /// 연결과 PC 증명, 휴대폰의 `hello`+`auth` 를 기다리는 한도.
 const HANDSHAKE: Duration = Duration::from_secs(10);
-/// 중계 프레임 상한(128 KiB) + 휴대폰 식별자(16 B). 비신뢰 중계의 큰 프레임 버퍼링을 막는다.
+/// 릴레이 프레임 상한(128 KiB) + 휴대폰 식별자(16 B). 비신뢰 릴레이의 큰 프레임 버퍼링을 막는다.
 const MAX_WIRE_FRAME: usize = 128 * 1024 + 16;
 const MAX_PHONES: usize = 16;
-/// 암호화 전 `chunk` 하나의 본문 상한. base64 와 JSON, 암호 꼬리를 더해도 중계 프레임 한도(128 KiB) 안이다.
+/// 암호화 전 `chunk` 하나의 본문 상한. base64 와 JSON, 암호 꼬리를 더해도 릴레이 프레임 한도(128 KiB) 안이다.
 const CHUNK: usize = 32 * 1024;
 /// 휴대폰 하나에 쌓아 둘 수 있는 들어온 프레임 수. 넘치면 그 휴대폰만 끊는다(연결 전체가 한 휴대폰 때문에 서지 않게).
 const PHONE_QUEUE: usize = 64;
@@ -221,7 +221,7 @@ impl PhoneCtx {
     }
 }
 
-/// 휴대폰 하나. 끊을 이유(닫기 코드)가 있으면 중계에 알린다. 휴대폰이 먼저 떠났으면 알릴 것이 없다. 끝나면 `(phoneId, seq)` 를 돌려준다.
+/// 휴대폰 하나. 끊을 이유(닫기 코드)가 있으면 릴레이에 알린다. 휴대폰이 먼저 떠났으면 알릴 것이 없다. 끝나면 `(phoneId, seq)` 를 돌려준다.
 async fn phone(ctx: PhoneCtx, inbound: mpsc::Receiver<Vec<u8>>, seq: u64) -> ([u8; 16], u64) {
     if let Some(code) = phone_session(&ctx, inbound).await {
         let _ = ctx.out.send(close_message(&ctx.id, code)).await;
@@ -241,7 +241,7 @@ async fn phone_session(ctx: &PhoneCtx, mut inbound: mpsc::Receiver<Vec<u8>>) -> 
         Ok(frame) => frame?,
         Err(_) => return Some(BAD),
     };
-    // 중계가 변조한 auth 프레임에 암호화 revoked 를 보내면 중계가 짝짓기를 지울 수 있게 되므로, 복호화·서명 실패는 BAD(4400) 로만 끊는다.
+    // 릴레이가 변조한 auth 프레임에 암호화 revoked 를 보내면 릴레이가 페어링을 지울 수 있게 되므로, 복호화·서명 실패는 BAD(4400) 로만 끊는다.
     let Ok(plain) = e2ee.decrypt(&auth) else { return Some(BAD) };
     let Ok(auth) = verify_device_auth(&plain, &ctx.identity.server_id, &nonce_p, &nonce_c) else { return Some(BAD) };
     // 기기 장부는 디스크에 바로 쓴다. 비동기 작업자를 막지 않게 따로 돈다.
