@@ -1206,6 +1206,22 @@
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
     <!-- data-pc-only: 서버를 켠 컴퓨터의 화면에서만 쓰는 카드. 휴대폰 중계 화면에서는 숨긴다. -->
     <section class="set-card" data-pc-only>
+      <h3>{{t:settings.relay.title}}</h3>
+      <label class="auto"><input type="checkbox" class="switch" id="relayEnabled" disabled> {{t:settings.relay.switch}}</label>
+      <p class="notice">{{t:settings.relay.notice}}</p>
+      <p id="relayStatus" class="notice" role="status"></p>
+      <div id="relayOffer" class="relay-offer" hidden>
+        <div id="relayQr" class="relay-qr" role="img" aria-label="{{t:settings.relay.qr}}"></div>
+        <div><span class="notice">{{t:settings.relay.code}}</span><strong id="relayCode" class="relay-code"></strong><span id="relayExpires" class="notice"></span></div>
+      </div>
+      <div id="relayActions" class="relay-actions" hidden>
+        <button id="relayNewCode" class="control" type="button">{{t:settings.relay.new_code}}</button>
+        <button id="relayCopy" class="control" type="button">{{t:settings.relay.copy}}</button>
+      </div>
+      <ul id="relayDevices" class="peer-list" aria-label="{{t:settings.relay.devices}}"></ul>
+      <p id="relayNotice" class="notice" role="status"></p>
+    </section>
+    <section class="set-card" data-pc-only>
       <h3>{{t:web.machine.title}}</h3>
       <p class="notice">{{t:web.machine.notice}}</p>
       <form id="machineForm" class="peer-form">
@@ -1235,22 +1251,6 @@
         <button class="control" type="submit">{{t:settings.peers.connect}}</button>
       </form>
       <p id="peerNotice" class="notice" role="status"></p>
-    </section>
-    <section class="set-card" data-pc-only>
-      <h3>{{t:settings.relay.title}}</h3>
-      <label class="auto"><input type="checkbox" class="switch" id="relayEnabled" disabled> {{t:settings.relay.switch}}</label>
-      <p class="notice">{{t:settings.relay.notice}}</p>
-      <p id="relayStatus" class="notice" role="status"></p>
-      <div id="relayOffer" class="relay-offer" hidden>
-        <div id="relayQr" class="relay-qr" role="img" aria-label="{{t:settings.relay.qr}}"></div>
-        <div><span class="notice">{{t:settings.relay.code}}</span><strong id="relayCode" class="relay-code"></strong><span id="relayExpires" class="notice"></span></div>
-      </div>
-      <div id="relayActions" class="relay-actions" hidden>
-        <button id="relayNewCode" class="control" type="button">{{t:settings.relay.new_code}}</button>
-        <button id="relayCopy" class="control" type="button">{{t:settings.relay.copy}}</button>
-      </div>
-      <ul id="relayDevices" class="peer-list" aria-label="{{t:settings.relay.devices}}"></ul>
-      <p id="relayNotice" class="notice" role="status"></p>
     </section>
     <section id="relayPairedCard" class="set-card" hidden>
       <h3>{{t:settings.relay.paired_title}}</h3>
@@ -1310,18 +1310,7 @@
 <dialog id="pairing" aria-labelledby="pairingTitle">
   <header><h2 id="pairingTitle">{{t:web.pair.title}}</h2></header>
   <div class="settings-cards">
-    <section id="pairInstall" class="set-card" hidden>
-      <h3>{{t:web.pair.install_title}}</h3>
-      <p class="notice">{{t:web.pair.install_notice}}</p>
-      <ol class="set-list">
-        <li>{{t:web.pair.install_li1}}</li>
-        <li>{{t:web.pair.install_li2}}</li>
-        <li>{{t:web.pair.install_li3}}</li>
-      </ol>
-      <button id="pairCopy" class="control" type="button">{{t:settings.relay.copy}}</button>
-      <p id="pairCopyStatus" class="notice" role="status"></p>
-    </section>
-    <section id="pairLink" class="set-card" hidden>
+    <section id="pairLink" class="set-card">
       <h3>{{t:web.pair.link_title}}</h3>
       <p class="notice">{{t:web.pair.link_notice}}</p>
       <form id="pairForm" class="peer-form">
@@ -1474,31 +1463,19 @@ async function copyText(text, status) {
 /** 짝지은 컴퓨터로 가는 fetch. 없으면 짝짓기 창을 띄우고 짝지을 때까지 기다린다. PC 가 암호화 채널로 해지하면 저장을 지우고 짝짓기 창으로 돌아간다. */
 async function relayConnect() {
   for (const card of document.querySelectorAll("[data-pc-only]")) card.hidden = true;
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const safariTab = ios && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
-  const openDialog = (installOnly) => {
+  const openDialog = () => {
     const dialog = $("#pairing");
-    $("#pairInstall").hidden = !installOnly;
-    $("#pairLink").hidden = installOnly;
     dialog.oncancel = (event) => event.preventDefault();
     if (!dialog.open) dialog.showModal();
     return dialog;
   };
-  if (safariTab) {
-    openDialog(true);
-    const link = OFFER_HASH && location.origin + location.pathname + OFFER_HASH;
-    $("#pairCopy").hidden = !link;
-    $("#pairCopyStatus").textContent = link ? "" : t("web.pair.need_qr");
-    $("#pairCopy").onclick = () => copyText(link, $("#pairCopyStatus"));
-    return new Promise(() => {});
-  }
 
   let createRelayFetch, b64u, getOrCreateDeviceKey, parseAndVerifyOffer, deviceKey;
   try {
     [{ createRelayFetch }, { b64u, getOrCreateDeviceKey, parseAndVerifyOffer }] = await Promise.all([import("/relay-transport.mjs"), import("/relay-crypto.mjs")]);
     deviceKey = await getOrCreateDeviceKey();
   } catch (e) {
-    openDialog(false);
+    openDialog();
     $("#pairStatus").textContent = t("web.pair.storage_failed");
     return new Promise(() => {});
   }
@@ -1552,7 +1529,7 @@ async function relayConnect() {
 
   /** 짝짓기 창. 중복 제출과 카메라 스캔을 직렬화하고, 성공한 연결만 저장한다. */
   function pair(message, start = (offer, refused, onPaired) => connect(offer, refused, onPaired), autoHash = true) {
-    const dialog = openDialog(false);
+    const dialog = openDialog();
     return new Promise((resolve) => {
       const status = $("#pairStatus"), video = $("#pairVideo"), scan = $("#pairScan");
       const submitBtn = $("#pairForm button[type=submit]"), inputEl = $("#pairInput");
@@ -3518,8 +3495,8 @@ function renderRelay(info) {
   relayInfo = info;
   const box = $("#relayEnabled");
   box.checked = info.enabled;
-  box.disabled = !info.enabled && !info.relayUrl;
-  $("#relayStatus").textContent = !info.enabled ? t(info.relayUrl ? "settings.relay.off" : "server.relay.no_url")
+  box.disabled = false;
+  $("#relayStatus").textContent = !info.enabled ? t("settings.relay.off")
     : info.status === "connected" ? t("settings.relay.connected") : info.status === "error" ? info.error ?? "" : t("settings.relay.connecting");
   $("#relayOffer").hidden = !info.offerUrl;
   // QR SVG 는 이 컴퓨터의 서버가 qrcode 크레이트로 그린 것이다. 같은 QR 은 다시 그리지 않는다.
@@ -3527,8 +3504,7 @@ function renderRelay(info) {
   if (qr !== lastRelayQr) { $("#relayQr").innerHTML = qr; lastRelayQr = qr; }
   $("#relayCode").textContent = info.code ?? "";
   $("#relayExpires").textContent = info.codeExpiresAt ? t("settings.relay.expires", { time: new Date(info.codeExpiresAt).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) }) : "";
-  $("#relayActions").hidden = !info.enabled || !info.appUrl;
-  $("#relayNewCode").hidden = !info.appUrl;
+  $("#relayActions").hidden = !info.enabled;
   $("#relayCopy").hidden = !info.offerUrl;
   const devicesKey = JSON.stringify(info.devices.map((d) => [d.id, d.name, rel(d.lastSeenAt)]));
   if (devicesKey !== lastRelayDevicesKey) {

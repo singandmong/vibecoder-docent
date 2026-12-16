@@ -48,8 +48,8 @@ struct Inner {
 
 pub struct RelayManager {
     dir: PathBuf,
-    relay_url: Option<String>,
-    app_url: Option<String>,
+    relay_url: String,
+    app_url: String,
     inner: Mutex<Inner>,
 }
 
@@ -82,7 +82,7 @@ fn qr_svg(text: &str) -> Option<String> {
 }
 
 impl RelayManager {
-    pub fn new(dir: PathBuf, relay_url: Option<String>, app_url: Option<String>) -> Self {
+    pub fn new(dir: PathBuf, relay_url: String, app_url: String) -> Self {
         Self { dir, relay_url, app_url, inner: Mutex::default() }
     }
 
@@ -97,19 +97,19 @@ impl RelayManager {
         let now = now_ms();
         let code = inner.code.as_ref().filter(|c| c.is_live(now));
         let null_or = |v: Option<&str>| v.map_or(JsValue::Null, s);
-        // QR 주소: 켜져 있고, 살아 있는 코드와 PWA 주소가 있을 때만.
-        let offer = match (inner.enabled, code, &inner.identity, &self.app_url, &self.relay_url) {
-            (true, Some(code), Some(id), Some(app_url), Some(relay_url)) => {
+        // QR 주소: 켜져 있고 살아 있는 코드가 있을 때만.
+        let offer = match (inner.enabled, code, &inner.identity) {
+            (true, Some(code), Some(id)) => {
                 let name = docent_core::session_view::local_host().unwrap_or_default();
                 let json = object([
                     ("v", JsValue::Number(1.0)),
                     ("sid", s(&id.server_id)),
                     ("pub", s(&B64.encode(id.pub_raw))),
-                    ("relay", s(relay_url)),
+                    ("relay", s(&self.relay_url)),
                     ("code", s(&code.code)),
                     ("name", s(&name)),
                 ]);
-                Some(format!("{app_url}/#offer={}", B64.encode(stringify(&json).unwrap_or_default())))
+                Some(format!("{}/#offer={}", self.app_url, B64.encode(stringify(&json).unwrap_or_default())))
             }
             _ => None,
         };
@@ -119,8 +119,8 @@ impl RelayManager {
             ("enabled", JsValue::Bool(inner.enabled)),
             ("status", s(status)),
             ("error", null_or(error.as_deref())),
-            ("relayUrl", null_or(self.relay_url.as_deref())),
-            ("appUrl", null_or(self.app_url.as_deref())),
+            ("relayUrl", s(&self.relay_url)),
+            ("appUrl", s(&self.app_url)),
             ("serverId", null_or(inner.identity.as_ref().map(|i| i.server_id.as_str()))),
             ("offerUrl", null_or(offer.as_deref())),
             ("qrSvg", JsValue::Null),
@@ -139,9 +139,6 @@ impl RelayManager {
     /// `POST /api/relay {enabled}`. 켜고 끈 것은 config.json `relayEnabled` 에 남겨 다음 시작에도 따른다.
     pub async fn set_enabled(self: &Arc<Self>, app: &App, on: bool) -> Result<JsValue> {
         let lang = app.store.lang();
-        if on && self.relay_url.is_none() {
-            return Err(Error::new(400, t(lang, "server.relay.no_url")));
-        }
         app.store.save_config(&object([("relayEnabled", JsValue::Bool(on))])).await?;
         if on {
             if let Err(err) = self.start(app) {
@@ -157,7 +154,6 @@ impl RelayManager {
     /// 워커를 띄운다. 이미 돌고 있으면 그대로 둔다. 살아 있는 코드가 없으면 새로 만든다.
     pub(crate) fn start(self: &Arc<Self>, app: &App) -> Result<()> {
         let lang = app.store.lang();
-        let Some(url) = self.relay_url.clone() else { return Err(Error::new(400, t(lang, "server.relay.no_url"))) };
         let Some(me) = app.me.get().cloned() else { return Err(Error::internal(t(lang, "server.routes.failed"))) };
         let mut inner = self.lock();
         let id = identity(&mut inner.identity, &self.dir)?;
@@ -169,7 +165,7 @@ impl RelayManager {
         if inner.worker.as_ref().is_none_or(JoinHandle::is_finished) {
             inner.generation += 1;
             (inner.status, inner.error) = ("connecting", None);
-            inner.worker = Some(client::spawn(self.clone(), me, id, url, inner.generation));
+            inner.worker = Some(client::spawn(self.clone(), me, id, self.relay_url.clone(), inner.generation));
         }
         Ok(())
     }
