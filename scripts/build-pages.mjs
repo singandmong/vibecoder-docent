@@ -54,6 +54,7 @@ const index = readFileSync(join(app, "index.html"), "utf8")
 if (/\{\{t:|__DOCENT_/.test(index)) throw new Error("index.html 에 치환되지 않은 자리표시가 남았다");
 if (!index.includes('<meta name="docent-mode" content="relay">')) throw new Error("docent-mode 메타가 빠졌다");
 writeFileSync(join(out, "index.html"), index);
+writeFileSync(join(out, "version.json"), JSON.stringify({ version }) + "\n");
 
 // index.html 과 offline.html 의 인라인 <script>(application/json 제외)의 SHA-256 해시를 모두 계산해 unsafe-inline 없이 CSP 를 잠근다.
 const scriptHashes = [];
@@ -76,5 +77,8 @@ writeFileSync(join(out, "_headers"), `/*
 
 /index.html
   Cache-Control: no-store
+
+/version.json
+  Cache-Control: no-store
 `);
-console.log(`dist-pages/ ${files.length + 1} files`);
+console.log(`dist-pages/ ${files.length + 2} files`);

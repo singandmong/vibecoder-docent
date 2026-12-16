@@ -173,7 +173,6 @@
   aside { background:var(--surface); overflow:auto }
   :root { --bar-top:40px; --bar-sub:56px }
   aside h1 { display:flex; align-items:center; box-sizing:border-box; height:var(--bar-top); font-size:15px; margin:0; padding:0 16px; border-bottom:1px solid var(--line) }
-  #mainHeader { background:var(--surface) }
   /* 화면 로고(ADR 0117): 원(circle)만으로 된 점 글꼴 한 장. 글자와 D 마크가 같은 높이(14.4px), 같은 점(간격 3px, 지름 2.4px)이다.
      처음 열 때 VIBECODER DOCENT 전체 글자를 보였다가, DOCENT 의 D 를 뺀 글자가 D 에서 먼 쪽으로 차례로 사라지고 D 가 왼쪽 끝으로 미끄러진 뒤 안쪽 사선 점이 켜져 D 마크가 된다.
      기본(애니메이션이 없을 때) 모습이 끝난 D 마크라서, 동작 줄이기와 접힌 사이드바에서는 처음부터 D 마크다. 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
@@ -359,7 +358,6 @@
   main { display:flex; flex-direction:column; min-width:0; min-height:0 }
   header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:var(--panel) }
   header .t { font-weight:400; font-size:20px; letter-spacing:-.025em } header .m { color:var(--mute); font-size:12px; margin-top:4px }
-  #mainHeader { display:none }
   .header-status { flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:flex-end; gap:4px 8px; color:var(--mute); font-size:13px }
   #refreshed { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   /* 현재 세션(ADR 0105, 0107): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 작업 카드와 같은 면(--panel) 하나이고, 네 영역은 면색이 아니라 1px 가로선(--line)으로만 가른다.
@@ -687,8 +685,15 @@
   .settings-tabs [role=tab]:focus-visible { color:var(--ink) }
   .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink); background:light-dark(var(--panel), var(--btn-in)); box-shadow:var(--shadow-sm) }
   .size-row { margin:0; gap:10px }
-  .size-row input { flex:none; width:90px; padding:0 12px }
-  .size-unit { color:var(--mute); font-size:var(--fs-sub) }
+  .past-threads { padding-top:12px; min-width:0 }
+  .past-threads h3 { margin:0 0 8px; font-size:inherit }
+  .past-threads + .empty { margin:0; text-align:start }
+  .past-threads ul { display:grid; gap:8px; margin:0; padding:0; list-style:none }
+  .past-threads .past-thread { display:grid; grid-template-columns:minmax(0, 1fr) 16px; align-items:center; gap:12px; width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); font:inherit; text-align:start; cursor:pointer }
+  .past-thread-label { min-width:0; overflow-wrap:anywhere }
+  .past-thread-count { display:block; margin-top:2px; font-size:12px; color:var(--mute) }
+  .past-thread:hover .past-thread-count { color:inherit }
+  .past-thread svg { display:block }
   .set-card { border:1px solid transparent; border-radius:12px; padding:16px 18px; background:var(--card-in); box-shadow:none }
   .look-rows { display:grid; gap:10px; margin-bottom:10px }
   /* 설정창 버튼은 기본 버튼 면이고, 마우스를 올렸을 때만 강조색(ADR 0112). */
@@ -859,7 +864,7 @@
   #flowPane { --edge:var(--line); position:relative; z-index:5; background:var(--pane-work); overflow:hidden; box-shadow:1px 0 0 var(--edge), var(--pane-shadow); clip-path:var(--pane-clip) }
   /* 맨 위 40px 띠: 세션 창의 로고 줄과 같은 높이, 같은 면색으로 세 창 위를 한 줄로 가로지른다. 작업 내용, 대화, 복습 창의 맨 위는 빈 띠와 아래 1px 선이다. */
   #flowPane::before, #chatPane::before, #review::before { content:""; flex:none; box-sizing:border-box; height:var(--bar-top); border-bottom:1px solid var(--line); background:var(--surface) }
-  /* 갱신 시각과 버튼 두 개는 대화 제목 줄 오른쪽 끝에 있다(한 화면 배치에서는 위 머리줄로 옮겨 간다). */
+  /* 모바일 작업 화면은 새로고침을 작업 제목 줄에 놓는다. */
   #headerTools { display:contents }
   .chat-head .header-status { flex:0 1 auto; min-width:0; overflow:hidden }
   .resizer { position:absolute; top:0; right:0; bottom:0; width:8px; z-index:3; cursor:col-resize; touch-action:none }
@@ -923,16 +928,9 @@
   }
 </style>
 <link rel="stylesheet" href="/assets/docent-markdown.css" />
-<link rel="stylesheet" href="/mobile.css" />
+<link rel="stylesheet" href="/mobile.css?v=__DOCENT_VERSION__" />
 </head>
 <body data-mobile-view="sessions">
-<nav id="mobileNav" aria-label="{{t:web.nav.label}}">
-  <button type="button" data-view="sessions" aria-pressed="true">{{t:web.pane.sessions}}</button>
-  <button type="button" data-view="work" aria-pressed="false">{{t:web.pane.work}}</button>
-  <button type="button" data-view="chat" aria-pressed="false">{{t:web.pane.chat}}</button>
-  <button type="button" id="mobileSettings" aria-haspopup="dialog" aria-controls="settings">{{t:web.settings}}</button>
-</nav>
-<p id="connectionNotice" role="status" hidden></p>
 <aside>
   <h1><button id="homeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 224.4 14.4" preserveAspectRatio="xMinYMid slice" fill="currentColor" aria-hidden="true"><g class="lg-t" style="--i:9"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="13.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="13.2" cy="4.2" r="1.2"/><circle cx="4.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="4.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:8"><circle cx="19.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="1.2" r="1.2"/><circle cx="25.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="4.2" r="1.2"/><circle cx="22.2" cy="7.2" r="1.2"/><circle cx="22.2" cy="10.2" r="1.2"/><circle cx="19.2" cy="13.2" r="1.2"/><circle cx="22.2" cy="13.2" r="1.2"/><circle cx="25.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:7"><circle cx="31.2" cy="1.2" r="1.2"/><circle cx="34.2" cy="1.2" r="1.2"/><circle cx="37.2" cy="1.2" r="1.2"/><circle cx="31.2" cy="4.2" r="1.2"/><circle cx="40.2" cy="4.2" r="1.2"/><circle cx="31.2" cy="7.2" r="1.2"/><circle cx="34.2" cy="7.2" r="1.2"/><circle cx="37.2" cy="7.2" r="1.2"/><circle cx="31.2" cy="10.2" r="1.2"/><circle cx="40.2" cy="10.2" r="1.2"/><circle cx="31.2" cy="13.2" r="1.2"/><circle cx="34.2" cy="13.2" r="1.2"/><circle cx="37.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:6"><circle cx="46.2" cy="1.2" r="1.2"/><circle cx="49.2" cy="1.2" r="1.2"/><circle cx="52.2" cy="1.2" r="1.2"/><circle cx="55.2" cy="1.2" r="1.2"/><circle cx="46.2" cy="4.2" r="1.2"/><circle cx="46.2" cy="7.2" r="1.2"/><circle cx="49.2" cy="7.2" r="1.2"/><circle cx="52.2" cy="7.2" r="1.2"/><circle cx="46.2" cy="10.2" r="1.2"/><circle cx="46.2" cy="13.2" r="1.2"/><circle cx="49.2" cy="13.2" r="1.2"/><circle cx="52.2" cy="13.2" r="1.2"/><circle cx="55.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="64.2" cy="1.2" r="1.2"/><circle cx="67.2" cy="1.2" r="1.2"/><circle cx="70.2" cy="1.2" r="1.2"/><circle cx="61.2" cy="4.2" r="1.2"/><circle cx="61.2" cy="7.2" r="1.2"/><circle cx="61.2" cy="10.2" r="1.2"/><circle cx="64.2" cy="13.2" r="1.2"/><circle cx="67.2" cy="13.2" r="1.2"/><circle cx="70.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="79.2" cy="1.2" r="1.2"/><circle cx="82.2" cy="1.2" r="1.2"/><circle cx="76.2" cy="4.2" r="1.2"/><circle cx="85.2" cy="4.2" r="1.2"/><circle cx="76.2" cy="7.2" r="1.2"/><circle cx="85.2" cy="7.2" r="1.2"/><circle cx="76.2" cy="10.2" r="1.2"/><circle cx="85.2" cy="10.2" r="1.2"/><circle cx="79.2" cy="13.2" r="1.2"/><circle cx="82.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="91.2" cy="1.2" r="1.2"/><circle cx="94.2" cy="1.2" r="1.2"/><circle cx="97.2" cy="1.2" r="1.2"/><circle cx="91.2" cy="4.2" r="1.2"/><circle cx="100.2" cy="4.2" r="1.2"/><circle cx="91.2" cy="7.2" r="1.2"/><circle cx="100.2" cy="7.2" r="1.2"/><circle cx="91.2" cy="10.2" r="1.2"/><circle cx="100.2" cy="10.2" r="1.2"/><circle cx="91.2" cy="13.2" r="1.2"/><circle cx="94.2" cy="13.2" r="1.2"/><circle cx="97.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="106.2" cy="1.2" r="1.2"/><circle cx="109.2" cy="1.2" r="1.2"/><circle cx="112.2" cy="1.2" r="1.2"/><circle cx="115.2" cy="1.2" r="1.2"/><circle cx="106.2" cy="4.2" r="1.2"/><circle cx="106.2" cy="7.2" r="1.2"/><circle cx="109.2" cy="7.2" r="1.2"/><circle cx="112.2" cy="7.2" r="1.2"/><circle cx="106.2" cy="10.2" r="1.2"/><circle cx="106.2" cy="13.2" r="1.2"/><circle cx="109.2" cy="13.2" r="1.2"/><circle cx="112.2" cy="13.2" r="1.2"/><circle cx="115.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="121.2" cy="1.2" r="1.2"/><circle cx="124.2" cy="1.2" r="1.2"/><circle cx="127.2" cy="1.2" r="1.2"/><circle cx="121.2" cy="4.2" r="1.2"/><circle cx="130.2" cy="4.2" r="1.2"/><circle cx="121.2" cy="7.2" r="1.2"/><circle cx="124.2" cy="7.2" r="1.2"/><circle cx="127.2" cy="7.2" r="1.2"/><circle cx="121.2" cy="10.2" r="1.2"/><circle cx="127.2" cy="10.2" r="1.2"/><circle cx="121.2" cy="13.2" r="1.2"/><circle cx="130.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="160.2" cy="1.2" r="1.2"/><circle cx="163.2" cy="1.2" r="1.2"/><circle cx="157.2" cy="4.2" r="1.2"/><circle cx="166.2" cy="4.2" r="1.2"/><circle cx="157.2" cy="7.2" r="1.2"/><circle cx="166.2" cy="7.2" r="1.2"/><circle cx="157.2" cy="10.2" r="1.2"/><circle cx="166.2" cy="10.2" r="1.2"/><circle cx="160.2" cy="13.2" r="1.2"/><circle cx="163.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="175.2" cy="1.2" r="1.2"/><circle cx="178.2" cy="1.2" r="1.2"/><circle cx="181.2" cy="1.2" r="1.2"/><circle cx="172.2" cy="4.2" r="1.2"/><circle cx="172.2" cy="7.2" r="1.2"/><circle cx="172.2" cy="10.2" r="1.2"/><circle cx="175.2" cy="13.2" r="1.2"/><circle cx="178.2" cy="13.2" r="1.2"/><circle cx="181.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="187.2" cy="1.2" r="1.2"/><circle cx="190.2" cy="1.2" r="1.2"/><circle cx="193.2" cy="1.2" r="1.2"/><circle cx="196.2" cy="1.2" r="1.2"/><circle cx="187.2" cy="4.2" r="1.2"/><circle cx="187.2" cy="7.2" r="1.2"/><circle cx="190.2" cy="7.2" r="1.2"/><circle cx="193.2" cy="7.2" r="1.2"/><circle cx="187.2" cy="10.2" r="1.2"/><circle cx="187.2" cy="13.2" r="1.2"/><circle cx="190.2" cy="13.2" r="1.2"/><circle cx="193.2" cy="13.2" r="1.2"/><circle cx="196.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="202.2" cy="1.2" r="1.2"/><circle cx="211.2" cy="1.2" r="1.2"/><circle cx="202.2" cy="4.2" r="1.2"/><circle cx="205.2" cy="4.2" r="1.2"/><circle cx="211.2" cy="4.2" r="1.2"/><circle cx="202.2" cy="7.2" r="1.2"/><circle cx="208.2" cy="7.2" r="1.2"/><circle cx="211.2" cy="7.2" r="1.2"/><circle cx="202.2" cy="10.2" r="1.2"/><circle cx="211.2" cy="10.2" r="1.2"/><circle cx="202.2" cy="13.2" r="1.2"/><circle cx="211.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="217.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="1.2" r="1.2"/><circle cx="223.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="4.2" r="1.2"/><circle cx="220.2" cy="7.2" r="1.2"/><circle cx="220.2" cy="10.2" r="1.2"/><circle cx="220.2" cy="13.2" r="1.2"/></g><g class="lg-d" style="--dx:141px"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-in"><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></g></svg></button>
   </h1>
@@ -994,7 +992,6 @@
   <div id="sideResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.side}}" aria-valuemin="220" aria-valuemax="480" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
 </aside>
 <main>
-  <header id="mainHeader"></header>
   <div id="workspace">
     <section id="flowPane" aria-labelledby="flowTitle">
       <div class="pane-title"><h2 id="flowTitle" class="pane-label">{{t:web.pane.work}}</h2><span id="flowSub" class="chat-sub"></span><div id="favFilter" class="seg fav-seg" role="radiogroup" aria-label="{{t:web.fav.only}}" hidden><label><input type="radio" name="favView" value="all" checked>{{t:web.fav.all}}</label><label><input type="radio" name="favView" value="fav">{{t:web.fav.tab}} <span id="favCount"></span></label></div></div>
@@ -1042,6 +1039,13 @@
     <div id="reviewBody"></div>
   </section>
 </main>
+<p id="connectionNotice" role="status" hidden></p>
+<nav id="mobileNav" aria-label="{{t:web.nav.label}}">
+  <button type="button" data-view="sessions" aria-pressed="true">{{t:web.pane.sessions}}</button>
+  <button type="button" data-view="work" aria-pressed="false">{{t:web.pane.work}}</button>
+  <button type="button" data-view="chat" aria-pressed="false">{{t:web.pane.chat}}</button>
+  <button type="button" id="mobileSettings" aria-haspopup="dialog" aria-controls="settings">{{t:web.settings}}</button>
+</nav>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <header><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-kubai="x" data-size="16"></i></button></header>
   <div class="profile-box">
@@ -1078,7 +1082,13 @@
     </section>
     <section class="set-card">
       <h3>{{t:settings.font.title}}</h3>
-      <div class="depth-row size-row"><label for="contentSize">{{t:settings.font.body}}</label><input id="contentSize" type="number" inputmode="numeric" min="12" max="20" step="1" value="14" /><span class="size-unit">px</span></div>
+      <div class="depth-row size-row"><label for="contentSize">{{t:settings.font.body}}</label><select id="contentSize">
+        <option value="12">{{t:settings.font.small}} (12 px)</option>
+        <option value="14" selected>{{t:settings.font.default}} (14 px)</option>
+        <option value="16">{{t:settings.font.medium}} (16 px)</option>
+        <option value="18">{{t:settings.font.large}} (18 px)</option>
+        <option value="20">{{t:settings.font.extra_large}} (20 px)</option>
+      </select></div>
       <p class="notice">{{t:settings.font.notice}}</p>
     </section>
     <section class="set-card">
@@ -1279,6 +1289,12 @@
       </form>
       <p id="peerNotice" class="notice" role="status"></p>
     </section>
+    <section id="webUpdate" class="set-card" hidden>
+      <h3>{{t:settings.update.web_title}}</h3>
+      <p id="webUpdateStatus" class="notice" role="status"></p>
+      <button id="webUpdateCheck" class="control" type="button">{{t:settings.update.check}}</button>
+      <button id="webUpdateApply" class="control" type="button" hidden></button>
+    </section>
     <section class="set-card" data-pc-only>
       <h3>{{t:settings.update.title}}</h3>
       <p id="updateStatus" class="notice" role="status"></p>
@@ -1346,7 +1362,7 @@
 </section>
 <script type="module">
 import { icon, mountMarkdown, unmountMarkdown } from "/assets/docent-markdown.js";
-import { initMobile, mobileView } from "/mobile.mjs";
+import { initMobile, mobileView as setMobileView } from "/mobile.mjs";
 import { DOMAINS, EXPLAIN_ACTIONS, actionOf, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel, summarySentences } from "/conversations.mjs";
 import { HttpTransport } from "/transport.mjs";
 import { createSessionClient } from "/session-client.mjs";
@@ -1371,7 +1387,7 @@ const LOCALE = { ko: "ko-KR", en: "en-US", "zh-CN": "zh-CN" }[LANG] ?? "en-US";
 // 오프라인 화면(offline.html)이 고를 언어의 사본. 정본은 서버 config.json 이다.
 try { localStorage.setItem("docent.lang", LANG); } catch {}
 initMobile(t);
-$("#settingsBtn").onclick = () => {
+$("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
   $("#settings").showModal(); revealSettingsTab();
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
   loadPrefetch();
@@ -2042,7 +2058,7 @@ async function loadGlossary() {
 
 function showChat() {
   view = "chat"; reviewRequest++;
-  document.querySelectorAll("main > header, #workspace, #liveNotice").forEach((e) => e.hidden = false);
+  $("#workspace").hidden = $("#liveNotice").hidden = false;
   $("#review").hidden = true;
   $("#reviewBtn").classList.remove("on"); $("#reviewBtn").setAttribute("aria-pressed", "false");
   mobileView(chatOpen ? "chat" : current ? "work" : "sessions");
@@ -2054,7 +2070,7 @@ async function showReview() {
   const request = ++reviewRequest, c = capture();
   const body = $("#reviewBody"); clearSurface(body);
   body.append(el("p", "review-empty", t("web.review.loading")));
-  document.querySelectorAll("main > header, #workspace, #liveNotice").forEach((e) => e.hidden = true);
+  $("#workspace").hidden = $("#liveNotice").hidden = true;
   $("#review").hidden = false;
   $("#reviewBtn").classList.add("on"); $("#reviewBtn").setAttribute("aria-pressed", "true");
   if (!profilesReady) { body.textContent = t("web.review.need_profile"); return; }
@@ -2913,7 +2929,9 @@ async function select(s, { align = false } = {}) {
     state.status = t("web.history.failed", { message: e.message });
   }
   if (!isCurrent(c)) return;
-  historyLoading = false; syncComposer();
+  historyLoading = false;
+  if (chatOpen) renderThread();
+  else syncComposer();
   void client.follow();
   loadPrefetch();
   // 새로고침, 세션 다시 열기 뒤 서버에 남은 진행 중 작업에 같은 requestId 로 다시 붙는다. 확인에 실패해도 세션 열기는 그대로 둔다.
@@ -3042,9 +3060,20 @@ function renderThread({ top = false } = {}) {
     // 카드가 작업 내용에 없는 저장 대화는 세션 전체 대화에 섞지 않고 바로가기로 둔다 (ADR 0038 §5, 0053).
     const saved = conversationList(threadRecords, [...eventCards.values()], UI).filter((option) => option.kind === "saved");
     if (saved.length) {
-      const box = el("div", "card-actions");
-      box.append(el("div", "notice", t("web.thread.past")));
-      for (const option of saved) box.append(button(tn("web.thread.saved", option.count, { label: option.label }), () => { if (isCurrent(c)) openThread(cardByThread.get(option.thread)?.focus ?? { ...option.focus, card: null, thread: option.thread }); }));
+      const box = el("section", "past-threads"), list = el("ul");
+      const title = el("h3", null, t("web.thread.past"));
+      title.id = "pastThreadsTitle";
+      box.setAttribute("aria-labelledby", title.id);
+      for (const option of saved) {
+        const row = button("", () => { if (isCurrent(c)) openThread(cardByThread.get(option.thread)?.focus ?? { ...option.focus, card: null, thread: option.thread }); }, "past-thread");
+        const label = el("span", "past-thread-label", option.label);
+        label.append(el("span", "past-thread-count", tn("web.thread.count", option.count)));
+        const arrow = el("span"); arrow.innerHTML = icon("chevron-right");
+        arrow.setAttribute("aria-hidden", "true");
+        row.append(label, arrow);
+        const item = el("li"); item.append(row); list.append(item);
+      }
+      box.append(title, list);
       log.append(box);
     }
   }
@@ -3601,6 +3630,33 @@ async function maybeWelcome() {
 /** 업데이트 (ADR 0072): GitHub 릴리스의 새 버전을 확인하고, 서버가 설치한 뒤 다시 켜지면 이 화면도 새로고침한다. */
 const PAGE_VERSION = "__DOCENT_VERSION__";
 $("#updateStatus").textContent = t("settings.update.now", { version: "__DOCENT_RELEASE__" });
+if (RELAY) {
+  const check = $("#webUpdateCheck"), apply = $("#webUpdateApply"), status = $("#webUpdateStatus");
+  $("#webUpdate").hidden = false;
+  status.textContent = t("settings.update.now", { version: PAGE_VERSION });
+  apply.onclick = () => location.reload();
+  check.onclick = async () => {
+    check.disabled = true; apply.hidden = true;
+    status.textContent = t("web.update.checking");
+    try {
+      const response = await fetch("/version.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const { version } = await response.json();
+      if (typeof version !== "string" || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) throw new Error(t("settings.update.bad_version"));
+      if (version === PAGE_VERSION) {
+        status.textContent = t("web.update.latest", { version });
+        return;
+      }
+      status.textContent = t("settings.update.now", { version: PAGE_VERSION });
+      apply.textContent = t("web.update.reload_new", { version });
+      apply.hidden = false;
+    } catch (error) {
+      status.textContent = t("web.update.check_failed", { message: error.message });
+    } finally {
+      check.disabled = false;
+    }
+  };
+}
 const sleepMs = (ms) => new Promise((done) => setTimeout(done, ms));
 async function waitForVersion(version, status) {
   for (let i = 0; i < 300; i++) {
@@ -3750,22 +3806,26 @@ $("#questionView").onchange = () => {
   for (const job of client.manual) job.view.nodes?.[0]?.setOpen?.(questionFull);
 };
 
-/** 본문 글자 크기(px): 일반 탭에서 숫자로 정하고 이 기기에 기억한다. */
+/** 본문 글자 크기(px): 일반 탭에서 선택하고 이 기기에 기억한다. */
 const CONTENT_MIN = 12, CONTENT_MAX = 20, CONTENT_DEFAULT = 14;
 const contentFontSize = () => {
   const v = Math.round(Number(saved("contentSize")));
   return Number.isFinite(v) && v >= CONTENT_MIN ? Math.min(CONTENT_MAX, v) : CONTENT_DEFAULT;
 };
+const contentSizeSelect = $("#contentSize");
 function applyContentFont() {
-  document.documentElement.style.setProperty("--content-size", `${contentFontSize()}px`);
-  const input = $("#contentSize");
-  if (input) input.value = String(contentFontSize());
+  const size = String(contentFontSize());
+  document.documentElement.style.setProperty("--content-size", `${size}px`);
+  contentSizeSelect.querySelector("[data-legacy]")?.remove();
+  contentSizeSelect.value = size;
+  if (!contentSizeSelect.value) {
+    const legacy = new Option(`${t("settings.font.previous")} (${size} px)`, size, true, true);
+    legacy.dataset.legacy = "";
+    contentSizeSelect.add(legacy);
+  }
 }
-$("#contentSize").addEventListener("change", () => {
-  const v = Math.round(Number($("#contentSize").value));
-  const size = Number.isFinite(v) ? Math.min(CONTENT_MAX, Math.max(CONTENT_MIN, v)) : CONTENT_DEFAULT;
-  $("#contentSize").value = String(size);
-  remember("contentSize", String(size));
+contentSizeSelect.addEventListener("change", () => {
+  remember("contentSize", contentSizeSelect.value);
   applyContentFont();
 });
 /** 화면 설정(ADR 0091, Rex 에서 가져옴): 재질(클래식, 글래스), 세션 목록 밀도, 사이드바 글자. 이 기기에만 기억한다. */
@@ -4164,10 +4224,24 @@ setSide(saved("side") === "0" || (saved("side") === null && window.innerWidth <=
 window.addEventListener("resize", () => {
   if (window.innerWidth <= 560 && !document.body.classList.contains("side-collapsed")) setSide(true);
 });
-// 한 화면 배치(600px 이하)에서는 갱신 시각과 버튼 두 개가 대화 제목 줄이 아니라 위 머리줄에 있어, 작업 내용 화면에서도 보인다.
 const phoneWidth = matchMedia("(max-width:600px)");
-const placeHeaderTools = () => (phoneWidth.matches ? $("#mainHeader") : $("#chatPane .chat-head")).append($("#headerTools"));
-phoneWidth.addEventListener("change", placeHeaderTools); placeHeaderTools();
+function placeHeaderTools() {
+  const work = phoneWidth.matches && document.body.dataset.mobileView === "work";
+  const head = $(work ? "#flowPane .pane-title" : "#chatPane .chat-head");
+  const tools = $("#headerTools");
+  if (tools.parentElement !== head) head.append(tools);
+}
+function mobileView(view) {
+  setMobileView(view);
+  placeHeaderTools();
+}
+function placePhoneChrome() {
+  const home = $("#homeBtn");
+  if (phoneWidth.matches) $("aside .filter-row").prepend(home);
+  else $("aside h1").prepend(home);
+  placeHeaderTools();
+}
+phoneWidth.addEventListener("change", placePhoneChrome); placePhoneChrome();
 $("#mobileNav").addEventListener("click", (event) => {
   const target = event.target.closest("[data-view]");
   if (!target) return;
@@ -4176,7 +4250,6 @@ $("#mobileNav").addEventListener("click", (event) => {
   if (target.dataset.view === "chat" && current && !chatOpen) openThread(null);
   mobileView(target.dataset.view);
 });
-$("#mobileSettings").onclick = () => $("#settingsBtn").click();
 $("#form").onsubmit = (e) => { e.preventDefault(); submitDraft(); };
 $("#profile").onchange = () => switchProfile($("#profile").value);
 $("#profileNew").onclick = () => {

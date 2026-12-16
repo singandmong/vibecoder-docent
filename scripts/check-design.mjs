@@ -109,6 +109,7 @@ const RULES = [
 	{ name: "글자 굵기", rule: "weights 에서 body, headline, cardTitle 이 400 이고 heading 이 550 이고 boldLead 가 600", pass: (m) => { const w = m.weights; return w.body === 400 && w.headline === 400 && w.cardTitle === 400 && w.heading === 550 && w.boldLead === 600; }, show: (m) => { const w = m.weights; return `본문 ${w.body}, 결론 ${w.headline}, 카드 제목 ${w.cardTitle}, 소제목 ${w.heading}, 굵은 글씨 ${w.boldLead}`; } },
 	{ name: "모바일 화면 너비", rule: "mobile.samples 의 모든 항목에서 overflowPx 가 0 이하", pass: (m) => m.mobile.samples.every((s) => s.overflowPx <= 0), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view}: ${s.overflowPx}px`).join(", ") },
 	{ name: "모바일 터치와 입력 글자", rule: "mobile.minNavHeightPx 가 44 이상이고 mobile.inputFontPx 가 16 이상", pass: (m) => m.mobile.minNavHeightPx >= 44 && m.mobile.inputFontPx >= 16, show: (m) => `${m.mobile.minNavHeightPx}px, 입력 ${m.mobile.inputFontPx}px` },
+	{ name: "모바일 하단 탐색", rule: "mobile.samples 의 모든 항목에서 navTop 이 paneBottom 이상, navBottom 이 height 이하이고 sessionSettingsVisible 이 false", pass: (m) => m.mobile.samples.every((s) => s.navTop >= s.paneBottom && s.navBottom <= s.height && !s.sessionSettingsVisible), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} ${s.paneBottom}/${s.navTop}/${s.navBottom}px`).join(", ") },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
 	{ name: "220px 사이드바", rule: "layout 에서 sidebar 를 잰 크기마다 sidebar 가 빈 목록(머리줄과 검색 줄 요소가 사이드바 밖으로 넘치거나 서로 겹치거나 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
@@ -263,7 +264,7 @@ async function layoutMeasure(side) {
 	if (mobile) $('#mobileNav [data-view="chat"]').click();
 
 	// 설정창 탭 6개: 이름 잘림, 고른 탭이 탭 줄 안에 보임, 설정창과 문서 가로 넘침, 칸마다 버튼과 선택창 글 잘림
-	$("#settingsBtn").click();
+	$(mobile ? "#mobileSettings" : "#settingsBtn").click();
 	await wait(200);
 	const dialog = $("#settings"), bar = dialog.querySelector(".settings-tabs");
 	for (const tab of bar.querySelectorAll("[role=tab]")) {
@@ -343,6 +344,12 @@ async function main() {
 		let log = "";
 		server.stdout.on("data", (chunk) => { log += chunk; });
 		await until(async () => log.includes(`docent: http://127.0.0.1:${port}/`), "도슨트 서버");
+		const [{ id: sessionId }] = await (await fetch(`http://127.0.0.1:${port}/api/sessions`)).json();
+		const savedRows = [SAMPLE.cardTitle, SAMPLE.headline.repeat(4)].map((label, i) => ({
+			sessionId, ts: `2026-01-02T00:00:0${i}Z`, question: `${SAMPLE.cardTitle} ${i + 1}`,
+			focus: { label, text: label }, answer: { headline: SAMPLE.headline, explain: SAMPLE.explain },
+		}));
+		await writeFile(join(home, "state/questions.jsonl"), savedRows.map((row) => JSON.stringify(row)).join("\n") + "\n");
 
 		const profile = join(home, "chrome");
 		const chrome = spawn(CHROME, ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", `--window-size=${VIEWPORT.width},${VIEWPORT.height}`, "about:blank"], { stdio: "ignore" });
@@ -366,8 +373,36 @@ async function main() {
 			await until(() => tab.evaluate(`!!document.querySelector("#sessionThreadBtn") && !document.querySelector("#sessionThreadBtn").closest("[hidden]")`), "세션 열기");
 			await tab.evaluate(`document.querySelector("#sessionThreadBtn").click()`);
 			await until(() => tab.evaluate(`!document.querySelector("#q").disabled && !document.querySelector("#chatBody").closest("[hidden]")`), "대화 입력창");
-			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+			await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+			await tab.evaluate(`document.querySelector('#mobileNav [data-view="chat"]').click()`);
+			await until(() => tab.evaluate(`document.querySelectorAll(".past-thread").length === 2`), "저장된 지난 문답 두 개");
+			const past = await tab.evaluate(`(() => {
+				const [first, second] = document.querySelectorAll(".past-thread");
+				const a = first.getBoundingClientRect(), b = second.getBoundingClientRect();
+				return a.height >= 44 && b.height >= 44 && b.top - a.bottom >= 8 && a.left === b.left && a.right === b.right && first.scrollWidth <= first.clientWidth;
+			})()`);
+			if (!past) throw new Error("지난 문답 목록의 크기, 여백 또는 줄바꿈이 맞지 않아요.");
+			if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-390x844-past.webp`);
+			await tab.evaluate(`document.querySelector(".past-thread").click()`);
+			await until(() => tab.evaluate(`!!document.querySelector("#log .q") && !document.querySelector(".past-threads")`), "저장된 문답 열기");
+			await tab.evaluate(`document.querySelector("#mobileSettings").click(); document.querySelector("#tabGeneral").click()`);
+			const sizes = await tab.evaluate(`(() => {
+				const select = document.querySelector("#contentSize");
+				select.value = "18"; select.dispatchEvent(new Event("change"));
+				const applied = getComputedStyle(document.body).fontSize === "18px" && getComputedStyle(document.querySelector("#settings")).fontSize === "14px" && getComputedStyle(select).fontSize === "16px";
+				select.value = "14"; select.dispatchEvent(new Event("change"));
+				document.querySelector("#settings").close();
+				return applied;
+			})()`);
+			if (!sizes) throw new Error("선택한 본문 크기 또는 모바일 설정창의 글자 단계가 맞지 않아요.");
+			await tab.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
+			await tab.evaluate(`
+				if (document.body.classList.contains("side-collapsed")) document.querySelector("#sideToggle").click();
+				document.querySelector("#sessionThreadBtn").click();
+				document.querySelector("#log .past-threads")?.remove();
+			`);
+			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
 			metrics.layout = [];
 			for (const [width, height] of LAYOUT_SIZES) {
 				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
@@ -376,7 +411,7 @@ async function main() {
 				if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${sizeKey}.webp`);
 				metrics.layout.push({ size: sizeKey, ...(await tab.evaluate(`(${layoutMeasure.toString()})(${width > 600})`)) });
 				if (process.env.DESIGN_SHOTS) {
-					await tab.evaluate(`document.querySelector("#settingsBtn").click()`);
+					await tab.evaluate(`document.querySelector(${JSON.stringify(width <= 600 ? "#mobileSettings" : "#settingsBtn")}).click()`);
 					await delay(200);
 					await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${sizeKey}-settings.webp`);
 				}
@@ -390,9 +425,15 @@ async function main() {
 				await delay(150);
 				for (const view of ["sessions", "work", "chat"]) {
 					await tab.evaluate(`document.querySelector('#mobileNav [data-view="${view}"]').click()`);
-					const sample = await tab.evaluate(`({ width: innerWidth, height: innerHeight, view: document.body.dataset.mobileView, overflowPx: document.documentElement.scrollWidth - innerWidth })`);
+					const sample = await tab.evaluate(`(() => {
+						const view = document.body.dataset.mobileView;
+						const pane = document.querySelector(view === "sessions" ? "aside" : "main").getBoundingClientRect();
+						const nav = document.querySelector("#mobileNav").getBoundingClientRect();
+						return { width: innerWidth, height: innerHeight, view, overflowPx: document.documentElement.scrollWidth - innerWidth, paneBottom: pane.bottom, navTop: nav.top, navBottom: nav.bottom, sessionSettingsVisible: !!document.querySelector("#settingsBtn").offsetParent };
+					})()`);
 					metrics.mobile.samples.push(sample);
 				}
+				if (process.env.DESIGN_SHOTS && height === 844) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-390x844-chat.webp`);
 				if (height === 420) Object.assign(metrics.mobile, await tab.evaluate(`(() => {
 					const input = document.querySelector("#q");
 					input.value = ${JSON.stringify(SAMPLE.multi)}; input.dispatchEvent(new Event("input", { bubbles: true }));
