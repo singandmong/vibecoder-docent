@@ -104,8 +104,8 @@ fn env_peers(text: Option<&str>) -> JsObject {
     peers
 }
 
-/// 따로 정하지 않았을 때 쓰는 릴레이 서버와 휴대폰 화면 주소(ADR 0118, 화면 주소는 ADR 0120).
-pub const DEFAULT_RELAY_URL: &str = "wss://docent-relay.gisul-worker.workers.dev";
+/// 따로 정하지 않았을 때 쓰는 릴레이 서버와 휴대폰 화면 주소(ADR 0118, 화면 주소는 ADR 0120, 릴레이 주소는 ADR 0122).
+pub const DEFAULT_RELAY_URL: &str = "wss://docent-relay.seongq.workers.dev";
 pub const DEFAULT_RELAY_APP_URL: &str = "https://vibecoder-docent.pages.dev";
 
 impl Settings {

@@ -11,14 +11,14 @@ cd relay
 npx wrangler deploy
 ```
 
-## 2. 휴대폰 화면 배포 (Cloudflare Workers Static Assets)
+## 2. 휴대폰 화면 배포 (Cloudflare Pages)
 
-저장소 루트에서 실행합니다. 현재 1차 호스팅 빌드는 한국어(ko) 단일 정적 판이며, `relay/wrangler.pages.toml`은 빌드된 `dist-pages/`만 올립니다(루트 `app/`의 서버 파일은 올리지 않습니다).
+저장소 루트에서 실행합니다. 현재 1차 호스팅 빌드는 한국어(ko) 단일 정적 판이며, 빌드된 `dist-pages/`만 Cloudflare Pages(`vibecoder-docent.pages.dev`)에 올립니다(루트 `app/`의 서버 파일은 올리지 않습니다).
 
 ```sh
 npm run build:pages
-npx wrangler deploy -c relay/wrangler.pages.toml
-curl -I https://<배포-주소>/   # Content-Security-Policy, X-Content-Type-Options, Cache-Control 확인
+npx wrangler pages deploy dist-pages --project-name vibecoder-docent --branch main
+curl -I https://vibecoder-docent.pages.dev/   # Content-Security-Policy, X-Content-Type-Options, Cache-Control 확인
 ```
 
 ## 3. 직접 운영하는 서버(VPS)에서 실행
@@ -31,7 +31,7 @@ RELAY_HOST=0.0.0.0 PORT=8787 bun relay/bun-server.ts
 
 ## 4. PC 설정
 
-따로 정하지 않으면 PC의 Docent는 프로그램에 든 기본 주소(`wss://docent-relay.gisul-worker.workers.dev`, `https://vibecoder-docent.pages.dev`)를 씁니다. 직접 띄운 서버를 쓰려면 환경 변수나 `config.json`으로 알려 줍니다.
+따로 정하지 않으면 PC의 Docent는 프로그램에 든 기본 주소(`wss://docent-relay.seongq.workers.dev`, `https://vibecoder-docent.pages.dev`)를 씁니다. 직접 띄운 서버를 쓰려면 환경 변수나 `config.json`으로 알려 줍니다.
 
 - `DOCENT_RELAY_URL` 또는 `config.json`의 `relayUrl`: 릴레이 서버 주소 (예: `wss://docent-relay.example.workers.dev`)
 - `DOCENT_RELAY_APP_URL` 또는 `config.json`의 `relayAppUrl`: 휴대폰 화면 주소 (예: `https://docent.pages.dev`)

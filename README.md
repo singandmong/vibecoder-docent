@@ -114,7 +114,7 @@ docent stop    # 백그라운드로 켠 서버를 끔
 
 - 자주 쓰려면 브라우저 메뉴에서 **홈 화면에 추가**를 고른다. iPhone은 Safari 탭과 홈 화면 앱의 저장 공간이 따로라 홈 화면 앱에서 한 번 더 페어링한다. 컴퓨터에서 **새 코드**를 만들고 **연결 링크 복사**로 받은 링크를 iPhone으로 옮겨(공통 클립보드, 메모, 메신저) 앱에 붙여 넣는다.
 - QR과 연결 링크에는 페어링 코드가 들어 있다. 다른 사람에게 보내지 않는다.
-- 기본 릴레이 서버는 `wss://docent-relay.gisul-worker.workers.dev`, 휴대폰 화면은 `https://vibecoder-docent.pages.dev`다. 직접 띄운 서버를 쓰려면 `DOCENT_RELAY_URL`, `DOCENT_RELAY_APP_URL` 환경변수나 `~/.docent/config.json`의 `relayUrl`, `relayAppUrl`에 적는다 ([relay/README.md](relay/README.md)).
+- 기본 릴레이 서버는 `wss://docent-relay.seongq.workers.dev`, 휴대폰 화면은 `https://vibecoder-docent.pages.dev`다. 직접 띄운 서버를 쓰려면 `DOCENT_RELAY_URL`, `DOCENT_RELAY_APP_URL` 환경변수나 `~/.docent/config.json`의 `relayUrl`, `relayAppUrl`에 적는다 ([relay/README.md](relay/README.md)).
 
 ### Tailscale로 연결
 

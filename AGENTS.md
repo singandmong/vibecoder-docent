@@ -113,3 +113,4 @@
 - [0119 Kubai 아이콘과 모바일 연결 용어](docs/decisions/0119-kubai-icons-and-mobile-terms.md)
 - [0120 모바일 화면 주소](docs/decisions/0120-mobile-page-address.md)
 - [0121 모바일 웹앱 화면 구조와 고정 높이 기본 설정창](docs/decisions/0121-mobile-webapp-ui-and-fixed-settings.md)
+- [0122 기본 릴레이 주소를 seongq.workers.dev 로 바꾸고 옛 모바일 워커 정리](docs/decisions/0122-relay-subdomain-seongq-and-drop-legacy-worker.md)

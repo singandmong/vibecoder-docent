@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-17
+
+모바일 연결의 기본 릴레이 서버 주소를 `wss://docent-relay.seongq.workers.dev`로 바꾸고 옛 모바일 화면 워커(`docent-mobile`)를 정리했습니다. 모바일 연결을 쓰고 있다면 컴퓨터를 1.8.1로 업데이트한 뒤 휴대폰에서 새 QR로 한 번 다시 페어링해 주세요.
+
+### 바꿈
+
+- 기본 릴레이 서버 주소(`DEFAULT_RELAY_URL`)를 `wss://docent-relay.seongq.workers.dev`로 갱신했습니다.
+- 1.7.0 하위 호환용으로 남겨 두었던 옛 모바일 워커 배포 설정(`relay/wrangler.pages.toml`)을 제거하고, 호스팅 모바일 웹앱을 `https://vibecoder-docent.pages.dev` 단일 주소로 통일했습니다.
+
 ## [1.8.0] - 2026-12-16
 
 모바일 웹앱 화면을 상단 로고 머리줄과 하단 플로팅 아이콘 독 구조로 새로 짜고, 설정창을 iOS와 Android 기본 설정 틀의 고정 높이 창으로 정리했습니다. 웹 설정 > 연결 > 업데이트, 텔레그램 `/update`, `docent update`, macOS 앱의 업데이트 확인으로 받을 수 있습니다. 이미 설치한 모바일 웹앱은 한 번 새로 열거나 설정 > 연결 > 모바일 웹앱 업데이트에서 다시 불러오면 바뀝니다.
