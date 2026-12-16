@@ -675,8 +675,9 @@
   #welcomeFind { margin-top:10px }
   .settings-cards { display:flex; flex-direction:column; gap:14px; padding:14px 20px 20px }
   /* 설정창 탭(ADR 0093): shadcn Tabs 의 칸 모양. 고른 탭 자체에 바탕을 둬 탭 이름 길이와 상관없이 겹친다. 탭은 내용 폭보다 줄지 않고, 넘치면 탭 줄을 옆으로 민다. */
-  /* 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠 버튼(.tabs-more)이 뜬다. 누르면 그쪽으로 밀린다. 고른 탭은 꺾쇠에 가리지 않게 scroll-padding 을 둔다. */
-  .tabs-wrap { flex:none; position:relative; margin:4px 20px 0 }
+  /* 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠 버튼(.tabs-more)이 뜬다. 누르면 그쪽으로 밀린다. 고른 탭은 꺾쇠에 가리지 않게 scroll-padding 을 둔다.
+     z-index:0 으로 쌓임 영역을 따로 둬, 내용을 밀어 올릴 때 꺾쇠가 위에 고정된 제목 줄(닫기 버튼)을 덮지 않는다. */
+  .tabs-wrap { flex:none; position:relative; z-index:0; margin:4px 20px 0 }
   .tabs-more { position:absolute; z-index:1; top:0; bottom:0; width:32px; display:grid; place-items:center; padding:0; border:0; background:var(--muted); color:var(--ink); cursor:pointer }
   .tabs-more.prev { left:0; border-radius:10px 0 0 10px } .tabs-more.next { right:0; border-radius:0 10px 10px 0 }
   .tabs-more svg { width:16px; height:16px }
@@ -3690,7 +3691,9 @@ const revealSettingsTab = () => $(".settings-tabs [aria-selected=true]")?.scroll
   const bar = $(".settings-tabs"), prev = $(".tabs-more.prev"), next = $(".tabs-more.next");
   const sync = () => { prev.hidden = bar.scrollLeft <= 1; next.hidden = bar.scrollLeft >= bar.scrollWidth - bar.clientWidth - 1; };
   bar.addEventListener("scroll", sync, { passive: true });
-  new ResizeObserver(sync).observe(bar);
+  // 탭 줄 바깥 크기는 그대로인데 탭만 넓어지는 때(본문 글자 키우기, 언어 바꾸기)도 다시 잰다.
+  const watch = new ResizeObserver(sync);
+  for (const el of [bar, ...bar.children]) watch.observe(el);
   prev.onclick = () => bar.scrollBy({ left: -bar.clientWidth * 0.6, behavior: "smooth" });
   next.onclick = () => bar.scrollBy({ left: bar.clientWidth * 0.6, behavior: "smooth" });
 }
