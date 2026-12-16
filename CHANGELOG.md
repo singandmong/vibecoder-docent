@@ -4,11 +4,16 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-16
+
+휴대폰 연결이 생겼습니다. 웹 설정 > 연결 맨 위의 휴대폰 연결을 켜고 QR을 휴대폰 카메라로 찍으면 됩니다. 로그인, Tailscale, 따로 깔 앱이 필요 없습니다. 1.x 를 쓰고 있다면 웹 설정 > 연결 > 업데이트, 텔레그램 `/update`, `docent update`, macOS 앱의 업데이트 확인으로 받을 수 있습니다.
+
 ### 더함
 
 - Tailscale 없이도 휴대폰에서 로컬 PC의 도슨트에 연결할 수 있는 Cloudflare Durable Objects 절전 중계 서버(`relay/`)와 Cloudflare Pages 호스팅 PWA 빌드(`npm run build:pages`)를 추가했습니다.
 - PC와 휴대폰이 브라우저 내장 Web Crypto API(P-256 + HKDF-SHA256 + AES-256-GCM)로 직접 종단 암호화하며, 로그인이나 클라우드 저장소 없이 QR과 8자리 일회용 코드로 짝짓습니다.
-- PC 설정의 연결 탭에 휴대폰 연결 스위치, 짝짓기 QR과 코드, 연결된 기기 목록과 기기별 즉시 끊기 기능을 추가했습니다.
+- PC 설정의 연결 탭 맨 위에 휴대폰 연결 스위치, 짝짓기 QR과 코드, 연결된 기기 목록과 기기별 즉시 끊기 기능을 추가했습니다.
+- 기본 중계 서버와 휴대폰 화면 주소가 프로그램에 들어 있어 따로 설정하지 않아도 휴대폰 연결을 켤 수 있습니다. 스위치는 기본으로 꺼져 있고, 켜기 전에는 중계 서버로 나가는 연결이 없습니다. 직접 띄운 서버는 `DOCENT_RELAY_URL`, `DOCENT_RELAY_APP_URL` 이나 config.json 의 `relayUrl`, `relayAppUrl` 로 바꿉니다 (ADR 0118).
 
 ### 고침
 
