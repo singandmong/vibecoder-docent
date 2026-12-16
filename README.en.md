@@ -124,7 +124,7 @@ No login, account, Tailscale, or extra app is needed. The computer and the phone
 
 - To use it often, choose **Add to Home Screen** in the browser menu. On iPhone, Safari tabs and home screen apps keep separate storage, so the home screen app pairs once more. Make a **new code** on the computer, move the link from **Copy pairing link** to the iPhone (Universal Clipboard, a note, a messenger), and paste it in the app.
 - The QR code and the pairing link contain the pairing code. Do not send them to anyone else.
-- The default relay server is `wss://docent-relay.gisul-worker.workers.dev` and the phone page is `https://docent-mobile.gisul-worker.workers.dev`. To use your own, set the `DOCENT_RELAY_URL` and `DOCENT_RELAY_APP_URL` environment variables or `relayUrl` and `relayAppUrl` in `~/.docent/config.json` ([relay/README.md](relay/README.md)).
+- The default relay server is `wss://docent-relay.gisul-worker.workers.dev` and the phone page is `https://vibecoder-docent.pages.dev`. To use your own, set the `DOCENT_RELAY_URL` and `DOCENT_RELAY_APP_URL` environment variables or `relayUrl` and `relayAppUrl` in `~/.docent/config.json` ([relay/README.md](relay/README.md)).
 
 ### Connect over Tailscale
 
