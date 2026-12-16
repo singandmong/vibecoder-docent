@@ -3634,7 +3634,13 @@ if (RELAY) {
   const check = $("#webUpdateCheck"), apply = $("#webUpdateApply"), status = $("#webUpdateStatus");
   $("#webUpdate").hidden = false;
   status.textContent = t("settings.update.now", { version: PAGE_VERSION });
-  apply.onclick = () => location.reload();
+  apply.onclick = () => {
+    if (state.draft.trim() || draftNotice || client.queue.length || busy()) {
+      status.textContent = t("settings.update.pending_questions");
+      return;
+    }
+    location.reload();
+  };
   check.onclick = async () => {
     check.disabled = true; apply.hidden = true;
     status.textContent = t("web.update.checking");

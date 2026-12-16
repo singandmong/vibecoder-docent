@@ -598,6 +598,7 @@
   "settings.update.apply": "설치하고 다시 시작",
   "settings.update.check": "새 버전 확인",
   "settings.update.now": "지금 v{version}",
+  "settings.update.pending_questions": "보내지 않은 질문을 정리하고 진행 중인 설명이 끝난 뒤 다시 눌러 주세요.",
   "settings.update.title": "업데이트",
   "settings.update.bad_version": "버전 정보를 읽을 수 없어요.",
   "settings.update.web_title": "모바일 웹앱 업데이트",
