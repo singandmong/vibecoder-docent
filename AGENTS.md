@@ -114,3 +114,4 @@
 - [0120 모바일 화면 주소](docs/decisions/0120-mobile-page-address.md)
 - [0121 모바일 웹앱 화면 구조와 고정 높이 기본 설정창](docs/decisions/0121-mobile-webapp-ui-and-fixed-settings.md)
 - [0122 기본 릴레이 주소를 seongq.workers.dev 로 바꾸고 옛 모바일 워커 정리](docs/decisions/0122-relay-subdomain-seongq-and-drop-legacy-worker.md)
+- [0123 모바일 1줄 통합 헤더와 1행 입력창, 최신순 지연 대화 목록, 릴레이 자동 재연결](docs/decisions/0123-single-row-mobile-chrome-newest-lazy-chat-and-relay-reconnect.md)

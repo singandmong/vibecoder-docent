@@ -25,10 +25,48 @@ function bodyToBytes(body) {
 /**
  * config: parseAndVerifyOffer 가 준 offer(`code` 가 있으면 처음 페어링). options:
  * `deviceKey`(getOrCreateDeviceKey), `deviceName`, `t`(화면 글), `onPaired(offer)`(코드를 쓴 페어링이 받아들여짐, 코드를 뺀 offer),
- * `onRevoked()`(PC 가 암호화 채널로 보낸 revoked), `WebSocket`(시험에서 바꿔 끼운다).
+ * `onRevoked()`(PC 가 암호화 채널로 보낸 revoked), `onStatus({connected, error})`, `autoReconnect`(끊긴 뒤 백그라운드 자동 재연결),
+ * `WebSocket`(시험에서 바꿔 끼운다).
  */
-export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => key, onPaired, onRevoked, WebSocket: Socket = globalThis.WebSocket } = {}) {
+export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => key, onPaired, onRevoked, onStatus, autoReconnect = false, reconnectBaseMs = 1000, WebSocket: Socket = globalThis.WebSocket } = {}) {
 	let offer = config, live = null, connecting = null, failures = 0, revoked = false, closed = false, nextId = 0;
+	let everConnected = !config?.code, reconnectTimer = null;
+
+	function clearReconnect() {
+		if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+	}
+	function scheduleReconnect() {
+		if (!autoReconnect || closed || revoked || !everConnected || live || connecting || reconnectTimer) return;
+		if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+		const step = Math.max(1, failures);
+		const base = Math.min(reconnectBaseMs * 2 ** (step - 1), BACKOFF_MAX);
+		const delay = failures === 0 ? reconnectBaseMs : base + Math.floor(Math.random() * base * 0.5);
+		reconnectTimer = setTimeout(() => {
+			reconnectTimer = null;
+			if (!closed && !revoked && !live && !connecting) {
+				connection({ skipBackoff: true }).catch(() => scheduleReconnect());
+			}
+		}, delay);
+		reconnectTimer.unref?.();
+	}
+	const onGlobalWake = () => {
+		if (closed || revoked || !everConnected) return;
+		if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+		if (!live && !connecting) {
+			clearReconnect();
+			failures = Math.min(failures, 1);
+			connection({ skipBackoff: true }).catch(() => scheduleReconnect());
+		}
+	};
+	if (autoReconnect) {
+		if (typeof document !== "undefined") document.addEventListener("visibilitychange", onGlobalWake);
+		if (typeof window !== "undefined") window.addEventListener("online", onGlobalWake);
+	}
+	function stopGlobalWake() {
+		clearReconnect();
+		if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onGlobalWake);
+		if (typeof window !== "undefined") window.removeEventListener("online", onGlobalWake);
+	}
 
 	async function open() {
 		const ws = new Socket(`${offer.relay.replace(/\/+$/, "")}/v1/ws?server_id=${offer.sid}&role=phone&v=1`);
@@ -42,7 +80,10 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 			if (conn.failure || !opened) return;
 			try { ws.send('{"type":"ping"}'); } catch { fail(new Error(t("web.relay.lost"))); return; }
 			if (within < PONG_WITHIN && pong) { clearTimeout(pong); pong = null; }
-			pong ??= setTimeout(() => fail(new Error(t("web.relay.lost"))), within);
+			if (!pong) {
+				pong = setTimeout(() => fail(new Error(t("web.relay.lost"))), within);
+				pong.unref?.();
+			}
 		};
 		const onWake = () => {
 			if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
@@ -57,10 +98,15 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 			conn.failure = error;
 			clearInterval(ping); clearTimeout(pong); clearTimeout(handshakeTimer); clearTimeout(stableTimer);
 			detachListeners();
-			if (live === conn) live = null;
+			const wasLive = live === conn;
+			if (wasLive) live = null;
 			for (const entry of [...conn.pending.values()]) entry.fail(error);
 			poke();
 			try { ws.close(code); } catch {}
+			if (wasLive && !closed && !revoked) {
+				onStatus?.({ connected: false, error });
+				scheduleReconnect();
+			}
 		}
 		function send(msg) {
 			sending = sending.then(async () => {
@@ -91,12 +137,14 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 				lastTick = now;
 				sendPing(drifted ? PROBE_PONG : PONG_WITHIN);
 			}, PING_EVERY);
+			ping.unref?.();
 			if (typeof document !== "undefined") document.addEventListener("visibilitychange", onWake);
 			if (typeof window !== "undefined") window.addEventListener("online", onWake);
 		};
 		const markRevoked = () => {
 			if (revoked) return;
 			revoked = true;
+			stopGlobalWake();
 			fail(new Error(t("web.relay.revoked")), 4401);
 			onRevoked?.();
 		};
@@ -130,6 +178,7 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 			enqueueDecrypt(bytes);
 		};
 		handshakeTimer = setTimeout(() => fail(new Error(t(opened && !pcSeen ? "web.relay.pc_offline" : "web.relay.unreachable"))), HANDSHAKE);
+		handshakeTimer.unref?.();
 
 		try {
 			while ((await next()) instanceof Uint8Array);
@@ -142,6 +191,7 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 			// 복호화 도중 이미 닫혔다면 실패한 연결을 돌려주지 않는다.
 			if (conn.failure) throw conn.failure;
 			stableTimer = setTimeout(() => { failures = 0; }, MIN_STABLE);
+			stableTimer.unref?.();
 		} catch (error) {
 			if (error?.revoked) {
 				markRevoked();
@@ -156,13 +206,14 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 		return conn;
 	}
 
-	async function connection() {
+	async function connection({ skipBackoff = false } = {}) {
 		if (closed) throw new Error(t("web.relay.lost"));
 		if (live && !live.failure) return live;
+		clearReconnect();
 		connecting ??= (async () => {
 			try {
-				if (failures) {
-					const base = Math.min(1000 * 2 ** (failures - 1), BACKOFF_MAX);
+				if (!skipBackoff && failures) {
+					const base = Math.min(reconnectBaseMs * 2 ** (failures - 1), BACKOFF_MAX);
 					await sleep(base + Math.floor(Math.random() * base * 0.5));
 				}
 				if (closed) throw new Error(t("web.relay.lost"));
@@ -170,11 +221,13 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 				const conn = await open();
 				if (closed) { conn.close(); throw new Error(t("web.relay.lost")); }
 				live = conn;
+				everConnected = true;
 				if (offer.code) {
 					const { code, ...paired } = offer;
 					offer = paired;
 					onPaired?.(paired);
 				}
+				onStatus?.({ connected: true });
 				return live;
 			} catch (error) {
 				failures++;
@@ -234,6 +287,7 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 	}
 	relayFetch.close = () => {
 		closed = true;
+		stopGlobalWake();
 		live?.close();
 		live = null;
 	};

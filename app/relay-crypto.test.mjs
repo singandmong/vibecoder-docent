@@ -293,3 +293,38 @@ test("interop_with_rust_docent_server_e2ee", async () => {
 	assert.equal(b64u(bytes), Buffer.from(bytes).toString("base64url"));
 	assert.throws(() => fromB64u("ab+/"));
 });
+
+test("auto_reconnects_after_temporary_1012_update_disconnect_until_closed", async () => {
+	const pc = await pcIdentity();
+	const offer = await parseAndVerifyOffer(offerLink(offerJson(pc)));
+	const deviceKey = await getOrCreateDeviceKey({ async get() {}, async set() {} });
+	const relay = fakeRelay(pc, async (req, send) => {
+		await send({ t: "head", id: req.id, s: 200, h: {} });
+		await send({ t: "end", id: req.id });
+	});
+	const statuses = [];
+	const relayFetch = createRelayFetch(offer, {
+		deviceKey,
+		deviceName: "iPhone",
+		WebSocket: relay.Socket,
+		autoReconnect: true,
+		reconnectBaseMs: 25,
+		onStatus: (st) => statuses.push(st.connected),
+	});
+	const res = await relayFetch(new URL("https://app.test/api/health"));
+	assert.equal(res.status, 200);
+	assert.equal(relay.sockets.length, 1);
+	assert.deepEqual(statuses, [true]);
+
+	// PC 업데이트 등으로 1012(pc offline)가 나면 추가 fetch 요청이 없어도 스스로 다시 붙는다.
+	relay.sockets[0].close(1012);
+	const deadline = Date.now() + 1000;
+	while (statuses.length < 3 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 15));
+	assert.deepEqual(statuses, [true, false, true]);
+	assert.equal(relay.sockets.length, 2);
+
+	// 명시적으로 끊으면(close) 더 이상 재연결하지 않는다.
+	relayFetch.close();
+	await new Promise((r) => setTimeout(r, 80));
+	assert.equal(relay.sockets.length, 2);
+});

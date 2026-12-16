@@ -11,7 +11,7 @@ const REQUIRED_ICONS = [
 	// 모바일 탐색 푸터 및 iOS/Android 설정 행 전용 아이콘
 	"align-left", "arrow-down-to-line", "arrow-up-down", "bot", "calendar",
 	"chevrons-up-down", "clipboard-list", "code", "compass", "languages",
-	"layout-list", "link-2", "message-circle", "message-square-quote",
+	"layout-list", "link-2", "menu", "message-circle", "message-square-quote",
 	"palette", "qr-code", "rows", "sliders", "smartphone", "sparkles",
 	"sun-moon", "text-size", "user-round", "wifi", "zap",
 ];

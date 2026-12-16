@@ -686,6 +686,11 @@
   .settings-tabs [role=tab]:focus-visible { color:var(--ink) }
   .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink); background:light-dark(var(--panel), var(--btn-in)); box-shadow:var(--shadow-sm) }
   .size-row { margin:0 }
+  .quick-icon { display:none }
+  .chat-toolbar { display:flex; align-items:center; justify-content:flex-start; gap:8px; margin-bottom:-10px }
+  .chat-sort-pill { display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 10px; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:999px; background:var(--panel); color:var(--ink-soft); font:inherit; font-size:12px; font-weight:500; line-height:1; cursor:pointer; box-shadow:var(--shadow-xs) }
+  .chat-sort-pill svg { width:12px; height:12px; flex:none }
+  .log-more { height:1px; flex:none }
   .past-threads { padding-top:12px; min-width:0 }
   .past-threads h3 { margin:0 0 8px; font-size:inherit }
   .past-threads + .empty { margin:0; text-align:start }
@@ -956,10 +961,21 @@
 </head>
 <body data-mobile-view="sessions">
 <header id="mobileTopBar">
-  <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
+  <div class="mobile-top-lead">
+    <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
+    <button id="mobileBackBtn" class="icon-btn mobile-back" type="button" aria-label="{{t:web.crumb.back}}" hidden><i data-kubai="chevron-left" data-size="18"></i></button>
+    <span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span>
+  </div>
   <div class="mobile-top-tools">
-    <button id="mobileReview" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-kubai="book-open" data-size="18"></i></button>
-    <button id="mobileSettings" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-kubai="settings" data-size="18"></i></button>
+    <button id="mobileFavBtn" class="mobile-pill-btn star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" hidden><i data-kubai="star" data-size="13"></i><span id="mobileFavCount"></span></button>
+    <details id="mobileMenu" class="mobile-menu">
+      <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-kubai="menu" data-size="18"></i></summary>
+      <div class="mobile-menu-pop" role="menu">
+        <button id="mobileRefresh" class="mobile-menu-item" type="button" role="menuitem"><i data-kubai="sync" data-size="16"></i><span>{{t:web.refresh}}</span></button>
+        <button id="mobileReview" class="mobile-menu-item" type="button" role="menuitem" aria-controls="review" aria-pressed="false"><i data-kubai="book-open" data-size="16"></i><span>{{t:web.review}}</span></button>
+        <button id="mobileSettings" class="mobile-menu-item" type="button" role="menuitem" aria-haspopup="dialog" aria-controls="settings"><i data-kubai="settings" data-size="16"></i><span>{{t:web.settings}}</span></button>
+      </div>
+    </details>
   </div>
 </header>
 <aside>
@@ -1054,7 +1070,7 @@
         <div id="askStatus" class="notice" role="status"></div>
         <form id="form" class="composer">
           <textarea id="q" rows="1" placeholder="{{t:web.ask.placeholder}}" aria-label="{{t:web.ask.label}}" autocomplete="off" disabled></textarea>
-          <details id="explainMenu" class="explain-menu"><summary>{{t:web.ask.quick}}</summary><div class="chips" id="chips"></div></details>
+          <details id="explainMenu" class="explain-menu"><summary aria-label="{{t:web.ask.quick}}" data-tip="{{t:web.ask.quick}}"><span class="quick-icon"><i data-kubai="chevron-up" data-size="16"></i></span><span class="quick-label">{{t:web.ask.quick}}</span></summary><div class="chips" id="chips"></div></details>
           <button id="steer" class="control steer-btn" type="button" hidden>{{t:web.ask.steer}}</button>
           <button id="send" class="send" aria-label="{{t:web.ask.send}}" title="{{t:web.ask.send}}" disabled><i data-kubai="arrow-up" data-size="18"></i></button>
         </form>
@@ -1525,6 +1541,7 @@ const LOCALE = { ko: "ko-KR", en: "en-US", "zh-CN": "zh-CN" }[LANG] ?? "en-US";
 try { localStorage.setItem("docent.lang", LANG); } catch {}
 initMobile(t);
 $("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
+  if ($("#mobileMenu")) $("#mobileMenu").open = false;
   $("#settings").showModal(); revealSettingsTab();
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
   loadPrefetch();
@@ -1586,7 +1603,7 @@ const button = (text, action, cls = "control") => { const b = el("button", cls, 
  */
 const saved = (key) => { try { return localStorage.getItem(`docent.${key}`); } catch { return null; } };
 const remember = (key, value) => { try { localStorage.setItem(`docent.${key}`, value); } catch {} };
-let current = null, sessions = [], profiles = [], profileId = "default", profilesReady = false;
+let current = null, sessions = [], profiles = [], profileId = "default", profilesReady = false, appBooted = false, initPromise = null;
 let theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto", palette = savedPalette(), view = "chat";
 if (saved("palette") !== null && saved("palette") !== palette) remember("palette", palette);
 let sessionRequest = 0, reviewRequest = 0, evidenceRequest = 0, sessionsRequest = 0;
@@ -1603,7 +1620,17 @@ const favoriteThreads = new Set(), cardByThread = new Map();
 const currentThread = () => state.focus?.thread ?? "";
 let evidenceOpener = null;
 let termDialog = null;
-const clearSurface = (element) => { unmountMarkdown(element); element.replaceChildren(); };
+let chatOrder = saved("chatOrder") === "oldest" ? "oldest" : "newest";
+const CHAT_BATCH = 4;
+let logMoreObserver = null, logLoadMore = null;
+const clearSurface = (element) => {
+  if (element?.id === "log") {
+    if (logMoreObserver) { logMoreObserver.disconnect(); logMoreObserver = null; }
+    logLoadMore = null;
+  }
+  unmountMarkdown(element);
+  element.replaceChildren();
+};
 const capture = () => ({ profileId, sessionId: current?.id ?? null, request: sessionRequest });
 const isCurrent = (c) => c.profileId === profileId && c.sessionId === (current?.id ?? null) && c.request === sessionRequest;
 const scopedUrl = (path, c = capture(), params = {}) => `${path}?${new URLSearchParams({ ...params, profileId: c.profileId })}`;
@@ -1666,7 +1693,23 @@ async function relayConnect() {
       return true;
     } catch { return false; }
   };
-  const connect = (offer, onRevoked, onPaired) => createRelayFetch(offer, { deviceKey, deviceName, t, onRevoked, onPaired });
+  let relayDropped = false;
+  const onRelayStatus = ({ connected }) => {
+    const notice = $("#connectionNotice");
+    if (!connected) {
+      relayDropped = true;
+      if (navigator.onLine) { notice.hidden = false; notice.textContent = t("web.relay.reconnecting"); }
+      return;
+    }
+    if (navigator.onLine) { notice.hidden = true; notice.textContent = ""; }
+    if (!appBooted) return;
+    if (relayDropped || !profilesReady) {
+      relayDropped = false;
+      if (!profilesReady) void initialize();
+      else { loadSessions(); loadSessionPrefs(); loadPrefetch(); }
+    }
+  };
+  const connect = (offer, onRevoked, onPaired) => createRelayFetch(offer, { deviceKey, deviceName, t, onRevoked, onPaired, autoReconnect: true, onStatus: onRelayStatus });
   const revoked = () => {
     try { localStorage.removeItem("docent.relayOffer"); } catch {}
     void pair(t("web.relay.revoked")).then(() => location.reload());
@@ -2540,7 +2583,7 @@ const syncCurrentShown = () => {
   if (card.hidden) $("#sessionInfo details")?.removeAttribute("open");
 };
 function syncHeaderTitle() {
-  if (!current) return;
+  if (!current) { syncMobileHeader(); return; }
   const fresh = sessions.find((entry) => entry.id === current.id) ?? current, key = aboutKey(fresh), ready = sessionAbout.key === key && sessionAbout.title;
   syncCurrentShown();
   // 사용자가 붙인 이름이 먼저다. 세션 코드 표식은 첫 줄에 두고 제목 본문만 바꾼다.
@@ -2551,6 +2594,7 @@ function syncHeaderTitle() {
   const live = isWorking(fresh); $("#currentChip").classList.toggle("live", live);
   $("#currentChip").title = [t("web.sessions.current"), live && t("web.working")].filter(Boolean).join(t("punct.list_sep"));
   $("#flowSub").textContent = name.textContent; $("#flowSub").title = name.title;
+  syncMobileHeader();
   if (sessionAbout.key !== key) void loadSessionAbout(fresh, key);
 }
 
@@ -3107,6 +3151,7 @@ function setStar(b, on) {
 /** "즐겨찾기만 보기" 필터를 켜고 끈다. 세션을 바꾸거나 마지막 즐겨찾기를 빼면 끈다. */
 function setFavOnly(on) {
   $("#flow").classList.toggle("fav-only", on); $(`#favFilter input[value="${on ? "fav" : "all"}"]`).checked = true;
+  if ($("#mobileFavBtn")) $("#mobileFavBtn").setAttribute("aria-pressed", String(on));
 }
 function syncFavorites() {
   let any = 0;
@@ -3116,7 +3161,9 @@ function syncFavorites() {
     card.classList.toggle("fav", on); setStar(card.querySelector(".card-star"), on);
   }
   $("#favFilter").hidden = !any; $("#favCount").textContent = any ? String(any) : "";
+  if ($("#mobileFavCount")) $("#mobileFavCount").textContent = any ? String(any) : "";
   if (!any) setFavOnly(false);
+  syncMobileHeader();
 }
 
 async function toggleFavorite(focus) {
@@ -3196,52 +3243,106 @@ function optionList(options, c) {
   return ul;
 }
 
+function makeChatSortToolbar() {
+  const bar = el("div", "chat-toolbar");
+  const sortBtn = button("", () => {
+    chatOrder = chatOrder === "newest" ? "oldest" : "newest";
+    remember("chatOrder", chatOrder);
+    renderThread({ top: true });
+  }, "chat-sort-pill");
+  sortBtn.id = "chatSortBtn";
+  sortBtn.setAttribute("aria-label", t("web.chat.sort.label"));
+  sortBtn.title = t("web.chat.sort.label");
+  sortBtn.innerHTML = `${icon("arrow-up-down", 12)}<span>${t(chatOrder === "newest" ? "web.chat.sort.newest" : "web.chat.sort.oldest")}</span>`;
+  bar.append(sortBtn);
+  return bar;
+}
+
+function renderTurnNodes(r, c, source) {
+  const nodes = [questionNode(r.question, r.display, source ? null : r.focus)];
+  if (r.steers?.length) {
+    const lines = el("div", "steer-lines");
+    for (const message of r.steers) lines.append(el("div", "steer-line", t("web.steer.line", { message })));
+    nodes.push(lines);
+  }
+  nodes.push(renderAnswer(r.answer, c));
+  return nodes;
+}
+
 function renderThread({ top = false } = {}) {
   const c = capture(), log = $("#log"), key = currentThread();
   const wasNearBottom = isLogAtBottom();
   clearSurface(log);
   const source = threadSource(key, c);
   if (source) log.append(source);
-  if (!key) {
-    // 카드가 작업 내용에 없는 저장 대화는 세션 전체 대화에 섞지 않고 바로가기로 둔다 (ADR 0038 §5, 0053).
-    const saved = conversationList(threadRecords, [...eventCards.values()], UI).filter((option) => option.kind === "saved");
-    if (saved.length) {
-      const box = el("section", "past-threads"), list = el("ul");
-      const title = el("h3", null, t("web.thread.past"));
-      title.id = "pastThreadsTitle";
-      box.setAttribute("aria-labelledby", title.id);
-      for (const option of saved) {
-        const row = button("", () => { if (isCurrent(c)) openThread(cardByThread.get(option.thread)?.focus ?? { ...option.focus, card: null, thread: option.thread }); }, "past-thread");
-        const label = el("span", "past-thread-label", option.label);
-        label.append(el("span", "past-thread-count", tn("web.thread.count", option.count)));
-        const arrow = el("span"); arrow.innerHTML = icon("chevron-right");
-        arrow.setAttribute("aria-hidden", "true");
-        row.append(label, arrow);
-        const item = el("li"); item.append(row); list.append(item);
-      }
-      box.append(title, list);
-      log.append(box);
-    }
-  }
-  const base = log.childElementCount;
-  const rows = threadRecords.filter((record) => inThread(record, key));
-  for (const r of rows) {
-    log.append(questionNode(r.question, r.display, source ? null : r.focus));
-    if (r.steers?.length) {
-      const lines = el("div", "steer-lines");
-      for (const message of r.steers) lines.append(el("div", "steer-line", t("web.steer.line", { message })));
-      log.append(lines);
-    }
-    log.append(renderAnswer(r.answer, c));
-  }
-  for (const job of client.manual) if (job.thread === key && job.view.nodes) log.append(...job.view.nodes);
-  if (log.childElementCount === base) log.append(el("div", "empty", key ? t("web.thread.empty_card") : t("web.thread.empty_session")));
+  const rows = key
+    ? threadRecords.filter((record) => inThread(record, key))
+    : threadRecords.filter((record) => inThread(record, "") || !cardByThread.has(record.thread));
+  const activeJobs = client.manual.filter((job) => job.thread === key && job.view.nodes);
   state.latest = rows.at(-1)?.answer ?? null;
-  // 카드를 막 열었으면 원문부터 보이게 맨 위에서 시작하고, 그 외에는 가장 최근 대화를 따라간다.
-  if (top && source) { logStick = false; log.scrollTop = 0; }
-  else if (logStick || wasNearBottom) followLog(true);
+  if (rows.length || activeJobs.length) log.append(makeChatSortToolbar());
+  const ordered = chatOrder === "newest" ? [...rows].reverse() : rows;
+  if (chatOrder === "newest") {
+    for (const job of [...activeJobs].reverse()) log.append(...job.view.nodes);
+  }
+  let cursor = 0;
+  const sentinel = el("div", "log-more");
+  sentinel.setAttribute("aria-hidden", "true");
+  const appendNextBatch = () => {
+    if (!isCurrent(c)) return;
+    const end = Math.min(cursor + CHAT_BATCH, ordered.length);
+    const frag = document.createDocumentFragment();
+    for (; cursor < end; cursor++) {
+      for (const node of renderTurnNodes(ordered[cursor], c, source)) frag.append(node);
+    }
+    if (sentinel.isConnected) sentinel.before(frag);
+    else log.append(frag);
+    if (cursor >= ordered.length) {
+      sentinel.remove();
+      if (logMoreObserver) { logMoreObserver.disconnect(); logMoreObserver = null; }
+      logLoadMore = null;
+    }
+    syncLogJump();
+  };
+  if (ordered.length) {
+    log.append(sentinel);
+    appendNextBatch();
+    logLoadMore = cursor < ordered.length ? appendNextBatch : null;
+    if (cursor < ordered.length && typeof IntersectionObserver !== "undefined") {
+      const armSentinel = () => {
+        if (!logMoreObserver || !sentinel.isConnected || cursor >= ordered.length) return;
+        setTimeout(() => {
+          requestAnimationFrame(() => {
+            if (isCurrent(c) && logMoreObserver && sentinel.isConnected && cursor < ordered.length) {
+              logMoreObserver.observe(sentinel);
+            }
+          });
+        }, 60);
+      };
+      logMoreObserver = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting) || !logMoreObserver) return;
+        logMoreObserver.unobserve(sentinel);
+        appendNextBatch();
+        armSentinel();
+      }, { root: log, rootMargin: "160px 0px" });
+      armSentinel();
+    }
+  }
+  if (chatOrder !== "newest") {
+    for (const job of activeJobs) log.append(...job.view.nodes);
+  }
+  if (!rows.length && !activeJobs.length) {
+    log.append(el("div", "empty", key ? t("web.thread.empty_card") : t("web.thread.empty_session")));
+  }
+  if (chatOrder === "newest" || (top && source)) {
+    logStick = false;
+    log.scrollTop = 0;
+  } else if (logStick || wasNearBottom) {
+    followLog(true);
+  }
   syncLogJump();
   syncComposer();
+  syncMobileHeader();
 }
 
 function openThread(focus) {
@@ -3263,12 +3364,25 @@ function displayOf(question) {
   return label.length > 240 ? `${label.slice(0, 240)}…` : label;
 }
 
-/** 사용자가 읽던 위치를 지킨다. 맨 아래를 보고 있을 때만 따라 내려간다. */
+/** 사용자가 읽던 위치를 지킨다. 최신순이면 맨 위, 과거순이면 맨 아래에 새 문답을 붙인다. */
 function appendKeepingPlace(box, nodes, force = false) {
-  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.querySelector(":scope > .empty")?.remove();
+  let toolbar = box.querySelector(":scope > .chat-toolbar");
+  if (!toolbar) {
+    toolbar = makeChatSortToolbar();
+    const src = box.querySelector(":scope > .thread-source");
+    if (src) src.after(toolbar); else box.prepend(toolbar);
+  }
+  if (chatOrder === "newest") {
+    toolbar.after(...nodes);
+    if (force || box.scrollTop < 80) box.scrollTop = 0;
+    syncLogJump();
+    return;
+  }
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.append(...nodes);
   if (force || near) box.scrollTop = box.scrollHeight;
+  syncLogJump();
 }
 const toLog = (nodes, force = false) => appendKeepingPlace($("#log"), nodes, force);
 /** 작업 내용은 최신이 맨 위다. 아래를 읽는 중이면 읽던 위치를 지킨다. */
@@ -3279,18 +3393,31 @@ function toFlow(node) {
   if (reading) box.scrollTop += box.scrollHeight - before;
 }
 
-/** 대화는 기본으로 가장 최근(맨 아래)을 따라간다. 위로 올려 읽으면 화살표 버튼으로 돌아온다. */
+/** 최신순에서는 위(scrollTop=0)가 최신이고 아래로 내리면 화살표 버튼으로 맨 위로 돌아온다. 과거순에서는 맨 아래를 따라간다. */
 let logStick = true, followScheduled = false, dragScroll = false, touchY = null;
 const logJump = $("#logJump"), logBox = $("#log");
+const LOG_JUMP_UP_SVG = icon("arrow-up", 16);
+const LOG_JUMP_DOWN_SVG = icon("arrow-down", 16);
 function isLogAtBottom() {
   return logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 80;
 }
 function followLog(force = false) {
+  if (chatOrder === "newest") {
+    if (force) logBox.scrollTop = 0;
+    syncLogJump();
+    return;
+  }
   if (force) logStick = true;
   if (logStick) logBox.scrollTop = logBox.scrollHeight;
   syncLogJump();
 }
 function syncLogJump() {
+  if (chatOrder === "newest") {
+    logJump.innerHTML = LOG_JUMP_UP_SVG;
+    logJump.hidden = logBox.scrollTop < 220 || logBox.scrollHeight <= logBox.clientHeight + 4;
+    return;
+  }
+  logJump.innerHTML = LOG_JUMP_DOWN_SVG;
   logJump.hidden = logStick || logBox.scrollHeight <= logBox.clientHeight + 4;
 }
 // 이어 보기는 사용자가 직접 위로 올릴 때만 끈다. 설명이 차오르는 자동 이동(스크롤 앵커 조정 포함)은 흔들지 않는다.
@@ -3303,6 +3430,9 @@ logBox.addEventListener("touchmove", (e) => {
 logBox.addEventListener("pointerdown", (e) => { dragScroll = e.clientX > logBox.getBoundingClientRect().right - 16; });
 window.addEventListener("pointerup", () => { dragScroll = false; });
 logBox.addEventListener("scroll", () => {
+  if (logLoadMore && logBox.clientHeight > 0 && logBox.scrollTop > 0 && logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 200) {
+    logLoadMore();
+  }
   if (isLogAtBottom()) logStick = true;
   else if (dragScroll) logStick = false;
   syncLogJump();
@@ -4411,17 +4541,39 @@ window.addEventListener("resize", () => {
   if (window.innerWidth <= 560 && !document.body.classList.contains("side-collapsed")) setSide(true);
 });
 const phoneWidth = matchMedia("(max-width:600px)");
+function syncMobileHeader() {
+  const titleEl = $("#mobileTitle"), backEl = $("#mobileBackBtn"), favEl = $("#mobileFavBtn");
+  if (!titleEl) return;
+  const mv = document.body.dataset.mobileView || "sessions";
+  const inReview = view === "review" || mv === "review";
+  const inCardChat = !inReview && mv === "chat" && chatOpen && Boolean(state.focus);
+  if (backEl) backEl.hidden = !(inReview || inCardChat);
+  if (favEl) favEl.hidden = !(!inReview && mv === "work" && !$("#favFilter").hidden);
+  if (inReview) titleEl.textContent = t("web.review");
+  else if (mv === "sessions") titleEl.textContent = t("web.pane.sessions");
+  else if (mv === "work") titleEl.textContent = $("#flowSub")?.textContent || t("web.pane.work");
+  else if (inCardChat) titleEl.textContent = state.focus.label || t("web.pane.chat");
+  else titleEl.textContent = chatOpen && current ? ($("#flowSub")?.textContent || t("conv.all")) : t("web.pane.chat");
+}
 function placeHeaderTools() {
   const work = phoneWidth.matches && document.body.dataset.mobileView === "work";
   const head = $(work ? "#flowPane .pane-title" : "#chatPane .chat-head");
   const tools = $("#headerTools");
   if (tools.parentElement !== head) head.append(tools);
+  syncMobileHeader();
 }
 function mobileView(nextView) {
+  if ($("#mobileMenu")) $("#mobileMenu").open = false;
   setMobileView(nextView);
   placeHeaderTools();
 }
 phoneWidth.addEventListener("change", () => { placeHeaderTools(); syncComposer(); }); placeHeaderTools();
+if ($("#mobileBackBtn")) $("#mobileBackBtn").onclick = () => {
+  if (view === "review") showChat();
+  else if (chatOpen && state.focus) closeThread();
+};
+if ($("#mobileFavBtn")) $("#mobileFavBtn").onclick = () => setFavOnly(!$("#flow").classList.contains("fav-only"));
+if ($("#mobileRefresh")) $("#mobileRefresh").onclick = () => { $("#mobileMenu").open = false; $("#refreshBtn").click(); };
 $("#mobileNav").addEventListener("click", (event) => {
   const target = event.target.closest("[data-view]");
   if (!target) return;
@@ -4512,7 +4664,10 @@ $("#preferencesForm").onsubmit = async (e) => {
   } catch (error) { if (isCurrent(c)) $("#preferencesNotice").textContent = t("web.prefs.failed", { message: error.message }); }
   finally { preferencesPending.delete(c.profileId); if (profileId === c.profileId) { $("#preferencesSave").disabled = false; renderModelSelection(); } }
 };
-$("#reviewBtn").onclick = $("#mobileReview").onclick = () => view === "review" ? showChat() : showReview();
+$("#reviewBtn").onclick = $("#mobileReview").onclick = () => {
+  if ($("#mobileMenu")) $("#mobileMenu").open = false;
+  if (view === "review") showChat(); else void showReview();
+};
 $("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
@@ -4558,6 +4713,8 @@ $("#evidenceClose").onclick = () => closeEvidence();
 window.addEventListener("resize", () => { if (!$("#evidencePanel").hidden) fitEvidenceDrawer(); });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if ($("#mobileMenu")?.open) { $("#mobileMenu").open = false; $("#mobileMenu > summary").focus(); return; }
+  if ($("#explainMenu")?.open) { $("#explainMenu").open = false; $("#explainMenu > summary").focus(); return; }
   if ($("#listMenu").open) { $("#listMenu").open = false; $("#listMenu > summary").focus(); return; }
   const info = $("#sessionInfo details[open]");
   if (info) { info.open = false; info.querySelector("summary").focus(); return; }
@@ -4565,8 +4722,10 @@ document.addEventListener("keydown", (e) => {
   if (document.querySelector("dialog[open]")) return;
   if (busy()) { e.preventDefault(); cancelActiveAsk(); }
 });
-// 목록 설정 팝오버와 세션 정보 팝업은 바깥을 누르면 닫힌다.
+// 목록 설정, 모바일 메뉴, 바로 질문 팝오버와 세션 정보 팝업은 바깥을 누르면 닫힌다.
 document.addEventListener("pointerdown", (e) => {
+  if ($("#mobileMenu")?.open && !$("#mobileMenu").contains(e.target)) $("#mobileMenu").open = false;
+  if ($("#explainMenu")?.open && !$("#explainMenu").contains(e.target)) $("#explainMenu").open = false;
   if ($("#listMenu").open && !$("#listMenu").contains(e.target)) $("#listMenu").open = false;
   const info = $("#sessionInfo details[open]");
   if (info && !info.contains(e.target)) info.open = false;
@@ -4580,12 +4739,22 @@ window.addEventListener("pagehide", (event) => { client.close(); if (!event.pers
 window.addEventListener("pageshow", (e) => { if (e.persisted && current) select(current); });
 applyContentFont(); applyTheme(); applyLook(); syncWorkPrefs(); showSettingsTab("tabGeneral"); syncCardSettings();
 async function initialize() {
-  await Promise.all([loadProfiles(), loadSessions()]);
-  renderSessions();
-  if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) await select(s); }
-  void maybeWelcome();
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    await Promise.all([loadProfiles(), loadSessions()]);
+    renderSessions();
+    if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) await select(s); }
+    void maybeWelcome();
+  })().finally(() => { initPromise = null; });
+  return initPromise;
 }
-initialize(); setInterval(() => { renderRefreshed(); loadSessions(); loadSessionPrefs(); loadPrefetch(); checkServerVersion(); if (!RELAY && $("#settings").open) loadRelay(); }, 15000);
+appBooted = true;
+void initialize(); setInterval(() => {
+  renderRefreshed();
+  if (!profilesReady) { void initialize(); return; }
+  loadSessions(); loadSessionPrefs(); loadPrefetch(); checkServerVersion();
+  if (!RELAY && $("#settings").open) loadRelay();
+}, 15000);
 </script>
 </body>
 </html>
