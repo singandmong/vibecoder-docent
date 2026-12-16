@@ -122,7 +122,7 @@ On a phone, connect to the Docent on your computer. The phone does not run omp i
 
 No login, account, Tailscale, or extra app is needed. The computer and the phone each open an outbound connection to a relay server, and the content is encrypted so that only the two devices can read it. Records and learning memory stay on the computer. Paired devices can be disconnected one by one from the same card (ADR 0118).
 
-- To use it often, choose **Add to Home Screen** in the browser menu. On iPhone, Safari tabs and home screen apps keep separate storage, so in the home screen app make a **new code** on the computer and paste the link from **Copy pairing link** to pair once more.
+- To use it often, choose **Add to Home Screen** in the browser menu. On iPhone, Safari tabs and home screen apps keep separate storage, so the home screen app pairs once more. Make a **new code** on the computer, move the link from **Copy pairing link** to the iPhone (Universal Clipboard, a note, a messenger), and paste it in the app.
 - The QR code and the pairing link contain the pairing code. Do not send them to anyone else.
 - The default relay server is `wss://docent-relay.gisul-worker.workers.dev` and the phone page is `https://docent-mobile.gisul-worker.workers.dev`. To use your own, set the `DOCENT_RELAY_URL` and `DOCENT_RELAY_APP_URL` environment variables or `relayUrl` and `relayAppUrl` in `~/.docent/config.json` ([relay/README.md](relay/README.md)).
 

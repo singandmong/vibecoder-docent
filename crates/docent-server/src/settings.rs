@@ -125,9 +125,8 @@ impl Settings {
         let host = if host_input == "tailscale" { "127.0.0.1".to_string() } else { host_input.clone() };
         // 빈 글은 정하지 않은 것과 같다. 끝의 `/` 는 떼어 `<주소>/v1/ws` 로 붙인다.
         let url = |var: &str, key: &str, default: &str| {
-            let text = env(var).or_else(|| config.get(key).as_str().map(|v| v.to_utf8_lossy())).unwrap_or_default();
-            let text = trim(&text).trim_end_matches('/').to_string();
-            if text.is_empty() { default.to_string() } else { text }
+            let set = |text: String| Some(trim(&text).trim_end_matches('/').to_string()).filter(|v| !v.is_empty());
+            env(var).and_then(&set).or_else(|| config.get(key).as_str().map(|v| v.to_utf8_lossy()).and_then(&set)).unwrap_or_else(|| default.to_string())
         };
         Ok(Self {
             relay_url: url("DOCENT_RELAY_URL", "relayUrl", DEFAULT_RELAY_URL),
@@ -186,6 +185,9 @@ mod tests {
         assert_eq!((d.relay_url.as_str(), d.relay_app_url.as_str()), (DEFAULT_RELAY_URL, DEFAULT_RELAY_APP_URL));
         let c = resolve(&[("HOME", "/h"), ("DOCENT_RELAY_APP_URL", "https://app.example/")], r#"{"relayUrl":"ws://127.0.0.1:8787/","relayAppUrl":"https://ignored.example"}"#).unwrap();
         assert_eq!((c.relay_url.as_str(), c.relay_app_url.as_str()), ("ws://127.0.0.1:8787", "https://app.example"));
+        // 빈 환경변수는 config.json 의 주소를 가리지 않는다.
+        let e = resolve(&[("HOME", "/h"), ("DOCENT_RELAY_URL", "")], r#"{"relayUrl":"wss://mine.example"}"#).unwrap();
+        assert_eq!(e.relay_url, "wss://mine.example");
     }
 
     #[test]

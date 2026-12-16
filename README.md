@@ -112,7 +112,7 @@ docent stop    # 백그라운드로 켠 서버를 끔
 
 로그인, 계정, Tailscale, 따로 깔 앱이 필요 없다. 컴퓨터와 휴대폰이 각각 중계 서버로 나가는 연결을 열고, 내용은 두 기기끼리만 풀 수 있게 암호화한다. 기록과 학습 기억은 컴퓨터에만 남는다. 짝지은 기기는 같은 카드에서 하나씩 끊는다 (ADR 0118).
 
-- 자주 쓰려면 브라우저 메뉴에서 **홈 화면에 추가**를 고른다. iPhone은 Safari 탭과 홈 화면 앱의 저장 공간이 따로라, 홈 화면 앱에서는 컴퓨터에서 **새 코드**를 만들고 **연결 링크 복사**로 받은 링크를 붙여 넣어 한 번 더 짝짓는다.
+- 자주 쓰려면 브라우저 메뉴에서 **홈 화면에 추가**를 고른다. iPhone은 Safari 탭과 홈 화면 앱의 저장 공간이 따로라 홈 화면 앱에서 한 번 더 짝짓는다. 컴퓨터에서 **새 코드**를 만들고 **연결 링크 복사**로 받은 링크를 iPhone으로 옮겨(공통 클립보드, 메모, 메신저) 앱에 붙여 넣는다.
 - QR과 연결 링크에는 짝짓기 코드가 들어 있다. 다른 사람에게 보내지 않는다.
 - 기본 중계 서버는 `wss://docent-relay.gisul-worker.workers.dev`, 휴대폰 화면은 `https://docent-mobile.gisul-worker.workers.dev`다. 직접 띄운 서버를 쓰려면 `DOCENT_RELAY_URL`, `DOCENT_RELAY_APP_URL` 환경변수나 `~/.docent/config.json`의 `relayUrl`, `relayAppUrl`에 적는다 ([relay/README.md](relay/README.md)).
 
