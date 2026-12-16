@@ -1,4 +1,4 @@
-//! 웹 화면 내장 파일(`app/server.mjs` 의 `STATIC_ASSETS` 15개와 휴대폰 중계 모듈 2개, `/`, `/favicon.svg`). 허용 목록 밖 파일은 내장하지 않는다.
+//! 웹 화면 내장 파일(`app/server.mjs` 의 `STATIC_ASSETS` 15개와 모바일 릴레이 모듈 2개, `/`, `/favicon.svg`). 허용 목록 밖 파일은 내장하지 않는다.
 //! 소스 파일(`*.jsx`, `*.mjs` 서버 모듈)과 `assets/terminal-cjk.js` 는 들어 있지 않다(계획 §2 내장 파일).
 use rust_embed::RustEmbed;
 

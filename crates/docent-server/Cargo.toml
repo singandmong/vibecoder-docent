@@ -26,7 +26,7 @@ tower = { version = "0.5", default-features = false }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 uuid = { version = "1", features = ["v4"] }
 
-# 휴대폰 중계(relay): P-256 서명과 ECDH, HKDF, AES-256-GCM. hkdf 0.12 는 digest 0.10 을 쓰므로 sha2 0.10 을 따로 이름 붙여 쓴다.
+# 모바일 릴레이(relay): P-256 서명과 ECDH, HKDF, AES-256-GCM. hkdf 0.12 는 digest 0.10 을 쓰므로 sha2 0.10 을 따로 이름 붙여 쓴다.
 p256 = { version = "0.13", features = ["ecdh", "ecdsa"] }
 aes-gcm = "0.10"
 hkdf = "0.12"

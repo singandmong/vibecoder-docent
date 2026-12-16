@@ -1,9 +1,9 @@
-// 휴대폰 중계 전송(호스팅 PWA). HttpTransport 의 fetchImpl 자리에 끼우는 `(url, init) => Promise<Response>`.
-// 중계 WebSocket 하나(`relay/core.ts` 규격) 위에서 종단 암호화(relay-crypto.mjs)한 요청과 스트리밍 답을 id 로 나눠 싣는다
+// 모바일 릴레이 전송(호스팅 PWA). HttpTransport 의 fetchImpl 자리에 끼우는 `(url, init) => Promise<Response>`.
+// 릴레이 WebSocket 하나(`relay/core.ts` 규격) 위에서 종단 암호화(relay-crypto.mjs)한 요청과 스트리밍 답을 id 로 나눠 싣는다
 // (crates/docent-server/src/relay/client.rs 규격):
 // - 휴대폰 → PC: `req {id,m,p,h,b?}`, `abort {id}`. PC → 휴대폰: `head {id,s,h}`, `chunk {id,d}`, `end {id}`, `err {id,e}`. `b`, `d` 는 표준 base64.
 // - 25초마다 `{"type":"ping"}`, 30초 안에 `pong` 이 없으면 닫는다. 끊긴 뒤에는 다음 요청이 1초에서 30초까지 두 배씩 기다렸다 다시 붙는다.
-// - PC 가 암호화 채널로 보낸 `{"t":"revoked"}` 를 받을 때만 onRevoked 를 부르고 짝짓기를 지운다(평문 4401 만으로는 지우지 않는다). 1012 는 PC 가 다시 켜지는 중이다.
+// - PC 가 암호화 채널로 보낸 `{"t":"revoked"}` 를 받을 때만 onRevoked 를 부르고 페어링을 지운다(평문 4401 만으로는 지우지 않는다). 1012 는 PC 가 다시 켜지는 중이다.
 import { BrowserE2eeSession, fromB64, toB64 } from "./relay-crypto.mjs";
 
 const PING_EVERY = 25_000, PONG_WITHIN = 30_000, PROBE_PONG = 4_000, HANDSHAKE = 15_000, BACKOFF_MAX = 30_000, MIN_STABLE = 30_000;
@@ -23,8 +23,8 @@ function bodyToBytes(body) {
 }
 
 /**
- * config: parseAndVerifyOffer 가 준 offer(`code` 가 있으면 처음 짝짓기). options:
- * `deviceKey`(getOrCreateDeviceKey), `deviceName`, `t`(화면 글), `onPaired(offer)`(코드를 쓴 짝짓기가 받아들여짐, 코드를 뺀 offer),
+ * config: parseAndVerifyOffer 가 준 offer(`code` 가 있으면 처음 페어링). options:
+ * `deviceKey`(getOrCreateDeviceKey), `deviceName`, `t`(화면 글), `onPaired(offer)`(코드를 쓴 페어링이 받아들여짐, 코드를 뺀 offer),
  * `onRevoked()`(PC 가 암호화 채널로 보낸 revoked), `WebSocket`(시험에서 바꿔 끼운다).
  */
 export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => key, onPaired, onRevoked, WebSocket: Socket = globalThis.WebSocket } = {}) {
@@ -199,7 +199,7 @@ export function createRelayFetch(config, { deviceKey, deviceName, t = (key) => k
 		const id = nextId = (nextId + 1) % 2 ** 32;
 		const req = { t: "req", id, m: (init.method ?? "GET").toUpperCase(), p: target.pathname + target.search, h: Object.fromEntries(new Headers(init.headers)) };
 		if (bodyBytes) req.b = toB64(bodyBytes);
-		// 서버 본문 한도(64 KiB)의 base64 와 헤더, GCM 꼬리를 합쳐도 중계 프레임 한도(128 KiB)를 넘지 않게 미리 막아 소켓을 지킨다.
+		// 서버 본문 한도(64 KiB)의 base64 와 헤더, GCM 꼬리를 합쳐도 릴레이 프레임 한도(128 KiB)를 넘지 않게 미리 막아 소켓을 지킨다.
 		if (enc.encode(JSON.stringify(req)).byteLength > MAX_REQ_JSON) {
 			return new Response(JSON.stringify({ error: t("server.http.too_large") }), { status: 413, headers: { "content-type": "application/json; charset=utf-8" } });
 		}

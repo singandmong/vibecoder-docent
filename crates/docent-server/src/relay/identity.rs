@@ -1,4 +1,4 @@
-//! PC 신원(`relay-key.json`), 짝짓기 코드, 짝지은 기기 장부(`relay-devices.json`). 두 파일 다 Unix 에서 0600.
+//! PC 신원(`relay-key.json`), 페어링 코드, 페어링한 기기 장부(`relay-devices.json`). 두 파일 다 Unix 에서 0600.
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -50,7 +50,7 @@ fn invalid(file: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, format!("{file} 를 읽지 못했어요"))
 }
 
-/// `SHA-256("docent-relay-v1" || pub_raw)` 앞 16바이트, 소문자 hex 32자. 중계 서버(`relay/core.ts`)와 같은 식.
+/// `SHA-256("docent-relay-v1" || pub_raw)` 앞 16바이트, 소문자 hex 32자. 릴레이 서버(`relay/core.ts`)와 같은 식.
 pub fn compute_server_id(pub_raw: &[u8; 65]) -> String {
     let mut hash = Sha256::new();
     hash.update(b"docent-relay-v1");
@@ -67,7 +67,7 @@ pub struct PcIdentity {
 }
 
 impl PcIdentity {
-    /// `dir/relay-key.json` 을 읽고, 없으면 새 키를 만들어 쓴다. 망가진 파일은 덮지 않고 오류로 돌려준다(덮으면 짝지은 기기가 모두 끊긴다).
+    /// `dir/relay-key.json` 을 읽고, 없으면 새 키를 만들어 쓴다. 망가진 파일은 덮지 않고 오류로 돌려준다(덮으면 페어링한 기기가 모두 끊긴다).
     pub fn load_or_create(dir: &Path) -> io::Result<Self> {
         let path = dir.join(KEY_FILE);
         let key = match std::fs::read(&path) {
@@ -95,7 +95,7 @@ impl PcIdentity {
     }
 }
 
-/// 8자 짝짓기 코드. 10분 동안, 5번 틀리기 전까지만 받는다.
+/// 8자 페어링 코드. 10분 동안, 5번 틀리기 전까지만 받는다.
 pub struct PairingCode {
     pub code: String,
     /// epoch 밀리초.
@@ -118,7 +118,7 @@ impl PairingCode {
     }
 
     /// 살아 있고 같으면 `true`. 틀리면 실패를 하나 센다. Crockford 규칙대로 대소문자를 무시하고 O 는 0, I 와 L 은 1 로 읽는다.
-    /// 길이와 무관한 시간으로 견준다. 맞은 코드를 버리는 일은 부르는 쪽(짝짓기 완료) 몫이다.
+    /// 길이와 무관한 시간으로 견준다. 맞은 코드를 버리는 일은 부르는 쪽(페어링 완료) 몫이다.
     pub fn try_accept(&mut self, input: &str, now_ms: u64) -> bool {
         if !self.is_live(now_ms) {
             return false;
@@ -169,14 +169,14 @@ impl Device {
     }
 }
 
-/// 짝지은 기기 장부. 바꿀 때마다 파일 전체를 다시 쓴다(기기는 몇 대뿐이다).
+/// 페어링한 기기 장부. 바꿀 때마다 파일 전체를 다시 쓴다(기기는 몇 대뿐이다).
 pub struct DeviceStore {
     path: PathBuf,
     devices: Vec<Device>,
 }
 
 impl DeviceStore {
-    /// 파일이 없으면 빈 장부. JSON 이 망가졌거나 `devices` 배열이 없으면 오류(빈 장부로 덮으면 짝지은 기기가 모두 사라진다). 모양이 틀린 줄은 버린다.
+    /// 파일이 없으면 빈 장부. JSON 이 망가졌거나 `devices` 배열이 없으면 오류(빈 장부로 덮으면 페어링한 기기가 모두 사라진다). 모양이 틀린 줄은 버린다.
     pub fn load(dir: &Path) -> io::Result<Self> {
         let path = dir.join(DEVICES_FILE);
         let devices = match std::fs::read(&path) {
@@ -296,7 +296,7 @@ mod tests {
         assert_eq!(mode(&dir.path().join(KEY_FILE)), 0o600);
 
         std::fs::write(dir.path().join(KEY_FILE), "{}").unwrap();
-        assert_eq!(PcIdentity::load_or_create(dir.path()).err().map(|e| e.kind()), Some(io::ErrorKind::InvalidData), "망가진 키를 새 키로 덮으면 짝지은 기기가 모두 끊긴다");
+        assert_eq!(PcIdentity::load_or_create(dir.path()).err().map(|e| e.kind()), Some(io::ErrorKind::InvalidData), "망가진 키를 새 키로 덮으면 페어링한 기기가 모두 끊긴다");
     }
 
     #[test]

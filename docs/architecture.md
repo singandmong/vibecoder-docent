@@ -52,7 +52,7 @@ adapters/omp/docent-command.ts  OMP `/docent` 슬래시 명령. `docent herdr`�
 app/doctor.mjs            `docent doctor`: Node, omp와 모델, 서버와 세션 수, 선택적 모델 호출 점검 (ADR 0041)
 app/telegram-api.mjs      텔레그램 Bot API 호출 한 곳: Node 내장 `fetch`, 기본 주소 `https://api.telegram.org`(시험용 `DOCENT_TELEGRAM_API`), 토큰이 든 주소와 토큰을 오류·로그에 넣지 않음(`redactToken`), 429 의 retryAfter (ADR 0076)
 app/telegram-format.mjs   답과 카드를 텔레그램 글로: HTML 모드 이스케이프, 굵게·코드·인용만 바꾸고 나머지는 평문, "더 자세히"는 접는 인용, 3800자 안 조각 나누기, 카드 알림 글, 원문 보기 글 (ADR 0076)
-app/telegram-bot.mjs      도슨트 봇 본체: 롱 폴링 수신 루프, 주인 확인과 짝짓기, 따라가는 세션, 카드 알림, 질문과 스트림, 중단·바로잡기·대기열, 상태 파일, 새 버전 확인 반복(시작 60초 뒤, 24시간마다, 버전마다 한 번)과 알림·설치 버튼. 서버 기능은 ports(version, checkUpdate, installUpdate, peerVersions 포함)로 받음 (ADR 0076·0077)
+app/telegram-bot.mjs      도슨트 봇 본체: 롱 폴링 수신 루프, 주인 확인과 페어링, 따라가는 세션, 카드 알림, 질문과 스트림, 중단·바로잡기·대기열, 상태 파일, 새 버전 확인 반복(시작 60초 뒤, 24시간마다, 버전마다 한 번)과 알림·설치 버튼. 서버 기능은 ports(version, checkUpdate, installUpdate, peerVersions 포함)로 받음 (ADR 0076·0077)
 INSTALL-AGENT.md          링크 하나로 에이전트가 따라 하는 설치 안내 (ADR 0041)
 bin/docent-mobile.mjs    Tailscale Serve 상태 확인과 명시적 사설 HTTPS 설정
 scripts/transcript-omp.mjs    omp 세션 adapter: 목록 메타 / 전사 / 사건 카드 후보. pi 도 쓰는 omp 모양 adapter (모듈 + CLI, ADR 0054)
@@ -155,12 +155,12 @@ Streamdown·React는 Markdown 표시를 담당하며 나머지 페이지 상태�
 텔레그램 개인 채팅에서 같은 서버의 설명을 주고받는 서버 안 module 이다. 새 프로세스도 의존성도 없고, 토큰(`DOCENT_TELEGRAM_TOKEN`)이 있을 때만 시작한다. 봇은 설명 모델을 직접 부르지 않고 설명은 `asks.open` 으로만 만든다.
 
 - **조립**: `server.mjs` 가 `createTelegramBot({api, config, statePath, pairPath, ports})` 에 서버 기능을 ports 로 채운다(`catalog.list`, 미리 설명 hub 의 `subscribe`, `asks.open/cancel/steer`, `store.history`, 근거 해석, `learning.profile`, config 저장). 시작 오류(토큰 거절 등)는 봇만 멈추고 서버는 계속 돈다. `GET /api/bot` 이 `{enabled, username, paired, following, lastError}` 를 낸다(토큰 없음). 서버가 끝날 때 봇도 정리한다.
-- **따라가는 세션**: 주인이 `/session` 으로 고른 세션 하나만 따라간다(`explicit`, ADR 0099). 고르기 전과 짝지은 직후에는 아무것도 따라가지 않는다. 고른 세션이 목록에 없으면 값을 지키고 60초마다 다시 붙여 본다. 옛 자동 값(`explicit` 거짓)은 시작할 때 지우고 한 번 안내한다. 메뉴의 "따라가기 멈추기" 로 멈춘다.
+- **따라가는 세션**: 주인이 `/session` 으로 고른 세션 하나만 따라간다(`explicit`, ADR 0099). 고르기 전과 페어링한 직후에는 아무것도 따라가지 않는다. 고른 세션이 목록에 없으면 값을 지키고 60초마다 다시 붙여 본다. 옛 자동 값(`explicit` 거짓)은 시작할 때 지우고 한 번 안내한다. 메뉴의 "따라가기 멈추기" 로 멈춘다.
 - **카드 알림**: 따라가는 세션의 질문·작업 결과·계획 카드를 보낸다. `notify` 가 `questions` 면 질문 카드만 보낸다. 카드 머리(세션 이름, 세션 코드, 채널, 프로젝트, 브랜치)는 `show` 설정을 따른다. 같은 스레드는 한 번만 알리고, 다시 보기(past) 카드는 기준 시각(`lastCardAt`, 없으면 따라가기 시작 시각)보다 새로울 때만, 한 번에 3개까지 알린다.
 - **스트림**: 질문은 작업을 열고 스트림 처리를 따로 돌려 설명 중에도 중단 버튼과 `/stop` 이 바로 처리된다. 답을 만드는 동안 `sendMessageDraft` 로 초안을 보여 주고, 끝나면 `sendMessage` 로 3800자 이하 조각을 순서대로 보내 확정한다. 보낸 메시지 id 는 `{sessionId, thread}` 표에 넣어, 그 메시지에 답장하면 같은 스레드로 이어 묻는다. 스레드는 서버 값만 쓰고 봇이 계산하지 않는다.
 - **상태 파일**: `DOCENT_HOME/telegram.json`(`writeJsonAtomic`)에 getUpdates offset, 따라가는 세션, 카드 알림 시각, 메시지·스레드 표, 카드 focus, 버튼 표를 둔다. 망가졌으면 빈 상태로 시작한다.
 - **상한**: 대기 질문은 chat 마다 5개, 메시지 표와 버튼 표는 각 300개, focus 는 50개 스레드까지 기억한다.
-- **주인 확인**: config.json `telegram.owner` 와 `from.id` 가 같고 개인 채팅일 때만 처리한다. 짝짓기 코드는 `docent telegram pair` 가 `DOCENT_HOME/telegram-pair.json` 으로 만들고, HTTP 로는 발급하지 않는다.
+- **주인 확인**: config.json `telegram.owner` 와 `from.id` 가 같고 개인 채팅일 때만 처리한다. 페어링 코드는 `docent telegram pair` 가 `DOCENT_HOME/telegram-pair.json` 으로 만들고, HTTP 로는 발급하지 않는다.
 
 ## 코어를 고칠 때
 

@@ -1,5 +1,5 @@
-//! 휴대폰 중계(relay). PC 신원과 기기 장부, 종단 암호화, 중계로 들어온 요청의 허용 경로, 중계 연결 워커(`client`).
-//! `RelayManager` 는 `/api/relay*` 의 상태(켜짐, 연결 상태, 짝짓기 코드, 기기)와 워커를 가진다. 락은 짧게만 잡고 await 를 넘기지 않는다.
+//! 모바일 릴레이(relay). PC 신원과 기기 장부, 종단 암호화, 릴레이로 들어온 요청의 허용 경로, 릴레이 연결 워커(`client`).
+//! `RelayManager` 는 `/api/relay*` 의 상태(켜짐, 연결 상태, 페어링 코드, 기기)와 워커를 가진다. 락은 짧게만 잡고 await 를 넘기지 않는다.
 pub mod allowlist;
 mod client;
 pub mod crypto;
@@ -23,7 +23,7 @@ use crate::jv::{arr, object, s};
 use crypto::AuthPayload;
 use identity::{Device, DeviceStore, PairingCode, PcIdentity};
 
-/// 중계 규격의 바이트 필드는 모두 패딩 없는 base64url 이다. 패딩이나 남는 비트가 있으면 받지 않는다.
+/// 릴레이 규격의 바이트 필드는 모두 패딩 없는 base64url 이다. 패딩이나 남는 비트가 있으면 받지 않는다.
 pub(crate) const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
 fn now_ms() -> u64 {
@@ -42,7 +42,7 @@ struct Inner {
     identity: Option<Arc<PcIdentity>>,
     devices: Option<DeviceStore>,
     code: Option<PairingCode>,
-    /// 기기 id 마다 열린 휴대폰 연결의 끊기 신호. 보내는 쪽을 버리면 그 연결이 4401 로 닫힌다.
+    /// 기기 id 마다 열린 모바일 연결의 끊기 신호. 보내는 쪽을 버리면 그 연결이 4401 로 닫힌다.
     sessions: HashMap<String, Vec<watch::Sender<()>>>,
 }
 
@@ -170,7 +170,7 @@ impl RelayManager {
         Ok(())
     }
 
-    /// 워커와 열린 휴대폰 연결, 그 위의 요청과 스트림을 모두 멈춘다. 종료할 때도 부른다.
+    /// 워커와 열린 모바일 연결, 그 위의 요청과 스트림을 모두 멈춘다. 종료할 때도 부른다.
     pub fn stop(&self) {
         let mut inner = self.lock();
         inner.enabled = false;
@@ -207,7 +207,7 @@ impl RelayManager {
         }
     }
 
-    /// `auth` 를 받아 줄지 정한다. 짝지은 기기이거나 살아 있는 코드가 맞으면 끊기 신호를 준다(해지하면 닫힌다).
+    /// `auth` 를 받아 줄지 정한다. 페어링한 기기이거나 살아 있는 코드가 맞으면 끊기 신호를 준다(해지하면 닫힌다).
     /// 판단과 끊기 신호 등록을 한 락 안에서 해 해지와 엇갈려도 끊기지 않은 연결이 남지 않는다. 장부를 디스크에 쓸 수 있어 비동기 작업자 밖에서 부른다.
     fn authorize(&self, auth: &AuthPayload) -> Option<watch::Receiver<()>> {
         let mut inner = self.lock();

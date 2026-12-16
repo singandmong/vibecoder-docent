@@ -11,13 +11,21 @@
 - 저작권 고지와 라이선스 전문: [`app/assets/Pretendard-LICENSE.txt`](app/assets/Pretendard-LICENSE.txt).
 - 개발 의존성의 전체 글꼴 패키지 대신 위 글꼴 파일과 라이선스만 배포한다.
 
+## Kubai Icons
+
+- 패키지: kubai-icons 0.24.2, https://icons.kubai.design
+- Copyright (c) 2026 Kubai087 and the Kubai Icons contributors.
+- 라이선스: MIT (전문은 아래 "번들에 포함한 JavaScript 코드"의 MIT 원문과 같다).
+- 배포 형태: 개발 의존성이다. 화면이 쓰는 line 스타일 아이콘 25개와 움직임 코드만 `app/assets/docent-markdown.js`에 묶어 배포한다(`app/icons.mjs`, ADR 0119). 실행 중 CDN은 쓰지 않는다.
+- 쓰는 아이콘: arrow-down, arrow-up, book-open, chevron-down, chevron-left, chevron-right, chevron-up, circle-check, circle-dot, circle-help, filter, folder, git-branch, info, laptop, list, pin, search, settings, sidebar, square, square-terminal, star, sync, x.
+
 ## Lucide
 
 - 패키지: lucide-static 1.88.0, https://lucide.dev
 - Copyright (c) 2026 Lucide Icons and Contributors.
 - 라이선스: ISC. Feather에서 온 아이콘은 MIT (Copyright (c) 2013-present Cole Bemis).
-- 배포 형태: 패키지를 설치하지 않고, 아래 24개 아이콘의 SVG 속 내용을 `app/index.html`에 그대로 넣었다(선 굵기만 화면에 맞게 CSS로 정함).
-- 쓰는 아이콘: arrow-down, arrow-up, book-open, check, chevron-down, chevron-up, circle-check, circle-question-mark, folder, git-branch, info, laptop, list, list-filter, panel-left, picture-in-picture-2, pin, refresh-cw, search, settings, square, square-terminal, star, x. 이 중 arrow-down, arrow-up, check, chevron-down, chevron-up, info, search, square, x는 Feather에서 왔다.
+- 배포 형태: 패키지를 설치하지 않고, 아래 2개 아이콘의 SVG 속 내용을 `app/index.html`의 CSS 그림(선택창 꺾쇠, 체크 표시)에 그대로 넣었다(선 굵기만 화면에 맞게 CSS로 정함). 화면 아이콘은 Kubai Icons로 바꿨다(ADR 0119).
+- 쓰는 아이콘: check, chevron-down. 둘 다 Feather에서 왔다.
 
 ```text
 ISC License
@@ -67,7 +75,7 @@ React, react-dom, Streamdown은 빌드 시에만 사용하는 개발 의존성�
 
 터미널 클라이언트(`docent-tui`)는 런타임 의존성 `@earendil-works/pi-tui` 0.99.1(MIT, Mario Zechner)과 그 의존성 `marked`(MIT), `get-east-asian-width`(MIT)를 사용한다. 이 패키지들은 번들하지 않고 tgz 설치 때 npm이 함께 설치하며, 각 패키지에 들어 있는 라이선스를 따른다.
 
-아래 표는 `app/build.mjs`와 같은 설정으로 esbuild의 `metafile: true`를 켜서 조사한 결과다. `outputs["app/assets/docent-markdown.js"].inputs` 중 `bytesInOutput > 0`인 입력 파일을 패키지별로 묶고, 설치된 각 패키지의 `package.json`에 있는 버전·license 필드와 대조했다. 실제 JS 번들에 포함된 101개 패키지만 기재하며, 타입 선언·제거된 코드·esbuild 자체 등 빌드에만 필요하고 출력에 포함되지 않은 패키지는 제외했다. 원래 빌드와 조사용 빌드의 출력이 바이트 단위로 같음을 확인했다.
+아래 표는 `app/build.mjs`와 같은 설정으로 esbuild의 `metafile: true`를 켜서 조사한 결과다. `outputs["app/assets/docent-markdown.js"].inputs` 중 `bytesInOutput > 0`인 입력 파일을 패키지별로 묶고, 설치된 각 패키지의 `package.json`에 있는 버전·license 필드와 대조했다. 실제 JS 번들에 포함된 102개 패키지만 기재하며, 타입 선언·제거된 코드·esbuild 자체 등 빌드에만 필요하고 출력에 포함되지 않은 패키지는 제외했다. 원래 빌드와 조사용 빌드의 출력이 바이트 단위로 같음을 확인했다.
 
 React, react-dom과 scheduler는 MIT, Streamdown, `@streamdown/cjk`와 remend는 Apache-2.0이다. 나머지는 표에 표시한 MIT, ISC, BSD-2-Clause 라이선스를 따른다. 실제 조건은 아래 원문을 따른다.
 
@@ -99,6 +107,7 @@ React, react-dom과 scheduler는 MIT, Streamdown, `@streamdown/cjk`와 remend는
 | `html-void-elements` | 3.0.0 | MIT |
 | `inline-style-parser` | 0.2.7 | MIT |
 | `is-plain-obj` | 4.1.0 | MIT |
+| `kubai-icons` | 0.24.2 | MIT |
 | `longest-streak` | 3.1.0 | MIT |
 | `markdown-table` | 3.0.4 | MIT |
 | `marked` | 17.0.6 | MIT |

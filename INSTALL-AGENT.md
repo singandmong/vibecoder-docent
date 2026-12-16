@@ -153,7 +153,7 @@ docent doctor --probe
 |---|---|
 | 브라우저 | `docent` 실행. 이미 켜진 서버에 브라우저만 연다 |
 | 터미널 | 사용법 안내: 다른 터미널 창에서 `docent-tui`, 또는 지금 터미널에서 `docent herdr`로 그 자리에서 연다. Herdr 창 안이면 `docent herdr --split`로 오른쪽 창에 띄울 수 있다고 알린다. 호스트가 omp면 `docent install-omp`로 서브에이전트 정의와 `/docent` 명령을 설치하고, 새 omp 세션에서 `/docent`를 쓰라고 안내한다. `/docent`는 Herdr 창 안에서만 동작하므로 Herdr를 쓰지 않으면(Windows 포함) `docent-tui`를 쓰라고 알린다 |
-| 휴대폰 | 도슨트 화면에서 **설정 > 연결 > 휴대폰 연결**을 켜고, 뜬 QR을 휴대폰 카메라로 찍게 안내한다. Tailscale이나 로그인은 필요 없다. 사용자가 Tailscale 사설망으로 붙이기를 원할 때만 `docent-mobile`로 상태를 확인하고, 질문 도구로 **"휴대폰 공유를 지금 켤까요?"** (켜기 / 나중에)를 물어 켜기면 `docent-mobile --enable`, 안내된 HTTPS 주소를 휴대폰에서 열게 한다 |
+| 휴대폰 | 도슨트 화면에서 **설정 > 연결 > 모바일 연결**을 켜고, 뜬 QR을 휴대폰 카메라로 찍게 안내한다. Tailscale이나 로그인은 필요 없다. 사용자가 Tailscale 사설망으로 붙이기를 원할 때만 `docent-mobile`로 상태를 확인하고, 질문 도구로 **"휴대폰 공유를 지금 켤까요?"** (켜기 / 나중에)를 물어 켜기면 `docent-mobile --enable`, 안내된 HTTPS 주소를 휴대폰에서 열게 한다 |
 | macOS 앱 | 릴리스 페이지(https://github.com/singandmong/vibecoder-docent/releases/latest)에서 `Vibecoder-Docent-<버전>-macos-universal.dmg` 를 받아 열고 `Vibecoder Docent.app` 을 Applications 로 옮기게 안내한다. Apple 공증이 없어 처음 열 때 막히면 "시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기"를 누르게 한다 |
 | Jev 설정 방법 보기 | 셸 설정 파일에 `export TYPESAFE_API_KEY=...`를 사용자가 직접 넣고 서버를 다시 켜라고 안내한다 |
 

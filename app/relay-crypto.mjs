@@ -1,4 +1,4 @@
-// 휴대폰 중계의 종단 암호화(브라우저 쪽). 브라우저 내장 crypto.subtle 만 쓴다. 외부 암호 라이브러리는 없다.
+// 모바일 릴레이의 종단 암호화(브라우저 쪽). 브라우저 내장 crypto.subtle 만 쓴다. 외부 암호 라이브러리는 없다.
 // crates/docent-server/src/relay/crypto.rs 와 1바이트도 다르면 안 되는 규격이다:
 // - 공개키는 압축하지 않은 P-256 점 65바이트(0x04 || x || y), 서명은 ECDSA P-256 SHA-256 P1363 64바이트(r || s). 둘 다 패딩 없는 base64url.
 // - server_id = SHA-256("docent-relay-v1" || PC 공개키)[0..16] 의 소문자 hex 32자.
@@ -20,7 +20,7 @@ const cat = (...parts) => {
 const binary = (bytes) => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return s; };
 const raw = async (key) => new Uint8Array(await subtle.exportKey("raw", key));
 
-/** 표준 base64(패딩 있음). 중계 요청 본문 `b` 와 응답 조각 `d` 에 쓴다. */
+/** 표준 base64(패딩 있음). 릴레이 요청 본문 `b` 와 응답 조각 `d` 에 쓴다. */
 export const toB64 = (bytes) => btoa(binary(bytes));
 export const fromB64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 /** 패딩 없는 base64url. 핸드셰이크와 offer 필드에 쓴다. */
@@ -129,8 +129,8 @@ export class BrowserE2eeSession {
 
 	/**
 	 * hello, welcome(PC 정적 키 서명 확인), 키 유도, 암호화한 auth, auth_ok.
-	 * `sendRaw(bytes)` 는 중계로 이진 프레임 하나를 보내고 `recvRaw()` 는 다음 이진 프레임을 준다.
-	 * welcome 서명이 QR 의 PC 공개키와 맞지 않으면(중계의 중간자 공격) auth 와 짝짓기 코드를 보내기 전에 멈춘다.
+	 * `sendRaw(bytes)` 는 릴레이로 이진 프레임 하나를 보내고 `recvRaw()` 는 다음 이진 프레임을 준다.
+	 * welcome 서명이 QR 의 PC 공개키와 맞지 않으면(릴레이의 중간자 공격) auth 와 페어링 코드를 보내기 전에 멈춘다.
 	 */
 	static async handshake(sendRaw, recvRaw, offer, deviceKey, deviceName) {
 		const sid = enc.encode(offer.sid);
