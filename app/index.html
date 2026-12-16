@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
 <!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마, 재질을 스타일보다 먼저 속성으로 둔다(ADR 0106). 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
-<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme");if(["warm","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass"}catch{}</script>
+<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme"),rf=s("contentSize"),f=rf===null||rf===""?NaN:Math.round(Number(rf));if(["warm","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass";if(Number.isFinite(f)&&f>=12)d.style.setProperty("--content-size",Math.min(20,f)+"px");else if(matchMedia("(max-width:600px)").matches)d.style.setProperty("--content-size","15px")}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
@@ -547,31 +547,29 @@
     :is(button, #mobileNav button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .brand, .wiki-context):hover { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
     :is(#mobileNav [aria-pressed="true"], .icon-btn.on, .thread-pin[aria-pressed="true"], .control.term-find, form button, .composer .send):not(:disabled):hover { background:var(--accent-strong); border-color:var(--accent-strong); color:var(--on-accent) }
   }
-  .profile-box { padding:16px 20px 4px }
+  .profile-box { padding:14px 20px 0 }
   .profile-row, .depth-row, .card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
   .profile-row select { flex:1; min-width:0 }
-  .profile-row .control { height:var(--control-h); padding:0 14px }
-  #profileCreate { flex-direction:column; margin-top:10px }
-  #profileCreate input { min-width:0; width:100% }
+  #profileCreate { flex-direction:column; gap:8px; padding:12px 14px; border-top:1px solid color-mix(in srgb, var(--line) 75%, transparent) }
+  #profileCreate[hidden] { display:none }
+  #profileCreate input { min-width:0; width:100%; box-sizing:border-box }
   /* 입력칸 위에 따로 선 라벨(shadcn Label): 본문보다 한 단계 작고 굵게 */
   #settings :is(#profileCreate, #modelForm) > label { margin-top:4px; font-size:var(--fs-label); font-weight:500 }
-  #preferences > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; cursor:pointer }
+  #preferences > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:var(--row-h); padding:6px 14px; cursor:pointer }
   #preferences > summary::-webkit-details-marker { display:none }
-  #preferences > summary::after { content:""; width:8px; height:8px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg); margin:0 4px 4px 0; transition:transform .15s }
-  #preferences[open] > summary::after { transform:rotate(-135deg); margin:4px 4px 0 0 }
-  #preferences > summary h3 { margin:0 }
-  #preferences[open] > summary { margin-bottom:12px }
+  #preferences > summary::after { content:""; flex:none; width:7px; height:7px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg); margin:0 4px 3px auto; transition:transform .15s }
+  #preferences[open] > summary::after { transform:rotate(-135deg); margin:3px 4px 0 auto }
+  #preferences > summary h3 { margin:0; font-size:var(--fs-body); font-weight:500 }
   .a details summary { cursor:pointer; color:var(--accent-ink-bubble) }
-  .mode-table { width:100%; border-collapse:collapse; font-size:var(--fs-body); margin-bottom:10px }
+  .mode-table { width:100%; border-collapse:collapse; font-size:var(--fs-sub); margin:0 }
   .mode-table th, .mode-table td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line) }
-  .mode-table thead th { color:var(--mute); font-weight:500; font-size:var(--fs-sub) }
-  .mode-table tbody th { width:90px; font-weight:550 }
-  #preferencesForm { display:flex; flex-direction:column; gap:8px; margin-top:12px }
-  #preferencesForm h4 { margin:8px 0 0; font-size:var(--fs-sub); color:var(--mute); font-weight:500 }
-  .preference { display:flex; align-items:center; justify-content:space-between; gap:8px }
-  .preference select { width:190px }
-  #preferencesSave { margin-top:8px }
-  #domainPreferences { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px 24px }
+  .mode-table thead th { color:var(--mute); font-weight:500; font-size:var(--fs-label) }
+  .mode-table tbody th { width:84px; font-weight:550 }
+  #preferencesForm { display:flex; flex-direction:column; gap:8px; margin:0 }
+  #preferencesForm h4 { margin:6px 0 0; font-size:var(--fs-label); color:var(--mute); font-weight:600 }
+  .preference { position:relative; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:38px; padding:4px 10px; border-radius:8px; background:color-mix(in srgb, var(--ink) 4%, transparent) }
+  #preferencesSave { align-self:flex-start; margin-top:4px }
+  #domainPreferences { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:6px 12px }
   #modelForm { display:flex; flex-direction:column; gap:8px }
   #modelForm input, #modelForm select { width:100%; min-width:0 }
   #modelForm .notice { margin:0 }
@@ -648,43 +646,46 @@
      카드(현재 세션, 목록 줄)는 왼쪽 --card-l(사이드바 여백), 오른쪽 --inset-r(사이드바 여백에서 스크롤바 폭 --sbw 를 뺀 값, syncGutter 가 잰다)이라 고전형 스크롤바가 있어도
      위 검색 줄과 같은 좌우 선에 서서 사이드바 가운데에 놓인다. */
   #sessions { flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable; --card-l:var(--side-pad); --inset-r:max(0px, calc(var(--side-pad) - var(--sbw, 0px))) }
-  /* 설정창 글자 규칙(docs/design-check.md): 창 제목 > 카드 제목 > 본문(라벨, 선택창과 입력칸 안 글, 버튼, 탭, 표) > 보조(작은 제목, 안내, 가격).
-     본문은 일반 탭의 본문 글자(--content-size)를 따르고 나머지는 본문에서 더하고 뺀다. 입력칸 위 라벨만 본문보다 한 단계 작은 굵은 글.
-     태블릿과 모바일(1024px 이하나 터치 화면)은 입력칸 글이 16px 미만이면 iOS가 확대하므로 입력칸 안 글(--fs-input)만 16px 이상으로 둔다. */
-  #settings, #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 6px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --fs-input:var(--fs-body); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(760px, calc(100% - 32px)); max-height:90vh; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow:auto; overflow-y:scroll; scrollbar-gutter:stable; box-shadow:0 10px 40px #0003 }
-  #welcome, #pairing { width:min(520px, calc(100% - 32px)); margin-block:12vh auto; overflow-y:auto; scrollbar-gutter:auto }
-  /* 태블릿과 모바일: 글자 단계는 데스크톱과 같고, 입력칸 안 글만 16px 이상이다(16px 미만이면 iOS 가 화면을 확대한다). 입력칸과 탭은 손가락에 맞게 높인다. */
-  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-input:max(16px, var(--fs-body)); --control-h:calc(var(--fs-input) + 24px) } #settings .settings-tabs { height:44px } }
-  #settings .control, #settings form button, #settings label, #settings .depth-row > span:first-child, #welcome .control, #welcome form button, #welcome label, #pairing .control { font-size:var(--fs-body) }
+  /* 설정창 글자 규칙과 고정 높이 프레임(ADR 0121):
+     데스크톱과 모바일 모두 #settings 창 외곽 높이를 고정하고 내부 .settings-body 만 세로로 스크롤해 탭 전환이나 펼침 때 창이 출렁이지 않게 한다.
+     내부는 iOS/Android 기본 설정과 같은 Inset Grouped List(섹션 헤더 + 둥근 패널 묶음 + 좌측 아이콘 행 + 우측 인라인 선택값/스위치)로 구성한다. */
+  #mobileTopBar { display:none }
+  #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 4px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --fs-input:var(--fs-body); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(520px, calc(100% - 32px)); max-height:90vh; margin-block:12vh auto; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow-y:auto; scrollbar-gutter:auto; box-shadow:0 10px 40px #0003 }
+  #settings { --fs-body:14px; --fs-title:17px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; --fs-input:14px; --control-h:34px; --row-h:46px; font-size:var(--fs-body); width:min(720px, calc(100% - 32px)); height:min(680px, calc(100dvh - 48px)); max-height:calc(100dvh - 48px); padding:0; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:18px; background:var(--work-bed); color:var(--ink); overflow:hidden; box-shadow:0 16px 48px light-dark(#0002, #0008) }
+  #settings[open] { display:flex; flex-direction:column }
+  /* 태블릿과 모바일: 입력칸과 네이티브 선택창 글자(--fs-input)만 16px 이상으로 두어 iOS 자동 확대를 막고, 화면에 보이는 인라인 값(.select-val)은 14px 위계를 유지한다. */
+  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-input:max(16px, var(--fs-body)) } #welcome, #pairing { --control-h:calc(var(--fs-input) + 24px) } #settings { --control-h:38px; --row-h:48px } #settings .settings-tabs { height:40px } }
+  #settings .control, #settings form button, #settings label, #welcome .control, #welcome form button, #welcome label, #pairing .control { font-size:var(--fs-body) }
   #settings select, #settings input, #settings textarea, #welcome select, #welcome input, #pairing input { font-size:var(--fs-input) }
   #settings .notice, #settings .set-list, #welcome .notice, #pairing .notice, #pairing .set-list { font-size:var(--fs-sub) }
-  /* 세로로 쌓인 폼(flex 세로)에서 입력칸이 줄어들지 않게 최소 높이도 같이 둔다. */
-  #settings input:not([type=checkbox]), #settings select, #welcome input:not([type=checkbox]), #pairing input { height:var(--control-h); min-height:var(--control-h) }
-  #settings input:not([type=checkbox]), #welcome input:not([type=checkbox]), #pairing input { padding:0 12px; box-shadow:var(--shadow-xs) }
-  /* 세션 탭의 카드 모양 단추: 팝오버의 .seg 를 설정창 본문 크기와 입력칸 높이로. 숨긴 라디오에는 입력칸 높이를 주지 않는다. */
-  #settings .seg { flex:none; box-sizing:border-box; width:190px; height:var(--control-h) }
-  #settings .seg label { display:grid; place-items:center; padding:0 }
+  #settings input:not([type=checkbox], [type=radio]), #welcome input:not([type=checkbox]), #welcome select, #pairing input { height:var(--control-h); min-height:var(--control-h) }
+  #settings input:not([type=checkbox], [type=radio]), #welcome input:not([type=checkbox]), #pairing input { padding:0 12px; box-shadow:var(--shadow-xs) }
+  #settings .seg { flex:none; box-sizing:border-box; width:176px; height:32px }
+  #settings .seg label { display:grid; place-items:center; padding:0; font-size:var(--fs-sub) }
   #settings .seg input { height:auto; min-height:0; padding:0; box-shadow:none }
   :is(#settings, #welcome, #pairing) .notice .control { display:flex; width:max-content; margin-top:8px }
   :is(#settings, #welcome, #pairing)::backdrop { background:#0006 }
-  :is(#settings, #welcome, #pairing) > header { position:sticky; top:0; z-index:1 }
-  :is(#settings, #welcome, #pairing) h2 { margin:0; font-size:var(--fs-title) }
+  :is(#welcome, #pairing) > header { position:sticky; top:0; z-index:1 }
+  :is(#settings, #welcome, #pairing) h2 { margin:0; font-size:var(--fs-title); font-weight:600; line-height:1.3 }
+  .settings-top { flex:none; display:flex; flex-direction:column; gap:10px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line) }
+  .settings-bar { display:flex; align-items:center; justify-content:space-between; gap:12px }
+  .settings-body { flex:1; min-height:0; overflow-y:scroll; scrollbar-gutter:stable; overscroll-behavior:contain }
   .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
   #welcomeFind { margin-top:10px }
-  .settings-cards { display:flex; flex-direction:column; gap:14px; padding:14px 20px 20px }
-  /* 설정창 탭(ADR 0093): shadcn Tabs 의 칸 모양. 고른 탭 자체에 바탕을 둬 탭 이름 길이와 상관없이 겹친다. 탭은 내용 폭보다 줄지 않고, 넘치면 탭 줄을 옆으로 민다. */
-  /* 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠 버튼(.tabs-more)이 뜬다. 누르면 그쪽으로 밀린다. 고른 탭은 꺾쇠에 가리지 않게 scroll-padding 을 둔다.
-     z-index:0 으로 쌓임 영역을 따로 둬, 내용을 밀어 올릴 때 꺾쇠가 위에 고정된 제목 줄(닫기 버튼)을 덮지 않는다. */
-  .tabs-wrap { flex:none; position:relative; z-index:0; margin:4px 20px 0 }
-  .tabs-more { position:absolute; z-index:1; top:0; bottom:0; width:32px; display:grid; place-items:center; padding:0; border:0; background:var(--muted); color:var(--ink); cursor:pointer }
-  .tabs-more.prev { left:0; border-radius:10px 0 0 10px } .tabs-more.next { right:0; border-radius:0 10px 10px 0 }
+  .settings-cards { display:flex; flex-direction:column; gap:18px; padding:16px 20px 24px }
+  /* 설정창 탭(ADR 0093, 0121): 아이콘 + 항목 이름 알약 탭. 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠(.tabs-more)가 뜬다. */
+  .tabs-wrap { flex:none; position:relative; z-index:0; margin:0 }
+  .tabs-more { position:absolute; z-index:1; top:0; bottom:0; width:38px; display:flex; align-items:center; padding:0 7px; border:0; color:var(--ink); cursor:pointer }
+  .tabs-more.prev { left:0; justify-content:flex-start; border-radius:10px 0 0 10px; background:linear-gradient(90deg, var(--muted) 70%, transparent) }
+  .tabs-more.next { right:0; justify-content:flex-end; border-radius:0 10px 10px 0; background:linear-gradient(270deg, var(--muted) 70%, transparent) }
   .tabs-more svg { width:16px; height:16px }
-  .settings-tabs { display:flex; gap:2px; height:36px; padding:3px; box-sizing:border-box; border-radius:10px; background:var(--muted); overflow-x:auto; overscroll-behavior-x:contain; scroll-padding-inline:36px; scrollbar-width:none }
+  .settings-tabs { display:flex; gap:3px; height:36px; padding:3px; box-sizing:border-box; border-radius:10px; background:var(--muted); overflow-x:auto; overscroll-behavior-x:contain; scroll-padding-inline:40px; scrollbar-width:none }
   .settings-tabs::-webkit-scrollbar { display:none }
-  .settings-tabs [role=tab] { flex:1 0 auto; min-width:64px; font:inherit; font-size:var(--fs-body); font-weight:500; white-space:nowrap; color:var(--mute); background:none; border:0; border-radius:var(--radius); padding:0 12px; cursor:pointer; transition:color .15s, background-color .2s, box-shadow .2s }
+  .settings-tabs [role=tab] { flex:1 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:max-content; font:inherit; font-size:var(--fs-sub); font-weight:500; white-space:nowrap; color:var(--mute); background:none; border:0; border-radius:var(--radius); padding:0 11px; cursor:pointer; transition:color .15s, background-color .2s, box-shadow .2s }
+  .settings-tabs [role=tab] svg { flex:none; width:14px; height:14px }
   .settings-tabs [role=tab]:focus-visible { color:var(--ink) }
   .settings-tabs [role=tab][aria-selected="true"] { color:var(--ink); background:light-dark(var(--panel), var(--btn-in)); box-shadow:var(--shadow-sm) }
-  .size-row { margin:0; gap:10px }
+  .size-row { margin:0 }
   .past-threads { padding-top:12px; min-width:0 }
   .past-threads h3 { margin:0 0 8px; font-size:inherit }
   .past-threads + .empty { margin:0; text-align:start }
@@ -694,13 +695,41 @@
   .past-thread-count { display:block; margin-top:2px; font-size:12px; color:var(--mute) }
   .past-thread:hover .past-thread-count { color:inherit }
   .past-thread svg { display:block }
-  .set-card { border:1px solid transparent; border-radius:12px; padding:16px 18px; background:var(--card-in); box-shadow:none }
-  .look-rows { display:grid; gap:10px; margin-bottom:10px }
+  :is(#welcome, #pairing) .set-card { border:1px solid transparent; border-radius:12px; padding:16px 18px; background:var(--card-in); box-shadow:none }
+  /* iOS / Android Inset Grouped List 블록 */
+  .set-sec { display:flex; flex-direction:column; gap:6px; min-width:0 }
+  .set-sec[hidden] { display:none }
+  .set-sec-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:0 4px; font-size:var(--fs-label); font-weight:600; line-height:1.35; color:var(--mute) }
+  .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit; color:inherit }
+  .set-sec-foot { margin:0; padding:0 4px; font-size:var(--fs-sub); line-height:1.5; color:var(--mute) }
+  .set-sec-foot:empty, #settings .notice:empty { display:none }
+  #settings .set-card { border:1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius:14px; padding:0; background:var(--panel); box-shadow:var(--shadow-xs); overflow:hidden }
+  .set-row { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--row-h); padding:6px 14px; box-sizing:border-box }
+  .set-pad { padding:12px 14px; display:flex; flex-direction:column; gap:10px }
+  .set-pad[hidden] { display:none }
+  #settings .set-card > :not([hidden]) + :not([hidden]) { border-top:1px solid color-mix(in srgb, var(--line) 75%, transparent) }
+  .set-lead { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 auto }
+  .set-ico { flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:7px; background:color-mix(in srgb, var(--ink) 6%, transparent); color:var(--ink-soft) }
+  .set-ico svg { width:15px; height:15px; display:block }
+  .set-lead label, .set-lead > span:not(.set-ico) { font-size:var(--fs-body); font-weight:400; color:var(--ink); line-height:1.35 }
+  .set-trail { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 1 auto; min-width:0; max-width:65% }
+  #settings .set-trail .control { flex:none; white-space:nowrap }
+  .select-pick { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; max-width:100%; color:var(--ink-soft); font-size:var(--fs-body); line-height:1.35 }
+  .select-pick.own-hit { position:relative; flex:1 1 130px; min-height:34px; padding:0 4px }
+  .select-pick.boxed { width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 12px; border:1px solid var(--line); border-radius:9px; background:var(--btn); color:var(--ink) }
+  .select-pick > select { position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0; margin:0; padding:0; border:0; opacity:0; cursor:pointer; z-index:2 }
+  .select-pick > select:disabled { cursor:default }
+  .select-pick.disabled { opacity:.55 }
+  .select-val { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .select-chev { flex:none; display:grid; place-items:center; color:var(--mute) }
+  .select-chev svg { width:14px; height:14px; display:block }
+  .set-row:has(> .set-trail > .select-pick:not(.own-hit) > select:focus-visible), .preference:has(select:focus-visible), .select-pick.own-hit:has(select:focus-visible) { outline:2px solid var(--accent-ink); outline-offset:-2px; border-radius:10px }
+  .look-rows { display:grid; gap:0; margin:0 }
   /* 설정창 버튼은 기본 버튼 면이고, 마우스를 올렸을 때만 강조색(ADR 0112). */
-  #settings form button:not(.control) { background:var(--btn-in); color:var(--ink) }
+  #settings form button:not(.control) { background:var(--btn-in); color:var(--ink); min-height:var(--control-h); padding:0 14px; font-weight:500 }
   @media (hover:hover) { #settings form button:not(:disabled):hover { background:var(--accent); border-color:var(--accent); color:var(--on-accent) } }
-  .set-card :is(.control, .icon-btn), #welcome :is(.control, .icon-btn), .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
-  .set-card .control.term-find, .set-card .icon-btn.on { background:var(--accent) }
+  :is(#settings, #welcome, #pairing) :is(.control, .icon-btn), .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
+  #settings .control.term-find, #settings .icon-btn.on { background:var(--accent) }
   /* 색 테마 견본: 고른 팔레트의 칩 글자색 4가지(면은 옅어서 점으로는 안 보인다). 글자 없는 장식이라 보조 기술에는 숨긴다. */
   .palette-swatch { flex:none; display:inline-flex; gap:4px } .palette-swatch i { width:12px; height:12px; border-radius:50% }
   .palette-swatch i:nth-child(1) { background:var(--cp-ink) } .palette-swatch i:nth-child(2) { background:var(--cr-ink) } .palette-swatch i:nth-child(3) { background:var(--cq-ink) } .palette-swatch i:nth-child(4) { background:var(--cc-ink) }
@@ -727,17 +756,12 @@
   .relay-qr svg { width:184px; height:184px }
   .relay-code { display:block; font-size:var(--fs-title); font-weight:600; letter-spacing:.08em; font-variant-numeric:tabular-nums }
   .relay-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px }
-  /* 한 섹션 안의 작은 묶음(모바일 연결 아래 모바일에 설치하기). */
-  .set-part { margin-top:20px }
-  .set-card :is(.set-part, #relayPairedCard) h4 { margin:0 0 8px; font-size:var(--fs-body); font-weight:600 }
+  .set-part { margin-top:4px }
+  :is(.set-part, #relayPairedCard) h4 { margin:0 0 6px; font-size:var(--fs-body); font-weight:600 }
   .pair-video { display:block; width:100%; max-height:50vh; margin-top:10px; border-radius:8px; background:#000; object-fit:cover }
-  :is(#settings, #welcome, #pairing) h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
+  :is(#welcome, #pairing) h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
   :is(#settings, #welcome, #pairing) .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
-  #settings .depth-row { margin:0; gap:12px }
-  #settings .depth-row > :first-child { min-width:96px }
-  #settings .depth-row select { min-width:190px }
-  .set-group { margin:8px 2px -4px; font-size:var(--fs-sub); font-weight:500; color:var(--mute) }
-  .set-list { margin:10px 0 8px; padding-left:18px; color:var(--mute) }
+  .set-list { margin:4px 0 0; padding-left:18px; color:var(--mute) }
   .set-list li { margin:2px 0 }
   /* shadcn Checkbox: 16px, 둥근 4px, 고르면 노란 바탕에 lucide check */
   input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; display:inline-grid; place-content:center; inline-size:16px; block-size:16px; margin:0; padding:0; border:1px solid color-mix(in srgb, var(--mute) 60%, transparent); border-radius:4px; background:var(--btn); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s }
@@ -764,9 +788,9 @@
   /* 카드는 창 좌우 여백 12px 로 가운데에 선다(겹침형 스크롤바). 고전형 스크롤바(--sbw, syncGutter 가 #flowPane 에 잰다)는 오른쪽 여백 자리를 쓰되, 왼쪽을 스크롤바 폭만큼 늘려 좌우를 맞춘다(스크롤바 2px 옆에 카드). */
   #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px max(2px, calc(12px - var(--sbw, 0px))) 12px max(12px, calc(var(--sbw, 0px) + 2px)); display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
   /* 작업 내용, 대화, 설정창 스크롤바는 얇고 옅게(8px): 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다. */
-  :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
-  :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
-  :is(#flow, #log, #settings, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
+  :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
+  :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
+  :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
   #flow .ev { max-width:none }
   .q-focus { display:block; font-size:12px; color:var(--mute); margin-bottom:2px }
   .composer { display:flex; align-items:flex-end; gap:6px; padding:5px 5px 5px 4px; border:1px solid var(--line); border-radius:24px; background:var(--btn) }
@@ -931,6 +955,13 @@
 <link rel="stylesheet" href="/mobile.css?v=__DOCENT_VERSION__" />
 </head>
 <body data-mobile-view="sessions">
+<header id="mobileTopBar">
+  <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
+  <div class="mobile-top-tools">
+    <button id="mobileReview" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-kubai="book-open" data-size="18"></i></button>
+    <button id="mobileSettings" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-kubai="settings" data-size="18"></i></button>
+  </div>
+</header>
 <aside>
   <h1><button id="homeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 224.4 14.4" preserveAspectRatio="xMinYMid slice" fill="currentColor" aria-hidden="true"><g class="lg-t" style="--i:9"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="13.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="13.2" cy="4.2" r="1.2"/><circle cx="4.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="4.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:8"><circle cx="19.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="1.2" r="1.2"/><circle cx="25.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="4.2" r="1.2"/><circle cx="22.2" cy="7.2" r="1.2"/><circle cx="22.2" cy="10.2" r="1.2"/><circle cx="19.2" cy="13.2" r="1.2"/><circle cx="22.2" cy="13.2" r="1.2"/><circle cx="25.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:7"><circle cx="31.2" cy="1.2" r="1.2"/><circle cx="34.2" cy="1.2" r="1.2"/><circle cx="37.2" cy="1.2" r="1.2"/><circle cx="31.2" cy="4.2" r="1.2"/><circle cx="40.2" cy="4.2" r="1.2"/><circle cx="31.2" cy="7.2" r="1.2"/><circle cx="34.2" cy="7.2" r="1.2"/><circle cx="37.2" cy="7.2" r="1.2"/><circle cx="31.2" cy="10.2" r="1.2"/><circle cx="40.2" cy="10.2" r="1.2"/><circle cx="31.2" cy="13.2" r="1.2"/><circle cx="34.2" cy="13.2" r="1.2"/><circle cx="37.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:6"><circle cx="46.2" cy="1.2" r="1.2"/><circle cx="49.2" cy="1.2" r="1.2"/><circle cx="52.2" cy="1.2" r="1.2"/><circle cx="55.2" cy="1.2" r="1.2"/><circle cx="46.2" cy="4.2" r="1.2"/><circle cx="46.2" cy="7.2" r="1.2"/><circle cx="49.2" cy="7.2" r="1.2"/><circle cx="52.2" cy="7.2" r="1.2"/><circle cx="46.2" cy="10.2" r="1.2"/><circle cx="46.2" cy="13.2" r="1.2"/><circle cx="49.2" cy="13.2" r="1.2"/><circle cx="52.2" cy="13.2" r="1.2"/><circle cx="55.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="64.2" cy="1.2" r="1.2"/><circle cx="67.2" cy="1.2" r="1.2"/><circle cx="70.2" cy="1.2" r="1.2"/><circle cx="61.2" cy="4.2" r="1.2"/><circle cx="61.2" cy="7.2" r="1.2"/><circle cx="61.2" cy="10.2" r="1.2"/><circle cx="64.2" cy="13.2" r="1.2"/><circle cx="67.2" cy="13.2" r="1.2"/><circle cx="70.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="79.2" cy="1.2" r="1.2"/><circle cx="82.2" cy="1.2" r="1.2"/><circle cx="76.2" cy="4.2" r="1.2"/><circle cx="85.2" cy="4.2" r="1.2"/><circle cx="76.2" cy="7.2" r="1.2"/><circle cx="85.2" cy="7.2" r="1.2"/><circle cx="76.2" cy="10.2" r="1.2"/><circle cx="85.2" cy="10.2" r="1.2"/><circle cx="79.2" cy="13.2" r="1.2"/><circle cx="82.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="91.2" cy="1.2" r="1.2"/><circle cx="94.2" cy="1.2" r="1.2"/><circle cx="97.2" cy="1.2" r="1.2"/><circle cx="91.2" cy="4.2" r="1.2"/><circle cx="100.2" cy="4.2" r="1.2"/><circle cx="91.2" cy="7.2" r="1.2"/><circle cx="100.2" cy="7.2" r="1.2"/><circle cx="91.2" cy="10.2" r="1.2"/><circle cx="100.2" cy="10.2" r="1.2"/><circle cx="91.2" cy="13.2" r="1.2"/><circle cx="94.2" cy="13.2" r="1.2"/><circle cx="97.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="106.2" cy="1.2" r="1.2"/><circle cx="109.2" cy="1.2" r="1.2"/><circle cx="112.2" cy="1.2" r="1.2"/><circle cx="115.2" cy="1.2" r="1.2"/><circle cx="106.2" cy="4.2" r="1.2"/><circle cx="106.2" cy="7.2" r="1.2"/><circle cx="109.2" cy="7.2" r="1.2"/><circle cx="112.2" cy="7.2" r="1.2"/><circle cx="106.2" cy="10.2" r="1.2"/><circle cx="106.2" cy="13.2" r="1.2"/><circle cx="109.2" cy="13.2" r="1.2"/><circle cx="112.2" cy="13.2" r="1.2"/><circle cx="115.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="121.2" cy="1.2" r="1.2"/><circle cx="124.2" cy="1.2" r="1.2"/><circle cx="127.2" cy="1.2" r="1.2"/><circle cx="121.2" cy="4.2" r="1.2"/><circle cx="130.2" cy="4.2" r="1.2"/><circle cx="121.2" cy="7.2" r="1.2"/><circle cx="124.2" cy="7.2" r="1.2"/><circle cx="127.2" cy="7.2" r="1.2"/><circle cx="121.2" cy="10.2" r="1.2"/><circle cx="127.2" cy="10.2" r="1.2"/><circle cx="121.2" cy="13.2" r="1.2"/><circle cx="130.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="160.2" cy="1.2" r="1.2"/><circle cx="163.2" cy="1.2" r="1.2"/><circle cx="157.2" cy="4.2" r="1.2"/><circle cx="166.2" cy="4.2" r="1.2"/><circle cx="157.2" cy="7.2" r="1.2"/><circle cx="166.2" cy="7.2" r="1.2"/><circle cx="157.2" cy="10.2" r="1.2"/><circle cx="166.2" cy="10.2" r="1.2"/><circle cx="160.2" cy="13.2" r="1.2"/><circle cx="163.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="175.2" cy="1.2" r="1.2"/><circle cx="178.2" cy="1.2" r="1.2"/><circle cx="181.2" cy="1.2" r="1.2"/><circle cx="172.2" cy="4.2" r="1.2"/><circle cx="172.2" cy="7.2" r="1.2"/><circle cx="172.2" cy="10.2" r="1.2"/><circle cx="175.2" cy="13.2" r="1.2"/><circle cx="178.2" cy="13.2" r="1.2"/><circle cx="181.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="187.2" cy="1.2" r="1.2"/><circle cx="190.2" cy="1.2" r="1.2"/><circle cx="193.2" cy="1.2" r="1.2"/><circle cx="196.2" cy="1.2" r="1.2"/><circle cx="187.2" cy="4.2" r="1.2"/><circle cx="187.2" cy="7.2" r="1.2"/><circle cx="190.2" cy="7.2" r="1.2"/><circle cx="193.2" cy="7.2" r="1.2"/><circle cx="187.2" cy="10.2" r="1.2"/><circle cx="187.2" cy="13.2" r="1.2"/><circle cx="190.2" cy="13.2" r="1.2"/><circle cx="193.2" cy="13.2" r="1.2"/><circle cx="196.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="202.2" cy="1.2" r="1.2"/><circle cx="211.2" cy="1.2" r="1.2"/><circle cx="202.2" cy="4.2" r="1.2"/><circle cx="205.2" cy="4.2" r="1.2"/><circle cx="211.2" cy="4.2" r="1.2"/><circle cx="202.2" cy="7.2" r="1.2"/><circle cx="208.2" cy="7.2" r="1.2"/><circle cx="211.2" cy="7.2" r="1.2"/><circle cx="202.2" cy="10.2" r="1.2"/><circle cx="211.2" cy="10.2" r="1.2"/><circle cx="202.2" cy="13.2" r="1.2"/><circle cx="211.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="217.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="1.2" r="1.2"/><circle cx="223.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="4.2" r="1.2"/><circle cx="220.2" cy="7.2" r="1.2"/><circle cx="220.2" cy="10.2" r="1.2"/><circle cx="220.2" cy="13.2" r="1.2"/></g><g class="lg-d" style="--dx:141px"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-in"><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></g></svg></button>
   </h1>
@@ -1041,272 +1072,378 @@
 </main>
 <p id="connectionNotice" role="status" hidden></p>
 <nav id="mobileNav" aria-label="{{t:web.nav.label}}">
-  <button type="button" data-view="sessions" aria-pressed="true">{{t:web.pane.sessions}}</button>
-  <button type="button" data-view="work" aria-pressed="false">{{t:web.pane.work}}</button>
-  <button type="button" data-view="chat" aria-pressed="false">{{t:web.pane.chat}}</button>
-  <button type="button" id="mobileSettings" aria-haspopup="dialog" aria-controls="settings">{{t:web.settings}}</button>
+  <div class="mobile-dock">
+    <button type="button" data-view="sessions" aria-pressed="true" aria-label="{{t:web.pane.sessions}}" data-tip="{{t:web.pane.sessions}}"><i data-kubai="square-terminal" data-size="20"></i></button>
+    <button type="button" data-view="work" aria-pressed="false" aria-label="{{t:web.pane.work}}" data-tip="{{t:web.pane.work}}"><i data-kubai="clipboard-list" data-size="20"></i></button>
+    <button type="button" data-view="chat" aria-pressed="false" aria-label="{{t:web.pane.chat}}" data-tip="{{t:web.pane.chat}}"><i data-kubai="message-circle" data-size="20"></i></button>
+  </div>
 </nav>
 <dialog id="settings" aria-labelledby="settingsTitle">
-  <header><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-kubai="x" data-size="16"></i></button></header>
+  <div class="settings-top">
+    <div class="settings-bar"><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-kubai="x" data-size="16"></i></button></div>
+    <div class="tabs-wrap">
+      <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-left" data-size="16"></i></button>
+      <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
+        <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral"><i data-kubai="sliders" data-size="14"></i><span>{{t:settings.tab.general}}</span></button>
+        <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1"><i data-kubai="bot" data-size="14"></i><span>{{t:settings.tab.docent}}</span></button>
+        <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1"><i data-kubai="square-terminal" data-size="14"></i><span>{{t:web.pane.sessions}}</span></button>
+        <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1"><i data-kubai="clipboard-list" data-size="14"></i><span>{{t:web.pane.work}}</span></button>
+        <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1"><i data-kubai="message-circle" data-size="14"></i><span>{{t:web.pane.chat}}</span></button>
+        <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1"><i data-kubai="link-2" data-size="14"></i><span>{{t:settings.tab.link}}</span></button>
+      </div>
+      <button class="tabs-more next" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-right" data-size="16"></i></button>
+    </div>
+  </div>
+  <div class="settings-body">
   <div class="profile-box">
-    <div class="profile-row"><label for="profile">{{t:settings.profile}}</label><select id="profile" aria-label="{{t:settings.profile}}" disabled></select><button id="profileNew" class="control" data-pc-only type="button" aria-expanded="false" aria-controls="profileCreate" disabled>{{t:settings.profile.add}}</button></div>
-    <form id="profileCreate" hidden>
-      <label for="profileName">{{t:settings.profile.new_name}}</label><input id="profileName" maxlength="80" required autocomplete="off" />
-      <button id="profileCreateSubmit" type="submit">{{t:settings.profile.create}}</button>
-    </form>
-    <div id="profileNotice" class="notice" role="status"></div>
-  </div>
-  <div class="tabs-wrap">
-  <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-left" data-size="16"></i></button>
-  <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
-    <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral">{{t:settings.tab.general}}</button>
-    <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1">{{t:settings.tab.docent}}</button>
-    <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1">{{t:web.pane.sessions}}</button>
-    <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1">{{t:web.pane.work}}</button>
-    <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1">{{t:web.pane.chat}}</button>
-    <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1">{{t:settings.tab.link}}</button>
-  </div>
-  <button class="tabs-more next" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-right" data-size="16"></i></button>
+    <div class="set-sec">
+      <section class="set-card">
+        <div class="set-row profile-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="user-round" data-size="15"></i></span><label for="profile">{{t:settings.profile}}</label></span>
+          <span class="set-trail"><select id="profile" data-own-hit aria-label="{{t:settings.profile}}" disabled></select><button id="profileNew" class="control" data-pc-only type="button" aria-expanded="false" aria-controls="profileCreate" disabled>{{t:settings.profile.add}}</button></span>
+        </div>
+        <form id="profileCreate" hidden>
+          <label for="profileName">{{t:settings.profile.new_name}}</label><input id="profileName" maxlength="80" required autocomplete="off" />
+          <button id="profileCreateSubmit" type="submit">{{t:settings.profile.create}}</button>
+        </form>
+      </section>
+      <div id="profileNotice" class="notice set-sec-foot" role="status"></div>
+    </div>
   </div>
   <section id="paneGeneral" class="settings-cards" role="tabpanel" aria-labelledby="tabGeneral">
-    <section class="set-card" data-pc-only>
-      <h3>{{t:settings.language.title}}</h3>
-      <div class="depth-row"><label for="language">{{t:settings.language.label}}</label><select id="language">
-        <!-- 언어 이름은 그 언어로 쓴다(어느 화면 언어에서도 같다). -->
-        <option value="ko" lang="ko">한국어</option>
-        <option value="en" lang="en">English</option>
-        <option value="zh-CN" lang="zh-CN">简体中文</option>
-      </select></div>
-      <p class="notice">{{t:settings.language.notice}}</p>
-      <p id="languageNotice" class="notice" role="status"></p>
-    </section>
-    <section class="set-card">
-      <h3>{{t:settings.font.title}}</h3>
-      <div class="depth-row size-row"><label for="contentSize">{{t:settings.font.body}}</label><select id="contentSize">
-        <option value="12">{{t:settings.font.small}} (12 px)</option>
-        <option value="14" selected>{{t:settings.font.default}} (14 px)</option>
-        <option value="16">{{t:settings.font.medium}} (16 px)</option>
-        <option value="18">{{t:settings.font.large}} (18 px)</option>
-        <option value="20">{{t:settings.font.extra_large}} (20 px)</option>
-      </select></div>
-      <p class="notice">{{t:settings.font.notice}}</p>
-    </section>
-    <section class="set-card">
-      <h3>{{t:settings.look.title}}</h3>
-      <div class="look-rows">
-        <div class="depth-row"><label for="theme">{{t:settings.look.theme}}</label><select id="theme"><option value="auto">{{t:settings.look.theme.auto}}</option><option value="light">{{t:settings.look.theme.light}}</option><option value="dark">{{t:settings.look.theme.dark}}</option></select></div>
-        <div class="depth-row"><label for="palette">{{t:settings.look.palette}}</label><select id="palette"><option value="ink">{{t:settings.look.palette.ink}}</option><option value="warm">{{t:settings.look.palette.warm}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-        <div class="depth-row"><label for="material">{{t:settings.look.material}}</label><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></div>
-      </div>
-      <p class="notice">{{t:settings.look.notice}}</p>
-    </section>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.language.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="languages" data-size="15"></i></span><label for="language">{{t:settings.language.label}}</label></span>
+          <span class="set-trail"><select id="language">
+            <!-- 언어 이름은 그 언어로 쓴다(어느 화면 언어에서도 같다). -->
+            <option value="ko" lang="ko">한국어</option>
+            <option value="en" lang="en">English</option>
+            <option value="zh-CN" lang="zh-CN">简体中文</option>
+          </select></span>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.language.notice}}</p>
+      <p id="languageNotice" class="notice set-sec-foot" role="status"></p>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.font.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row size-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="text-size" data-size="15"></i></span><label for="contentSize">{{t:settings.font.body}}</label></span>
+          <span class="set-trail"><select id="contentSize">
+            <option value="13">{{t:settings.font.small}} (13 px)</option>
+            <option value="14">{{t:settings.font.compact}} (14 px)</option>
+            <option value="15" selected>{{t:settings.font.normal}} (15 px)</option>
+            <option value="17">{{t:settings.font.large}} (17 px)</option>
+            <option value="19">{{t:settings.font.extra_large}} (19 px)</option>
+          </select></span>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.font.notice}}</p>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.look.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="sun-moon" data-size="15"></i></span><label for="theme">{{t:settings.look.theme}}</label></span>
+          <span class="set-trail"><select id="theme"><option value="auto">{{t:settings.look.theme.auto}}</option><option value="light">{{t:settings.look.theme.light}}</option><option value="dark">{{t:settings.look.theme.dark}}</option></select></span>
+        </div>
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="palette" data-size="15"></i></span><label for="palette">{{t:settings.look.palette}}</label></span>
+          <span class="set-trail"><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><select id="palette"><option value="ink">{{t:settings.look.palette.ink}}</option><option value="warm">{{t:settings.look.palette.warm}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select></span>
+        </div>
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="sparkles" data-size="15"></i></span><label for="material">{{t:settings.look.material}}</label></span>
+          <span class="set-trail"><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></span>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.look.notice}}</p>
+    </div>
   </section>
   <section id="paneSession" class="settings-cards" role="tabpanel" aria-labelledby="tabSession" hidden>
-    <section class="set-card">
-      <h3>{{t:settings.list.title}}</h3>
-      <div class="look-rows">
-        <div class="depth-row"><label for="setSortMode">{{t:web.list.sort}}</label><select id="setSortMode" data-pref="sessionSort"><option value="recent">{{t:web.list.sort.recent}}</option><option value="started">{{t:web.list.sort.started}}</option><option value="name">{{t:web.list.sort.name}}</option></select></div>
-        <div class="depth-row"><label for="setPeriod">{{t:web.list.period}}</label><select id="setPeriod" data-pref="sessionPeriod"><option value="all">{{t:web.list.period.all}}</option><option value="7">{{t:web.list.period.days7}}</option><option value="30" selected>{{t:web.list.period.days30}}</option><option value="90">{{t:web.list.period.days90}}</option></select></div>
-        <label class="auto"><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"> {{t:web.list.hide_ended}}</label>
-        <label class="auto"><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"> {{t:web.list.show_auto}}</label>
-      </div>
-      <p class="notice">{{t:settings.list.notice}}</p>
-    </section>
-    <section class="set-card">
-      <h3>{{t:settings.card.title}}</h3>
-      <div class="look-rows">
-        <div class="depth-row"><span id="cardLayoutSetLabel">{{t:web.card.layout}}</span><div class="seg" role="radiogroup" aria-labelledby="cardLayoutSetLabel"><label><input type="radio" name="cardLayoutSet" data-card-layout value="one">{{t:web.card.layout.one}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="two">{{t:web.card.layout.two}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="full">{{t:web.card.layout.full}}</label></div></div>
-        <div class="depth-row"><label for="cardFirst">{{t:settings.card.first}}</label><select id="cardFirst"><option value="name">{{t:settings.card.first.name}}</option><option value="recent">{{t:web.card.field.recent}}</option></select></div>
-      </div>
-      <fieldset class="card-fields" data-card-fields>
-        <legend>{{t:web.card.fields}}</legend>
-        <label class="auto"><input type="checkbox" data-card-field="folder"> {{t:web.card.field.folder}}</label>
-        <label class="auto"><input type="checkbox" data-card-field="branch"> {{t:web.card.field.branch}}</label>
-        <label class="auto"><input type="checkbox" data-card-field="time"> {{t:web.card.field.time}}</label>
-        <label class="auto"><input type="checkbox" data-card-field="provider"> {{t:web.card.field.provider}}</label>
-        <label class="auto"><input type="checkbox" data-card-field="host"> {{t:web.card.field.host}}</label>
-        <label class="auto" title="{{t:web.card.field.workspace_tip}}"><input type="checkbox" data-card-field="workspace"> {{t:web.card.field.workspace}}</label>
-        <label class="auto"><input type="checkbox" data-card-field="repo"> {{t:web.card.field.repo}}</label>
-        <label class="auto"><input type="checkbox" data-card-field="recent"> {{t:web.card.field.recent}}</label>
-      </fieldset>
-      <p class="notice">{{t:settings.card.notice}}</p>
-    </section>
-    <section class="set-card">
-      <h3>{{t:settings.levels.title}}</h3>
-      <fieldset class="card-fields">
-        <legend>{{t:settings.levels.legend}}</legend>
-        <label class="auto"><input type="checkbox" data-level="host"> {{t:session.level.host}}</label>
-        <label class="auto"><input type="checkbox" data-level="agent"> {{t:session.level.agent}}</label>
-        <label class="auto"><input type="checkbox" data-level="project"> {{t:session.level.project}}</label>
-      </fieldset>
-      <p class="notice">{{t:settings.levels.notice}}</p>
-    </section>
-    <section class="set-card">
-      <h3>{{t:settings.shape.title}}</h3>
-      <div class="look-rows">
-        <div class="depth-row"><label for="density">{{t:settings.shape.density}}</label><select id="density"><option value="comfortable">{{t:settings.shape.density.comfortable}}</option><option value="compact">{{t:settings.shape.density.compact}}</option></select></div>
-        <div class="depth-row"><label for="sideFont">{{t:settings.shape.side_font}}</label><select id="sideFont"><option value="14">{{t:settings.shape.side_font.normal}}</option><option value="15">{{t:settings.shape.side_font.large}}</option><option value="16">{{t:settings.shape.side_font.xlarge}}</option></select></div>
-      </div>
-      <p class="notice">{{t:settings.shape.notice}}</p>
-    </section>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.list.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="arrow-up-down" data-size="15"></i></span><label for="setSortMode">{{t:web.list.sort}}</label></span>
+          <span class="set-trail"><select id="setSortMode" data-pref="sessionSort"><option value="recent">{{t:web.list.sort.recent}}</option><option value="started">{{t:web.list.sort.started}}</option><option value="name">{{t:web.list.sort.name}}</option></select></span>
+        </div>
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="calendar" data-size="15"></i></span><label for="setPeriod">{{t:web.list.period}}</label></span>
+          <span class="set-trail"><select id="setPeriod" data-pref="sessionPeriod"><option value="all">{{t:web.list.period.all}}</option><option value="7">{{t:web.list.period.days7}}</option><option value="30" selected>{{t:web.list.period.days30}}</option><option value="90">{{t:web.list.period.days90}}</option></select></span>
+        </div>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="circle-check" data-size="15"></i></span><span>{{t:web.list.hide_ended}}</span></span><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"></label>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="circle-dot" data-size="15"></i></span><span>{{t:web.list.show_auto}}</span></span><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"></label>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.list.notice}}</p>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.card.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="layout-list" data-size="15"></i></span><span id="cardLayoutSetLabel">{{t:web.card.layout}}</span></span>
+          <span class="set-trail"><div class="seg" role="radiogroup" aria-labelledby="cardLayoutSetLabel"><label><input type="radio" name="cardLayoutSet" data-card-layout value="one">{{t:web.card.layout.one}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="two">{{t:web.card.layout.two}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="full">{{t:web.card.layout.full}}</label></div></span>
+        </div>
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="list" data-size="15"></i></span><label for="cardFirst">{{t:settings.card.first}}</label></span>
+          <span class="set-trail"><select id="cardFirst"><option value="name">{{t:settings.card.first.name}}</option><option value="recent">{{t:web.card.field.recent}}</option></select></span>
+        </div>
+        <div class="set-pad">
+          <fieldset class="card-fields" style="margin:0" data-card-fields>
+            <legend>{{t:web.card.fields}}</legend>
+            <label class="auto"><input type="checkbox" data-card-field="folder"> {{t:web.card.field.folder}}</label>
+            <label class="auto"><input type="checkbox" data-card-field="branch"> {{t:web.card.field.branch}}</label>
+            <label class="auto"><input type="checkbox" data-card-field="time"> {{t:web.card.field.time}}</label>
+            <label class="auto"><input type="checkbox" data-card-field="provider"> {{t:web.card.field.provider}}</label>
+            <label class="auto"><input type="checkbox" data-card-field="host"> {{t:web.card.field.host}}</label>
+            <label class="auto" title="{{t:web.card.field.workspace_tip}}"><input type="checkbox" data-card-field="workspace"> {{t:web.card.field.workspace}}</label>
+            <label class="auto"><input type="checkbox" data-card-field="repo"> {{t:web.card.field.repo}}</label>
+            <label class="auto"><input type="checkbox" data-card-field="recent"> {{t:web.card.field.recent}}</label>
+          </fieldset>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.card.notice}}</p>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.levels.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-pad">
+          <fieldset class="card-fields" style="margin:0">
+            <legend>{{t:settings.levels.legend}}</legend>
+            <label class="auto"><input type="checkbox" data-level="host"> {{t:session.level.host}}</label>
+            <label class="auto"><input type="checkbox" data-level="agent"> {{t:session.level.agent}}</label>
+            <label class="auto"><input type="checkbox" data-level="project"> {{t:session.level.project}}</label>
+          </fieldset>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.levels.notice}}</p>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.shape.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="rows" data-size="15"></i></span><label for="density">{{t:settings.shape.density}}</label></span>
+          <span class="set-trail"><select id="density"><option value="comfortable">{{t:settings.shape.density.comfortable}}</option><option value="compact">{{t:settings.shape.density.compact}}</option></select></span>
+        </div>
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="text-size" data-size="15"></i></span><label for="sideFont">{{t:settings.shape.side_font}}</label></span>
+          <span class="set-trail"><select id="sideFont"><option value="14">{{t:settings.shape.side_font.normal}}</option><option value="15">{{t:settings.shape.side_font.large}}</option><option value="16">{{t:settings.shape.side_font.xlarge}}</option></select></span>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.shape.notice}}</p>
+    </div>
   </section>
   <section id="paneWork" class="settings-cards" role="tabpanel" aria-labelledby="tabWork" hidden>
-    <section class="set-card">
-      <h3>{{t:settings.work.title}}</h3>
-      <div class="look-rows">
-        <div class="depth-row"><label for="workTitle">{{t:settings.card.first}}</label><select id="workTitle"><option value="summary">{{t:settings.work.first.summary}}</option><option value="first">{{t:settings.work.first.first}}</option></select></div>
-        <div class="depth-row"><label for="workLines">{{t:settings.work.lines}}</label><select id="workLines"><option value="0">{{t:settings.work.lines.n0}}</option><option value="2">{{t:settings.work.lines.n2}}</option><option value="4">{{t:settings.work.lines.n4}}</option></select></div>
-      </div>
-      <p class="notice">{{t:settings.work.notice}}</p>
-    </section>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.work.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="clipboard-list" data-size="15"></i></span><label for="workTitle">{{t:settings.card.first}}</label></span>
+          <span class="set-trail"><select id="workTitle"><option value="summary">{{t:settings.work.first.summary}}</option><option value="first">{{t:settings.work.first.first}}</option></select></span>
+        </div>
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="align-left" data-size="15"></i></span><label for="workLines">{{t:settings.work.lines}}</label></span>
+          <span class="set-trail"><select id="workLines"><option value="0">{{t:settings.work.lines.n0}}</option><option value="2">{{t:settings.work.lines.n2}}</option><option value="4">{{t:settings.work.lines.n4}}</option></select></span>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.work.notice}}</p>
+    </div>
   </section>
   <section id="paneChat" class="settings-cards" role="tabpanel" aria-labelledby="tabChat" hidden>
-    <section class="set-card">
-      <h3>{{t:settings.chat.title}}</h3>
-      <div class="depth-row"><label for="questionView">{{t:settings.chat.view}}</label><select id="questionView"><option value="short">{{t:settings.chat.view.short}}</option><option value="full">{{t:settings.chat.view.full}}</option></select></div>
-      <p class="notice">{{t:settings.chat.notice}}</p>
-    </section>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.chat.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="message-square-quote" data-size="15"></i></span><label for="questionView">{{t:settings.chat.view}}</label></span>
+          <span class="set-trail"><select id="questionView"><option value="short">{{t:settings.chat.view.short}}</option><option value="full">{{t:settings.chat.view.full}}</option></select></span>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.chat.notice}}</p>
+    </div>
   </section>
   <section id="paneDocent" class="settings-cards" role="tabpanel" aria-labelledby="tabDocent" hidden>
-    <details id="preferences" class="set-card">
-      <summary><h3>{{t:settings.mode.title}}</h3></summary>
-      <table class="mode-table">
-        <thead><tr><th scope="col">{{t:settings.mode.col.mode}}</th><th scope="col">{{t:settings.mode.col.scope}}</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">EASY</th><td>{{t:settings.mode.easy}}</td></tr>
-          <tr><th scope="row">NORMAL</th><td>{{t:settings.mode.normal}}</td></tr>
-          <tr><th scope="row">HARD</th><td>{{t:settings.mode.hard}}</td></tr>
-        </tbody>
-      </table>
-      <p class="notice">{{t:settings.mode.notice}}</p>
-      <form id="preferencesForm">
-        <label class="preference" for="defaultDifficulty">{{t:settings.mode.default}}<select id="defaultDifficulty" disabled><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
-        <h4>{{t:settings.mode.domains}}</h4>
-        <div id="domainPreferences"></div>
-        <button id="preferencesSave" type="submit" disabled>{{t:settings.mode.save}}</button>
-      </form>
-      <div id="preferencesNotice" class="notice" role="status"></div>
-    </details>
-    <section class="set-card">
-      <h3>{{t:settings.auto.title}}</h3>
-      <label class="auto"><input type="checkbox" class="switch" id="auto"> {{t:settings.auto.switch}}</label>
-      <ul class="set-list">
-        <li>{{t:settings.auto.li1}}</li>
-        <li>{{t:settings.auto.li2}}</li>
-        <li>{{t:settings.auto.li3}}</li>
-        <li>{{t:settings.auto.li4}}</li>
-        <li>{{t:settings.auto.li5}}</li>
-      </ul>
-      <p id="autoStatus" class="notice" role="status"></p>
-    </section>
-    <section class="set-card">
-      <label class="auto"><input type="checkbox" class="switch" id="codeContext" disabled> {{t:settings.docent.code_context}}</label>
-      <p class="notice">{{t:settings.docent.code_context_hint}}</p>
-      <p id="codeContextStatus" class="notice" role="status"></p>
-    </section>
-    <section class="set-card">
-      <h3>{{t:settings.model.title}}</h3>
-      <form id="modelForm">
-        <p id="modelCurrent" class="notice"></p>
-        <label for="modelSearch">{{t:settings.model.search}}</label>
-        <input id="modelSearch" type="search" placeholder="{{t:settings.model.search_placeholder}}" autocomplete="off" disabled />
-        <label for="docentModel">{{t:settings.model.pick}}</label>
-        <select id="docentModel" disabled><option value="">{{t:settings.model.session_default}}</option></select>
-        <dl id="modelPrices"><div><dt>{{t:settings.model.input_price}}</dt><dd id="modelInputPrice">{{t:settings.model.unknown_price}}</dd></div><div><dt>{{t:settings.model.output_price}}</dt><dd id="modelOutputPrice">{{t:settings.model.unknown_price}}</dd></div></dl>
-        <p class="notice">{{t:settings.model.price_notice}}</p>
-        <details id="modelScopeBox">
-          <summary>{{t:settings.model.scope}} <small id="modelScopeCount"></small></summary>
-          <p class="notice">{{t:settings.model.scope_notice}}</p>
-          <div id="modelScopeList" role="region" aria-label="{{t:settings.model.scope}}" tabindex="0"></div>
-          <div id="modelScopeActions"><button id="modelScopeClear" class="control" type="button" hidden>{{t:settings.model.scope_clear}}</button></div>
-          <div id="modelScopeNotice" class="notice" role="status"></div>
-        </details>
-        <div id="modelCatalogNotice" class="notice" role="status"></div>
-        <button id="modelSave" type="submit" disabled>{{t:settings.model.save}}</button>
-        <div id="modelNotice" class="notice" role="status"></div>
-      </form>
-    </section>
+    <div class="set-sec">
+      <details id="preferences" class="set-card">
+        <summary><span class="set-lead"><span class="set-ico"><i data-kubai="sliders" data-size="15"></i></span><h3>{{t:settings.mode.title}}</h3></span></summary>
+        <div class="set-pad">
+          <table class="mode-table">
+            <thead><tr><th scope="col">{{t:settings.mode.col.mode}}</th><th scope="col">{{t:settings.mode.col.scope}}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">EASY</th><td>{{t:settings.mode.easy}}</td></tr>
+              <tr><th scope="row">NORMAL</th><td>{{t:settings.mode.normal}}</td></tr>
+              <tr><th scope="row">HARD</th><td>{{t:settings.mode.hard}}</td></tr>
+            </tbody>
+          </table>
+          <p class="notice" style="margin:0">{{t:settings.mode.notice}}</p>
+          <form id="preferencesForm">
+            <label class="preference" for="defaultDifficulty"><span>{{t:settings.mode.default}}</span><select id="defaultDifficulty" disabled><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
+            <h4>{{t:settings.mode.domains}}</h4>
+            <div id="domainPreferences"></div>
+            <button id="preferencesSave" type="submit" disabled>{{t:settings.mode.save}}</button>
+          </form>
+          <div id="preferencesNotice" class="notice" role="status"></div>
+        </div>
+      </details>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.auto.title}}</h3></div>
+      <section class="set-card">
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="zap" data-size="15"></i></span><span>{{t:settings.auto.switch}}</span></span><input type="checkbox" class="switch" id="auto"></label>
+        <div class="set-pad">
+          <ul class="set-list">
+            <li>{{t:settings.auto.li1}}</li>
+            <li>{{t:settings.auto.li2}}</li>
+            <li>{{t:settings.auto.li3}}</li>
+            <li>{{t:settings.auto.li4}}</li>
+            <li>{{t:settings.auto.li5}}</li>
+          </ul>
+          <p id="autoStatus" class="notice" role="status" style="margin:0"></p>
+        </div>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="code" data-size="15"></i></span><span>{{t:settings.docent.code_context}}</span></span><input type="checkbox" class="switch" id="codeContext" disabled></label>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.docent.code_context_hint}}</p>
+      <p id="codeContextStatus" class="notice set-sec-foot" role="status"></p>
+    </div>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.model.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-pad">
+          <form id="modelForm">
+            <p id="modelCurrent" class="notice"></p>
+            <label for="modelSearch">{{t:settings.model.search}}</label>
+            <input id="modelSearch" type="search" placeholder="{{t:settings.model.search_placeholder}}" autocomplete="off" disabled />
+            <label for="docentModel">{{t:settings.model.pick}}</label>
+            <select id="docentModel" data-own-hit data-boxed disabled><option value="">{{t:settings.model.session_default}}</option></select>
+            <dl id="modelPrices"><div><dt>{{t:settings.model.input_price}}</dt><dd id="modelInputPrice">{{t:settings.model.unknown_price}}</dd></div><div><dt>{{t:settings.model.output_price}}</dt><dd id="modelOutputPrice">{{t:settings.model.unknown_price}}</dd></div></dl>
+            <p class="notice">{{t:settings.model.price_notice}}</p>
+            <details id="modelScopeBox">
+              <summary>{{t:settings.model.scope}} <small id="modelScopeCount"></small></summary>
+              <p class="notice">{{t:settings.model.scope_notice}}</p>
+              <div id="modelScopeList" role="region" aria-label="{{t:settings.model.scope}}" tabindex="0"></div>
+              <div id="modelScopeActions"><button id="modelScopeClear" class="control" type="button" hidden>{{t:settings.model.scope_clear}}</button></div>
+              <div id="modelScopeNotice" class="notice" role="status"></div>
+            </details>
+            <div id="modelCatalogNotice" class="notice" role="status"></div>
+            <button id="modelSave" type="submit" disabled>{{t:settings.model.save}}</button>
+            <div id="modelNotice" class="notice" role="status"></div>
+          </form>
+        </div>
+      </section>
+    </div>
   </section>
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
     <!-- data-pc-only: 서버를 켠 컴퓨터의 화면에서만 쓰는 카드. 모바일 릴레이 화면에서는 숨긴다. -->
     <!-- 모바일 연결과 모바일에 설치하기는 한 섹션이다. 컴퓨터 화면은 스위치와 QR, 모바일 화면은 연결된 컴퓨터를 보이고, 설치 안내는 둘 다 보인다. -->
-    <section class="set-card">
-      <h3>{{t:settings.relay.title}}</h3>
-      <div id="relayPairedCard" hidden>
-        <h4>{{t:settings.relay.paired_title}}</h4>
-        <p id="relayPairedNotice" class="notice"></p>
-        <button id="relayDisconnect" class="control" type="button">{{t:settings.relay.disconnect}}</button>
-      </div>
-      <div id="relayPc" data-pc-only>
-      <label class="auto"><input type="checkbox" class="switch" id="relayEnabled" disabled> {{t:settings.relay.switch}}</label>
-      <p class="notice">{{t:settings.relay.notice}}</p>
-      <p id="relayStatus" class="notice" role="status"></p>
-      <div id="relayOffer" class="relay-offer" hidden>
-        <div id="relayQr" class="relay-qr" role="img" aria-label="{{t:settings.relay.qr}}"></div>
-        <div><span class="notice">{{t:settings.relay.code}}</span><strong id="relayCode" class="relay-code"></strong><span id="relayExpires" class="notice"></span></div>
-      </div>
-      <div id="relayActions" class="relay-actions" hidden>
-        <button id="relayNewCode" class="control" type="button">{{t:settings.relay.new_code}}</button>
-        <button id="relayCopy" class="control" type="button">{{t:settings.relay.copy}}</button>
-      </div>
-      <ul id="relayDevices" class="peer-list" aria-label="{{t:settings.relay.devices}}"></ul>
-      <p id="relayNotice" class="notice" role="status"></p>
-      </div>
-      <div class="set-part">
-        <h4>{{t:settings.install.title}}</h4>
-        <p id="installHelp" class="notice"></p>
-        <button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button>
-      </div>
-    </section>
-    <section class="set-card" data-pc-only>
-      <h3>{{t:web.machine.title}}</h3>
-      <p class="notice">{{t:web.machine.notice}}</p>
-      <form id="machineForm" class="peer-form">
-        <input id="machineName" aria-label="{{t:web.machine.title}}" maxlength="40" autocomplete="off" autocapitalize="off" disabled>
-        <button id="machineSave" class="control" type="submit" disabled>{{t:web.machine.save}}</button>
-      </form>
-      <p id="machineStatus" class="notice" role="status"></p>
-    </section>
-    <section class="set-card" data-pc-only>
-      <h3>{{t:settings.share.title}}</h3>
-      <label class="auto"><input type="checkbox" class="switch" id="tailscaleShare"> {{t:settings.share.switch}}</label>
-      <ul class="set-list">
-        <li>{{t:settings.share.li1}}</li>
-        <li>{{t:settings.share.li2}}</li>
-        <li>{{t:settings.share.li3}}</li>
-      </ul>
-      <p id="tailscaleStatus" class="notice" role="status"></p>
-    </section>
-    <section class="set-card" data-pc-only>
-      <div class="set-head"><h3>{{t:settings.peers.title}}</h3><button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button></div>
-      <p class="notice">{{t:settings.peers.notice}}</p>
-      <ul id="peerList" class="peer-list" aria-label="{{t:settings.peers.list}}"></ul>
-      <ul id="peerFound" class="peer-list" aria-label="{{t:settings.peers.found}}"></ul>
-      <form id="peerForm" class="peer-form">
-        <input id="peerName" placeholder="{{t:settings.peers.name_placeholder}}" aria-label="{{t:settings.peers.name}}" maxlength="32" autocomplete="off" autocapitalize="off">
-        <input id="peerUrl" placeholder="{{t:settings.peers.url_placeholder}}" aria-label="{{t:settings.peers.url}}" autocomplete="off" autocapitalize="off">
-        <button class="control" type="submit">{{t:settings.peers.connect}}</button>
-      </form>
-      <p id="peerNotice" class="notice" role="status"></p>
-    </section>
-    <section id="webUpdate" class="set-card" hidden>
-      <h3>{{t:settings.update.web_title}}</h3>
-      <p id="webUpdateStatus" class="notice" role="status"></p>
-      <button id="webUpdateCheck" class="control" type="button">{{t:settings.update.check}}</button>
-      <button id="webUpdateApply" class="control" type="button" hidden></button>
-    </section>
-    <section class="set-card" data-pc-only>
-      <h3>{{t:settings.update.title}}</h3>
-      <p id="updateStatus" class="notice" role="status"></p>
-      <button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button>
-      <button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button>
-    </section>
-    <section class="set-card" data-pc-only>
-      <h3>{{t:web.welcome.again_title}}</h3>
-      <p class="notice">{{t:web.welcome.again_notice}}</p>
-      <button id="welcomeAgain" class="control" type="button">{{t:web.welcome.again}}</button>
-    </section>
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.relay.title}}</h3></div>
+      <section class="set-card">
+        <div id="relayPairedCard" class="set-pad" hidden>
+          <div class="set-lead"><span class="set-ico"><i data-kubai="smartphone" data-size="15"></i></span><h4>{{t:settings.relay.paired_title}}</h4></div>
+          <p id="relayPairedNotice" class="notice" style="margin:0"></p>
+          <button id="relayDisconnect" class="control" type="button">{{t:settings.relay.disconnect}}</button>
+        </div>
+        <div id="relayPc" data-pc-only>
+          <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="qr-code" data-size="15"></i></span><span>{{t:settings.relay.switch}}</span></span><input type="checkbox" class="switch" id="relayEnabled" disabled></label>
+          <div class="set-pad">
+            <p class="notice" style="margin:0">{{t:settings.relay.notice}}</p>
+            <p id="relayStatus" class="notice" role="status" style="margin:0"></p>
+            <div id="relayOffer" class="relay-offer" hidden>
+              <div id="relayQr" class="relay-qr" role="img" aria-label="{{t:settings.relay.qr}}"></div>
+              <div><span class="notice">{{t:settings.relay.code}}</span><strong id="relayCode" class="relay-code"></strong><span id="relayExpires" class="notice"></span></div>
+            </div>
+            <div id="relayActions" class="relay-actions" hidden>
+              <button id="relayNewCode" class="control" type="button">{{t:settings.relay.new_code}}</button>
+              <button id="relayCopy" class="control" type="button">{{t:settings.relay.copy}}</button>
+            </div>
+            <ul id="relayDevices" class="peer-list" aria-label="{{t:settings.relay.devices}}"></ul>
+            <p id="relayNotice" class="notice" role="status" style="margin:0"></p>
+          </div>
+        </div>
+        <div class="set-pad set-part">
+          <div class="set-lead"><span class="set-ico"><i data-kubai="arrow-down-to-line" data-size="15"></i></span><h4 style="margin:0">{{t:settings.install.title}}</h4></div>
+          <p id="installHelp" class="notice" style="margin:0"></p>
+          <button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button>
+        </div>
+      </section>
+    </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:web.machine.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-pad">
+          <form id="machineForm" class="peer-form" style="margin:0">
+            <span class="set-ico" style="align-self:center"><i data-kubai="laptop" data-size="15"></i></span>
+            <input id="machineName" aria-label="{{t:web.machine.title}}" maxlength="40" autocomplete="off" autocapitalize="off" disabled>
+            <button id="machineSave" class="control" type="submit" disabled>{{t:web.machine.save}}</button>
+          </form>
+          <p id="machineStatus" class="notice" role="status" style="margin:0"></p>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:web.machine.notice}}</p>
+    </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.share.title}}</h3></div>
+      <section class="set-card">
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="wifi" data-size="15"></i></span><span>{{t:settings.share.switch}}</span></span><input type="checkbox" class="switch" id="tailscaleShare"></label>
+        <div class="set-pad">
+          <ul class="set-list">
+            <li>{{t:settings.share.li1}}</li>
+            <li>{{t:settings.share.li2}}</li>
+            <li>{{t:settings.share.li3}}</li>
+          </ul>
+          <p id="tailscaleStatus" class="notice" role="status" style="margin:0"></p>
+        </div>
+      </section>
+    </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.peers.title}}</h3><button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button></div>
+      <section class="set-card">
+        <div class="set-pad">
+          <ul id="peerList" class="peer-list" aria-label="{{t:settings.peers.list}}"></ul>
+          <ul id="peerFound" class="peer-list" aria-label="{{t:settings.peers.found}}"></ul>
+          <form id="peerForm" class="peer-form" style="margin:0">
+            <input id="peerName" placeholder="{{t:settings.peers.name_placeholder}}" aria-label="{{t:settings.peers.name}}" maxlength="32" autocomplete="off" autocapitalize="off">
+            <input id="peerUrl" placeholder="{{t:settings.peers.url_placeholder}}" aria-label="{{t:settings.peers.url}}" autocomplete="off" autocapitalize="off">
+            <button class="control" type="submit">{{t:settings.peers.connect}}</button>
+          </form>
+          <p id="peerNotice" class="notice" role="status" style="margin:0"></p>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.peers.notice}}</p>
+    </div>
+    <div id="webUpdate" class="set-sec" hidden>
+      <div class="set-sec-head"><h3>{{t:settings.update.web_title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.web_title}}</span></span>
+          <span class="set-trail"><button id="webUpdateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="webUpdateApply" class="control" type="button" hidden></button></span>
+        </div>
+      </section>
+      <p id="webUpdateStatus" class="notice set-sec-foot" role="status"></p>
+    </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.update.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.title}}</span></span>
+          <span class="set-trail"><button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button></span>
+        </div>
+      </section>
+      <p id="updateStatus" class="notice set-sec-foot" role="status"></p>
+    </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:web.welcome.again_title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="compass" data-size="15"></i></span><span>{{t:web.welcome.again_title}}</span></span>
+          <span class="set-trail"><button id="welcomeAgain" class="control" type="button">{{t:web.welcome.again}}</button></span>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:web.welcome.again_notice}}</p>
+    </div>
   </section>
+  </div>
 </dialog>
 <dialog id="welcome" aria-labelledby="welcomeTitle">
   <header><h2 id="welcomeTitle">{{t:web.welcome.title}}</h2><button id="welcomeClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}"><i data-kubai="x" data-size="16"></i></button></header>
@@ -1675,6 +1812,7 @@ const toDisplay = (text) => String(text ?? "").replace(/^([ \t]*)- /gm, "$1• "
 /** 입력창 높이를 내용에 맞춘다(최대 약 6줄, 넘치면 입력창 안에서 스크롤). */
 function fitComposer(input) {
   if (!input) return;
+  if (!input.value) { input.style.height = ""; return; }
   input.style.height = "auto";
   input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
 }
@@ -2056,11 +2194,19 @@ async function loadGlossary() {
 }
 
 
+function setReviewActive(active) {
+  for (const btn of [$("#reviewBtn"), $("#mobileReview")]) {
+    if (!btn) continue;
+    btn.classList.toggle("on", active);
+    btn.setAttribute("aria-pressed", String(active));
+  }
+}
+
 function showChat() {
   view = "chat"; reviewRequest++;
   $("#workspace").hidden = $("#liveNotice").hidden = false;
   $("#review").hidden = true;
-  $("#reviewBtn").classList.remove("on"); $("#reviewBtn").setAttribute("aria-pressed", "false");
+  setReviewActive(false);
   mobileView(chatOpen ? "chat" : current ? "work" : "sessions");
 }
 
@@ -2072,7 +2218,7 @@ async function showReview() {
   body.append(el("p", "review-empty", t("web.review.loading")));
   $("#workspace").hidden = $("#liveNotice").hidden = true;
   $("#review").hidden = false;
-  $("#reviewBtn").classList.add("on"); $("#reviewBtn").setAttribute("aria-pressed", "true");
+  setReviewActive(true);
   if (!profilesReady) { body.textContent = t("web.review.need_profile"); return; }
   try {
     const data = await server.json(scopedUrl("/api/wiki", c));
@@ -3767,6 +3913,8 @@ function showSettingsTab(id) {
     const pane = document.getElementById(tab.getAttribute("aria-controls"));
     if (pane) pane.hidden = !on;
   }
+  const body = $("#settings .settings-body");
+  if (body) body.scrollTop = 0;
   revealSettingsTab();
 }
 for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
@@ -3812,11 +3960,14 @@ $("#questionView").onchange = () => {
   for (const job of client.manual) job.view.nodes?.[0]?.setOpen?.(questionFull);
 };
 
-/** 본문 글자 크기(px): 일반 탭에서 선택하고 이 기기에 기억한다. */
-const CONTENT_MIN = 12, CONTENT_MAX = 20, CONTENT_DEFAULT = 14;
+/** 본문 글자 크기(px): 일반 탭에서 선택하고 이 기기에 기억한다. 저장한 값이 없으면 모바일(600px 이하)은 15px, 데스크톱은 14px 이다. */
+const CONTENT_MIN = 12, CONTENT_MAX = 20, CONTENT_DEFAULT_DESKTOP = 14, CONTENT_DEFAULT_MOBILE = 15;
+const phoneSizeMedia = matchMedia("(max-width:600px)");
 const contentFontSize = () => {
-  const v = Math.round(Number(saved("contentSize")));
-  return Number.isFinite(v) && v >= CONTENT_MIN ? Math.min(CONTENT_MAX, v) : CONTENT_DEFAULT;
+  const raw = saved("contentSize");
+  const v = raw === null || raw === "" ? NaN : Math.round(Number(raw));
+  if (Number.isFinite(v) && v >= CONTENT_MIN) return Math.min(CONTENT_MAX, v);
+  return phoneSizeMedia.matches ? CONTENT_DEFAULT_MOBILE : CONTENT_DEFAULT_DESKTOP;
 };
 const contentSizeSelect = $("#contentSize");
 function applyContentFont() {
@@ -3828,12 +3979,14 @@ function applyContentFont() {
     const legacy = new Option(`${t("settings.font.previous")} (${size} px)`, size, true, true);
     legacy.dataset.legacy = "";
     contentSizeSelect.add(legacy);
+    contentSizeSelect.value = size;
   }
 }
 contentSizeSelect.addEventListener("change", () => {
   remember("contentSize", contentSizeSelect.value);
   applyContentFont();
 });
+phoneSizeMedia.addEventListener("change", () => { if (!saved("contentSize")) applyContentFont(); });
 /** 화면 설정(ADR 0091, Rex 에서 가져옴): 재질(클래식, 글래스), 세션 목록 밀도, 사이드바 글자. 이 기기에만 기억한다. */
 const LOOK = { material: ["classic", "glass"], density: ["comfortable", "compact"], sideFont: ["14", "15", "16"] };
 function applyLook() {
@@ -4111,10 +4264,36 @@ function finishJob(job, outcome) {
 }
 
 for (const domain of Object.keys(DOMAINS)) {
-  const label = el("label", "preference", t(`settings.domain.${domain}`)), select = el("select");
+  const label = el("label", "preference"), name = el("span", null, t(`settings.domain.${domain}`)), select = el("select");
   select.id = `domain-${domain}`; select.dataset.domain = domain; label.htmlFor = select.id; select.disabled = true;
   for (const value of ["", "EASY", "NORMAL", "HARD"]) { const option = el("option", null, value || t("settings.mode.follow_default")); option.value = value; select.append(option); }
-  label.append(select); $("#domainPreferences").append(label);
+  label.append(name, select); $("#domainPreferences").append(label);
+}
+
+/** 설정창의 선택창(<select>)을 iOS/Android 인라인 값 표시(14px .select-val + 16px 투명 네이티브 <select>)로 감싸고 값을 항상 동기화한다. */
+{
+  const valueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  const SELECT_CHEV_SVG = icon("chevrons-up-down", 14);
+  for (const select of document.querySelectorAll("#settings select")) {
+    if (select.parentElement?.classList.contains("select-pick")) continue;
+    const pick = el("span", `select-pick${select.hasAttribute("data-own-hit") ? " own-hit" : ""}${select.hasAttribute("data-boxed") ? " boxed" : ""}`);
+    const val = el("span", "select-val"); val.setAttribute("aria-hidden", "true");
+    const chev = el("span", "select-chev"); chev.setAttribute("aria-hidden", "true"); chev.innerHTML = SELECT_CHEV_SVG;
+    select.replaceWith(pick);
+    pick.append(val, chev, select);
+    const sync = () => {
+      val.textContent = select.selectedOptions[0]?.textContent ?? "";
+      pick.classList.toggle("disabled", select.disabled);
+    };
+    Object.defineProperty(select, "value", {
+      configurable: true,
+      get() { return valueDesc.get.call(this); },
+      set(v) { valueDesc.set.call(this, v); sync(); },
+    });
+    select.addEventListener("change", sync);
+    new MutationObserver(sync).observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+    sync();
+  }
 }
 createActionChips($("#chips"));
 $("#q").addEventListener("input", composerInput);
@@ -4217,11 +4396,12 @@ $("#sideResizer").addEventListener("keydown", (event) => {
 $("#sideResizer").addEventListener("dblclick", () => setSideWidth(SIDE_DEFAULT));
 setSideWidth(Number(saved("sideWidth")) || SIDE_DEFAULT, false);
 /** 로고: 다시보기와 열린 대화를 닫고 가장 최근에 활동한 사람 세션(지금 작업 중일 가능성이 가장 큰 것)으로 간다. */
-$("#homeBtn").onclick = () => {
+$("#homeBtn").onclick = $("#mobileHomeBtn").onclick = () => {
   if (view === "review") showChat();
   const latest = sessions.find((s) => !isAuto(s));
   if (latest && latest.id !== current?.id) { select(latest, { align: true }); return; }
   if (chatOpen) closeThread();
+  else if (current && phoneWidth.matches) mobileView("work");
 };
 $("#sideToggle").onclick = () => setSide(!document.body.classList.contains("side-collapsed"));
 // 기기에 기억한 선택이 없으면 좁은 화면에서는 세션 목록을 접은 채로 연다.
@@ -4237,21 +4417,24 @@ function placeHeaderTools() {
   const tools = $("#headerTools");
   if (tools.parentElement !== head) head.append(tools);
 }
-function mobileView(view) {
-  setMobileView(view);
+function mobileView(nextView) {
+  setMobileView(nextView);
   placeHeaderTools();
 }
-function placePhoneChrome() {
-  const home = $("#homeBtn");
-  if (phoneWidth.matches) $("aside .filter-row").prepend(home);
-  else $("aside h1").prepend(home);
-  placeHeaderTools();
-}
-phoneWidth.addEventListener("change", placePhoneChrome); placePhoneChrome();
+phoneWidth.addEventListener("change", () => { placeHeaderTools(); syncComposer(); }); placeHeaderTools();
 $("#mobileNav").addEventListener("click", (event) => {
   const target = event.target.closest("[data-view]");
   if (!target) return;
-  if (target.dataset.view === "sessions") { mobileView("sessions"); return; }
+  if (target.dataset.view === "sessions") {
+    if (view === "review") {
+      view = "chat"; reviewRequest++;
+      $("#workspace").hidden = $("#liveNotice").hidden = false;
+      $("#review").hidden = true;
+      setReviewActive(false);
+    }
+    mobileView("sessions");
+    return;
+  }
   showChat();
   if (target.dataset.view === "chat" && current && !chatOpen) openThread(null);
   mobileView(target.dataset.view);
@@ -4329,7 +4512,7 @@ $("#preferencesForm").onsubmit = async (e) => {
   } catch (error) { if (isCurrent(c)) $("#preferencesNotice").textContent = t("web.prefs.failed", { message: error.message }); }
   finally { preferencesPending.delete(c.profileId); if (profileId === c.profileId) { $("#preferencesSave").disabled = false; renderModelSelection(); } }
 };
-$("#reviewBtn").onclick = () => view === "review" ? showChat() : showReview();
+$("#reviewBtn").onclick = $("#mobileReview").onclick = () => view === "review" ? showChat() : showReview();
 $("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };

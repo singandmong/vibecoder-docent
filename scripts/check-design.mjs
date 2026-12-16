@@ -104,15 +104,17 @@ const RULES = [
 	{ name: "답 아래 영역", rule: "headlineToExplainPx 가 paragraphGapPx 이하이고, explainToDetailsPx 와 detailsToActionsPx 가 paragraphGapPx 보다 크고, actionsToMetaPx 가 12 이상이고, actionButtonGapPx 가 8 이상", pass: (m) => m.headlineToExplainPx <= m.paragraphGapPx && m.explainToDetailsPx > m.paragraphGapPx && m.detailsToActionsPx > m.paragraphGapPx && m.actionsToMetaPx >= 12 && m.actionButtonGapPx >= 8, show: (m) => `${m.headlineToExplainPx}, ${m.explainToDetailsPx}, ${m.detailsToActionsPx}, ${m.actionsToMetaPx}px` },
 	{ name: "용어 뜻 찾기 강조", rule: "termButton.background 가 현재 색 테마의 강조색(--accent)과 같고 termButton.color 가 --on-accent 와 같으며 둘의 대비가 4.5 이상 (기본 색 테마 ink 에서는 노란 바탕에 검정에 가까운 글씨)", pass: (m) => m.termButton.background === m.termButton.accent && m.termButton.color === m.termButton.onAccent && contrast(m.termButton.background, m.termButton.color) >= 4.5, show: (m) => `${m.termButton.background} 위 ${m.termButton.color}` },
 	{ name: "입력창 한 줄 정렬", rule: "composer.single 에서 textarea, quickQuestion, send 의 centerY 가 서로 1px 이내이고 composer 의 centerY 와도 1.5px 이내", pass: (m) => { const c = m.composer.single; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.send.centerY]) <= 1 && spread([c.composer.centerY, c.send.centerY]) <= 1.5; }, show: (m) => { const c = m.composer.single; return [c.textarea, c.quickQuestion, c.send].map((b) => b.centerY).join(", "); } },
-	{ name: "입력창 여러 줄 정렬", rule: "composer.multi 에서 quickQuestion 과 send 의 centerY 가 1px 이내이고, send 의 bottom 이 composer 의 bottom 보다 3px 이상 8px 이하 위", pass: (m) => { const c = m.composer.multi, gap = c.composer.bottom - c.send.bottom; return spread([c.quickQuestion.centerY, c.send.centerY]) <= 1 && gap >= 3 && gap <= 8; }, show: (m) => { const c = m.composer.multi; return `${c.quickQuestion.centerY}, ${c.send.centerY}, 아래 여백 ${Math.round(c.composer.bottom - c.send.bottom)}px`; } },
+	{ name: "입력창 여러 줄 정렬", rule: "composer.multi 에서 quickQuestion.centerY 와 send.centerY 의 차이가 1 이하이고(여러 줄 입력이라 composer.centerY 와 textarea.centerY 는 이보다 위에 있어 비교 대상이 아님), 아래 여백 composer.bottom - send.bottom 이 3 이상 8 이하(양쪽 경계값 포함)", pass: (m) => { const c = m.composer.multi, gap = c.composer.bottom - c.send.bottom; return spread([c.quickQuestion.centerY, c.send.centerY]) <= 1 && gap >= 3 && gap <= 8; }, show: (m) => { const c = m.composer.multi; return `${c.quickQuestion.centerY}, ${c.send.centerY}, 아래 여백 ${Math.round(c.composer.bottom - c.send.bottom)}px`; } },
 	{ name: "바로잡기 표시 중 정렬", rule: "composer.steer 에서 textarea, quickQuestion, steer, send 의 centerY 가 모두 1px 이내", pass: (m) => { const c = m.composer.steer; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.steer.centerY, c.send.centerY]) <= 1; }, show: (m) => { const c = m.composer.steer; return [c.textarea, c.quickQuestion, c.steer, c.send].map((b) => b.centerY).join(", "); } },
 	{ name: "글자 굵기", rule: "weights 에서 body, headline, cardTitle 이 400 이고 heading 이 550 이고 boldLead 가 600", pass: (m) => { const w = m.weights; return w.body === 400 && w.headline === 400 && w.cardTitle === 400 && w.heading === 550 && w.boldLead === 600; }, show: (m) => { const w = m.weights; return `본문 ${w.body}, 결론 ${w.headline}, 카드 제목 ${w.cardTitle}, 소제목 ${w.heading}, 굵은 글씨 ${w.boldLead}`; } },
 	{ name: "모바일 화면 너비", rule: "mobile.samples 의 모든 항목에서 overflowPx 가 0 이하", pass: (m) => m.mobile.samples.every((s) => s.overflowPx <= 0), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view}: ${s.overflowPx}px`).join(", ") },
 	{ name: "모바일 터치와 입력 글자", rule: "mobile.minNavHeightPx 가 44 이상이고 mobile.inputFontPx 가 16 이상", pass: (m) => m.mobile.minNavHeightPx >= 44 && m.mobile.inputFontPx >= 16, show: (m) => `${m.mobile.minNavHeightPx}px, 입력 ${m.mobile.inputFontPx}px` },
-	{ name: "모바일 하단 탐색", rule: "mobile.samples 의 모든 항목에서 navTop 이 paneBottom 이상, navBottom 이 height 이하이고 sessionSettingsVisible 이 false", pass: (m) => m.mobile.samples.every((s) => s.navTop >= s.paneBottom && s.navBottom <= s.height && !s.sessionSettingsVisible), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} ${s.paneBottom}/${s.navTop}/${s.navBottom}px`).join(", ") },
+	{ name: "모바일 하단 탐색", rule: "mobile.samples 의 모든 항목에서 topBarVisible 과 topToolsOrdered 가 true, navIconOnlyCount 가 3, navTop 이 paneBottom 이상, navBottom 이 height 이하이고 sessionSettingsVisible 이 false", pass: (m) => m.mobile.samples.every((s) => s.topBarVisible && s.topToolsOrdered && s.navIconOnlyCount === 3 && s.navTop >= s.paneBottom && s.navBottom <= s.height && !s.sessionSettingsVisible), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} icons:${s.navIconOnlyCount} ${s.paneBottom}/${s.navTop}/${s.navBottom}px`).join(", ") },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
+	{ name: "설정창 고정 높이와 아이콘", rule: "layout 의 모든 크기에서 settingsHeightSpreadPx 와 settingsTopSpreadPx 가 0.5 이하이고 settingsIconCount 가 12 이상", pass: (m) => m.layout.every((s) => s.settingsHeightSpreadPx <= 0.5 && s.settingsTopSpreadPx <= 0.5 && s.settingsIconCount >= 12), show: (m) => m.layout.map((s) => `${s.size} Δh:${s.settingsHeightSpreadPx}px Δy:${s.settingsTopSpreadPx}px icons:${s.settingsIconCount}`).join(", ") },
+	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, stacked 가 true, glossWidthPx 가 280 이상, termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.stacked && r.glossWidthPx >= 280 && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
-	{ name: "220px 사이드바", rule: "layout 에서 sidebar 를 잰 크기마다 sidebar 가 빈 목록(머리줄과 검색 줄 요소가 사이드바 밖으로 넘치거나 서로 겹치거나 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
+	{ name: "220px 사이드바", rule: "layout 의 각 항목에서 sidebar 가 null(390x844 처럼 한 화면 배치라 재지 않음) 이거나 빈 배열 [] 일 것", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
 	{ name: "버튼 줄", rule: "layout 의 모든 크기에서 buttons 가 빈 목록(머리줄, 입력창, 답 행동 버튼, 설정창 버튼의 글이 잘리지 않고 줄 밖으로 넘치지 않음)", pass: (m) => m.layout.every((s) => !s.buttons.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.buttons)}`).join(", ") },
 ];
@@ -193,6 +195,8 @@ async function layoutMeasure(side) {
 	/** 글이 상자 안에 들어오는가. 선택창은 고른 글의 너비를 따로 잰다. */
 	const clipped = (el) => {
 		if (el.tagName === "SELECT") {
+			const val = el.closest(".select-pick")?.querySelector(".select-val");
+			if (val) return val.clientWidth > 0 && val.scrollWidth > val.clientWidth + 1;
 			const cs = getComputedStyle(el); pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
 			const text = el.selectedOptions[0]?.textContent ?? "";
 			return pen.measureText(text).width > el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1;
@@ -263,13 +267,21 @@ async function layoutMeasure(side) {
 	if (side) document.body.style.removeProperty("--side-size");
 	if (mobile) $('#mobileNav [data-view="chat"]').click();
 
-	// 설정창 탭 6개: 이름 잘림, 고른 탭이 탭 줄 안에 보임, 설정창과 문서 가로 넘침, 칸마다 버튼과 선택창 글 잘림
+	// 설정창 탭 6개: 이름 잘림, 고른 탭이 탭 줄 안에 보임, 설정창과 문서 가로 넘침, 칸마다 버튼과 선택창 글 잘림, 탭 전환과 펼침에도 창 외곽 높이와 위치가 고정됨
 	$(mobile ? "#mobileSettings" : "#settingsBtn").click();
 	await wait(200);
 	const dialog = $("#settings"), bar = dialog.querySelector(".settings-tabs");
+	const heights = [], tops = [];
 	for (const tab of bar.querySelectorAll("[role=tab]")) {
 		tab.click();
 		await wait(120);
+		const dr = rect(dialog);
+		heights.push(Math.round(dr.height * 10) / 10);
+		tops.push(Math.round(dr.top * 10) / 10);
+		if (tab.id === "tabDocent") {
+			const prefs = $("#preferences");
+			if (prefs) { prefs.open = !prefs.open; await wait(60); heights.push(Math.round(rect(dialog).height * 10) / 10); tops.push(Math.round(rect(dialog).top * 10) / 10); prefs.open = false; }
+		}
 		if (clipped(tab)) out.settingsTabs.push(`잘림 ${name(tab)}`);
 		if (outside(tab, bar)) out.settingsTabs.push(`탭 줄 밖 ${name(tab)}`);
 		const pane = document.getElementById(tab.getAttribute("aria-controls"));
@@ -279,6 +291,9 @@ async function layoutMeasure(side) {
 			if (outside(el, pane)) out.buttons.push(`칸 밖 ${name(tab)}: ${name(el)}`);
 		}
 	}
+	out.settingsHeightSpreadPx = Math.round((Math.max(...heights) - Math.min(...heights)) * 10) / 10;
+	out.settingsTopSpreadPx = Math.round((Math.max(...tops) - Math.min(...tops)) * 10) / 10;
+	out.settingsIconCount = dialog.querySelectorAll(".set-ico svg[data-kubai], .settings-tabs svg[data-kubai]").length;
 	for (const el of dialog.querySelectorAll(".profile-row > *")) if (shown(el) && (clipped(el) || outside(el, dialog))) out.buttons.push(`프로필 줄 ${name(el)}`);
 	if (dialog.scrollWidth > dialog.clientWidth + 1) out.settingsTabs.push(`설정창 가로 넘침 ${dialog.scrollWidth - dialog.clientWidth}px`);
 	if (overflow() > 0) out.settingsTabs.push(`문서 가로 넘침 ${overflow()}px`);
@@ -389,13 +404,20 @@ async function main() {
 			await tab.evaluate(`document.querySelector("#mobileSettings").click(); document.querySelector("#tabGeneral").click()`);
 			const sizes = await tab.evaluate(`(() => {
 				const select = document.querySelector("#contentSize");
-				select.value = "18"; select.dispatchEvent(new Event("change"));
-				const applied = getComputedStyle(document.body).fontSize === "18px" && getComputedStyle(document.querySelector("#settings")).fontSize === "14px" && getComputedStyle(select).fontSize === "16px";
-				select.value = "14"; select.dispatchEvent(new Event("change"));
+				const options = [...select.options].filter((o) => !o.hasAttribute("data-legacy")).map((o) => o.value).join(",");
+				const mobileDefault = getComputedStyle(document.body).fontSize === "15px";
+				const titleSize = getComputedStyle(document.querySelector("#settingsTitle")).fontSize === "16px";
+				const valNode = select.closest(".select-pick")?.querySelector(".select-val");
+				const valSize = valNode ? getComputedStyle(valNode).fontSize === "14px" : false;
+				select.value = "17"; select.dispatchEvent(new Event("change"));
+				const applied = options === "13,14,15,17,19" && mobileDefault && titleSize && valSize && getComputedStyle(document.body).fontSize === "17px" && getComputedStyle(document.querySelector("#settings")).fontSize === "14px" && getComputedStyle(select).fontSize === "16px";
+				localStorage.removeItem("docent.contentSize");
+				select.value = "15"; select.dispatchEvent(new Event("change"));
+				localStorage.removeItem("docent.contentSize");
 				document.querySelector("#settings").close();
 				return applied;
 			})()`);
-			if (!sizes) throw new Error("선택한 본문 크기 또는 모바일 설정창의 글자 단계가 맞지 않아요.");
+			if (!sizes) throw new Error("선택한 본문 크기 프리셋 또는 모바일 설정창의 글자 단계가 맞지 않아요.");
 			await tab.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
 			await tab.evaluate(`
 				if (document.body.classList.contains("side-collapsed")) document.querySelector("#sideToggle").click();
@@ -429,9 +451,51 @@ async function main() {
 						const view = document.body.dataset.mobileView;
 						const pane = document.querySelector(view === "sessions" ? "aside" : "main").getBoundingClientRect();
 						const nav = document.querySelector("#mobileNav").getBoundingClientRect();
-						return { width: innerWidth, height: innerHeight, view, overflowPx: document.documentElement.scrollWidth - innerWidth, paneBottom: pane.bottom, navTop: nav.top, navBottom: nav.bottom, sessionSettingsVisible: !!document.querySelector("#settingsBtn").offsetParent };
+						const topBar = document.querySelector("#mobileTopBar");
+						const home = document.querySelector("#mobileHomeBtn"), rev = document.querySelector("#mobileReview"), set = document.querySelector("#mobileSettings");
+						const topBarVisible = !!topBar && topBar.getBoundingClientRect().height >= 44 && !!home?.offsetParent && !!rev?.offsetParent && !!set?.offsetParent;
+						const topToolsOrdered = topBarVisible && home.getBoundingClientRect().right <= rev.getBoundingClientRect().left + 1 && rev.getBoundingClientRect().right <= set.getBoundingClientRect().left + 1;
+						const navBtns = [...document.querySelectorAll("#mobileNav button")];
+						const navIconOnlyCount = navBtns.filter((b) => b.textContent.trim() === "" && !!b.querySelector("svg[data-kubai]") && !!b.getAttribute("aria-label")).length;
+						return { width: innerWidth, height: innerHeight, view, overflowPx: document.documentElement.scrollWidth - innerWidth, paneBottom: Math.round(pane.bottom), navTop: Math.round(nav.top), navBottom: Math.round(nav.bottom), topBarVisible, topToolsOrdered, navIconOnlyCount, sessionSettingsVisible: !!document.querySelector("#settingsBtn").offsetParent };
 					})()`);
 					metrics.mobile.samples.push(sample);
+				}
+				if (width === 390 && height === 844) {
+					metrics.mobile.review = await tab.evaluate(`(async () => {
+						const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+						const revBtn = document.querySelector("#mobileReview");
+						if (!revBtn) return null;
+						revBtn.click();
+						await wait(200);
+						const body = document.querySelector("#reviewBody");
+						let entry = body?.querySelector(".wiki-entry");
+						let injected = false;
+						if (!entry && body) {
+							entry = document.createElement("details"); entry.className = "wiki-entry";
+							const s = document.createElement("summary");
+							const t = document.createElement("strong"); t.className = "wiki-term"; t.textContent = "WebSocket";
+							const g = document.createElement("span"); g.className = "wiki-gloss"; g.textContent = "브라우저와 서버가 연결을 끊지 않고 양방향으로 실시간 메시지를 주고받는 통신 방식이에요.";
+							const m = document.createElement("span"); m.className = "review-meta"; m.textContent = "3회";
+							s.append(t, g, m); entry.append(s); body.append(entry); injected = true;
+						}
+						const tr = entry?.querySelector(".wiki-term")?.getBoundingClientRect();
+						const gr = entry?.querySelector(".wiki-gloss")?.getBoundingClientRect();
+						const stacked = !!tr && !!gr && gr.top >= tr.bottom - 1;
+						const glossWidthPx = gr ? Math.round(gr.width) : 0;
+						const overflowPx = document.documentElement.scrollWidth - innerWidth;
+						if (injected) entry.remove();
+						document.querySelector('#mobileNav [data-view="chat"]').click();
+						await wait(100);
+						const td = document.createElement("dialog"); td.id = "termDialog";
+						const th = document.createElement("h2"); th.textContent = "WebSocket";
+						td.append(th); document.body.append(td); td.showModal();
+						const tdr = td.getBoundingClientRect();
+						const termSheetFullWidth = Math.round(tdr.width) >= innerWidth - 2;
+						const termTitleFontPx = parseFloat(getComputedStyle(th).fontSize);
+						td.close(); td.remove();
+						return { overflowPx, stacked, glossWidthPx, termSheetFullWidth, termTitleFontPx };
+					})()`);
 				}
 				if (process.env.DESIGN_SHOTS && height === 844) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-390x844-chat.webp`);
 				if (height === 420) Object.assign(metrics.mobile, await tab.evaluate(`(() => {

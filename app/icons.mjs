@@ -3,17 +3,26 @@
 // 조작 요소 밖의 아이콘과 상태 표시(꺾쇠, 점)는 가만히 있고, 움직임 줄이기 설정이면 모두 가만히 있다.
 import {
 	animate, bindTrigger, toSvg, triggerHost,
-	ArrowDown, ArrowUp, BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDot, CircleHelp,
-	Filter, Folder, GitBranch, Info, Laptop, List, Pin, Search, Settings, Sidebar, Square, SquareTerminal, Star, Sync, X,
+	AlignLeft, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpDown, BookOpen, Bot, Calendar,
+	ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, CircleCheck, CircleDot, CircleHelp,
+	ClipboardList, Code, Compass, Filter, Folder, GitBranch, Info, Languages, Laptop, LayoutList,
+	Link2, List, MessageCircle, MessageSquareQuote, Palette, Pin, QrCode, Rows, Search, Settings, Sidebar,
+	Sliders, Smartphone, Sparkles, Square, SquareTerminal, Star, SunMoon, Sync, TextSize, UserRound, Wifi, X, Zap,
 } from "kubai-icons/line";
 
 const ICONS = {
-	"arrow-down": ArrowDown, "arrow-up": ArrowUp, "book-open": BookOpen, "chevron-down": ChevronDown, "chevron-left": ChevronLeft,
-	"chevron-right": ChevronRight, "chevron-up": ChevronUp, "circle-check": CircleCheck, "circle-dot": CircleDot, "circle-help": CircleHelp,
-	filter: Filter, folder: Folder, "git-branch": GitBranch, info: Info, laptop: Laptop, list: List, pin: Pin, search: Search,
-	settings: Settings, sidebar: Sidebar, square: Square, "square-terminal": SquareTerminal, star: Star, sync: Sync, x: X,
+	"align-left": AlignLeft, "arrow-down": ArrowDown, "arrow-down-to-line": ArrowDownToLine, "arrow-up": ArrowUp,
+	"arrow-up-down": ArrowUpDown, "book-open": BookOpen, bot: Bot, calendar: Calendar, "chevron-down": ChevronDown,
+	"chevron-left": ChevronLeft, "chevron-right": ChevronRight, "chevron-up": ChevronUp, "chevrons-up-down": ChevronsUpDown,
+	"circle-check": CircleCheck, "circle-dot": CircleDot, "circle-help": CircleHelp, "clipboard-list": ClipboardList,
+	code: Code, compass: Compass, filter: Filter, folder: Folder, "git-branch": GitBranch, info: Info,
+	languages: Languages, laptop: Laptop, "layout-list": LayoutList, "link-2": Link2, list: List,
+	"message-circle": MessageCircle, "message-square-quote": MessageSquareQuote, palette: Palette, pin: Pin,
+	"qr-code": QrCode, rows: Rows, search: Search, settings: Settings, sidebar: Sidebar, sliders: Sliders,
+	smartphone: Smartphone, sparkles: Sparkles, square: Square, "square-terminal": SquareTerminal, star: Star,
+	"sun-moon": SunMoon, sync: Sync, "text-size": TextSize, "user-round": UserRound, wifi: Wifi, x: X, zap: Zap,
 };
-/** 아이콘이 12~18px 로 그려져도 보이는 선 굵기가 같도록, 그리는 크기에 맞춰 24 격자의 굵기를 정한다(index.html 의 --icon-stroke 와 같은 값). */
+/** 아이콘이 12~20px 로 그려져도 보이는 선 굵기가 같도록, 그리는 크기에 맞춰 24 격자의 굵기를 정한다(index.html 의 --icon-stroke 와 같은 값). */
 const STROKE_PX = 1.5;
 
 /** 아이콘 SVG 글. `size` 는 CSS 가 그리는 px(굵기 계산용), `cls` 는 덧붙일 클래스, `variant: "fill"` 은 채운 모양, `attrs` 는 SVG 속성. */
