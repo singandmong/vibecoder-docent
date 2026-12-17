@@ -483,7 +483,7 @@
   .chips button, .pill { cursor:pointer }
   .more-sessions { display:block; margin:12px auto }
   form { display:flex; gap:8px }
-  input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--btn) }
+  input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink); background:var(--btn) }
   input::placeholder { color:var(--mute); opacity:1 }
   form button { font:inherit; padding:10px 16px; border:0; border-radius:999px; background:var(--accent); color:var(--on-accent); cursor:pointer }
   form button:disabled { opacity:.5; cursor:default }
@@ -535,7 +535,7 @@
   .wiki-context .wiki-headline { flex:1; min-width:0; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .wiki-context[aria-expanded="true"] .wiki-headline { white-space:normal }
   .wiki-answer { margin:6px 0 10px; display:flex; flex-direction:column; gap:8px; align-items:flex-start }
-  select, textarea { font:inherit; color:var(--ink); background-color:var(--btn); border:1px solid var(--line); border-radius:8px; max-width:100% }
+  select, textarea { font:inherit; color:var(--ink); background-color:var(--btn); border:1px solid var(--line); border-radius:999px; max-width:100% }
   textarea { padding:7px 9px }
   select { appearance:none; -webkit-appearance:none; height:36px; min-width:140px; font-size:14px; line-height:1.2; padding:0 34px 0 12px; cursor:pointer; box-shadow:var(--shadow-xs); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8984' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:16px 16px }
   select:hover:not(:disabled) { border-color:var(--accent) }
@@ -731,14 +731,14 @@
   #settings .set-trail .control { flex:none; white-space:nowrap }
   .select-pick { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; max-width:100%; color:var(--ink-soft); font-size:var(--fs-body); line-height:1.35 }
   .select-pick.own-hit { position:relative; flex:1 1 130px; min-height:34px; padding:0 4px }
-  .select-pick.boxed { flex:none; width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 12px; border:1px solid var(--line); border-radius:9px; background:var(--btn); color:var(--ink) }
+  .select-pick.boxed { flex:none; width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--btn); color:var(--ink) }
   .select-pick > select { position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0; margin:0; padding:0; border:0; opacity:0; cursor:pointer; z-index:2 }
   .select-pick > select:disabled { cursor:default }
   .select-pick.disabled { opacity:.55 }
   .select-val { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .select-chev { flex:none; display:grid; place-items:center; color:var(--mute) }
   .select-chev svg { width:14px; height:14px; display:block }
-  .set-row:has(> .set-trail > .select-pick:not(.own-hit) > select:focus-visible), .preference:has(select:focus-visible), .select-pick.own-hit:has(select:focus-visible) { outline:2px solid var(--accent-ink); outline-offset:-2px; border-radius:10px }
+  .set-row:has(> .set-trail > .select-pick:not(.own-hit) > select:focus-visible), .preference:has(select:focus-visible), .select-pick.own-hit:has(select:focus-visible) { outline:2px solid var(--accent-ink); outline-offset:-2px; border-radius:999px }
   .look-rows { display:grid; gap:0; margin:0 }
   /* 설정창 버튼은 기본 버튼 면이고, 마우스를 올렸을 때만 강조색(ADR 0112). */
   #settings form button:not(.control) { background:var(--btn-in); color:var(--ink); min-height:var(--control-h); padding:0 14px; font-weight:500 }
