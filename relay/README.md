@@ -21,6 +21,8 @@ npx wrangler pages deploy dist-pages --project-name vibecoder-docent --branch ma
 curl -I https://vibecoder-docent.pages.dev/   # Content-Security-Policy, X-Content-Type-Options, Cache-Control 확인
 ```
 
+정식 릴리스(`v<버전>` 태그, 버전에 `-` 없음)는 릴리스 워크플로의 `mobile-pages` 작업이 같은 커밋으로 위 두 명령을 대신 실행하고 `version.json` 이 새 버전인지 확인합니다. 저장소 비밀값 `CLOUDFLARE_API_TOKEN`(Cloudflare Pages 편집 권한)과 `CLOUDFLARE_ACCOUNT_ID` 가 있어야 합니다.
+
 ## 3. 직접 운영하는 서버(VPS)에서 실행
 
 Cloudflare 대신 Bun으로 릴레이 서버를 띄울 수 있습니다. 앞단에 HTTPS(wss)와 IP당 연결 수 제한(리버스 프록시 속도 제한)을 붙여 주세요.
