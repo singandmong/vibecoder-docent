@@ -158,7 +158,10 @@
   /* 사이드바 안쪽 여백, 오른쪽 아이콘 버튼 크기, 세션 고정 버튼 크기. 오른쪽 아이콘은 모두 한 세로줄에 선다.
      목록 줄(Rex 식 둥근 줄)은 양옆 --row-inset 만큼 들어가고, 카드 제목 크기 --side-fs 는 사이드바 글자 설정이 정한다 (ADR 0091).
      밀도 설정은 줄 위아래 여백(--row-py), 카드 안 줄 사이(--row-gap), 줄 사이(--row-mb)를 함께 바꿔 넉넉과 촘촘이 한눈에 갈리게 한다. */
+  /* --tool 은 아이콘 버튼 한 가지 크기(데스크톱 32px, 모바일도 32px 에 누르는 자리만 넓힘, ADR 0128). */
   :root { --side-pad:16px; --tool:32px; --pin:28px; --row-inset:6px; --side-fs:14px }
+  /* 알약 선택 상자 한 규칙(ADR 0128): 글자 --pick-fs, 왼쪽 안쪽 여백 --pick-pl, 꺾쇠는 오른쪽 끝에서 --pick-chev. 목록 설정 팝오버의 선택 상자와 구간 단추 높이는 --pick-h. */
+  :root { --pick-fs:12px; --pick-pl:14px; --pick-chev:12px; --pick-h:32px }
   aside { --row-py:17px; --row-gap:8px; --row-mb:6px; --row-px:13px } html[data-density="compact"] aside { --row-py:8px; --row-gap:3px; --row-mb:2px }
   * { box-sizing:border-box }
   [hidden] { display:none !important }
@@ -178,10 +181,11 @@
      기본(애니메이션이 없을 때) 모습이 끝난 D 마크라서, 동작 줄이기와 접힌 사이드바에서는 처음부터 D 마크다. 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
   .logo { display:block; flex:none; width:11.4px; height:14.4px; color:light-dark(var(--ink), var(--accent)) }
   .logo .lg-t { opacity:0; transform:scale(.2); transform-box:fill-box; transform-origin:center }
-  body:not(.side-collapsed) .logo { animation:lg-shrink .5s cubic-bezier(.2,.8,.2,1) 1.4s backwards }
-  body:not(.side-collapsed) .logo .lg-t { animation:lg-out .35s ease-in calc(.8s + var(--i) * 45ms) backwards }
-  body:not(.side-collapsed) .logo .lg-d { animation:lg-slide .5s cubic-bezier(.2,.8,.2,1) 1.4s backwards }
-  body:not(.side-collapsed) .logo .lg-in { animation:lg-in .3s ease-out 1.85s backwards }
+  /* 속도(ADR 0128): 전체 글자 1.2초, 글자가 90ms 간격으로 .6초씩 스러지고, D 가 .9초 동안 천천히 미끄러진 뒤 사선 점이 .5초에 켜진다. 약 3.8초. */
+  body:not(.side-collapsed) .logo { animation:lg-shrink .9s cubic-bezier(.65,0,.35,1) 2.5s backwards }
+  body:not(.side-collapsed) .logo .lg-t { animation:lg-out .6s cubic-bezier(.4,0,.2,1) calc(1.2s + var(--i) * 90ms) backwards }
+  body:not(.side-collapsed) .logo .lg-d { animation:lg-slide .9s cubic-bezier(.65,0,.35,1) 2.5s backwards }
+  body:not(.side-collapsed) .logo .lg-in { animation:lg-in .5s cubic-bezier(.2,.8,.2,1) 3.3s backwards }
   @keyframes lg-shrink { from { width:224.4px } }
   @keyframes lg-out { from { opacity:1; transform:none } }
   @keyframes lg-slide { from { transform:translateX(var(--dx)) } }
@@ -190,7 +194,7 @@
   .brand { position:relative; display:flex; align-items:center; gap:10px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
   aside { container:side / inline-size }
-  @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .search-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:4px } body:not(.side-collapsed) .search-box kbd { display:none } body:not(.side-collapsed) .search-box { --kbd-w:0px } }
+  @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .search-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:2px } body:not(.side-collapsed) .filter-row { gap:6px } body:not(.side-collapsed) .search-box kbd { display:none } body:not(.side-collapsed) .search-box { --kbd-w:0px } }
   .brand[data-tip]:hover::after, .brand[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); left:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
   .icon-btn { position:relative; flex:none; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid transparent; border-radius:50%; background:var(--btn-face); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
@@ -205,6 +209,9 @@
   .filter-row { display:flex; align-items:center; gap:8px; height:var(--bar-sub); padding:0 var(--side-pad); border-bottom:1px solid var(--line) }
   .search-row { display:flex; align-items:center; gap:8px; padding:12px var(--side-pad) 4px }
   .search-box { position:relative; flex:1; min-width:0; display:flex; align-items:center }
+  /* 검색칸은 검색 버튼(#searchToggle, 모바일 #mobileSearchBtn)을 눌렀을 때만 보인다(ADR 0128). 닫혀 있고 뒤로가기도 꺼져 있으면 줄째 숨긴다. */
+  .search-row:not(.open) .search-box { display:none }
+  .search-row:not(.open):has(#crumbBack:disabled) { display:none }
   .search-box > svg { position:absolute; left:13px; width:14px; height:14px; color:var(--mute); pointer-events:none }
   /* 검색칸은 알약 모양이고, 목록 설정 버튼(--menu-s 원형)이 칸 안 오른쪽 끝에서 위아래와 같은 여백(--menu-r)에 선다. `/` 표시는 그 왼쪽 4px.
      입력 글은 버튼과 `/` 표시 밑으로 들어가지 않는다(`/` 표시가 숨는 288px 미만 사이드바와 모바일은 --kbd-w 0). 모바일은 --search-h 가 40px. */
@@ -222,10 +229,12 @@
   .list-menu[open] > summary { background:var(--hover); color:var(--accent-ink) }
   .list-menu[open] > summary::after { display:none }
   .menu-dot { position:absolute; top:2px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--btn-face) }
+  .search-toggle.on .menu-dot { display:none }
   .list-pop { position:absolute; z-index:12; top:calc(100% + 8px); right:0; width:calc(100cqi - 2 * var(--side-pad)); display:grid; gap:12px; padding:12px; border:1px solid transparent; border-radius:12px; background:var(--pop-face); box-shadow:0 0 14px light-dark(#0002, #0008), 0 10px 30px light-dark(#0002, #000a); font-size:13px }
   .pop-row { display:flex; align-items:center; justify-content:space-between; gap:8px }
   .pop-row > :first-child { flex:none; color:var(--mute); font-size:12px }
-  .pop-row select { flex:0 1 160px; min-width:0; height:32px; font-size:12px; padding:0 22px 0 8px; background-position:right 6px center; background-size:14px 14px }
+  .pop-row :is(select, .seg) { flex:0 1 168px; min-width:0; height:var(--pick-h) }
+  .pop-row .seg label { display:grid; place-items:center; padding:0 4px; font-size:var(--pick-fs) }
   .seg { flex:0 1 160px; display:flex; padding:2px; border-radius:999px; background:var(--btn-in) }
   .seg label { position:relative; flex:1; padding:4px 0; border-radius:999px; text-align:center; font-size:12px; color:var(--ink-soft); white-space:nowrap; cursor:pointer }
   .seg input { position:absolute; inset:0; appearance:none; -webkit-appearance:none; margin:0; border:0; background:none; box-shadow:none; opacity:0; cursor:pointer }
@@ -514,19 +523,22 @@
   .review-block { margin-bottom:28px } .review-block h2 { font-size:16px; margin:0 0 12px }
   .review-meta, .review-empty { color:var(--mute); font-size:13px }
   .review-block > .review-meta { margin:-6px 0 12px }
+  /* 배운 내용(ADR 0128): 용어 카드는 넓으면 2열 격자(한 칸 360px 이상), 좁으면 1열. 도구 줄과 미정리 알림은 격자와 같은 폭의 한 줄이다. */
+  .wiki-tools, .wiki-pending, .wiki-list { max-width:880px }
   .wiki-tools { display:flex; align-items:center; gap:10px; margin-bottom:14px }
   .wiki-tools input { flex:1; max-width:420px; padding:8px 12px }
   .wiki-pending { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 14px; border:1px solid transparent; border-radius:10px; background:var(--soft) }
   .wiki-pending .notice { flex:1; color:var(--ink); font-size:13px }
-  .wiki-list { display:flex; flex-direction:column; gap:8px; max-width:880px }
-  .wiki-entry { border:1px solid transparent; border-radius:12px; background:var(--panel) }
+  .wiki-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 360px), 1fr)); align-items:start; gap:10px }
+  .wiki-list > .review-empty { grid-column:1 / -1 }
+  .wiki-entry { min-width:0; border:1px solid transparent; border-radius:12px; background:var(--panel) }
   .wiki-entry[open] { background:color-mix(in srgb, var(--tint) 8%, var(--panel)) }
-  .wiki-entry > summary { list-style:none; display:flex; align-items:baseline; gap:14px; padding:12px 16px; cursor:pointer }
+  .wiki-entry > summary { list-style:none; display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:4px 10px; padding:12px 16px; cursor:pointer }
   .wiki-entry > summary::-webkit-details-marker { display:none }
   .wiki-entry > summary:hover { background:var(--hover); border-radius:12px }
-  .wiki-term { font-weight:400; flex:none; min-width:120px; max-width:40%; font-size:16px; overflow-wrap:anywhere }
-  .wiki-gloss { flex:1; min-width:0; color:var(--ink); font-size:14px }
-  .wiki-entry > summary .review-meta { flex:none }
+  .wiki-term { grid-column:1; grid-row:1; min-width:0; font-weight:600; font-size:15px; overflow-wrap:anywhere }
+  .wiki-gloss { grid-column:1 / -1; grid-row:2; min-width:0; color:var(--ink); font-size:14px }
+  .wiki-entry > summary .review-meta { grid-column:2; grid-row:1 }
   .wiki-entry > :not(summary) { margin:0 16px 12px }
   .wiki-label { font-size:12px; font-weight:500; color:var(--mute); margin-bottom:6px }
   .wiki-code pre { margin:0 0 8px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb, var(--ink) 7%, transparent); border:1px solid transparent; font:13px/1.6 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere }
@@ -537,7 +549,7 @@
   .wiki-answer { margin:6px 0 10px; display:flex; flex-direction:column; gap:8px; align-items:flex-start }
   select, textarea { font:inherit; color:var(--ink); background-color:var(--btn); border:1px solid var(--line); border-radius:999px; max-width:100% }
   textarea { padding:7px 9px }
-  select { appearance:none; -webkit-appearance:none; height:36px; min-width:140px; font-size:14px; line-height:1.2; padding:0 34px 0 12px; cursor:pointer; box-shadow:var(--shadow-xs); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8984' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:16px 16px }
+  select { appearance:none; -webkit-appearance:none; height:36px; min-width:140px; font-size:var(--pick-fs); line-height:1.2; padding:0 calc(var(--pick-chev) + 20px) 0 var(--pick-pl); cursor:pointer; box-shadow:var(--shadow-xs); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8984' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right var(--pick-chev) center; background-size:14px 14px }
   select:hover:not(:disabled) { border-color:var(--accent) }
   select:disabled { cursor:default; opacity:.6 }
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3px }
@@ -714,24 +726,24 @@
   /* iOS / Android Inset Grouped List 블록 */
   .set-sec { display:flex; flex-direction:column; gap:6px; min-width:0 }
   .set-sec[hidden] { display:none }
-  .set-sec-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:0 4px; font-size:var(--fs-label); font-weight:600; line-height:1.35; color:var(--mute) }
+  .set-sec-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:0 6px; font-size:var(--fs-label); font-weight:600; line-height:1.35; color:var(--mute) }
   .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit; color:inherit }
-  .set-sec-foot { margin:0; padding:0 4px; font-size:var(--fs-sub); line-height:1.5; color:var(--mute) }
+  .set-sec-foot { margin:0; padding:2px 6px 0; font-size:var(--fs-sub); line-height:1.55; color:var(--mute) }
   .set-sec-foot:empty, #settings .notice:empty { display:none }
   #settings .set-card { border:1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius:14px; padding:0; background:var(--panel); box-shadow:var(--shadow-xs); overflow:hidden }
-  .set-row { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--row-h); padding:6px 14px; box-sizing:border-box }
-  .set-pad { padding:12px 14px; display:flex; flex-direction:column; gap:10px }
+  .set-row { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--row-h); padding:8px 18px; box-sizing:border-box }
+  .set-pad { padding:14px 18px; display:flex; flex-direction:column; gap:10px }
   .set-pad[hidden] { display:none }
   #settings .set-card > :not([hidden]) + :not([hidden]) { border-top:1px solid color-mix(in srgb, var(--line) 75%, transparent) }
-  .set-lead { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 auto }
-  .set-ico { flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:7px; background:color-mix(in srgb, var(--ink) 6%, transparent); color:var(--ink-soft) }
+  .set-lead { display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto }
+  .set-ico { flex:none; display:grid; place-items:center; color:var(--ink-soft) }
   .set-ico svg { width:15px; height:15px; display:block }
   .set-lead label, .set-lead > span:not(.set-ico) { font-size:var(--fs-body); font-weight:400; color:var(--ink); line-height:1.35 }
   .set-trail { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 1 auto; min-width:0; max-width:65% }
   #settings .set-trail .control { flex:none; white-space:nowrap }
   .select-pick { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; max-width:100%; color:var(--ink-soft); font-size:var(--fs-body); line-height:1.35 }
   .select-pick.own-hit { position:relative; flex:1 1 130px; min-height:34px; padding:0 4px }
-  .select-pick.boxed { flex:none; width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--btn); color:var(--ink) }
+  .select-pick.boxed { flex:none; width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 var(--pick-chev) 0 var(--pick-pl); border:1px solid var(--line); border-radius:999px; background:var(--btn); color:var(--ink) }
   .select-pick > select { position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0; margin:0; padding:0; border:0; opacity:0; cursor:pointer; z-index:2 }
   .select-pick > select:disabled { cursor:default }
   .select-pick.disabled { opacity:.55 }
@@ -848,8 +860,6 @@
   .cat.question { --cat:var(--cat-question); color:var(--cq-ink) } .cat.result { --cat:var(--cat-result); color:var(--cr-ink) } .cat.plan { --cat:var(--cat-plan); color:var(--cp-ink) }
   /* 즐겨찾기(ADR 0116). 별은 카드의 즐겨찾기 버튼 한 가지 뜻뿐이다. 작업 내용 제목 줄의 "즐겨찾기만 보기"는 [전체 | 즐겨찾기 n] 두 칸 전환이고, 즐겨찾기한 카드가 없으면 숨는다.
      카드의 별은 배경 없는 버튼(shadcn ghost)이라 제목 글을 가리지 않고, 머리줄(22px)의 세로 중심에 선다. */
-  .icon-btn.small { width:28px; height:28px } .icon-btn.small svg { width:15px; height:15px }
-  .pane-title .icon-btn.small { width:var(--tool); height:var(--tool) } .pane-title .icon-btn.small svg { width:16px; height:16px }
   .star svg path { transition:fill .15s }
   .star[aria-pressed="true"] { color:var(--accent-ink) }
   .star[aria-pressed="true"] svg path { fill:var(--accent) }
@@ -959,13 +969,14 @@
 <header id="mobileTopBar">
   <div class="mobile-top-lead">
     <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
-    <button id="mobileBackBtn" class="icon-btn mobile-back" type="button" aria-label="{{t:web.crumb.back}}" hidden><i data-kubai="chevron-left" data-size="18"></i></button>
+    <button id="mobileBackBtn" class="icon-btn mobile-back" type="button" aria-label="{{t:web.crumb.back}}" hidden><i data-kubai="chevron-left" data-size="16"></i></button>
     <span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span>
   </div>
   <div class="mobile-top-tools">
     <button id="mobileFavBtn" class="mobile-pill-btn star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" hidden><i data-kubai="star" data-size="13"></i><span id="mobileFavCount"></span></button>
+    <button id="mobileSearchBtn" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-label="{{t:web.sessions.search}}"><i data-kubai="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
     <details id="mobileMenu" class="mobile-menu">
-      <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-kubai="more-horizontal" data-size="18"></i></summary>
+      <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-kubai="more-horizontal" data-size="16"></i></summary>
       <div class="mobile-menu-pop" role="menu">
         <button id="mobileRefresh" class="mobile-menu-item" type="button" role="menuitem"><i data-kubai="sync" data-size="16"></i><span>{{t:web.refresh}}</span></button>
         <button id="mobileReview" class="mobile-menu-item" type="button" role="menuitem" aria-controls="review" aria-pressed="false"><i data-kubai="book-open" data-size="16"></i><span>{{t:web.review}}</span></button>
@@ -980,6 +991,7 @@
   <div class="filter-row">
     <h2 class="pane-label" title="{{t:web.sessions.list}}">{{t:web.pane.sessions}}</h2>
     <span class="aside-tools">
+      <button id="searchToggle" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-keyshortcuts="/" aria-label="{{t:web.sessions.search}}" data-tip="{{t:web.sessions.search}}"><i data-kubai="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
       <button id="sideToggle" class="icon-btn side-toggle" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-kubai="sidebar" data-size="16"></i></button>
       <button id="reviewBtn" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-kubai="book-open" data-size="16"></i></button>
       <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-kubai="settings" data-size="16"></i></button>
@@ -987,7 +999,7 @@
   </div>
   <div class="search-row">
     <button id="crumbBack" class="icon-btn crumb-back" type="button" disabled aria-label="{{t:web.crumb.back}}" data-tip="{{t:web.crumb.back}}"><i data-kubai="chevron-left" data-size="16"></i></button>
-    <div class="search-box" data-kubai-trigger><i data-kubai="search" data-size="14"></i><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd>
+    <div id="searchBox" class="search-box" data-kubai-trigger><i data-kubai="search" data-size="14"></i><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd>
     <details id="listMenu" class="list-menu">
       <summary class="icon-btn" data-kubai-trigger aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><i data-kubai="sliders" data-size="15"></i><span class="menu-dot" hidden></span></summary>
       <div class="list-pop">
@@ -2507,8 +2519,21 @@ function syncCardSettings() {
 for (const radio of document.querySelectorAll("input[data-card-layout]")) {
   radio.onchange = () => { remember("cardLayout", radio.value); syncCardSettings(); renderSessions(); };
 }
-/** 목록 설정 버튼의 점: 정렬, 기간, 끝난 세션 숨기기, 자동 실행 보기가 기본값과 다르면 보인다. */
-const syncListMenuDot = () => { $("#listMenu .menu-dot").hidden = sortMode === "recent" && period === "30" && hideEndedValue && !showAuto; };
+/** 목록 설정 버튼과 검색 버튼(검색칸이 닫혀 있을 때)의 점: 정렬, 기간, 끝난 세션 숨기기, 자동 실행 보기가 기본값과 다르면 보인다(ADR 0128). */
+const syncListMenuDot = () => { for (const dot of document.querySelectorAll("#listMenu .menu-dot, .search-toggle .menu-dot")) dot.hidden = sortMode === "recent" && period === "30" && hideEndedValue && !showAuto; };
+/** 세션 검색칸 열고 닫기(ADR 0128). 닫으면 검색어를 비우고 목록 설정도 닫는다. 데스크톱에서 접힌 사이드바는 열 때 편다. */
+function setSearch(open, focus = open) {
+  const row = $(".search-row");
+  if (open && document.body.classList.contains("side-collapsed") && !matchMedia("(max-width:600px)").matches) setSide(false);
+  row.classList.toggle("open", open);
+  for (const b of document.querySelectorAll(".search-toggle")) { b.setAttribute("aria-expanded", String(open)); b.classList.toggle("on", open); }
+  if (!open) {
+    $("#listMenu").open = false;
+    if ($("#filter").value) { $("#filter").value = ""; pageLimits.clear(); renderSessions(); }
+  }
+  if (focus) $("#filter").focus();
+}
+for (const b of document.querySelectorAll(".search-toggle")) b.onclick = () => setSearch(!$(".search-row").classList.contains("open"));
 $("#cardFirst").onchange = () => { remember("cardFirst", $("#cardFirst").value); renderSessions(); };
 for (const box of document.querySelectorAll("[data-card-field]")) {
   box.onchange = () => { const show = cardShow(); show[box.dataset.cardField] = box.checked; remember("cardShow", JSON.stringify(show)); syncCardSettings(); renderSessions(); syncHeaderTitle(); };
@@ -4555,6 +4580,7 @@ function syncMobileHeader() {
   const inReview = view === "review" || mv === "review";
   const inCardChat = !inReview && mv === "chat" && chatOpen && Boolean(state.focus);
   if (backEl) backEl.hidden = !(inReview || inCardChat);
+  if ($("#mobileSearchBtn")) $("#mobileSearchBtn").hidden = inReview || mv !== "sessions";
   if (favEl) favEl.hidden = !(!inReview && mv === "work" && !$("#favFilter").hidden);
   if (inReview) titleEl.textContent = t("web.review");
   else if (mv === "sessions") titleEl.textContent = t("web.pane.sessions");
@@ -4677,6 +4703,7 @@ $("#reviewBtn").onclick = $("#mobileReview").onclick = () => {
 };
 $("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
+$("#filter").onkeydown = (e) => { if (e.key === "Escape" && !$("#listMenu").open) { e.stopPropagation(); setSearch(false, false); $("#searchToggle").offsetParent ? $("#searchToggle").focus() : $("#mobileSearchBtn").focus(); } };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
 $("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "ink"; applyTheme(); remember("palette", palette); };
 // 다른 탭에서 바꾼 테마, 색 테마, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
@@ -4737,10 +4764,10 @@ document.addEventListener("pointerdown", (e) => {
   const info = $("#sessionInfo details[open]");
   if (info && !info.contains(e.target)) info.open = false;
 });
-// "/" 는 어디서든(입력 중이 아닐 때) 세션 검색칸으로 간다. 검색칸이 안 보이는 화면에서는 아무것도 하지 않는다.
+// "/" 는 어디서든(입력 중이 아닐 때) 세션 검색칸을 열고 그리로 간다. 세션 목록이 안 보이는 화면(모바일의 다른 화면)에서는 아무것도 하지 않는다.
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || !$("#filter").offsetParent) return;
-  e.preventDefault(); $("#filter").focus();
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || !$("aside").offsetParent) return;
+  e.preventDefault(); setSearch(true);
 });
 window.addEventListener("pagehide", (event) => { client.close(); if (!event.persisted) unmountMarkdown(document); });
 window.addEventListener("pageshow", (e) => { if (e.persisted && current) select(current); });

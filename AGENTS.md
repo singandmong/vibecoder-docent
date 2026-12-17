@@ -119,3 +119,4 @@
 - [0125 버튼은 원형과 알약, 릴리스 전 화면 묶음 검사](docs/decisions/0125-round-buttons-and-release-asset-gate.md)
 - [0126 입력칸과 선택 상자도 알약](docs/decisions/0126-round-inputs-and-selects.md)
 - [0127 모바일 아래쪽 캡슐은 화면 위에 뜬다](docs/decisions/0127-floating-mobile-dock.md)
+- [0128 검색 버튼으로 여는 세션 검색칸, 아이콘 버튼 한 크기, 노란 macOS 앱 아이콘](docs/decisions/0128-search-toggle-one-button-size-and-yellow-app-icon.md)

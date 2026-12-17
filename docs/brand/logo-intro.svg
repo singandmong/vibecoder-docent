@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224.4 14.4" width="224.4" height="14.4" fill="#ffd23f"><style>
 .lg-t { opacity:0; transform:scale(.2); transform-box:fill-box; transform-origin:center }
-.lg-t { animation:lg-out .35s ease-in calc(.8s + var(--i) * 45ms) backwards }
-.lg-d { animation:lg-slide .5s cubic-bezier(.2,.8,.2,1) 1.4s backwards }
-.lg-in { animation:lg-in .3s ease-out 1.85s backwards }
+.lg-t { animation:lg-out .6s cubic-bezier(.4,0,.2,1) calc(1.2s + var(--i) * 90ms) backwards }
+.lg-d { animation:lg-slide .9s cubic-bezier(.65,0,.35,1) 2.5s backwards }
+.lg-in { animation:lg-in .5s cubic-bezier(.2,.8,.2,1) 3.3s backwards }
 @keyframes lg-out { from { opacity:1; transform:none } }
 @keyframes lg-slide { from { transform:translateX(var(--dx)) } }
 @keyframes lg-in { from { opacity:0 } }

@@ -254,6 +254,8 @@ async function layoutMeasure(side) {
 		else if (title.right > tools.left + 0.5) out.sidebar.push("세션 이름과 오른쪽 아이콘 겹침");
 		for (const el of aside.querySelectorAll(".pane-label")) if (shown(el) && clipped(el)) out.sidebar.push(`잘림 ${name(el)}`);
 	}
+	// 검색칸은 검색 버튼을 눌러야 보이고 목록 설정 버튼은 그 안에 있다(ADR 0128).
+	$(mobile ? "#mobileSearchBtn" : "#searchToggle").click();
 	$("#listMenu").open = true;
 	await wait(100);
 	const pop = $(".list-pop"), aside = $("aside");
@@ -263,7 +265,7 @@ async function layoutMeasure(side) {
 		if (clipped(el)) out.listPopover.push(`잘림 ${name(el)}`);
 		if (outside(el, pop)) out.listPopover.push(`팝오버 밖 ${name(el)}`);
 	}
-	$("#listMenu").open = false;
+	$(mobile ? "#mobileSearchBtn" : "#searchToggle").click();
 	if (side) document.body.style.removeProperty("--side-size");
 	if (mobile) $('#mobileNav [data-view="chat"]').click();
 
