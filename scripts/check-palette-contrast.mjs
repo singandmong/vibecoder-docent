@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // 팔레트 대비 검사(ADR 0106, 0110): app/index.html 의 색 토큰(:root, html[data-palette])을 읽어 색 테마 8종 x 라이트와 다크 16조합의 대비를 WCAG 식으로 계산한다.
 // 브라우저 없이 돈다. light-dark(), color-mix(in srgb), var(), linear-gradient(), rgb(r g b / 알파), 16진 색만 푼다.
-// 그라데이션 바탕(--glass-bg)이 있는 팔레트는 면 토큰이 반투명이라, 바탕의 양 끝, 중간 정지점과 그 사이 중간색 표본 위에 사이드바 면, 그 위에 카드 면 순으로 합성해서 전 구간을 잰다.
-// 글자는 4.5 이상(칩 안 글자와 오류 칩 글자는 7 이상), 아이콘과 점은 3 이상, 칩 면과 둘러싼 면의 색 차이(deltaE)는 5.5 이상, 글래스의 1px 선은 면과 4 이상 떨어져야 하고, 하나라도 모자라면 1로 끝난다.
+// 글자는 4.5 이상(칩 안 글자와 오류 칩 글자는 7 이상), 아이콘과 점은 3 이상, 칩 면과 둘러싼 면의 색 차이(deltaE)는 5.5 이상이어야 하고, 하나라도 모자라면 1로 끝난다.
 // 실행: npm run check:palette
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -83,10 +82,7 @@ const failures = [], rows = [];
 for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	const env = declarations(palette), dark = mode === "dark", label = `${palette}/${mode}`;
 	const one = (token) => resolve(`var(--${token})`, env, dark);
-	// 그라데이션 바탕이 있으면 면 토큰은 반투명이다: surface 와 pane-work(사이드바, 작업 내용, 대화 칸)는 바탕 표본 위에, 나머지 카드와 부품 면은 그 칸 위에 얹는다.
-	const rawFace = (token) => faces(`var(--${token})`, env, dark), back = env["--glass-bg"] ? faces("var(--glass-bg)", env, dark) : null;
-	const panes = back ? rawFace("surface").flatMap((c) => back.map((b) => over(c, b))) : null;
-	const face = (token) => (!back ? rawFace(token) : ["surface", "pane-work"].includes(token) ? rawFace(token).flatMap((c) => back.map((b) => over(c, b))) : rawFace(token).flatMap((c) => panes.map((p) => over(c, p))));
+	const face = (token) => faces(`var(--${token})`, env, dark);
 	let worst = Infinity, chipInk = Infinity, chipSep = Infinity;
 	/** 글자(fg) 하나가 면(bgs 의 모든 표본) 위에서 need 이상인가. 반환은 가장 나쁜 값. */
 	const text = (name, fg, bgs, need) => {
@@ -109,7 +105,7 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	for (const [kind, ink] of [["plan", "cp-ink"], ["result", "cr-ink"], ["question", "cq-ink"], ["current", "cc-ink"]]) chipInk = Math.min(chipInk, text(`${ink} on cat-${kind}`, one(ink), face(`cat-${kind}`), 7));
 	chipInk = Math.min(chipInk, text("errink on errfill", one("errink"), face("errfill"), 7));
 	for (const token of ["panel", "bg", "work-bed"]) text(`blk on ${token}`, one("blk"), face(token), 4.5);
-	// 칩 면이 얹히는 면과 구분되는가: 옅은 면끼리라 밝기비 대신 색 차이(CIE76 deltaE 5.5 이상). 글래스 바탕은 모든 표본과 맞댄다.
+	// 칩 면이 얹히는 면과 구분되는가: 옅은 면끼리라 밝기비 대신 색 차이(CIE76 deltaE 5.5 이상).
 	const sepCheck = (name, chipTok, bgToks, need = 5.5) => {
 		for (const bgTok of bgToks) for (const a of face(chipTok)) for (const b of face(bgTok)) {
 			const d = deltaE(a, b); chipSep = Math.min(chipSep, d);
@@ -122,8 +118,6 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	sepCheck("오류 칩", "errfill", ["panel", "err-face", "hover-face"]);
 	// 칩 4종 대 오류 칩: 경고 기호만으로 갈리지 않게 면 색이 12 이상 떨어져야 한다.
 	for (const k of ["plan", "result", "question", "current"]) sepCheck(`오류 칩 대 ${k} 칩`, "errfill", [`cat-${k}`], 12);
-	// 글래스는 구분을 면색이 아니라 1px 선이 맡으므로 선이 카드 면과 구분되는지 잰다.
-	if (back) for (const p of face("panel")) { const d = deltaE(over(one("line"), p), p); chipSep = Math.min(chipSep, d); if (d < 4) failures.push(`${label} 글래스 선(--line)이 카드 면과 색 차이 ${d.toFixed(1)} (필요 4)`); }
 	// 세션 정보 버튼과 세션 코드 같은 낮은 면 위 글자(현재 세션 카드 면 위)
 	const veilOverCard = face("panel").map((bg) => over(one("veil"), bg));
 	text("ink on 칩 면(현재 세션 카드)", one("ink"), veilOverCard, 4.5);

@@ -6,13 +6,13 @@ const REQUIRED_ICONS = [
 	// 기존 아이콘
 	"arrow-down", "arrow-up", "book-open", "chevron-down", "chevron-left",
 	"chevron-right", "chevron-up", "circle-check", "circle-dot", "circle-help",
-	"filter", "folder", "git-branch", "info", "laptop", "list", "pin", "search",
+	"folder", "git-branch", "info", "laptop", "list", "pin", "plus", "search",
 	"settings", "sidebar", "square", "square-terminal", "star", "sync", "x",
 	// 모바일 탐색 푸터 및 iOS/Android 설정 행 전용 아이콘
 	"align-left", "arrow-down-to-line", "arrow-up-down", "bot", "calendar",
 	"chevrons-up-down", "clipboard-list", "code", "compass", "languages",
-	"layout-list", "link-2", "menu", "message-circle", "message-square-quote",
-	"palette", "qr-code", "rows", "sliders", "smartphone", "sparkles",
+	"layout-list", "link-2", "message-circle", "message-square-quote",
+	"palette", "qr-code", "rows", "sliders", "smartphone",
 	"sun-moon", "text-size", "user-round", "wifi", "zap",
 ];
 
@@ -23,6 +23,8 @@ test("app/icons.mjs renders all required webapp and settings Kubai icons with 1.
 		assert.match(svg16, new RegExp(`data-kubai="${name}"`), `missing data-kubai for ${name}`);
 		assert.match(svg16, /stroke-width="2\.25"/, `16px icon ${name} should have 2.25 viewBox stroke (1.5px visual)`);
 	}
+	// 점 세 개 메뉴는 선 없이 채운 점이다.
+	assert.match(icon("more-horizontal", 18), /data-kubai="more-horizontal".*fill="currentColor"/s);
 	const svg20 = icon("message-circle", 20);
 	assert.match(svg20, /stroke-width="1\.8"/, "20px nav icon should have 1.8 viewBox stroke (1.5px visual)");
 });

@@ -6,8 +6,8 @@
 <title>{{t:app.name}}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
-<!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마, 재질을 스타일보다 먼저 속성으로 둔다(ADR 0106). 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
-<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme"),rf=s("contentSize"),f=rf===null||rf===""?NaN:Math.round(Number(rf));if(["warm","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(s("material")==="glass")d.dataset.material="glass";if(Number.isFinite(f)&&f>=12)d.style.setProperty("--content-size",Math.min(20,f)+"px");else if(matchMedia("(max-width:600px)").matches)d.style.setProperty("--content-size","15px")}catch{}</script>
+<!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마를 스타일보다 먼저 속성으로 둔다(ADR 0106). 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
+<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme"),rf=s("contentSize"),f=rf===null||rf===""?NaN:Math.round(Number(rf));if(["warm","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(Number.isFinite(f)&&f>=12)d.style.setProperty("--content-size",Math.min(20,f)+"px");else if(matchMedia("(max-width:600px)").matches)d.style.setProperty("--content-size","15px")}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
@@ -30,7 +30,7 @@
       --done:#5b2fb0; --run:#b03a22; --activity:#805300;
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
       --agent-claude:#b24724; --agent-codex:#221a33; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
-      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00; --glass-a:#c9b3ff; --glass-b:#ffd9cf; --glass-c:#e3d4ff;
+      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00;
       --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7; --pane-shadow:4px 0 12px rgb(0 0 0 / .03);
     }
     html[data-theme="dark"] {
@@ -42,7 +42,7 @@
       --done:#c9b3ff; --run:#ff9a85; --activity:#ffd23f;
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
       --agent-claude:#f09375; --agent-codex:#efeaf7; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
-      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58; --glass-a:#c9b3ff; --glass-b:#5a2a24; --glass-c:#3f2f6b;
+      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
       --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839; --pane-shadow:4px 0 12px rgb(0 0 0 / .19);
     }
   }
@@ -144,7 +144,6 @@
     --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#087079, #00dbe4);
     --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
     --veil:color-mix(in srgb, var(--ink) 9%, transparent); --pane-shadow:4px 0 12px light-dark(#00000008, #00000030);
-    --glass-a:var(--tint); --glass-b:var(--cat-result); --glass-c:var(--cat-question);
     --sel-face:light-dark(color-mix(in srgb, var(--tint) 15%, var(--panel)), color-mix(in srgb, var(--tint) 8%, var(--panel)));
     --hover-face:light-dark(color-mix(in srgb, var(--ink) 4%, var(--panel)), color-mix(in srgb, var(--ink) 3.5%, var(--panel)));
     --sel-line:light-dark(color-mix(in srgb, var(--tint) 60%, var(--ink-soft)), color-mix(in srgb, var(--tint) 55%, var(--panel)));
@@ -190,7 +189,7 @@
   .brand { position:relative; display:flex; align-items:center; gap:10px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
   aside { container:side / inline-size }
-  @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .search-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:4px } body:not(.side-collapsed) .search-box kbd { display:none } body:not(.side-collapsed) #filter { padding-right:10px } }
+  @container side (max-width:287.98px) { body:not(.side-collapsed) :is(.aside-tools, .search-row, #sessions) { --tool:28px } body:not(.side-collapsed) .aside-tools { gap:4px } body:not(.side-collapsed) .search-box kbd { display:none } body:not(.side-collapsed) .search-box { --kbd-w:0px } }
   .brand[data-tip]:hover::after, .brand[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); left:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
   .aside-tools { display:flex; align-items:center; gap:6px; margin-left:auto }
   .icon-btn { position:relative; flex:none; display:grid; place-items:center; width:var(--tool); height:var(--tool); padding:0; border:1px solid transparent; border-radius:var(--radius); background:var(--btn-face); color:var(--ink); box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, color .15s, transform .15s var(--spring) }
@@ -205,19 +204,23 @@
   .filter-row { display:flex; align-items:center; gap:8px; height:var(--bar-sub); padding:0 var(--side-pad); border-bottom:1px solid var(--line) }
   .search-row { display:flex; align-items:center; gap:8px; padding:12px var(--side-pad) 4px }
   .search-box { position:relative; flex:1; min-width:0; display:flex; align-items:center }
-  .search-box svg { position:absolute; left:10px; width:14px; height:14px; color:var(--mute); pointer-events:none }
-  /* `/` 표시는 오른쪽 여백이 위아래 여백과 같다: (검색칸 높이 - 20px) / 2. 모바일은 --search-h 가 40px. */
-  .search-box { --search-h:var(--tool) }
-  #filter { display:block; width:100%; height:var(--search-h); padding:0 30px; margin:0; font-size:13px; box-shadow:var(--shadow-xs) }
-  .search-box kbd { position:absolute; top:calc((var(--search-h) - 20px) / 2); right:calc((var(--search-h) - 20px) / 2); display:grid; place-items:center; box-sizing:border-box; height:20px; min-width:20px; padding:0 6px; border:1px solid transparent; border-radius:4px; background:color-mix(in srgb, var(--ink) 10%, transparent); font-family:inherit; font-size:11px; line-height:1; color:var(--ink-soft); pointer-events:none }
+  .search-box > svg { position:absolute; left:13px; width:14px; height:14px; color:var(--mute); pointer-events:none }
+  /* 검색칸은 알약 모양이고, 목록 설정 버튼(--menu-s 원형)이 칸 안 오른쪽 끝에서 위아래와 같은 여백(--menu-r)에 선다. `/` 표시는 그 왼쪽 4px.
+     입력 글은 버튼과 `/` 표시 밑으로 들어가지 않는다(`/` 표시가 숨는 288px 미만 사이드바와 모바일은 --kbd-w 0). 모바일은 --search-h 가 40px. */
+  .search-box { --search-h:var(--tool); --menu-s:min(28px, calc(var(--search-h) - 4px)); --menu-r:calc((var(--search-h) - var(--menu-s)) / 2); --kbd-w:24px }
+  #filter { display:block; width:100%; height:var(--search-h); padding:0 calc(var(--menu-r) + var(--menu-s) + 6px) 0 34px; margin:0; border-radius:999px; font-size:13px; box-shadow:var(--shadow-xs) }
+  #filter:placeholder-shown:not(:focus) { padding-right:calc(var(--menu-r) + var(--menu-s) + 6px + var(--kbd-w)) }
+  .search-box kbd { position:absolute; top:calc((var(--search-h) - 20px) / 2); right:calc(var(--menu-r) + var(--menu-s) + 4px); display:grid; place-items:center; box-sizing:border-box; height:20px; min-width:20px; padding:0 6px; border:1px solid transparent; border-radius:4px; background:color-mix(in srgb, var(--ink) 10%, transparent); font-family:inherit; font-size:11px; line-height:1; color:var(--ink-soft); pointer-events:none }
   #filter:focus + kbd, #filter:not(:placeholder-shown) + kbd { display:none }
   /* 목록 설정 팝오버: 정렬, 기간, 카드 모양과 정보, 목록 스위치. 기본값과 다른 거름이 있으면 버튼에 점. */
-  .list-menu { position:relative; flex:none }
-  .list-menu > summary { list-style:none }
+  /* 팝오버는 검색칸 기준(오른쪽 끝 맞춤, 사이드바 폭 - 좌우 여백)이라 사이드바 안에 열린다. */
+  .list-menu { flex:none }
+  .list-menu > summary { list-style:none; position:absolute; top:var(--menu-r); right:var(--menu-r); width:var(--menu-s); height:var(--menu-s); border-radius:50%; box-shadow:none }
+  .list-menu > summary svg { width:15px; height:15px }
   .list-menu > summary::-webkit-details-marker { display:none }
   .list-menu[open] > summary { background:var(--hover); color:var(--accent-ink) }
   .list-menu[open] > summary::after { display:none }
-  .menu-dot { position:absolute; top:4px; right:4px; width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--btn-face) }
+  .menu-dot { position:absolute; top:2px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--btn-face) }
   .list-pop { position:absolute; z-index:12; top:calc(100% + 8px); right:0; width:calc(100cqi - 2 * var(--side-pad)); display:grid; gap:12px; padding:12px; border:1px solid transparent; border-radius:12px; background:var(--pop-face); box-shadow:0 0 14px light-dark(#0002, #0008), 0 10px 30px light-dark(#0002, #000a); font-size:13px }
   .pop-row { display:flex; align-items:center; justify-content:space-between; gap:8px }
   .pop-row > :first-child { flex:none; color:var(--mute); font-size:12px }
@@ -306,7 +309,7 @@
   .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
   #sessionNotice:not(:empty) { margin:0; padding:8px var(--side-pad) 0 }
   #sessionNotice:empty { display:none }
-  /* 드릴다운: 검색 줄 아래에 세션 수와 작업 중만 보기 줄이 목록 스크롤 밖에 있어 늘 위에 보인다. 스크롤 영역 밖이라 따로 바탕을 칠하지 않고 사이드바 바탕을 그대로 쓴다(테마, 재질과 무관하게 위 검색 줄과 같은 면). 그 아래 흐린 한 줄이 지금 위치: 고르는 중이면 "OMP › 프로젝트 고르기", 세션 목록이면 기기 › 구동환경 › 프로젝트. */
+  /* 드릴다운: 검색 줄 아래에 세션 수와 작업 중만 보기 줄이 목록 스크롤 밖에 있어 늘 위에 보인다. 스크롤 영역 밖이라 따로 바탕을 칠하지 않고 사이드바 바탕을 그대로 쓴다(테마와 무관하게 위 검색 줄과 같은 면). 그 아래 흐린 한 줄이 지금 위치: 고르는 중이면 "OMP › 프로젝트 고르기", 세션 목록이면 기기 › 구동환경 › 프로젝트. */
   .drill-bar { flex:none; padding:6px var(--side-pad) 10px; border-bottom:1px solid var(--line) }
   .crumb-back { flex:none } .crumb-back[data-tip]:hover::after, .crumb-back[data-tip]:focus-visible::after { left:0; right:auto }
   .list-head.where { display:flex; flex-wrap:wrap; align-items:center; gap:2px 4px } .list-head.where span { min-width:0; overflow-wrap:anywhere }
@@ -379,10 +382,7 @@
   .current-about { -webkit-line-clamp:3; font-size:13px; line-height:1.6; color:var(--ink); white-space:pre-line; padding-top:3px }
   .current-where { display:flex; flex-direction:column; gap:10px }
   .session-path { display:flex; flex-wrap:wrap; align-items:center; gap:8px 6px; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
-  /* 기기가 있으면 칩이 셋이다: 기기와 구동환경이 첫 줄에 반씩 나눠 쓰며 넘치면 말줄임이고, 레포는 둘째 줄(앞에 꺾쇠)이라 늘 두 줄 이하다. */
-  .session-path:has(> .crumb-seg:nth-child(3)) > .crumb-seg:nth-child(-n+2) { max-width:calc(50% - 3px) }
-  .session-path:has(> .crumb-seg:nth-child(3)) > .crumb-seg:last-child { flex-basis:100% }
-  /* 칩은 바로 아래 고르기 목록의 지금 범위를 따라가고, 칩 사이에는 작은 꺾쇠(›)가 있다. 한 줄에 다 안 들어가면 꺾쇠가 뒤 칩과 함께 다음 줄로 넘어간다(두 줄까지 쓴다). 칩은 한 줄이고 넘치면 칩 안 글이 말줄임이며, 칩 최대 너비는 카드 폭이다. 사이드바가 288px 미만이면 기기와 구동환경 칩은 아이콘과 꺾쇠만 둔다(이름은 title 과 aria-label). */
+  /* 칩은 바로 아래 고르기 목록의 지금 범위를 따라가고, 칩 사이에는 작은 꺾쇠(›)가 있다. 칩이 셋(기기, 구동환경, 레포)이어도 여백이 있으면 한 줄이고, 모자라면 꺾쇠가 뒤 칩과 함께 다음 줄로 넘어간다. 칩은 한 줄이고 넘치면 칩 안 글이 말줄임이며, 칩 최대 너비는 카드 폭이다. 사이드바가 288px 미만이면 기기와 구동환경 칩은 아이콘과 꺾쇠만 둔다(이름은 title 과 aria-label). */
   .crumb-seg { display:flex; align-items:center; gap:6px; min-width:0; max-width:100% }
   .session-path .crumb { flex:0 1 auto; min-width:44px; max-width:100% }
   .crumb-seg > .crumb-sep { flex:none; color:color-mix(in srgb, var(--mute) 70%, transparent) } .crumb-seg > .crumb-sep svg { width:3.5px; height:6px; overflow:visible }
@@ -430,11 +430,16 @@
   #logJump { position:absolute; left:50%; transform:translateX(-50%); bottom:14px; z-index:6; box-shadow:0 4px 14px #0003 }
   .side-empty { margin:0; padding:16px; color:var(--mute); text-align:center }
   .thread-source ul { margin:8px 0 0; padding-left:20px } .thread-source li { margin:3px 0 }
-  /* AI가 제시한 선택지는 불릿 대신 "선택지 번호" 뱃지로 구별한다. 질문 말풍선과 같은 노란 바탕이다. */
-  .thread-source ul.option-list { list-style:none; padding:0; margin:10px 0 0; display:flex; flex-direction:column; gap:8px }
-  .option-item { display:flex; align-items:flex-start; gap:8px }
-  .option-item .markdown { flex:1; min-width:0 }
-  .option-badge { flex:none; display:inline-flex; align-items:center; height:20px; padding:0 8px; margin-top:2px; border-radius:999px; background:var(--cat-plan); color:var(--cp-ink); font-size:11px; line-height:1; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
+  /* AI가 제시한 선택지(카드 대화 맨 위 원문, 카드 펼침): 번호와 이름이 든 노란 알약이고, 누르면 바로 아래에 설명과 예상 질문 버튼이 펼쳐진다. 알약은 카드 열기 덮개 위라 눌러도 카드 대화가 열리지 않는다. */
+  :is(.ev, .thread-source) ul.option-list { list-style:none; display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:10px 0 0; padding:0; white-space:normal }
+  .option-list > li { margin:0; max-width:100% }
+  .option > summary { list-style:none; display:inline-flex; align-items:center; gap:8px; max-width:100%; min-height:28px; padding:4px 12px 4px 4px; border-radius:999px; background:var(--cat-plan); color:var(--cp-ink); font-size:13px; font-weight:600; line-height:1.4; cursor:pointer }
+  .option > summary::-webkit-details-marker { display:none }
+  .option[open] > summary { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--cp-ink) 35%, transparent) }
+  .option-n { flex:none; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:color-mix(in srgb, var(--cp-ink) 14%, transparent); font-size:11px; line-height:1; font-variant-numeric:tabular-nums }
+  .option-label { min-width:0; overflow-wrap:anywhere }
+  .option-body { margin:8px 0 0 12px }
+  .option-body .option-ask { margin-top:8px; text-align:left }
   /* 진행 중 말풍선: 질문(오른쪽)과 마주 보는 왼쪽 말풍선에 입력 중 점 모션과 진행 상태. 글이 오면 설명 아래에 점만 남는다. */
   #log .a.pending-answer.typing { align-self:flex-start; display:inline-flex; align-items:center; gap:10px; width:auto; min-width:0; min-height:0; max-width:100%; resize:none; overflow:visible; padding:10px 14px; border-radius:14px 14px 14px 2px }
   /* 진행 상태가 바뀔 때 두 줄에서 한 줄로 줄며 대화창이 흔들리지 않게 한 줄로 둔다. */
@@ -494,7 +499,6 @@
   .event-lead { margin:0 0 8px; color:var(--mute); line-height:1.6; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden } .event-lead:empty { display:none }
   /* 카드 펼치기: 원문 앞부분(문단 줄바꿈 유지)과 질문 선택지. 펼치면 시작 문장은 원문과 겹치므로 숨긴다. 원문은 카드 열기 덮개 아래라 눌러도 대화가 열린다. */
   .event-more { margin:0 0 8px; color:var(--ink); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere }
-  .event-more .option-list { list-style:none; display:flex; flex-direction:column; gap:8px; margin:10px 0 0; padding:0; white-space:normal }
   .ev.expanded .event-lead { display:none }
   /* 설정 작업 내용 탭의 흐린 출력 줄 수(ADR 0093). 0줄은 line-clamp:0 이 클램프를 꺼 버리므로 숨긴다. */
   html[data-work-lines="4"] .event-lead { -webkit-line-clamp:4 } html[data-work-lines="0"] .event-lead { display:none }
@@ -536,6 +540,10 @@
   select:hover:not(:disabled) { border-color:var(--accent) }
   select:disabled { cursor:default; opacity:.6 }
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3px }
+  /* 초점 테두리는 키보드로 옮길 때만(html.kbd-nav, 스크립트가 Tab 과 방향 키에서 켜고 누르면 끈다). 누르거나 클릭한 뒤에는 요소와 부모(:has)의 테두리, 초점 도움말을 숨기고, 글 입력칸의 초점 표시는 늘 보인다. */
+  html { -webkit-tap-highlight-color:transparent }
+  html:not(.kbd-nav) :focus-visible:not(textarea, input:not([type=checkbox], [type=radio], [type=range])), html:not(.kbd-nav) :is(.seg label, .set-row, .preference, .select-pick):has(:focus-visible), html:not(.kbd-nav) .event-open:focus-visible::after { outline:none !important }
+  html:not(.kbd-nav) [data-tip]:focus-visible:not(:hover)::after { display:none }
   button:disabled { opacity:.5; cursor:default }
   .control { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; font:inherit; font-size:13px; font-weight:500; line-height:1.2; color:var(--ink); background:var(--btn-face); border:1px solid transparent; border-radius:var(--radius); padding:0 12px; box-shadow:var(--shadow-xs); cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s var(--spring) }
   /* 말풍선, 질문 원문, 실패 상자 안의 무테 버튼은 버튼 면이 말풍선 면과 같아지므로 반투명 잉크 면 */
@@ -669,6 +677,7 @@
   :is(#settings, #welcome, #pairing) h2 { margin:0; font-size:var(--fs-title); font-weight:600; line-height:1.3 }
   .settings-top { flex:none; display:flex; flex-direction:column; gap:10px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line) }
   .settings-bar { display:flex; align-items:center; justify-content:space-between; gap:12px }
+  .settings-bar > .logo { display:none }
   .settings-body { flex:1; min-height:0; overflow-y:scroll; scrollbar-gutter:stable; overscroll-behavior:contain }
   .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
   #welcomeFind { margin-top:10px }
@@ -721,7 +730,7 @@
   #settings .set-trail .control { flex:none; white-space:nowrap }
   .select-pick { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; max-width:100%; color:var(--ink-soft); font-size:var(--fs-body); line-height:1.35 }
   .select-pick.own-hit { position:relative; flex:1 1 130px; min-height:34px; padding:0 4px }
-  .select-pick.boxed { width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 12px; border:1px solid var(--line); border-radius:9px; background:var(--btn); color:var(--ink) }
+  .select-pick.boxed { flex:none; width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 12px; border:1px solid var(--line); border-radius:9px; background:var(--btn); color:var(--ink) }
   .select-pick > select { position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0; margin:0; padding:0; border:0; opacity:0; cursor:pointer; z-index:2 }
   .select-pick > select:disabled { cursor:default }
   .select-pick.disabled { opacity:.55 }
@@ -780,9 +789,6 @@
   input[type=checkbox].switch:checked::after { content:none }
   input[type=checkbox].switch:checked::before { background:var(--panel); transform:translate(14px, -50%) }
   input[type=checkbox]:disabled { cursor:default; opacity:.5 }
-  /* 반투명 면(글래스 재질의 세션 창) 위에서는 트랙도 반투명이라야 면과 섞인다. */
-  html[data-material="glass"] aside input[type=checkbox].switch { background:color-mix(in srgb, var(--mute) 38%, transparent) }
-  html[data-material="glass"] aside input[type=checkbox].switch:checked { background:var(--ink-soft) }
   #workspace { flex:1; min-height:0; display:grid }
   #flowPane, #chatPane { display:flex; flex-direction:column; min-height:0; min-width:0 }
   .pane-title { flex:none; box-sizing:border-box; height:var(--bar-sub); display:flex; align-items:center; margin:0; padding:0 16px; font-size:13px; font-weight:500; color:var(--mute); border-bottom:1px solid var(--line) }
@@ -872,17 +878,6 @@
   body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #drillBar, body.side-collapsed #sessions { display:none }
   body.side-collapsed .filter-row .pane-label { display:none }
   body.side-collapsed .filter-row { flex-direction:column; justify-content:center; height:auto; padding:12px 0; border-bottom:0 }
-  /* 재질 글래스(ADR 0091, Rex 의 Glass 재질): 바탕에 테마 색 번짐을 깔고 세션 목록, 목록 머리, 목록 설정을 반투명하게 흐린다. 작업 내용과 대화는 불투명하게 둔다. */
-  html[data-material="glass"] body { background:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--glass-a) 24%, transparent), transparent 70%), radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--glass-b) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 30% 55%, color-mix(in srgb, var(--glass-c) 16%, transparent), transparent 70%), var(--bg); background-attachment:fixed }
-  /* 글래스 사이드바는 반투명이라 맨 위 띠와 맞닿는 1px 선을 남긴다(그림자를 자르지 않음). */
-  html[data-material="glass"] aside { clip-path:none; background:color-mix(in srgb, var(--panel) 58%, transparent); -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5) }
-  html[data-material="glass"] .list-pop { background:color-mix(in srgb, var(--pop-face) 90%, transparent); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4) }
-  html[data-material="glass"] aside :is(.icon-btn, #filter) { background:color-mix(in srgb, var(--btn-face) 70%, transparent) }
-  html[data-material="glass"] aside :is(h1, .filter-row, .drill-bar, .side-foot) { border-color:color-mix(in srgb, var(--line) 60%, transparent) }
-  html[data-material="glass"] :is(.sess-row:hover .sess, .choice:hover, .sess-auto:hover) { background:color-mix(in srgb, var(--ink) 7%, transparent) }
-  html[data-material="glass"] :is(.sess-row.on .sess, .sess-auto.on) { background:color-mix(in srgb, var(--ink) 12%, transparent); box-shadow:inset 0 1px 0 rgb(255 255 255 / .08) }
-  /* 반투명 면 위에서는 칩 면을 한 단계 짙게 해 아이콘 3:1 을 지킨다 */
-  html[data-material="glass"] { --veil:light-dark(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
   body.side-collapsed aside :is(.icon-btn, .brand)[data-tip]:hover::after, body.side-collapsed aside :is(.icon-btn, .brand)[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
   #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns .32s ease }
@@ -917,7 +912,7 @@
   #flowTitle { flex:none }
   /* 사이드바가 안 보일 때(접힌 데스크톱 사이드바, 모바일)만 작업 내용 제목 옆에 세션 이름 한 줄(ADR 0105). */
   #flowSub { display:none } body.side-collapsed #flowSub { display:block }
-  .chat-sub { flex:1; min-width:0; color:var(--ink); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .chat-sub:not(:empty) { min-width:4em }
+  .chat-sub { flex:1; min-width:0; color:var(--ink); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .chat-sub:not(:empty) { min-width:4em } #flowSub { font-weight:400 }
   .chat-intro { margin:auto; padding:24px; display:flex; flex-direction:column; align-items:center; gap:12px; color:var(--mute); text-align:center }
   .chat-intro p { margin:0 }
   .chat-body { flex:1; min-height:0; display:flex; flex-direction:column }
@@ -946,8 +941,8 @@
   @media (max-width:760px) { :root { --side-pad:12px } }
   /* 고대비(forced-colors): 투명 선이 시스템 선으로 돌아오므로 선택 상태만 Highlight 로 구분하고, 선 없던 칩에는 윤곽을 준다. 다색 마크는 단색판으로. */
   @media (forced-colors: active) {
-    .cat, .badge, .option-badge, .sess-code { border:1px solid transparent }
-    :where(.cat, .chip, .crumb, .sess-code, .badge, .option-badge, .session-info > summary, .ev.error > b, .event-state[data-state="failed"]), .a.err::before { box-shadow:none }
+    .cat, .badge, .option > summary, .sess-code { border:1px solid transparent }
+    :where(.cat, .chip, .crumb, .sess-code, .badge, .option > summary, .session-info > summary, .ev.error > b, .event-state[data-state="failed"]), .a.err::before { box-shadow:none }
     .ev.on, .evidence-block.selected { border-color:Highlight; outline:1px solid Highlight }
     .current-session { border-color:Highlight }
     .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor }
@@ -969,7 +964,7 @@
   <div class="mobile-top-tools">
     <button id="mobileFavBtn" class="mobile-pill-btn star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" hidden><i data-kubai="star" data-size="13"></i><span id="mobileFavCount"></span></button>
     <details id="mobileMenu" class="mobile-menu">
-      <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-kubai="menu" data-size="18"></i></summary>
+      <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-kubai="more-horizontal" data-size="18"></i></summary>
       <div class="mobile-menu-pop" role="menu">
         <button id="mobileRefresh" class="mobile-menu-item" type="button" role="menuitem"><i data-kubai="sync" data-size="16"></i><span>{{t:web.refresh}}</span></button>
         <button id="mobileReview" class="mobile-menu-item" type="button" role="menuitem" aria-controls="review" aria-pressed="false"><i data-kubai="book-open" data-size="16"></i><span>{{t:web.review}}</span></button>
@@ -991,9 +986,9 @@
   </div>
   <div class="search-row">
     <button id="crumbBack" class="icon-btn crumb-back" type="button" disabled aria-label="{{t:web.crumb.back}}" data-tip="{{t:web.crumb.back}}"><i data-kubai="chevron-left" data-size="16"></i></button>
-    <div class="search-box" data-kubai-trigger><i data-kubai="search" data-size="14"></i><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd></div>
+    <div class="search-box" data-kubai-trigger><i data-kubai="search" data-size="14"></i><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd>
     <details id="listMenu" class="list-menu">
-      <summary class="icon-btn" data-kubai-trigger aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><i data-kubai="filter" data-size="16"></i><span class="menu-dot" hidden></span></summary>
+      <summary class="icon-btn" data-kubai-trigger aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><i data-kubai="sliders" data-size="15"></i><span class="menu-dot" hidden></span></summary>
       <div class="list-pop">
         <div class="pop-row"><label for="sortMode">{{t:web.list.sort}}</label><select id="sortMode" data-pref="sessionSort"><option value="recent">{{t:web.list.sort.recent}}</option><option value="started">{{t:web.list.sort.started}}</option><option value="name">{{t:web.list.sort.name}}</option></select></div>
         <div class="pop-row"><label for="period">{{t:web.list.period}}</label><select id="period" data-pref="sessionPeriod"><option value="all">{{t:web.list.period.all}}</option><option value="7">{{t:web.list.period.days7}}</option><option value="30" selected>{{t:web.list.period.days30}}</option><option value="90">{{t:web.list.period.days90}}</option></select></div>
@@ -1017,6 +1012,7 @@
         </div>
       </div>
     </details>
+    </div>
   </div>
   <p id="sessionNotice" class="notice" role="status"></p>
   <div id="drillBar" class="drill-bar" hidden></div>
@@ -1070,7 +1066,7 @@
         <div id="askStatus" class="notice" role="status"></div>
         <form id="form" class="composer">
           <textarea id="q" rows="1" placeholder="{{t:web.ask.placeholder}}" aria-label="{{t:web.ask.label}}" autocomplete="off" disabled></textarea>
-          <details id="explainMenu" class="explain-menu"><summary aria-label="{{t:web.ask.quick}}" data-tip="{{t:web.ask.quick}}"><span class="quick-icon"><i data-kubai="chevron-up" data-size="16"></i></span><span class="quick-label">{{t:web.ask.quick}}</span></summary><div class="chips" id="chips"></div></details>
+          <details id="explainMenu" class="explain-menu"><summary aria-label="{{t:web.ask.quick}}" data-tip="{{t:web.ask.quick}}"><span class="quick-icon"><i data-kubai="plus" data-size="16"></i></span><span class="quick-label">{{t:web.ask.quick}}</span></summary><div class="chips" id="chips"></div></details>
           <button id="steer" class="control steer-btn" type="button" hidden>{{t:web.ask.steer}}</button>
           <button id="send" class="send" aria-label="{{t:web.ask.send}}" title="{{t:web.ask.send}}" disabled><i data-kubai="arrow-up" data-size="18"></i></button>
         </form>
@@ -1096,7 +1092,7 @@
 </nav>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="settings-top">
-    <div class="settings-bar"><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-kubai="x" data-size="16"></i></button></div>
+    <div class="settings-bar"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-kubai="x" data-size="16"></i></button></div>
     <div class="tabs-wrap">
       <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-left" data-size="16"></i></button>
       <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
@@ -1169,10 +1165,6 @@
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-kubai="palette" data-size="15"></i></span><label for="palette">{{t:settings.look.palette}}</label></span>
           <span class="set-trail"><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><select id="palette"><option value="ink">{{t:settings.look.palette.ink}}</option><option value="warm">{{t:settings.look.palette.warm}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select></span>
-        </div>
-        <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="sparkles" data-size="15"></i></span><label for="material">{{t:settings.look.material}}</label></span>
-          <span class="set-trail"><select id="material"><option value="classic">{{t:settings.look.material.classic}}</option><option value="glass">{{t:settings.look.material.glass}}</option></select></span>
         </div>
       </section>
       <p class="notice set-sec-foot">{{t:settings.look.notice}}</p>
@@ -1552,6 +1544,12 @@ $("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
   loadRelay();
 };
 $("#settingsClose").onclick = () => $("#settings").close();
+// 초점 테두리는 키보드로 옮길 때만 보인다: 탐색 키를 누르면 html.kbd-nav 를 켜고, 누르거나 클릭하면 끈다.
+{
+  const NAV_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]), root = document.documentElement;
+  document.addEventListener("keydown", (e) => { if (NAV_KEYS.has(e.key)) root.classList.add("kbd-nav"); }, true);
+  document.addEventListener("pointerdown", () => root.classList.remove("kbd-nav"), true);
+}
 const THEMES = ["auto", "dark", "light"], PALETTES = ["ink", "warm", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"];
 // 예전 색 테마 이름(ADR 0106 초안)은 새 이름으로 옮겨 읽는다.
 const PALETTE_LEGACY = { amber: "warm", violet: "catppuccin", blue: "tokyo", mono: "warm" };
@@ -3207,7 +3205,7 @@ function threadSource(key, c, controls = true) {
   const head = el("div", "thread-source-head"); head.append(catChip(card.dataset.eventType), el("span", null, t("web.source")));
   const body = el("div", "thread-source-body");
   body.append(markdown(card.source.text, c, {}, "event-original"));
-  if (card.source.options?.length) body.append(optionList(card.source.options, c));
+  if (card.source.options?.length) body.append(optionList(card.source.options, c, card));
   const st = controls ? threadViewState(key) : null;
   if (st) {
     // 접기와 핀은 대화를 다시 그리거나 칸을 옮기지 않고, 이 칸의 모양만 바꾼다.
@@ -3232,13 +3230,22 @@ function threadSource(key, c, controls = true) {
   return box;
 }
 
-function optionList(options, c) {
+/** 선택지 알약: 누르면 바로 아래에 설명과 예상 질문 버튼이 펼쳐진다. 예상 질문은 모델 없이 문구 틀로 만들고, 그 카드의 대화에서 묻는다(대화가 아직 아니면 먼저 연다). */
+function optionList(options, c, card) {
   const ul = el("ul", "option-list");
   options.forEach((option, i) => {
-    const item = el("li", "option-item");
-    item.append(el("span", "option-badge", t("web.option", { n: i + 1 })));
-    item.append(markdown(option.description ? `${option.label}: ${option.description}` : option.label, c));
-    ul.append(item);
+    const item = el("details", "option"), head = el("summary");
+    head.append(el("span", "option-n", String(i + 1)), el("span", "option-label", option.label));
+    const body = el("div", "option-body");
+    if (option.description) body.append(markdown(option.description, c));
+    const question = t("web.option.ask", { label: option.label });
+    body.append(button(question, () => {
+      if (!isCurrent(c) || busy() || historyLoading) return;
+      if (state.focus !== card.focus || !chatOpen) openThread(card.focus);
+      ask(question);
+    }, "control event-ask option-ask"));
+    item.append(head, body);
+    const li = el("li"); li.append(item); ul.append(li);
   });
   return ul;
 }
@@ -3540,7 +3547,7 @@ function setCardMore(card, expanded) {
     const skip = !summary && open.scrollWidth <= open.clientWidth + 1 ? card.firstSentence : "";
     const text = cardExcerpt(card.source.text, skip) || (card.source.options.length ? "" : cardExcerpt(card.source.text));
     if (text) box.append(text);
-    if (card.source.options.length) box.append(optionList(card.source.options, capture()));
+    if (card.source.options.length) box.append(optionList(card.source.options, capture(), card));
     card.querySelector(".event-lead").after(box);
   }
   more.setAttribute("aria-expanded", String(expanded)); more.setAttribute("aria-label", label); more.dataset.tip = label;
@@ -4117,13 +4124,12 @@ contentSizeSelect.addEventListener("change", () => {
   applyContentFont();
 });
 phoneSizeMedia.addEventListener("change", () => { if (!saved("contentSize")) applyContentFont(); });
-/** 화면 설정(ADR 0091, Rex 에서 가져옴): 재질(클래식, 글래스), 세션 목록 밀도, 사이드바 글자. 이 기기에만 기억한다. */
-const LOOK = { material: ["classic", "glass"], density: ["comfortable", "compact"], sideFont: ["14", "15", "16"] };
+/** 화면 설정(ADR 0091, Rex 에서 가져옴): 세션 목록 밀도, 사이드바 글자. 이 기기에만 기억한다. */
+const LOOK = { density: ["comfortable", "compact"], sideFont: ["14", "15", "16"] };
 function applyLook() {
   const value = (key) => oneOf(saved(key), LOOK[key], LOOK[key][0]);
   {
     const root = document.documentElement;
-    root.dataset.material = value("material");
     root.dataset.density = value("density");
     root.style.setProperty("--side-fs", `${value("sideFont")}px`);
   }
@@ -4672,9 +4678,9 @@ $("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
 $("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "ink"; applyTheme(); remember("palette", palette); };
-// 다른 탭에서 바꾼 테마, 색 테마, 재질, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
+// 다른 탭에서 바꾼 테마, 색 테마, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
 window.addEventListener("storage", (event) => {
-  if (event.key && !["docent.theme", "docent.palette", "docent.material", "docent.density", "docent.sideFont"].includes(event.key)) return;
+  if (event.key && !["docent.theme", "docent.palette", "docent.density", "docent.sideFont"].includes(event.key)) return;
   theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto";
   palette = savedPalette();
   applyTheme(); applyLook();

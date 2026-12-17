@@ -6,13 +6,13 @@
   body, body.side-collapsed { height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto auto; background:var(--surface); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
 
   /* 1. 상단 1줄 통합 모바일 헤더(52px): 좌측 로고/뒤로가기 + 현재 화면/세션 제목, 우측 컨텍스트 필터 + 햄버거 메뉴 */
-  #mobileTopBar { grid-row:1; grid-column:1; z-index:12; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:8px; height:52px; min-height:52px; padding:0 12px 0 16px; background:var(--surface); border-bottom:1px solid var(--line) }
+  #mobileTopBar { grid-row:1; grid-column:1; z-index:12; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; height:52px; min-height:52px; padding:0 12px 0 16px; background:var(--surface); border-bottom:1px solid var(--line) }
   .mobile-top-lead { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0 }
   #mobileHomeBtn { flex:none; display:inline-flex; align-items:center; justify-content:flex-start; width:28px; height:40px; margin-left:-4px; padding:0 4px; border:0; border-radius:8px; background:none; color:var(--ink); cursor:pointer }
   #mobileHomeBtn .logo { display:block; width:11.4px; height:14.4px; animation:none }
   #mobileTopBar .mobile-back { width:32px; height:32px; background:transparent; box-shadow:none }
   #mobileTopBar .mobile-back[hidden], #mobileFavBtn[hidden] { display:none }
-  .mobile-top-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:600; line-height:1.3; color:var(--ink) }
+  .mobile-top-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:400; line-height:1.3; color:var(--ink) }
   .mobile-top-tools { flex:none; display:flex; align-items:center; gap:6px }
   #mobileTopBar .icon-btn svg { width:18px; height:18px }
   .mobile-pill-btn { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 9px; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:999px; background:var(--btn-face); color:var(--ink-soft); font:inherit; font-size:12px; font-weight:500; line-height:1; cursor:pointer }
@@ -46,7 +46,6 @@
   body.side-collapsed #sessions, body.side-collapsed #drillBar, body.side-collapsed #sessionNotice:not(:empty) { display:block }
   #sideToggle, #settingsBtn, #reviewBtn, .resizer, aside h1, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head, #review > .review-head { display:none }
   aside .side-foot :is(.foot-version, .foot-author, .foot-github), aside .side-foot:not(:has(button:not([hidden]))) { display:none }
-  #filter { padding-inline-end:10px }
   #flowPane::before, #chatPane::before, #review::before { display:none }
 
   /* 4. 모바일 웹앱 여백, 터치 규격, 보조 글자 위계(작업 중만 보기 등 1~2pt 축소) */
@@ -58,6 +57,8 @@
   .ev .event-heading { padding-right:86px }
   .search-row { padding:8px var(--side-pad); border-bottom:1px solid var(--line) }
   .search-row .icon-btn { width:40px; height:40px }
+  /* 목록 설정 버튼은 검색칸 안의 28px 원이고, 누르는 자리는 검색칸 높이(40px)만큼이다. */
+  .search-row .list-menu > summary { width:var(--menu-s); height:var(--menu-s) } .search-row .list-menu > summary::before { inset:calc(-1 * var(--menu-r)) }
   .thread-source-head .icon-btn { width:36px; height:36px }
 
   #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) }
@@ -76,7 +77,7 @@
   .crumb { position:relative; min-height:28px }
   .crumb::before { content:""; position:absolute; inset:-8px 0 }
   .sess-auto { min-height:42px; font-size:13px }
-  .search-box { --search-h:40px }
+  .search-box { --search-h:40px; --kbd-w:0px }
   .list-pop select { height:40px }
   .list-pop select, .seg label { font-size:16px }
   #settings .seg label { font-size:var(--fs-sub) }
@@ -102,21 +103,32 @@
   .composer .explain-menu summary { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; background:var(--btn-face); color:var(--ink-soft) }
   .composer .explain-menu summary svg { width:16px; height:16px; display:block; transition:transform .18s var(--spring) }
   .composer .explain-menu[open] summary { background:var(--soft); color:var(--accent-ink) }
-  .composer .explain-menu[open] summary svg { transform:rotate(180deg) }
+  .composer .explain-menu[open] summary svg { transform:rotate(45deg) }
   .explain-menu .chips { left:0; right:auto; bottom:calc(100% + 10px); max-width:calc(100vw - 32px) }
   .composer textarea { order:1; flex:1 1 0; min-width:0; font-size:16px; height:36px; padding:7px 6px; line-height:22px; max-height:104px }
   .composer .send { order:2; flex:none; width:36px; height:36px }
   .composer .steer-btn { position:absolute; right:4px; bottom:calc(100% + 8px); z-index:6; height:32px; min-height:32px; padding:0 12px; margin:0; border-radius:999px; font-size:12px; box-shadow:var(--shadow-sm) }
   input, select, textarea { font-size:16px }
 
-  /* 6. 모바일 설정창: iOS/Android 고정 높이 바텀시트 프레임 + 14px 정돈된 위계 */
+  /* 6. 모바일 설정창: 화면 전체 고정 높이 창 + 14px 정돈된 위계. 머리 줄은 #mobileTopBar 와 같은 기하(52px, 왼쪽 16px 로고, 제목, 오른쪽 12px 끝 36px 닫기)이고,
+     그 아래 알약 탭 줄은 .settings-body 밖이라 본문이 스크롤돼도 제자리에 있다. */
   #pairing { width:calc(100% - 20px); max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 24px); padding:0; margin-block:auto }
-  #settings { --fs-body:14px; --fs-title:16px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; width:100%; max-width:none; height:calc(var(--mobile-height, 100dvh) - env(safe-area-inset-top, 0px) - 12px); max-height:none; margin:auto 0 0; padding:0; border-radius:20px 20px 0 0; border-inline:0; border-bottom:0; scrollbar-gutter:auto }
-  #settings .settings-top { padding:12px 16px 10px; gap:8px }
+  #settings { --fs-body:14px; --fs-title:15px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; width:100%; max-width:none; height:var(--mobile-height, 100dvh); max-height:none; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; scrollbar-gutter:auto }
+  #settings .settings-top { padding:env(safe-area-inset-top, 0px) 0 0; gap:0 }
+  /* 상단 바는 높이 52px 안에 아래선 1px 이 있어 내용 칸이 51px 이므로 머리 줄도 아래 1px 을 비워 세로 중심을 맞춘다. */
+  #settings .settings-bar { justify-content:flex-start; gap:0; height:52px; padding:0 calc(12px + env(safe-area-inset-right, 0px)) 1px calc(16px + env(safe-area-inset-left, 0px)) }
+  /* 로고에서 제목까지 30px = #mobileHomeBtn 폭 28px - 왼쪽 당김 4px + 앞줄 간격 6px. */
+  #settings .settings-bar > .logo { display:block; margin-right:calc(30px - 11.4px); animation:none }
+  #settings .settings-bar h2 { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400 }
   #settings .settings-body { scrollbar-gutter:auto; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)) }
   #settings .profile-box { padding:14px 16px 0 }
-  #settings .settings-tabs { gap:3px }
-  #settings .settings-tabs [role=tab] { padding:0 12px; font-size:13px }
+  /* 위아래 여백은 키보드 초점 테두리(밖 3px + 2px)가 가로 스크롤 상자에 잘리지 않을 만큼 둔다. */
+  #settings .settings-tabs { gap:6px; height:auto; padding:6px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px)); border-radius:0; background:none; scroll-padding-inline:44px }
+  #settings .settings-tabs [role=tab] { flex:none; height:32px; padding:0 12px; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:999px; background:var(--btn-face); color:var(--ink-soft); font-size:13px }
+  #settings .settings-tabs [role=tab][aria-selected="true"] { border-color:var(--ink); background:var(--ink); color:var(--bg); box-shadow:none }
+  #settings .tabs-more { top:6px; bottom:10px; width:44px; border-radius:0 }
+  #settings .tabs-more.prev { background:linear-gradient(90deg, var(--panel) 60%, transparent) }
+  #settings .tabs-more.next { background:linear-gradient(270deg, var(--panel) 60%, transparent) }
   #settings .settings-cards { gap:16px; padding:14px 16px 20px }
   .peer-form input { flex-basis:100% }
   #settings .profile-row { flex-wrap:nowrap }

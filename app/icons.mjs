@@ -5,9 +5,9 @@ import {
 	animate, bindTrigger, toSvg, triggerHost,
 	AlignLeft, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpDown, BookOpen, Bot, Calendar,
 	ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, CircleCheck, CircleDot, CircleHelp,
-	ClipboardList, Code, Compass, Filter, Folder, GitBranch, Info, Languages, Laptop, LayoutList,
-	Link2, List, Menu, MessageCircle, MessageSquareQuote, Palette, Pin, QrCode, Rows, Search, Settings, Sidebar,
-	Sliders, Smartphone, Sparkles, Square, SquareTerminal, Star, SunMoon, Sync, TextSize, UserRound, Wifi, X, Zap,
+	ClipboardList, Code, Compass, Folder, GitBranch, Info, Languages, Laptop, LayoutList,
+	Link2, List, MessageCircle, MessageSquareQuote, MoreHorizontal, Palette, Pin, Plus, QrCode, Rows, Search, Settings, Sidebar,
+	Sliders, Smartphone, Square, SquareTerminal, Star, SunMoon, Sync, TextSize, UserRound, Wifi, X, Zap,
 } from "kubai-icons/line";
 
 const ICONS = {
@@ -15,11 +15,11 @@ const ICONS = {
 	"arrow-up-down": ArrowUpDown, "book-open": BookOpen, bot: Bot, calendar: Calendar, "chevron-down": ChevronDown,
 	"chevron-left": ChevronLeft, "chevron-right": ChevronRight, "chevron-up": ChevronUp, "chevrons-up-down": ChevronsUpDown,
 	"circle-check": CircleCheck, "circle-dot": CircleDot, "circle-help": CircleHelp, "clipboard-list": ClipboardList,
-	code: Code, compass: Compass, filter: Filter, folder: Folder, "git-branch": GitBranch, info: Info,
-	languages: Languages, laptop: Laptop, "layout-list": LayoutList, "link-2": Link2, list: List, menu: Menu,
-	"message-circle": MessageCircle, "message-square-quote": MessageSquareQuote, palette: Palette, pin: Pin,
+	code: Code, compass: Compass, folder: Folder, "git-branch": GitBranch, info: Info,
+	languages: Languages, laptop: Laptop, "layout-list": LayoutList, "link-2": Link2, list: List,
+	"message-circle": MessageCircle, "message-square-quote": MessageSquareQuote, "more-horizontal": MoreHorizontal, palette: Palette, pin: Pin, plus: Plus,
 	"qr-code": QrCode, rows: Rows, search: Search, settings: Settings, sidebar: Sidebar, sliders: Sliders,
-	smartphone: Smartphone, sparkles: Sparkles, square: Square, "square-terminal": SquareTerminal, star: Star,
+	smartphone: Smartphone, square: Square, "square-terminal": SquareTerminal, star: Star,
 	"sun-moon": SunMoon, sync: Sync, "text-size": TextSize, "user-round": UserRound, wifi: Wifi, x: X, zap: Zap,
 };
 /** 아이콘이 12~20px 로 그려져도 보이는 선 굵기가 같도록, 그리는 크기에 맞춰 24 격자의 굵기를 정한다(index.html 의 --icon-stroke 와 같은 값). */

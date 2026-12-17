@@ -441,7 +441,7 @@ async function main() {
 				const select = document.querySelector("#contentSize");
 				const options = [...select.options].filter((o) => !o.hasAttribute("data-legacy")).map((o) => o.value).join(",");
 				const mobileDefault = getComputedStyle(document.body).fontSize === "15px";
-				const titleSize = getComputedStyle(document.querySelector("#settingsTitle")).fontSize === "16px";
+				const titleSize = getComputedStyle(document.querySelector("#settingsTitle")).fontSize === "15px";
 				const valNode = select.closest(".select-pick")?.querySelector(".select-val");
 				const valSize = valNode ? getComputedStyle(valNode).fontSize === "14px" : false;
 				select.value = "17"; select.dispatchEvent(new Event("change"));
