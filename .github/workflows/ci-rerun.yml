@@ -1,0 +1,75 @@
+name: CI rerun
+
+# The macOS arm64 hosted pool sometimes never assigns a runner: the job is cancelled after 15 minutes with zero steps,
+# so no step-level retry can help. This workflow watches CI runs and reruns the unassigned jobs, at most twice.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+# Fold duplicate events for one run, so a person rerunning at the same moment does not spend an extra attempt.
+concurrency:
+  group: ci-rerun-${{ github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+jobs:
+  rerun:
+    # Runs on Linux so the retry never occupies the macOS queue it is waiting on.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ github.event.workflow_run.conclusion != 'success' }}
+    steps:
+      - name: Rerun jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo "run_id=$RUN_ID attempt=$ATTEMPT"
+          # A rerun completes as a new attempt and triggers this workflow again: the attempt cap is the loop guard.
+          # Attempts 1 and 2 may be retried, so a run is attempted at most 3 times.
+          if [ "$ATTEMPT" -ge 3 ]; then
+            echo "::warning::retry limit reached (attempt=$ATTEMPT)"
+            exit 0
+          fi
+          # Both lists are paginated (30 per page by default); --slurp wraps the pages in one array.
+          jobs=$(gh api --paginate --slurp "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs")
+          # Candidates: cancelled, zero steps, no runner name.
+          candidates=$(printf '%s' "$jobs" | jq -c '[.[].jobs[] | select(.conclusion == "cancelled") | select((.steps | length) == 0) | select((.runner_name // "") == "")]')
+          total=$(printf '%s' "$jobs" | jq '[.[].jobs[]] | length')
+          # A queued job superseded by a newer run (concurrency) or cancelled by a person looks the same, so also
+          # require the check-run annotation GitHub writes when it gives up assigning a hosted runner.
+          nonassigned=0
+          while IFS=$'\t' read -r job_name url; do
+            if [ -z "$url" ]; then
+              echo "candidate job='$job_name' check_run_url=missing, cannot read annotations"
+              continue
+            fi
+            api_rc=0
+            annotations=$(gh api --paginate --slurp "$url/annotations") || api_rc=$?
+            if [ "$api_rc" -ne 0 ]; then
+              echo "candidate job='$job_name' url=$url gh_api_exit=$api_rc, annotations unreadable"
+              continue
+            fi
+            count=$(printf '%s' "$annotations" | jq '[.[][]] | length')
+            first=$(printf '%s' "$annotations" | jq -r '[.[][] | .message // ""] | first // ""')
+            match_rc=0
+            printf '%s' "$annotations" | jq -e 'any(.[][]; (.message // "") | test("not acquired by Runner"))' > /dev/null || match_rc=$?
+            echo "candidate job='$job_name' url=$url gh_api_exit=$api_rc annotations=$count first_message='$first' jq_exit=$match_rc"
+            if [ "$match_rc" -eq 0 ]; then
+              nonassigned=$((nonassigned + 1))
+            fi
+          done < <(printf '%s' "$candidates" | jq -r '.[] | [.name, (.check_run_url // "")] | @tsv')
+          echo "total_jobs=$total candidates=$(printf '%s' "$candidates" | jq 'length') nonassigned=$nonassigned"
+          if [ "$nonassigned" -eq 0 ]; then
+            echo "no runner-assignment failure, not retrying (a real failure needs a person)"
+            exit 0
+          fi
+          echo "runner was never assigned, rerunning failed jobs"
+          gh run rerun "$RUN_ID" -R "$REPO" --failed
