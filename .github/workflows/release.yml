@@ -31,6 +31,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+      # 화면 묶음(app/assets)이 원본과 다르면 릴리스를 만들지 않는다. v1.8.3 은 낡은 묶음으로 나가 아이콘이 모두 사라졌다.
+      - run: npm ci
+      - run: npm run build
+      - name: Check committed assets
+        run: git diff --exit-code -- app/assets
       - name: Validate tag and extract release notes
         id: check
         run: |
