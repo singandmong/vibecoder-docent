@@ -79,7 +79,7 @@
   .sess-auto { min-height:42px; font-size:13px }
   .search-box { --search-h:40px; --kbd-w:0px }
   .list-pop select { height:40px }
-  .list-pop select, .seg label { font-size:16px }
+  .list-pop select, .seg label { font-size:14px }
   #settings .seg label { font-size:var(--fs-sub) }
   .sess-switch, .pop-switches .sess-switch { font-size:12px }
   .chat-intro p, .empty { font-size:13px }
@@ -105,10 +105,10 @@
   .composer .explain-menu[open] summary { background:var(--soft); color:var(--accent-ink) }
   .composer .explain-menu[open] summary svg { transform:rotate(45deg) }
   .explain-menu .chips { left:0; right:auto; bottom:calc(100% + 10px); max-width:calc(100vw - 32px) }
-  .composer textarea { order:1; flex:1 1 0; min-width:0; font-size:16px; height:36px; padding:7px 6px; line-height:22px; max-height:104px }
+  .composer textarea { order:1; flex:1 1 0; min-width:0; font-size:14px; height:36px; padding:7px 6px; line-height:22px; max-height:104px }
   .composer .send { order:2; flex:none; width:36px; height:36px }
   .composer .steer-btn { position:absolute; right:4px; bottom:calc(100% + 8px); z-index:6; height:32px; min-height:32px; padding:0 12px; margin:0; border-radius:999px; font-size:12px; box-shadow:var(--shadow-sm) }
-  input, select, textarea { font-size:16px }
+  input, select, textarea, #filter { font-size:14px }
 
   /* 6. 모바일 설정창: 화면 전체 고정 높이 창 + 14px 정돈된 위계. 머리 줄은 #mobileTopBar 와 같은 기하(52px, 왼쪽 16px 로고, 제목, 오른쪽 12px 끝 36px 닫기)이고,
      그 아래 알약 탭 줄은 .settings-body 밖이라 본문이 스크롤돼도 제자리에 있다. */

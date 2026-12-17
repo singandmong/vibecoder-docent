@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<script>/* iOS 는 16px 미만 입력칸에 초점이 가면 화면을 키운다. iOS 만 maximum-scale=1 로 막는다(iOS 는 손가락 확대를 계속 허용). */ if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.querySelector('meta[name=viewport]').content += ", maximum-scale=1";</script>
 <title>{{t:app.name}}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
@@ -661,8 +662,8 @@
   #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 4px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --fs-input:var(--fs-body); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(520px, calc(100% - 32px)); max-height:90vh; margin-block:12vh auto; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow-y:auto; scrollbar-gutter:auto; box-shadow:0 10px 40px #0003 }
   #settings { --fs-body:14px; --fs-title:17px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; --fs-input:14px; --control-h:34px; --row-h:46px; font-size:var(--fs-body); width:min(720px, calc(100% - 32px)); height:min(680px, calc(100dvh - 48px)); max-height:calc(100dvh - 48px); padding:0; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:18px; background:var(--work-bed); color:var(--ink); overflow:hidden; box-shadow:0 16px 48px light-dark(#0002, #0008) }
   #settings[open] { display:flex; flex-direction:column }
-  /* 태블릿과 모바일: 입력칸과 네이티브 선택창 글자(--fs-input)만 16px 이상으로 두어 iOS 자동 확대를 막고, 화면에 보이는 인라인 값(.select-val)은 14px 위계를 유지한다. */
-  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-input:max(16px, var(--fs-body)) } #welcome, #pairing { --control-h:calc(var(--fs-input) + 24px) } #settings { --control-h:38px; --row-h:48px } #settings .settings-tabs { height:40px } }
+  /* 태블릿과 모바일: 입력칸과 네이티브 선택창 글자(--fs-input)도 14px. iOS 초점 확대는 머리의 viewport 스크립트가 막는다. */
+  @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-input:14px } #welcome, #pairing { --control-h:calc(var(--fs-input) + 24px) } #settings { --control-h:38px; --row-h:48px } #settings .settings-tabs { height:40px } }
   #settings .control, #settings form button, #settings label, #welcome .control, #welcome form button, #welcome label, #pairing .control { font-size:var(--fs-body) }
   #settings select, #settings input, #settings textarea, #welcome select, #welcome input, #pairing input { font-size:var(--fs-input) }
   #settings .notice, #settings .set-list, #welcome .notice, #pairing .notice, #pairing .set-list { font-size:var(--fs-sub) }
