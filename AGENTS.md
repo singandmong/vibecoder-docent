@@ -118,3 +118,4 @@
 - [0124 선택지 알약, 검색칸 안 목록 설정, 모바일 전체 화면 설정창, 글래스 제거](docs/decisions/0124-webapp-polish-option-pills-and-fullscreen-mobile-settings.md)
 - [0125 버튼은 원형과 알약, 릴리스 전 화면 묶음 검사](docs/decisions/0125-round-buttons-and-release-asset-gate.md)
 - [0126 입력칸과 선택 상자도 알약](docs/decisions/0126-round-inputs-and-selects.md)
+- [0127 모바일 아래쪽 캡슐은 화면 위에 뜬다](docs/decisions/0127-floating-mobile-dock.md)
