@@ -106,7 +106,7 @@
   .event-title { font-size:var(--content-size, 15px); font-weight:500; line-height:1.45 }
   .event-lead { font-size:13px; line-height:1.55 }
 
-  .sess-pin svg { width:18px; height:18px }
+  .sess-pin { right:0 } .sess-pin svg { width:18px; height:18px }
   .choice { min-height:54px }
   .crumb { position:relative; min-height:28px }
   .crumb::before { content:""; position:absolute; inset:-8px 0 }

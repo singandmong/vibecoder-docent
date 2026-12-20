@@ -1527,5 +1527,20 @@
   "web.working_only": "작업 중만 보기",
   "web.workspace": "작업 공간 {number}",
   "web.workspace.tip": "Herdr 작업 공간 {number}, 창 {pane}",
-  "web.worktree": "워크트리"
+  "web.worktree": "워크트리",
+  "mac.menu.about": "{name}에 관하여",
+  "mac.menu.hide": "{name} 가리기",
+  "mac.menu.hide_others": "기타 가리기",
+  "mac.menu.show_all": "모두 보기",
+  "mac.menu.quit": "{name} 종료",
+  "mac.menu.undo": "실행 취소",
+  "mac.menu.redo": "실행 복귀",
+  "mac.menu.cut": "오려두기",
+  "mac.menu.copy": "복사하기",
+  "mac.menu.paste": "붙여넣기",
+  "mac.menu.select_all": "전체 선택",
+  "mac.menu.fullscreen": "전체 화면 시작",
+  "mac.menu.minimize": "최소화",
+  "mac.menu.maximize": "확대/축소",
+  "mac.menu.close_window": "윈도우 닫기"
 }

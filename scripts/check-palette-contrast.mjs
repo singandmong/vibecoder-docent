@@ -92,7 +92,7 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 		if (min < need) failures.push(`${label} ${name}: ${min.toFixed(2)} (필요 ${need})`);
 		return min;
 	};
-	const flat = ["bg", "panel", "surface", "pane-work", "work-bed", "bubble-face", "card-in", "btn-face", "btn-in", "hover", "soft", "pop-face", "sel-face", "hover-face", "err-face"];
+	const flat = ["bg", "panel", "surface", "pane-work", "work-bed", "bubble-face", "card-in", "btn-face", "btn-in", "hover", "soft", "pop-face", "sel-face", "pick-face", "hover-face", "err-face"];
 	for (const token of flat) { text(`ink on ${token}`, one("ink"), face(token), 4.5); text(`ink-soft on ${token}`, one("ink-soft"), face(token), 4.5); }
 	for (const token of ["bg", "panel", "surface", "pane-work", "work-bed", "card-in", "pop-face", "bubble-face", "hover-face"]) text(`mute on ${token}`, one("mute"), face(token), 4.5);
 	for (const token of ["panel", "surface", "bg", "hover", "soft", "pop-face", "pane-work"]) { text(`accent-ink on ${token}`, one("accent-ink"), face(token), 4.5); text(`activity on ${token}`, one("activity"), face(token), 4.5); }
@@ -120,9 +120,9 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 			if (d < need) failures.push(`${label} ${name}: ${chipTok} 대 ${bgTok} 색 차이 ${d.toFixed(1)} (필요 ${need})`);
 		}
 	};
-	for (const k of ["plan", "result", "question"]) sepCheck(`칩 ${k}`, `cat-${k}`, ["panel", "hover-face", "sel-face"]);
-	// 현재 세션 카드는 선택 면(--sel-face) 위에 있다(ADR 0115).
-	sepCheck("현재 세션 칩", "cat-current", ["panel", "sel-face"]);
+	for (const k of ["plan", "result", "question"]) sepCheck(`칩 ${k}`, `cat-${k}`, ["panel", "hover-face", "sel-face", "pick-face"]);
+	// 현재 세션 카드는 고른 면(--pick-face) 위에 있다(ADR 0131).
+	sepCheck("현재 세션 칩", "accent", ["pick-face"]);
 	sepCheck("오류 칩", "errfill", ["panel", "err-face", "hover-face"]);
 	// 칩 4종 대 오류 칩: 경고 기호만으로 갈리지 않게 면 색이 12 이상 떨어져야 한다.
 	for (const k of ["plan", "result", "question", "current"]) sepCheck(`오류 칩 대 ${k} 칩`, "errfill", [`cat-${k}`], 12);

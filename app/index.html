@@ -34,7 +34,7 @@
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
       --agent-claude:#b24724; --agent-codex:#221a33; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
       --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00;
-      --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7; --pane-shadow:4px 0 12px rgb(0 0 0 / .03);
+      --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --pick-face:#efe8ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7; --pane-shadow:4px 0 12px rgb(0 0 0 / .03);
     }
     html[data-theme="dark"] {
       --bg:#16121f; --panel:#201a2e; --surface:#1b1627; --line:#342b47; --ink:#efeaf7; --mute:#a89fbb; --ink-soft:#c7bfd8;
@@ -46,7 +46,7 @@
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
       --agent-claude:#f09375; --agent-codex:#efeaf7; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
       --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
-      --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839; --pane-shadow:4px 0 12px rgb(0 0 0 / .19);
+      --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --pick-face:#453c5c; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839; --pane-shadow:4px 0 12px rgb(0 0 0 / .19);
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
@@ -150,10 +150,9 @@
     --sel-face:light-dark(color-mix(in srgb, var(--tint) 15%, var(--panel)), color-mix(in srgb, var(--tint) 8%, var(--panel)));
     --hover-face:light-dark(color-mix(in srgb, var(--ink) 4%, var(--panel)), color-mix(in srgb, var(--ink) 3.5%, var(--panel)));
     --sel-line:light-dark(color-mix(in srgb, var(--tint) 60%, var(--ink-soft)), color-mix(in srgb, var(--tint) 55%, var(--panel)));
-    /* 선택한 카드(ADR 0130): 테두리는 선택 선을 옅게, 대신 강조색 그림자로 떠 보이게 한다. 다크는 그림자를 조금 더 옅게. */
-    --sel-edge:color-mix(in srgb, var(--sel-line) 40%, transparent);
-    --sel-glow:0 2px 14px -3px light-dark(color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 32%, transparent));
+    --pick-face:light-dark(color-mix(in srgb, var(--tint) 30%, var(--panel)), color-mix(in srgb, var(--tint) 22%, var(--panel)));
     --err-face:light-dark(color-mix(in srgb, var(--blk) 18%, var(--panel)), color-mix(in srgb, var(--blk) 12%, var(--panel)));
+    /* --pick-face 는 고른 카드의 면(ADR 0131): 테두리와 그림자 없이 틴트를 진하게 섞은 면으로만 구분한다. 강조색(노랑)은 지금 골라야 할 곳에만 쓴다. 이 주석은 블록 끝에 둔다(check:palette 가 주석 바로 뒤 선언을 읽지 못한다). */
   }
   }
   /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 목록 머리도 같은 한 톤. */
@@ -273,9 +272,7 @@
   /* 구동환경 아이콘, 작업 중이면 아이콘 오른쪽 위에 점. 구동환경을 끄면 점만 남고, 점은 제목 앞 한 칸(간격 6px)을 차지해 제목을 오른쪽으로 민다(ADR 0110). */
   .sess-icon { position:relative; flex:none; display:grid; place-items:center; width:16px; height:16px; color:var(--ink-soft) }
   .sess-icon svg { width:15px; height:15px }
-  .sess-icon.live::after { content:""; position:absolute; top:-3px; right:-3px; width:7px; height:7px; border-radius:50%; background:var(--activity); box-shadow:0 0 0 1.5px var(--ring, var(--surface)) }
-  .sess-row:hover .sess-icon { --ring:var(--hover) } .sess-row.on .sess-icon { --ring:var(--soft) }
-  .sess-icon:empty:not(.live) { display:none } .sess-icon.live:empty { width:7px; height:7px } .sess-icon.live:empty::after { position:static; display:block }
+  .sess-icon:empty { display:none }
   .sess-line.head { align-items:flex-start }
   /* 말머리(세션 코드)는 제목 앞의 작은 표식. 제목 줄 높이 안에서 세로 중앙. */
   .sess-code { flex:none; box-sizing:border-box; height:18px; padding:0 5px; border:1px solid transparent; border-radius:4px; font:500 11px/16px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.02em; color:var(--ink); background:color-mix(in srgb, var(--ink) 16%, transparent); white-space:nowrap }
@@ -300,14 +297,14 @@
   .sess-end .session-meta.branch, .current-meta .session-meta.branch { flex:1 1 0; align-items:flex-start; max-width:none; overflow:visible; white-space:normal }
   .sess-end .session-meta.branch svg, .current-meta .session-meta.branch svg { margin-top:calc((1lh - 12px) / 2) }
   .sess-end .session-meta.branch span, .current-meta .session-meta.branch span { overflow:visible; white-space:normal; overflow-wrap:anywhere }
-  .sess-end .session-meta.time, .current-meta .session-meta.time, .sess-end .session-meta.activity { flex:none; margin-left:auto; white-space:nowrap }
+  :is(.sess-end, .current-meta) .session-meta:is(.time, .activity) { flex:none; margin-left:auto; white-space:nowrap }
   .sess-chips { display:flex; flex-wrap:wrap; gap:6px }
   .chip { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; height:22px; padding:0 9px 0 6px; border:1px solid transparent; border-radius:999px; background:var(--veil); color:var(--ink); font-size:12px; line-height:1; white-space:nowrap }
   .chip svg { flex:none; width:13px; height:13px } .chip svg:not(.kubai-icon) { stroke-width:2 }
   .chip span { min-width:0; overflow:hidden; text-overflow:ellipsis }
   .sess .chip { background:color-mix(in srgb, var(--ink) 8%, transparent) }
   /* 고정 버튼은 첫 줄 제목의 세로 중심에, 카드 오른쪽 끝에서 12px 에 둔다. */
-  .sess-pin { position:absolute; top:calc(var(--row-py) + var(--side-fs) * 1.45 / 2 - var(--pin) / 2); right:12px; display:grid; place-items:center; width:var(--pin); height:var(--pin); padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer; opacity:0 }
+  .sess-pin { position:absolute; top:calc(var(--row-py) + var(--side-fs) * 1.45 / 2 - var(--pin) / 2); right:3px; display:grid; place-items:center; width:var(--pin); height:var(--pin); padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer; opacity:0 }
   .sess-pin svg { width:15px; height:15px }
   .sess-pin:focus-visible { outline:2px solid var(--accent-ink); outline-offset:1px }
   .sess-row:hover .sess-pin, .sess-row:focus-within .sess-pin, .sess-pin[aria-pressed="true"] { opacity:1 }
@@ -320,7 +317,8 @@
   .session-meta.branch svg { flex:0 0 auto; width:12px; height:12px }
   .session-meta.branch span { min-width:0; overflow:hidden; text-overflow:ellipsis }
   .session-meta.workspace { color:var(--ink-soft) } .session-meta.host { color:var(--ink-soft) }
-  .session-meta.activity { color:var(--activity) }
+  .session-meta.activity { color:var(--activity) } .session-meta.activity::before { content:""; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; background:currentColor; vertical-align:1px }
+  .sess-line > .session-meta.activity { flex:none; margin-left:auto; font-size:12px; white-space:nowrap }
   .session-meta.time { color:var(--mute); font-variant-numeric:tabular-nums }
   .sess-switch { display:flex; align-items:center; gap:8px; min-height:var(--tool); font-size:12px; color:var(--mute); white-space:nowrap; cursor:pointer }
   .visually-hidden { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
@@ -383,19 +381,19 @@
   /* 현재 세션(ADR 0105, 0107): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 작업 카드와 같은 면(--panel) 하나이고, 네 영역은 면색이 아니라 1px 가로선(--line)으로만 가른다.
      1 현재 세션 칩(작업 중이면 점), 세션 정보, 세션 코드(오른쪽 끝) 2 이름(2줄) 3 설명(3줄) 4 경로 칩(기기와 구동환경이 첫 줄, 레포가 둘째 줄, 칩 하나는 한 줄이고 넘치면 말줄임)과 브랜치와 시간. 카드가 보이면 경로 칩이 지금 위치라 아래 목록에는 위치 줄을 두지 않는다. 이름과 설명 사이에는 선이 없다. 다크는 가장자리에 옅은 빛(inset 1px)을 둔다.
      줄 수를 자르는 행은 아래 패딩을 0 으로 두고 margin-bottom 으로 간격을 둬서, 잘린 줄이 패딩 자리에 비쳐 보이지 않게 한다. */
-  /* 현재 세션 카드는 작업 내용의 선택한 카드(.ev.on)와 같은 면과 테두리다. */
-  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid var(--sel-edge, var(--sel-line)); border-radius:8px; background:var(--sel-face); box-shadow:var(--sel-glow, none); --mute:var(--ink-soft) }
-  .current-session > * { min-width:0; padding:14px 17px } .current-session > * + * { border-top:1px solid color-mix(in srgb, var(--ink) 12%, transparent) } .current-session > .current-about { border-top-color:transparent }
+  /* 현재 세션 카드는 작업의 선택한 카드(.ev.on)와 같은 면(--pick-face)이고 테두리와 그림자가 없다(ADR 0131). */
+  /* 진한 면 위에서는 칩 면(--veil)이 묻히므로 고른 카드 안에서만 더 짙게 한다. */
+  .current-session, .ev.on { --veil:color-mix(in srgb, var(--ink) 18%, transparent) }
+  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid transparent; border-radius:8px; background:var(--pick-face); --mute:var(--ink-soft) }
+  /* 행 사이 가로선은 카드 끝까지 가지 않고 글자 왼쪽 끝과 오른쪽 끝(안쪽 여백 17px)에 맞춘다. */
+  .current-session > * { min-width:0; padding:14px 17px } .current-session > * + *:not(.current-about, .current-open) { background:linear-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 0 0) no-repeat 17px 0 / calc(100% - 34px) 1px }
   /* 카드 전체를 덮는 "지금 단계로 돌아가기" 버튼은 모바일에만 있다(mobile.css, ADR 0129). */
   #currentOpen { display:none }
-  .cat.current { --cat:var(--cat-current); color:var(--cc-ink); min-width:0 }
+  /* 현재 세션 칩은 진한 고른 면 위에서도 또렷하게 강조색 면을 쓴다(ADR 0131). */
+  .cat.current { --cat:var(--accent); color:var(--on-accent); min-width:0 }
   .cat.current .cat-label { min-width:0; overflow:hidden; text-overflow:ellipsis }
-  /* 작업 중이면 칩 앞 과녁 아이콘 자리에 활성 점(--activity)을 둔다. 좁은 사이드바에서도 칩 글이 덜 잘린다. */
-  .cat.current.live svg { display:none }
-  .cat.current.live::before { content:""; flex:none; width:7px; height:7px; margin-inline:3px; border-radius:50%; background:currentColor }
   .current-head { display:flex; align-items:center; gap:8px; min-height:26px; padding-block:12px }
-  .current-head .sess-code { flex:0 1 auto; min-width:0; height:22px; margin:0; overflow:hidden; text-overflow:ellipsis; font-size:12px; line-height:20px } #currentCode { display:flex; flex:0 6 auto; min-width:28px } #currentCode:empty { display:none }
-  #sessionInfo { flex:none } #currentCode { margin-left:auto }
+  #sessionInfo { flex:none } .current-go { flex:none; display:flex; margin:0 -6px 0 auto; color:var(--ink-soft) }
   .current-name, .current-about { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; padding-bottom:0; margin-bottom:14px; overflow-wrap:anywhere }
   .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600; margin-bottom:0 } .current-name:has(+ .current-about[hidden]) { margin-bottom:14px }
   .current-about { -webkit-line-clamp:3; font-size:13px; line-height:1.6; color:var(--ink); white-space:pre-line; padding-top:3px }
@@ -650,8 +648,8 @@
   .event-title { font-size:14px; line-height:1.45; margin:0 0 6px; font-weight:400; min-width:0 }
   .event-state { margin-bottom:8px; color:var(--mute); font-size:13px }
   .event-state:empty { display:none }
-  /* 선택한 카드는 면색만으로는 작업 바닥과 가까울 수 있어(Ink 라이트 #ede5ff 대 #ece8f3) 옅은 선택 선과 강조색 그림자를 함께 둔다(ADR 0130). 선택 면 위 칩은 면 색 차이로 갈린다(check:palette). */
-  .ev.on { background:var(--sel-face); border-color:var(--sel-edge, var(--sel-line)); box-shadow:var(--sel-glow, none) } .ev.on:hover { background:var(--sel-face) }
+  /* 선택한 카드는 진한 틴트 면(--pick-face)만으로 구분한다(ADR 0131). 선택 면 위 칩은 면 색 차이로 갈린다(check:palette). */
+  .ev.on, .ev.on:hover { background:var(--pick-face); border-color:transparent }
   .ev:is(:hover, .on) { --mute:var(--ink-soft) }
   .ev.error { background:var(--err-face); --mute:var(--ink-soft) }
   @media (max-width:760px) {
@@ -1075,7 +1073,7 @@
   <div id="drillBar" class="drill-bar" hidden></div>
   <div id="sessions">
     <section id="currentSession" class="current-session" aria-label="{{t:web.sessions.current}}" hidden>
-      <div class="current-head"><span id="currentChip" class="cat current"><i data-kubai="circle-dot" data-size="14"></i><span class="cat-label">{{t:web.sessions.current}}</span></span><span id="sessionInfo"></span><span id="currentCode"></span></div>
+      <div class="current-head"><span id="currentChip" class="cat current"><i data-kubai="circle-dot" data-size="14"></i><span class="cat-label">{{t:web.sessions.current}}</span></span><span id="sessionInfo"></span><span class="current-go" aria-hidden="true"><i data-kubai="chevron-right" data-size="16"></i></span></div>
       <div id="title" class="current-name"></div>
       <div id="currentAbout" class="current-about" hidden></div>
       <div class="current-where"><nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav><div id="currentMeta" class="current-meta"></div></div>
@@ -1236,6 +1234,26 @@
         </div>
       </section>
       <p class="notice set-sec-foot">{{t:web.tour.again_notice}}</p>
+    </div>
+    <div id="webUpdate" class="set-sec" hidden>
+      <div class="set-sec-head"><h3>{{t:settings.update.web_title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.web_title}}</span></span>
+          <span class="set-trail"><button id="webUpdateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="webUpdateApply" class="control" type="button" hidden></button></span>
+        </div>
+      </section>
+      <p id="webUpdateStatus" class="notice set-sec-foot" role="status"></p>
+    </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.update.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row">
+          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.title}}</span></span>
+          <span class="set-trail"><button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button></span>
+        </div>
+      </section>
+      <p id="updateStatus" class="notice set-sec-foot" role="status"></p>
     </div>
   </section>
   <section id="paneSession" class="settings-cards" role="tabpanel" aria-labelledby="tabSession" hidden>
@@ -1487,26 +1505,6 @@
         </div>
       </section>
       <p class="notice set-sec-foot">{{t:settings.peers.notice}}</p>
-    </div>
-    <div id="webUpdate" class="set-sec" hidden>
-      <div class="set-sec-head"><h3>{{t:settings.update.web_title}}</h3></div>
-      <section class="set-card">
-        <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.web_title}}</span></span>
-          <span class="set-trail"><button id="webUpdateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="webUpdateApply" class="control" type="button" hidden></button></span>
-        </div>
-      </section>
-      <p id="webUpdateStatus" class="notice set-sec-foot" role="status"></p>
-    </div>
-    <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.update.title}}</h3></div>
-      <section class="set-card">
-        <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.title}}</span></span>
-          <span class="set-trail"><button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button></span>
-        </div>
-      </section>
-      <p id="updateStatus" class="notice set-sec-foot" role="status"></p>
     </div>
     <div class="set-sec" data-pc-only>
       <div class="set-sec-head"><h3>{{t:web.welcome.again_title}}</h3></div>
@@ -2684,13 +2682,10 @@ function syncHeaderTitle() {
   if (!current) { syncMobileHeader(); return; }
   const fresh = sessions.find((entry) => entry.id === current.id) ?? current, key = aboutKey(fresh), ready = sessionAbout.key === key && sessionAbout.title;
   syncCurrentShown();
-  // 사용자가 붙인 이름이 먼저다. 세션 코드 표식은 첫 줄에 두고 제목 본문만 바꾼다.
-  const { code } = sessionHead(current), name = $("#title"), about = $("#currentAbout"), text = ready ? sessionAbout.text : "";
-  $("#currentCode").replaceChildren(...(code ? [codeChip(code)] : []));
+  // 사용자가 붙인 이름이 먼저다.
+  const name = $("#title"), about = $("#currentAbout"), text = ready ? sessionAbout.text : "";
   name.textContent = !sessionPrefMap.get(current.id)?.name && ready ? sessionAbout.title : sessionName(current); name.title = sessionTip(current);
   about.hidden = !text; about.textContent = text; about.title = text;
-  const live = isWorking(fresh); $("#currentChip").classList.toggle("live", live);
-  $("#currentChip").title = [t("web.sessions.current"), live && t("web.working")].filter(Boolean).join(t("punct.list_sep"));
   $("#flowSub").textContent = name.textContent; $("#flowSub").title = name.title;
   $("#currentOpen").setAttribute("aria-label", t("web.labeled", { label: t("web.pane.work"), value: name.textContent }));
   syncMobileHeader();
@@ -2745,11 +2740,12 @@ function syncCurrentMeta(multiHost) {
     }
   }
   // 맨 아래 줄: 브랜치(왼쪽)와 마지막 수정 시간(오른쪽 끝).
-  const meta = $("#currentMeta"), stamp = `${s.branch ?? ""}|${s.detached ? 1 : 0}|${rel(s.updated)}`;
+  const meta = $("#currentMeta"), live = isWorking(s), stamp = `${s.branch ?? ""}|${s.detached ? 1 : 0}|${live ? "live" : rel(s.updated)}`;
   if (meta.dataset.key !== stamp) {
     meta.dataset.key = stamp; meta.replaceChildren();
     if (s.branch) meta.append(branchChip(s));
-    const at = el("span", "session-meta time", rel(s.updated)); at.title = t("web.last_output", { when: rel(s.updated) }); meta.append(at);
+    if (live) meta.append(el("span", "session-meta activity", t("web.working")));
+    else { const at = el("span", "session-meta time", rel(s.updated)); at.title = t("web.last_output", { when: rel(s.updated) }); meta.append(at); }
   }
 }
 
@@ -2820,14 +2816,12 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
   const b = button("", () => { foldSideAfterPick(); void select(s, { align: true }); }, `sess ${layout}`);
   b.disabled = !profilesReady; b.title = sessionTip(s); b.dataset.focus = `s:${s.id}`;
   const lead = recentFirst ? s.recent : name;
-  // 브랜치(왼쪽)와 시간(오른쪽 끝). 펼침 카드는 작업 중이면 시간 자리에 작업 중을 보인다.
-  const endRow = (activity) => {
+  // 브랜치(왼쪽)와 시간(오른쪽 끝). 작업 중이면 시간 자리에 "작업 중" 글자를 보인다(ADR 0131: 뜻 모를 점 대신 글자).
+  const endRow = () => {
     const end = el("span", "sess-end");
     if (show.branch && s.branch) end.append(branchChip(s));
-    if (show.time) {
-      if (activity && working) end.append(el("span", "session-meta activity", t("web.working")));
-      else { const at = el("span", "session-meta time", rel(s.updated)); at.title = t("web.last_output", { when: rel(s.updated) }); end.append(at); }
-    }
+    if (working) end.append(el("span", "session-meta activity", t("web.working")));
+    else if (show.time) { const at = el("span", "session-meta time", rel(s.updated)); at.title = t("web.last_output", { when: rel(s.updated) }); end.append(at); }
     return end;
   };
   // 레포 칩은 "레포" 설정이, 전체 경로 글자(펼침 카드)는 "경로" 설정이 맡는다.
@@ -2851,19 +2845,18 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
     if (show.repo && s.worktree) { const tree = el("span", "session-meta worktree", s.worktree); tree.title = t("web.worktree"); meta.append(tree); }
     if (show.time && time(s.started)) meta.append(el("span", "session-meta time", t("web.started", { when: rel(s.started) })));
     if (meta.childElementCount) foot.append(meta);
-    const end = endRow(true);
+    const end = endRow();
     if (end.childElementCount) foot.append(end);
     if (foot.childElementCount) b.append(foot);
   } else {
-    // 한 줄, 두 줄: 첫 줄은 구동환경 아이콘(작업 중이면 점)과 이름. 아이콘이 없으면 이름이 카드 왼쪽 선에서 시작한다.
+    // 한 줄, 두 줄: 첫 줄은 구동환경 아이콘과 이름. 아이콘이 없으면 이름이 카드 왼쪽 선에서 시작한다. 한 줄 카드는 끝 줄이 없어 "작업 중"을 이 줄 끝에 둔다.
     const line = el("span", "sess-line"), agent = show.provider && chipsOn.agent;
-    const icon = el("span", `sess-icon${working ? " live" : ""}`);
-    if (agent) icon.innerHTML = agentIcon(s.provider);
-    icon.title = [agent && t("web.labeled", { label: t("web.card.field.provider"), value: agentLabel(s.provider) }), working && t("web.working")].filter(Boolean).join(t("punct.list_sep"));
+    const icon = el("span", "sess-icon");
+    if (agent) { icon.innerHTML = agentIcon(s.provider); icon.title = t("web.labeled", { label: t("web.card.field.provider"), value: agentLabel(s.provider) }); }
     line.append(icon);
     if (code) line.append(codeChip(code));
     line.append(el("span", "t", lead));
-    if (working) line.append(el("span", "visually-hidden", t("web.working")));
+    if (working && layout !== "two") line.append(el("span", "session-meta activity", t("web.working")));
     b.append(line);
     if (layout === "two") {
       const summary = !recentFirst && show.recent && s.recent;
@@ -2873,7 +2866,7 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
       if (show.host && chipsOn.host) where.append(el("span", "session-meta host", hostLabel(s.host, UI)));
       if (show.workspace && s.herdr) where.append(workspaceMeta(s));
       if (where.childElementCount) foot.append(where);
-      const end = endRow(false);
+      const end = endRow();
       if (end.childElementCount) foot.append(end);
       if (foot.childElementCount) b.append(foot);
     }

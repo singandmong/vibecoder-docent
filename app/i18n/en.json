@@ -1527,5 +1527,20 @@
   "web.working_only": "Working only",
   "web.workspace": "Workspace {number}",
   "web.workspace.tip": "Herdr workspace {number}, pane {pane}",
-  "web.worktree": "Worktree"
+  "web.worktree": "Worktree",
+  "mac.menu.about": "About {name}",
+  "mac.menu.hide": "Hide {name}",
+  "mac.menu.hide_others": "Hide Others",
+  "mac.menu.show_all": "Show All",
+  "mac.menu.quit": "Quit {name}",
+  "mac.menu.undo": "Undo",
+  "mac.menu.redo": "Redo",
+  "mac.menu.cut": "Cut",
+  "mac.menu.copy": "Copy",
+  "mac.menu.paste": "Paste",
+  "mac.menu.select_all": "Select All",
+  "mac.menu.fullscreen": "Enter Full Screen",
+  "mac.menu.minimize": "Minimize",
+  "mac.menu.maximize": "Zoom",
+  "mac.menu.close_window": "Close Window"
 }

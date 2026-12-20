@@ -139,14 +139,47 @@ fn rebuild_menu(app: &AppHandle, lang: Lang, version_note: Option<&str>, updatin
     let zoom_out = MenuItem::with_id(app, "zoom_out", text("mac.menu.zoom_out"), true, Some("CmdOrCtrl+-"))?;
     let zoom_reset = MenuItem::with_id(app, "zoom_reset", text("mac.menu.zoom_reset"), true, Some("CmdOrCtrl+0"))?;
     let note = version_note.map(|note| MenuItem::new(app, note, false, None::<&str>)).transpose()?;
-    let mut app_menu = SubmenuBuilder::new(app, text("app.name")).about(None);
+    let name = text("app.name");
+    let named = |key: &str| t_with(lang, key, &[("name", name)]);
+    let mut app_menu = SubmenuBuilder::new(app, name).about_with_text(named("mac.menu.about"), None);
     if let Some(note) = &note {
         app_menu = app_menu.item(note);
     }
-    let app_menu: Submenu<Wry> = app_menu.separator().hide().hide_others().show_all().separator().item(&update).item(&browser).separator().quit().build()?;
-    let edit = SubmenuBuilder::new(app, text("mac.menu.edit")).undo().redo().separator().cut().copy().paste().select_all().build()?;
-    let view = SubmenuBuilder::new(app, text("mac.menu.view")).item(&reload).separator().item(&zoom_reset).item(&zoom_in).item(&zoom_out).separator().fullscreen().build()?;
-    let window = SubmenuBuilder::new(app, text("mac.menu.window")).minimize().maximize().separator().close_window().build()?;
+    let app_menu: Submenu<Wry> = app_menu
+        .separator()
+        .hide_with_text(named("mac.menu.hide"))
+        .hide_others_with_text(text("mac.menu.hide_others"))
+        .show_all_with_text(text("mac.menu.show_all"))
+        .separator()
+        .item(&update)
+        .item(&browser)
+        .separator()
+        .quit_with_text(named("mac.menu.quit"))
+        .build()?;
+    let edit = SubmenuBuilder::new(app, text("mac.menu.edit"))
+        .undo_with_text(text("mac.menu.undo"))
+        .redo_with_text(text("mac.menu.redo"))
+        .separator()
+        .cut_with_text(text("mac.menu.cut"))
+        .copy_with_text(text("mac.menu.copy"))
+        .paste_with_text(text("mac.menu.paste"))
+        .select_all_with_text(text("mac.menu.select_all"))
+        .build()?;
+    let view = SubmenuBuilder::new(app, text("mac.menu.view"))
+        .item(&reload)
+        .separator()
+        .item(&zoom_reset)
+        .item(&zoom_in)
+        .item(&zoom_out)
+        .separator()
+        .fullscreen_with_text(text("mac.menu.fullscreen"))
+        .build()?;
+    let window = SubmenuBuilder::new(app, text("mac.menu.window"))
+        .minimize_with_text(text("mac.menu.minimize"))
+        .maximize_with_text(text("mac.menu.maximize"))
+        .separator()
+        .close_window_with_text(text("mac.menu.close_window"))
+        .build()?;
     app.set_menu(MenuBuilder::new(app).items(&[&app_menu, &edit, &view, &window]).build()?)?;
     match app.try_state::<Mutex<Menus>>() {
         Some(menus) => menus.lock().unwrap_or_else(PoisonError::into_inner).update = update,
