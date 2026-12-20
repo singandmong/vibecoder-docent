@@ -813,6 +813,32 @@
   :is(.set-part, #relayPairedCard) h4 { margin:0 0 6px; font-size:var(--fs-body); font-weight:600 }
   .pair-video { display:block; width:100%; max-height:50vh; margin-top:10px; border-radius:8px; background:#000; object-fit:cover }
   :is(#welcome, #pairing) h3 { font-size:var(--fs-h); font-weight:600; margin:0 0 12px }
+  /* 컴퓨터 연결 화면(ADR 0134): 설정창과 같은 글자 단계, 머리 줄과 카드 묶음. 모바일에서는 화면 전체를 쓴다(mobile.css). */
+  #pairing { --fs-body:14px; --fs-title:17px; --fs-sub:13px; --fs-label:12px; --fs-input:14px; --control-h:38px; background:var(--work-bed); overflow:hidden }
+  #pairing[open] { display:flex; flex-direction:column }
+  #pairing > .pair-bar { flex:none; display:flex; align-items:center; justify-content:flex-start; gap:12px; padding:16px 20px; background:var(--panel); border-bottom:1px solid var(--line) }
+  #pairingTitle:focus { outline:none }
+  .pair-body { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding:16px 20px 22px }
+  .pair-lead, .pair-foot { margin:0; padding:0 6px; white-space:pre-line; line-height:1.55; color:var(--ink-soft) }
+  .pair-foot { font-size:var(--fs-sub) }
+  .pair-card { border-radius:14px; padding:4px 16px; background:var(--panel); box-shadow:var(--shadow-xs) }
+  .pair-step { display:flex; gap:12px; padding:12px 0 }
+  .pair-step + .pair-step { border-top:1px solid var(--line) }
+  .pair-step > svg { flex:none; margin-top:2px; color:var(--ink-soft) }
+  .pair-step b { display:block; font-weight:400; color:var(--ink) }
+  .pair-step p { margin:2px 0 0; font-size:var(--fs-sub); line-height:1.5; color:var(--ink-soft) }
+  #pairing #pairScan:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; height:var(--control-h); margin:2px 0 12px; background:var(--accent); color:var(--on-accent) }
+  .pair-card > .pair-video { margin:0 0 12px }
+  .pair-status { margin:0; padding:12px 14px; border-radius:14px; background:color-mix(in srgb, var(--accent) 16%, var(--panel)); color:var(--ink); line-height:1.5 }
+  .pair-status:empty { display:none }
+  .pair-status[data-kind=error] { background:var(--err-face) }
+  .pair-sec { display:flex; flex-direction:column; gap:6px }
+  #pairing h3 { margin:0; padding:0 6px; font-size:var(--fs-label); font-weight:600; line-height:1.35; color:var(--mute) }
+  #pairing #pairLink { padding:14px 16px }
+  #pairLink .notice { margin:0 0 10px; white-space:normal; color:var(--ink-soft) }
+  .pair-form { display:flex; gap:8px }
+  .pair-form input { flex:1 1 auto; min-width:0 }
+  .pair-form .control { flex:none }
   :is(#settings, #welcome, #pairing) .auto { white-space:normal; font-size:var(--fs-body); color:var(--ink); gap:8px }
   .set-list { margin:4px 0 0; padding-left:18px; color:var(--mute) }
   .set-list li { margin:2px 0 }
@@ -1572,19 +1598,27 @@
 </dialog>
 <!-- 모바일 릴레이 화면의 페어링(페어링한 컴퓨터가 없을 때만 뜬다). iPhone Safari 탭은 홈 화면 앱과 저장 공간이 따로라 설치 안내를, 그 밖에는 연결 링크 입력을 보인다. -->
 <dialog id="pairing" aria-labelledby="pairingTitle">
-  <header><h2 id="pairingTitle">{{t:web.pair.title}}</h2></header>
-  <div class="settings-cards">
-    <section id="pairLink" class="set-card">
-      <h3>{{t:web.pair.link_title}}</h3>
-      <p class="notice">{{t:web.pair.link_notice}}</p>
-      <form id="pairForm" class="peer-form">
-        <input id="pairInput" aria-label="{{t:web.pair.link_label}}" placeholder="https://…/#offer=…" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <button class="control" type="submit">{{t:web.pair.connect}}</button>
-      </form>
-      <div class="relay-actions"><button id="pairScan" class="control" type="button" hidden>{{t:web.pair.scan}}</button></div>
+  <header class="pair-bar"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg><h2 id="pairingTitle" tabindex="-1" autofocus>{{t:web.pair.title}}</h2></header>
+  <div class="pair-body">
+    <p class="pair-lead">{{t:web.pair.lead}}</p>
+    <section class="pair-card">
+      <div class="pair-step"><i data-icon="laptop" data-size="18"></i><div><b>{{t:web.pair.step1}}</b><p>{{t:web.pair.step1_detail}}</p></div></div>
+      <div class="pair-step"><i data-icon="qr-code" data-size="18"></i><div><b>{{t:web.pair.step2}}</b><p>{{t:web.pair.step2_detail}}</p></div></div>
+      <button id="pairScan" class="control" type="button" hidden><i data-icon="qr-code" data-size="16"></i><span>{{t:web.pair.scan}}</span></button>
       <video id="pairVideo" class="pair-video" playsinline muted hidden></video>
-      <p id="pairStatus" class="notice" role="status"></p>
     </section>
+    <p id="pairStatus" class="pair-status" role="status"></p>
+    <div class="pair-sec">
+      <h3>{{t:web.pair.link_title}}</h3>
+      <section id="pairLink" class="pair-card">
+        <p class="notice">{{t:web.pair.link_notice}}</p>
+        <form id="pairForm" class="pair-form">
+          <input id="pairInput" aria-label="{{t:web.pair.link_label}}" placeholder="{{t:web.pair.link_label}}" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="control" type="submit">{{t:web.pair.connect}}</button>
+        </form>
+      </section>
+    </div>
+    <p class="pair-foot">{{t:web.pair.foot}}</p>
   </div>
 </dialog>
 <section id="evidencePanel" role="dialog" aria-modal="false" aria-labelledby="evidenceTitle" hidden>
@@ -1761,6 +1795,7 @@ async function relayConnect() {
   } catch (e) {
     openDialog();
     $("#pairStatus").textContent = t("web.pair.storage_failed");
+    $("#pairStatus").dataset.kind = "error";
     return new Promise(() => {});
   }
 
@@ -1833,7 +1868,9 @@ async function relayConnect() {
     return new Promise((resolve) => {
       const status = $("#pairStatus"), video = $("#pairVideo"), scan = $("#pairScan");
       const submitBtn = $("#pairForm button[type=submit]"), inputEl = $("#pairInput");
-      status.textContent = message;
+      /** 상태 줄. 실패는 kind "error" 로 붉은 면, 나머지는 강조색 면. */
+      const say = (text, kind = "") => { status.textContent = text; status.dataset.kind = kind; };
+      say(message);
       let stopScan = null, busy = false, settled = false;
       const setBusy = (on) => { busy = on; if (submitBtn) submitBtn.disabled = on; inputEl.disabled = on; };
       setBusy(false);
@@ -1841,22 +1878,22 @@ async function relayConnect() {
         if (busy || settled) return;
         let offer = null;
         try { offer = await parseAndVerifyOffer(link); } catch {}
-        if (!offer?.code) { status.textContent = t("web.pair.bad_link"); return; }
+        if (!offer?.code) { say(t("web.pair.bad_link"), "error"); return; }
         setBusy(true);
-        status.textContent = t("web.pair.connecting", { name: offer.name || offer.sid.slice(0, 8) });
+        say(t("web.pair.connecting", { name: offer.name || offer.sid.slice(0, 8) }));
         let refused = false, pairedOffer = null;
         const relayFetch = start(offer, () => { refused = true; }, (paired) => { pairedOffer = paired; });
         try { await relayFetch(`${location.origin}/api/health`); }
         catch (e) {
           relayFetch.close?.();
           setBusy(false);
-          status.textContent = refused ? t("web.pair.refused") : t("web.pair.failed", { message: e.message });
+          say(refused ? t("web.pair.refused") : t("web.pair.failed", { message: e.message }), "error");
           return;
         }
         if (pairedOffer && !saveOffer(pairedOffer)) {
           relayFetch.close?.();
           setBusy(false);
-          status.textContent = t("web.pair.storage_failed");
+          say(t("web.pair.storage_failed"), "error");
           return;
         }
         settled = true;
@@ -1893,7 +1930,7 @@ async function relayConnect() {
         } catch (e) {
           if (stream) for (const track of stream.getTracks()) track.stop();
           stopScan?.();
-          status.textContent = t("web.pair.scan_failed", { message: e.message });
+          say(t("web.pair.scan_failed", { message: e.message }), "error");
         }
       };
       // QR 로 바로 연 링크는 한 번만 쓴다(해지 뒤 다시 뜬 창에서는 이미 쓴 코드다).

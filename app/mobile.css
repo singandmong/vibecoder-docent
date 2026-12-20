@@ -160,7 +160,12 @@
 
   /* 5. 모바일 설정창: 화면 전체 고정 높이 창 + 14px 정돈된 위계. 머리 줄은 #mobileTopBar 와 같은 기하(60px, 왼쪽 16px 로고, 제목, 오른쪽 12px 끝 36px 닫기)이고,
      그 아래 알약 탭 줄은 .settings-body 밖이라 본문이 스크롤돼도 제자리에 있다. */
-  #pairing { width:calc(100% - 20px); max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 24px); padding:0; margin-block:auto }
+  /* 컴퓨터 연결은 팝업이 아니라 화면 전체를 쓰는 첫 과정이다(ADR 0134). 머리 줄은 다른 화면의 로고와 제목 자리에 맞춘다. */
+  #pairing { --fs-title:15px; width:100%; max-width:none; height:var(--mobile-height, 100dvh); max-height:none; margin:0; border:0; border-radius:0; box-shadow:none }
+  #pairing > .pair-bar { gap:0; height:calc(60px + env(safe-area-inset-top, 0px)); padding:env(safe-area-inset-top, 0px) calc(12px + env(safe-area-inset-right, 0px)) 1px calc(16px + env(safe-area-inset-left, 0px)) }
+  #pairing > .pair-bar > .logo { margin-right:calc(30px - 11.4px) }
+  #pairing h2 { font-weight:400 }
+  #pairing .pair-body { padding:16px calc(16px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)) }
   /* 처음 안내도 화면 전체이고, 다음 버튼 줄은 맨 아래에 있다(ADR 0129 시안). */
   #welcome { width:100%; max-width:none; height:var(--mobile-height, 100dvh); max-height:none; margin:0; border:0; border-radius:0; box-shadow:none; padding-top:env(safe-area-inset-top, 0px) }
   #welcome[open] { display:flex; flex-direction:column }
