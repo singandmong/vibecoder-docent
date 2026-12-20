@@ -120,3 +120,4 @@
 - [0126 입력칸과 선택 상자도 알약](docs/decisions/0126-round-inputs-and-selects.md)
 - [0127 모바일 아래쪽 캡슐은 화면 위에 뜬다](docs/decisions/0127-floating-mobile-dock.md)
 - [0128 검색 버튼으로 여는 세션 검색칸, 아이콘 버튼 한 크기, 노란 macOS 앱 아이콘](docs/decisions/0128-search-toggle-one-button-size-and-yellow-app-icon.md)
+- [0129 1 세션, 2 작업, 3 대화 단계 이름, 모바일 헤더 경로와 경로 시트, 처음 안내 세 단계 장](docs/decisions/0129-step-names-path-sheet-and-steps-guide.md)

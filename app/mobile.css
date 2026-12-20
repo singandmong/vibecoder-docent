@@ -1,12 +1,35 @@
 /* Mobile web app shell (<=600px). Desktop retains its multi-pane workspace. */
-#mobileTopBar, #mobileNav { display:none }
+#mobileTopBar { display:none }
+/* 경로 시트(ADR 0129): 지금 칩을 누르면 화면 아래에 붙어 올라온다. 줄은 40px 원 아이콘, 위 12px 단계 이름, 아래 14px 제목(두 줄까지). 지금 줄은 색으로만 구분한다. */
+#pathSheet { position:fixed; inset:auto 0 0; box-sizing:border-box; width:100%; max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 48px); margin:0; padding:8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); border:0; border-radius:24px 24px 0 0; background:var(--pop-face); color:var(--ink); box-shadow:0 -8px 30px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .45)); overflow-y:auto; overscroll-behavior:contain }
+#pathSheet[open] { animation:sheetIn .24s cubic-bezier(.2, .8, .2, 1) both }
+#pathSheet::backdrop { background:rgb(0 0 0 / .45) }
+@keyframes sheetIn { from { transform:translateY(100%) } }
+.sheet-handle { display:block; width:36px; height:4px; margin:0 auto 10px; border-radius:2px; background:color-mix(in srgb, var(--ink) 25%, transparent) }
+#pathRows { display:flex; flex-direction:column; gap:4px }
+.path-row { display:flex; align-items:center; gap:14px; box-sizing:border-box; width:100%; min-height:64px; padding:10px 12px; border:0; border-radius:16px; background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer }
+.path-row.project { min-height:56px }
+.path-ico { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--btn-in); color:var(--ink) }
+.path-ico svg { width:18px; height:18px; display:block }
+.path-row.project .path-ico, .steps-project .path-ico { background:transparent; box-shadow:inset 0 0 0 1px var(--line) }
+.path-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px }
+.path-step { font-size:12px; line-height:1.4; color:var(--mute) }
+.path-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-size:14px; line-height:1.4 }
+.path-go { flex:none; width:16px; height:16px; color:var(--mute) }
+.path-rule { margin:4px 12px; border:0; border-top:1px solid var(--line) }
+.path-row.now { background:color-mix(in srgb, var(--accent) 14%, transparent) }
+.path-row.now .path-ico { background:var(--accent); color:var(--on-accent) }
+/* 라이트 테마의 노란 글자는 옅은 면 위 대비가 모자라 잉크색 굵게(check:palette 가 잰다). */
+.path-row.now .path-step { color:light-dark(var(--ink), var(--accent)); font-weight:600 }
+.path-row.now .path-title { font-weight:600 }
+@media (prefers-reduced-motion:reduce) { #pathSheet[open] { animation:none } }
 #connectionNotice { position:fixed; z-index:40; bottom:env(safe-area-inset-bottom, 0px); left:0; right:0; margin:0; padding:10px 16px; background:var(--soft); color:var(--ink); text-align:center; font-size:13px }
 @media (max-width:600px) {
   html { height:100%; overflow:hidden }
-  body, body.side-collapsed { height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto auto; background:var(--surface); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
+  body, body.side-collapsed { height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; background:var(--surface); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
 
-  /* 1. 상단 1줄 통합 모바일 헤더(52px): 좌측 로고/뒤로가기 + 현재 화면/세션 제목, 우측 컨텍스트 필터 + 햄버거 메뉴 */
-  #mobileTopBar { grid-row:1; grid-column:1; z-index:12; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; height:52px; min-height:52px; padding:0 12px 0 16px; background:var(--surface); border-bottom:1px solid var(--line) }
+  /* 1. 상단 1줄 통합 모바일 헤더(60px, ADR 0129): 세션 화면은 로고와 제목, 작업과 대화 화면은 위 단계 아이콘 버튼과 지금 칩(경로), 우측은 즐겨찾기, 검색, 메뉴 */
+  #mobileTopBar { grid-row:1; grid-column:1; z-index:12; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; height:60px; min-height:60px; padding:0 12px 0 16px; background:var(--surface); border-bottom:1px solid var(--line) }
   .mobile-top-lead { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0 }
   #mobileHomeBtn { flex:none; display:inline-flex; align-items:center; justify-content:flex-start; width:28px; height:40px; margin-left:-4px; padding:0 4px; border:0; border-radius:8px; background:none; color:var(--ink); cursor:pointer }
   #mobileHomeBtn .logo { display:block; width:11.4px; height:14.4px; animation:none }
@@ -15,6 +38,18 @@
   .mobile-top-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:400; line-height:1.3; color:var(--ink) }
   .mobile-top-tools { flex:none; display:flex; align-items:center; gap:6px }
   #mobileTopBar .icon-btn svg { width:16px; height:16px }
+  /* 경로: 위 단계 버튼은 36px 원, 사이는 14px 꺾쇠, 지금 칩은 남는 폭까지 줄어들고 내용보다 넓어지지 않는다. */
+  .mobile-path { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0 }
+  #mobileTopBar .path-up { width:36px; height:36px; background:var(--btn-face) }
+  .path-sep { flex:none; display:grid; place-items:center; color:var(--mute) }
+  .path-sep svg { width:14px; height:14px }
+  .path-now { flex:0 1 auto; min-width:0; display:inline-flex; align-items:center; gap:6px; box-sizing:border-box; height:36px; padding:0 10px 0 12px; border:0; border-radius:999px; background:transparent; box-shadow:inset 0 0 0 1px var(--line); color:var(--ink); font:inherit; font-size:15px; line-height:1.3; cursor:pointer }
+  .path-now svg { flex:none; width:16px; height:16px }
+  .path-now .path-down { width:14px; height:14px; color:var(--mute) }
+  .path-now[data-step="work"] .now-chat, .path-now[data-step="chat"] .now-work { display:none }
+  .path-now-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  /* 지금 칩도 위 단계 버튼처럼 누르는 자리를 위아래 6px 넓혀 48px 이고, 줄어도 44px 보다 좁아지지 않는다. */
+  .path-now { position:relative; min-width:44px } .path-now::before { content:""; position:absolute; inset:-6px 0 }
   .mobile-pill-btn { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 9px; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:999px; background:var(--btn-face); color:var(--ink-soft); font:inherit; font-size:12px; font-weight:500; line-height:1; cursor:pointer }
   .mobile-pill-btn svg { width:13px; height:13px; flex:none }
   .mobile-pill-btn[aria-pressed="true"] { background:var(--soft); border-color:var(--sel-line); color:var(--ink) }
@@ -28,19 +63,10 @@
   .mobile-menu-item.on { background:var(--soft); color:var(--accent-ink) }
   .mobile-menu-item.on svg { color:currentColor }
 
-  /* 2. 하단 플로팅 캡슐 아이콘 푸터: 세션, 작업 내용, 대화 3개 아이콘만 노출 */
-  #mobileNav { grid-row:4; grid-column:1; z-index:8; display:flex; justify-content:center; align-items:center; padding:6px 16px calc(8px + env(safe-area-inset-bottom, 0px)); background:transparent; pointer-events:none }
-  /* 캡슐은 화면 위에 떠 있고, 아래 화면 바탕이 끊기지 않게 각 스크롤 영역이 캡슐 높이만큼 아래 여백을 둔다. */
-  body { --mobile-nav-h:calc(68px + env(safe-area-inset-bottom, 0px)) }
-  .mobile-dock { display:inline-flex; pointer-events:auto; align-items:center; gap:18px; padding:4px 14px; border-radius:999px; background:light-dark(color-mix(in srgb, var(--panel) 94%, var(--muted)), color-mix(in srgb, var(--panel) 88%, var(--btn-in))); border:1px solid color-mix(in srgb, var(--line) 85%, transparent); box-shadow:0 6px 20px light-dark(rgb(0 0 0 / .07), rgb(0 0 0 / .32)); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px) }
-  #mobileNav button { position:relative; flex:none; display:grid; place-items:center; width:44px; height:44px; min-height:44px; border:0; border-radius:50%; padding:0; font:inherit; background:transparent; color:var(--mute); cursor:pointer; transition:background-color .18s, color .18s, transform .18s var(--spring) }
-  #mobileNav button svg { width:20px; height:20px; display:block }
-  #mobileNav button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); box-shadow:var(--shadow-xs) }
-  #mobileNav button[data-tip]:hover::after, #mobileNav button[data-tip]:focus-visible::after { display:none }
-  @media (prefers-reduced-motion:reduce) { #mobileNav button, .composer .explain-menu summary svg { transition:none } }
+  @media (prefers-reduced-motion:reduce) { .composer .explain-menu summary svg { transition:none } }
 
-  /* 3. 화면 전환 레이아웃 및 2줄 중복 서브헤더 제거(#mobileTopBar 한 줄로 통합) */
-  body > aside, body > main { grid-row:2 / -1; grid-column:1; min-height:0; width:100% }
+  /* 2. 화면 전환 레이아웃 및 2줄 중복 서브헤더 제거(#mobileTopBar 한 줄로 통합). 아래 버튼 바는 없고(ADR 0129) 세 화면은 화면 끝까지 닿는다. */
+  body > aside, body > main { grid-row:2; grid-column:1; min-height:0; width:100% }
   body:not([data-mobile-view="sessions"]) > aside { display:none }
   body[data-mobile-view="sessions"] > main { display:none }
   body.side-collapsed aside { overflow:hidden }
@@ -50,7 +76,7 @@
   aside .side-foot :is(.foot-version, .foot-author, .foot-github), aside .side-foot:not(:has(button:not([hidden]))) { display:none }
   #flowPane::before, #chatPane::before, #review::before { display:none }
 
-  /* 4. 모바일 웹앱 여백, 터치 규격, 보조 글자 위계(작업 중만 보기 등 1~2pt 축소)
+  /* 3. 모바일 웹앱 여백, 터치 규격, 보조 글자 위계(작업 중만 보기 등 1~2pt 축소)
      아이콘 버튼은 데스크톱과 같은 --tool(32px) 원이고, 누르는 자리만 사방 6px 넓혀 44px 이다(ADR 0128). */
   :root { --pin:36px; --side-pad:16px; --pick-fs:13px; --pick-h:38px }
   .icon-btn::before { content:""; position:absolute; inset:-6px }
@@ -89,17 +115,25 @@
   body > aside, body.side-collapsed aside { overflow-y:auto; overflow-x:hidden }
   #sessions { min-height:200px }
 
-  /* 5. 대화 화면 및 1행 프롬프트 창(좌측 꺾쇠 아이콘형 바로 질문 + 1줄 입력창 + 우측 전송) */
+  /* 4. 대화 화면 및 1행 프롬프트 창(좌측 꺾쇠 아이콘형 바로 질문 + 1줄 입력창 + 우측 전송). 입력창은 높이 56px, 글자 15px, 버튼 36px 이고(ADR 0129)
+     작업 화면에서는 같은 입력창이 작업 목록 아래에 붙어 세션 전체에 묻는다(placeHeaderTools). 목록은 입력창 위에서 끝나 가리지 않는다. */
   #log { padding:0 16px 18px; gap:20px; scrollbar-gutter:auto }
   #log > :first-child { margin-top:12px }
   .chat-toolbar { margin-bottom:-8px }
   .chat-sort-pill { height:26px; padding:0 10px; font-size:12px }
   .q { max-width:88%; border-radius:16px 16px 4px 16px; padding:9px 13px }
   #log .a, #log .thread-source { resize:none; max-width:100%; width:auto !important; height:auto !important; border-radius:14px }
-  #chatBody > footer { padding:6px 12px calc(8px + var(--mobile-nav-h)) }
-  #sessions { padding-bottom:calc(8px + var(--mobile-nav-h)) }
-  #flow { padding-bottom:calc(16px + var(--mobile-nav-h)) }
-  .composer { position:relative; flex-wrap:nowrap; align-items:flex-end; gap:4px; border-radius:22px; padding:4px 5px }
+  #askBar { padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) }
+  #sessions { padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px)) }
+  .composer { position:relative; flex-wrap:nowrap; align-items:flex-end; gap:4px; border-radius:28px; padding:9px }
+  /* 세션 화면의 현재 세션 카드 전체가 "지금 단계로 돌아가기" 버튼이다(ADR 0129). 버튼은 카드 뒤에 깔리고, 카드 글은 누름을 통과시키며 카드 안 버튼과 팝업만 제 누름을 받는다. */
+  .current-session { position:relative }
+  #currentOpen { display:block; position:absolute; inset:0; z-index:0; margin:0; padding:0; border:0; border-radius:inherit; background:transparent; box-shadow:none; cursor:pointer }
+  .current-session > :not(#currentOpen) { position:relative; z-index:1; pointer-events:none }
+  .current-session :is(button, a, summary, input, form, [popover]) { pointer-events:auto }
+  /* 작업 화면 카드 목록 맨 끝의 세션 전체 대화 열기(ADR 0129). */
+  #flow .flow-all { align-self:center; display:inline-flex; align-items:center; gap:6px; min-height:36px; margin:6px 0 2px; padding:0 16px; font-size:14px }
+  #flow .flow-all svg { flex:none; width:16px; height:16px }
   .composer .explain-menu { order:0; margin:0; flex:none }
   .composer .explain-menu .quick-label { display:none }
   .composer .explain-menu .quick-icon { display:grid; place-items:center }
@@ -108,18 +142,23 @@
   .composer .explain-menu[open] summary { background:var(--soft); color:var(--accent-ink) }
   .composer .explain-menu[open] summary svg { transform:rotate(45deg) }
   .explain-menu .chips { left:0; right:auto; bottom:calc(100% + 10px); max-width:calc(100vw - 32px) }
-  .composer textarea { order:1; flex:1 1 0; min-width:0; font-size:14px; height:36px; padding:7px 6px; line-height:22px; max-height:104px }
+  .composer textarea { order:1; flex:1 1 0; min-width:0; font-size:15px; height:36px; padding:7px 6px; line-height:22px; max-height:104px }
   .composer .send { order:2; flex:none; width:36px; height:36px }
   .composer .steer-btn { position:absolute; right:4px; bottom:calc(100% + 8px); z-index:6; height:32px; min-height:32px; padding:0 12px; margin:0; border-radius:999px; font-size:12px; box-shadow:var(--shadow-sm) }
   input, textarea, #filter { font-size:14px }
 
-  /* 6. 모바일 설정창: 화면 전체 고정 높이 창 + 14px 정돈된 위계. 머리 줄은 #mobileTopBar 와 같은 기하(52px, 왼쪽 16px 로고, 제목, 오른쪽 12px 끝 36px 닫기)이고,
+  /* 5. 모바일 설정창: 화면 전체 고정 높이 창 + 14px 정돈된 위계. 머리 줄은 #mobileTopBar 와 같은 기하(60px, 왼쪽 16px 로고, 제목, 오른쪽 12px 끝 36px 닫기)이고,
      그 아래 알약 탭 줄은 .settings-body 밖이라 본문이 스크롤돼도 제자리에 있다. */
   #pairing { width:calc(100% - 20px); max-width:none; max-height:calc(var(--mobile-height, 100dvh) - 24px); padding:0; margin-block:auto }
+  /* 처음 안내도 화면 전체이고, 다음 버튼 줄은 맨 아래에 있다(ADR 0129 시안). */
+  #welcome { width:100%; max-width:none; height:var(--mobile-height, 100dvh); max-height:none; margin:0; border:0; border-radius:0; box-shadow:none; padding-top:env(safe-area-inset-top, 0px) }
+  #welcome[open] { display:flex; flex-direction:column }
+  #welcome > .settings-cards { flex:1 0 auto }
+  #welcome .welcome-actions { padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px)) }
   #settings { --fs-body:14px; --fs-title:15px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; width:100%; max-width:none; height:var(--mobile-height, 100dvh); max-height:none; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; scrollbar-gutter:auto }
   #settings .settings-top { padding:env(safe-area-inset-top, 0px) 0 0; gap:0 }
-  /* 상단 바는 높이 52px 안에 아래선 1px 이 있어 내용 칸이 51px 이므로 머리 줄도 아래 1px 을 비워 세로 중심을 맞춘다. */
-  #settings .settings-bar { justify-content:flex-start; gap:0; height:52px; padding:0 calc(12px + env(safe-area-inset-right, 0px)) 1px calc(16px + env(safe-area-inset-left, 0px)) }
+  /* 상단 바는 높이 60px 안에 아래선 1px 이 있어 내용 칸이 59px 이므로 머리 줄도 아래 1px 을 비워 세로 중심을 맞춘다. */
+  #settings .settings-bar { justify-content:flex-start; gap:0; height:60px; padding:0 calc(12px + env(safe-area-inset-right, 0px)) 1px calc(16px + env(safe-area-inset-left, 0px)) }
   /* 로고에서 제목까지 30px = #mobileHomeBtn 폭 28px - 왼쪽 당김 4px + 앞줄 간격 6px. */
   #settings .settings-bar > .logo { display:block; margin-right:calc(30px - 11.4px); animation:none }
   #settings .settings-bar h2 { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400 }
@@ -140,7 +179,7 @@
   .session-pop { left:12px; right:12px; width:auto; max-height:min(60dvh, calc(var(--mobile-height, 100dvh) - var(--pop-top, 0px) - 12px)); overflow:auto }
   #evidencePanel { left:0; right:0; top:0; bottom:0; width:100%; max-width:none; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px) }
 
-  /* 7. 배운 내용 및 용어집 모바일 장폭 최적화 */
+  /* 6. 배운 내용 및 용어집 모바일 장폭 최적화 */
   #review { min-height:0; background:var(--work-bed) }
   #reviewBody { padding:14px 16px 20px }
   .wiki-tools { flex-wrap:wrap; gap:8px; margin-bottom:12px }
@@ -160,11 +199,8 @@
 
   /* 가상 키보드로 낮아진 화면(390x420 등)에서는 상하 크롬 여백을 줄여 여러 줄 입력창을 화면 안에 온전히 유지한다. */
   @media (max-height:480px) {
-    #mobileTopBar { height:46px; min-height:46px }
-    #chatBody > footer { padding:4px 10px calc(4px + var(--mobile-nav-h)) }
-    body { --mobile-nav-h:calc(56px + env(safe-area-inset-bottom, 0px)) }
+    #mobileTopBar { height:52px; min-height:52px }
+    #askBar { padding:4px 10px calc(4px + env(safe-area-inset-bottom, 0px)) }
     .composer textarea { max-height:84px }
-    #mobileNav { padding:2px 12px calc(4px + env(safe-area-inset-bottom, 0px)) }
-    .mobile-dock { padding:2px 4px }
   }
 }

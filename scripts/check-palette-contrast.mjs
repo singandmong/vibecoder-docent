@@ -101,6 +101,10 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	text("ink-soft(.q 안 --mute) on soft", one("ink-soft"), face("soft"), 4.5);
 	text("on-accent on accent", one("on-accent"), face("accent"), 4.5);
 	text("on-accent on accent-strong", one("on-accent"), face("accent-strong"), 4.5);
+	// 경로 시트 지금 줄(ADR 0129, mobile.css .path-row.now): 강조색 14% 면 위 단계 이름은 다크에서 강조색, 라이트에서 잉크색(노란 글자는 대비가 모자람)이고 제목은 잉크색이다.
+	const nowRow = face("pop-face").map((bg) => over(resolve("color-mix(in srgb, var(--accent) 14%, transparent)", env, dark), bg));
+	text(`경로 시트 지금 줄 단계 이름(${dark ? "accent" : "ink"})`, one(dark ? "accent" : "ink"), nowRow, 4.5);
+	text("ink on 경로 시트 지금 줄", one("ink"), nowRow, 4.5);
 	// 칩 글자: 옅은 면(다크는 어두운 틴트) 위 깊은 글자는 7 이상
 	for (const [kind, ink] of [["plan", "cp-ink"], ["result", "cr-ink"], ["question", "cq-ink"], ["current", "cc-ink"]]) chipInk = Math.min(chipInk, text(`${ink} on cat-${kind}`, one(ink), face(`cat-${kind}`), 7));
 	chipInk = Math.min(chipInk, text("errink on errfill", one("errink"), face("errfill"), 7));

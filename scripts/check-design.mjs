@@ -108,8 +108,8 @@ const RULES = [
 	{ name: "바로잡기 표시 중 정렬", rule: "composer.steer 에서 textarea, quickQuestion, steer, send 의 centerY 가 모두 1px 이내", pass: (m) => { const c = m.composer.steer; return spread([c.textarea.centerY, c.quickQuestion.centerY, c.steer.centerY, c.send.centerY]) <= 1; }, show: (m) => { const c = m.composer.steer; return [c.textarea, c.quickQuestion, c.steer, c.send].map((b) => b.centerY).join(", "); } },
 	{ name: "글자 굵기", rule: "weights 에서 body, headline, cardTitle 이 400 이고 heading 이 550 이고 boldLead 가 600", pass: (m) => { const w = m.weights; return w.body === 400 && w.headline === 400 && w.cardTitle === 400 && w.heading === 550 && w.boldLead === 600; }, show: (m) => { const w = m.weights; return `본문 ${w.body}, 결론 ${w.headline}, 카드 제목 ${w.cardTitle}, 소제목 ${w.heading}, 굵은 글씨 ${w.boldLead}`; } },
 	{ name: "모바일 화면 너비", rule: "mobile.samples 의 모든 항목에서 overflowPx 가 0 이하", pass: (m) => m.mobile.samples.every((s) => s.overflowPx <= 0), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view}: ${s.overflowPx}px`).join(", ") },
-	{ name: "모바일 터치와 입력 글자", rule: "mobile.minNavHeightPx 가 44 이상이고 mobile.inputFontPx 가 14", pass: (m) => m.mobile.minNavHeightPx >= 44 && m.mobile.inputFontPx === 14, show: (m) => `${m.mobile.minNavHeightPx}px, 입력 ${m.mobile.inputFontPx}px` },
-	{ name: "모바일 하단 탐색", rule: "mobile.samples 의 모든 항목에서 topBarVisible, singleHeaderRow, topToolsOrdered 가 모두 true, navIconOnlyCount 가 3, paneBottom 이 height 와 같고(바탕이 캡슐 뒤까지 이어짐) navTop 이 paneBottom 보다 위, navBottom 이 height 이하이고 sessionSettingsVisible 이 false", pass: (m) => m.mobile.samples.every((s) => s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.navIconOnlyCount === 3 && s.paneBottom === s.height && s.navTop < s.paneBottom && s.navBottom <= s.height && !s.sessionSettingsVisible), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} icons:${s.navIconOnlyCount} ${s.paneBottom}/${s.navTop}/${s.navBottom}px`).join(", ") },
+	{ name: "모바일 터치와 입력 글자", rule: "mobile.path.composerPx 가 56 이고 mobile.path.inputFontPx 가 15", pass: (m) => m.mobile.path?.composerPx === 56 && m.mobile.path.inputFontPx === 15, show: (m) => `입력창 ${m.mobile.path?.composerPx}px, 입력 ${m.mobile.path?.inputFontPx}px` },
+	{ name: "모바일 헤더 경로", rule: "mobile.samples 의 모든 항목에서 noBottomBar, topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk 가 모두 true, paneBottom 이 height 와 같고 sessionSettingsVisible 이 false. mobile.path 에서 chat.steps 가 \"project sessions work chat\", work.steps 가 \"project sessions work\", 둘 다 open, rowsOk, focusInside 가 true, bottomGap 이 0, radius 가 \"24px\", handle 이 \"36x4\", focusBack 과 focusHome 이 true, views 가 \"chat > work > sessions\"", pass: (m) => { const p = m.mobile.path, sheetOk = (s, steps) => s.steps === steps && s.open && s.rowsOk && s.focusInside && s.bottomGap === 0 && s.radius === "24px" && s.handle === "36x4"; return m.mobile.samples.every((s) => s.noBottomBar && s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.pathOk && s.hitOk && s.askOk && s.paneBottom === s.height && !s.sessionSettingsVisible) && !!p && sheetOk(p.chat, "project sessions work chat") && sheetOk(p.work, "project sessions work") && p.focusBack && p.focusHome && p.views === "chat > work > sessions"; }, show: (m) => `${m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} path:${s.pathOk} hit:${s.hitOk} ask:${s.askOk} ${s.paneBottom}px`).join(", ")}; 시트 ${JSON.stringify(m.mobile.path)}` },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
 	{ name: "설정창 고정 높이와 아이콘", rule: "layout 의 모든 크기에서 settingsHeightSpreadPx 와 settingsTopSpreadPx 가 0.5 이하이고 settingsIconCount 가 12 이상", pass: (m) => m.layout.every((s) => s.settingsHeightSpreadPx <= 0.5 && s.settingsTopSpreadPx <= 0.5 && s.settingsIconCount >= 12), show: (m) => m.layout.map((s) => `${s.size} Δh:${s.settingsHeightSpreadPx}px Δy:${s.settingsTopSpreadPx}px icons:${s.settingsIconCount}`).join(", ") },
 	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, stacked 가 true, glossWidthPx 가 280 이상, termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.stacked && r.glossWidthPx >= 280 && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
@@ -238,7 +238,9 @@ async function layoutMeasure(side) {
 
 	// 사이드바(220px)와 목록 설정 팝오버. 한 화면 배치(600px 이하)에서는 세션 화면으로 넘어가 팝오버만 잰다.
 	const mobile = matchMedia("(max-width:600px)").matches;
-	if (mobile) $('#mobileNav [data-view="sessions"]').click();
+	// 모바일 화면 이동은 보이는 버튼만 누른다(숨은 버튼을 누르면 사용자가 못 가는 길을 재게 된다).
+	const tap = (s) => { const el = $(s); if (!el?.offsetParent) throw new Error(`보이지 않는 버튼을 누르려 함: ${s}`); el.click(); };
+	if (mobile) tap("#pathSessions");
 	if (side) {
 		out.sidebar = [];
 		document.body.style.setProperty("--side-size", "220px");
@@ -267,7 +269,8 @@ async function layoutMeasure(side) {
 	}
 	$(mobile ? "#mobileSearchBtn" : "#searchToggle").click();
 	if (side) document.body.style.removeProperty("--side-size");
-	if (mobile) $('#mobileNav [data-view="chat"]').click();
+	// 현재 세션 카드(카드 전체가 버튼)를 누르면 열려 있던 대화로 돌아간다(ADR 0129).
+	if (mobile) tap("#currentOpen");
 
 	// 설정창 탭 6개: 이름 잘림, 고른 탭이 탭 줄 안에 보임, 설정창과 문서 가로 넘침, 칸마다 버튼과 선택창 글 잘림, 탭 전환과 펼침에도 창 외곽 높이와 위치가 고정됨
 	$(mobile ? "#mobileSettings" : "#settingsBtn").click();
@@ -335,8 +338,9 @@ async function connect(url) {
 	};
 	await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error("Chrome 에 연결하지 못했어요.")); });
 	const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+	// userGesture: 화면에서 누른 것처럼 사용자 동작으로 친다(휴대폰 뒤로 항목은 사용자 동작 안에서만 쌓인다, ADR 0129).
 	const evaluate = async (expression) => {
-		const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+		const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
 		if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
 		return result.result.value;
 	};
@@ -387,7 +391,7 @@ async function main() {
 			await delay(1_000);
 			const lang = await tab.evaluate("document.documentElement.lang");
 			if (lang !== LANGUAGE) throw new Error(`화면 언어가 ${LANGUAGE} 가 아니라 ${lang} 예요.`);
-			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); localStorage.setItem("docent.welcomeDone", "1"); location.reload(); } catch {}`);
+			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); localStorage.setItem("docent.welcomeDone", "1"); localStorage.setItem("docent.stepsGuideDone", "1"); location.reload(); } catch {}`);
 			await until(() => tab.evaluate(`!!document.querySelector(".sess")`), "세션 목록");
 			await tab.evaluate(`document.querySelector(".sess").click()`);
 			await until(() => tab.evaluate(`!!document.querySelector("#sessionThreadBtn") && !document.querySelector("#sessionThreadBtn").closest("[hidden]")`), "세션 열기");
@@ -395,14 +399,15 @@ async function main() {
 			await until(() => tab.evaluate(`!document.querySelector("#q").disabled && !document.querySelector("#chatBody").closest("[hidden]")`), "대화 입력창");
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 			await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
-			await tab.evaluate(`document.querySelector('#mobileNav [data-view="sessions"]').click()`);
+			// 모바일 화면 이동은 보이는 버튼만 누른다(ADR 0129).
+			await tab.evaluate(`window.tap = (s) => { const el = document.querySelector(s); if (!el?.offsetParent) throw new Error("보이지 않는 버튼을 누르려 함: " + s + " (화면 " + document.body.dataset.mobileView + ", " + innerWidth + "x" + innerHeight + ")"); el.click(); }; tap("#pathSessions")`);
 			const auxFontOk = await tab.evaluate(`(() => {
 				const switches = [...document.querySelectorAll(".sess-switch")];
 				return switches.length > 0 && switches.every((sw) => getComputedStyle(sw).fontSize === "12px");
 			})()`);
 			if (!auxFontOk) throw new Error("모바일 보조 스위치(작업 중만 보기) 글자 크기가 12px 이 아니에요.");
 			if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-390x844-sessions.webp`);
-			await tab.evaluate(`document.querySelector('#mobileNav [data-view="chat"]').click()`);
+			await tab.evaluate(`tap("#currentOpen")`);
 			await until(() => tab.evaluate(`document.querySelectorAll("#log .q").length === 4 && document.querySelectorAll("#log .a .ex > *").length >= 4`), "최신순 첫 묶음 문답 4개");
 			const chatFeed = await tab.evaluate(`(async () => {
 				const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -458,7 +463,8 @@ async function main() {
 			await tab.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
 			await tab.evaluate(`
 				if (document.body.classList.contains("side-collapsed")) document.querySelector("#sideToggle").click();
-				document.querySelector("#sessionThreadBtn").click();
+				// 세션 전체 대화가 이미 열려 있으면 버튼이 숨어 있다. 보일 때만 누른다.
+				if (document.querySelector("#sessionThreadBtn").offsetParent) document.querySelector("#sessionThreadBtn").click();
 				document.querySelector("#log").replaceChildren();
 			`);
 			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
@@ -483,21 +489,77 @@ async function main() {
 				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 				await delay(150);
 				for (const view of ["sessions", "work", "chat"]) {
-					await tab.evaluate(`document.querySelector('#mobileNav [data-view="${view}"]').click()`);
+					// 세션은 헤더의 세션 버튼, 작업과 대화는 현재 세션 카드로 돌아간 뒤 헤더 작업 버튼이나 작업 목록 끝의 세션 전체 대화 버튼(ADR 0129). 아래 버튼 바는 없다.
+					await tab.evaluate(`(() => {
+						const at = () => document.body.dataset.mobileView;
+						if (${JSON.stringify(view)} === "sessions") { tap("#pathSessions"); return; }
+						if (at() === "sessions") tap("#currentOpen");
+						if (${JSON.stringify(view)} === "work" && at() === "chat") tap("#pathWork");
+						if (${JSON.stringify(view)} === "chat" && at() === "work") tap("#flow .flow-all");
+					})()`);
+					await delay(60);
 					const sample = await tab.evaluate(`(() => {
-						const view = document.body.dataset.mobileView;
-						const pane = document.querySelector(view === "sessions" ? "aside" : "main").getBoundingClientRect();
-						const nav = document.querySelector("#mobileNav").getBoundingClientRect();
-						const topBar = document.querySelector("#mobileTopBar");
-						const home = document.querySelector("#mobileHomeBtn"), title = document.querySelector("#mobileTitle"), menuBtn = document.querySelector("#mobileMenu > summary");
-						const topBarVisible = !!topBar && topBar.getBoundingClientRect().height >= 46 && !!home?.offsetParent && !!title?.offsetParent && title.textContent.trim() !== "" && !!menuBtn?.offsetParent;
-						const singleHeaderRow = !document.querySelector("#flowPane > .pane-title")?.offsetParent && !document.querySelector("#chatPane > .chat-head")?.offsetParent && !document.querySelector("#review > .review-head")?.offsetParent;
-						const topToolsOrdered = topBarVisible && home.getBoundingClientRect().right <= title.getBoundingClientRect().left + 1 && title.getBoundingClientRect().right <= menuBtn.getBoundingClientRect().left + 1;
-						const navBtns = [...document.querySelectorAll("#mobileNav button")];
-						const navIconOnlyCount = navBtns.filter((b) => b.textContent.trim() === "" && !!b.querySelector("svg[data-kubai]") && !!b.getAttribute("aria-label")).length;
-						return { width: innerWidth, height: innerHeight, view, overflowPx: document.documentElement.scrollWidth - innerWidth, paneBottom: Math.round(pane.bottom), navTop: Math.round(nav.top), navBottom: Math.round(nav.bottom), topBarVisible, singleHeaderRow, topToolsOrdered, navIconOnlyCount, sessionSettingsVisible: !!document.querySelector("#settingsBtn").offsetParent };
+						const view = document.body.dataset.mobileView, $ = (s) => document.querySelector(s), rect = (el) => el.getBoundingClientRect();
+						const pane = rect($(view === "sessions" ? "aside" : "main"));
+						const topBar = $("#mobileTopBar"), menuBtn = $("#mobileMenu > summary"), barH = rect(topBar).height;
+						const lead = view === "sessions" ? [$("#mobileHomeBtn"), $("#mobileTitle")] : [...document.querySelectorAll("#mobilePath > :not([hidden])")];
+						const leadShown = lead.every((el) => !!el.offsetParent) && (view !== "sessions" || $("#mobileTitle").textContent.trim() !== "");
+						// 세션 화면은 로고와 제목, 작업은 [세션] > [지금 칩], 대화는 [세션] > [작업] > [지금 칩]. 위 단계 버튼은 36px 원 아이콘(이름은 aria-label), 지금 칩은 36px 한 줄 15px 에 aria-haspopup.
+						const ups = [...document.querySelectorAll("#mobilePath .path-up")].filter((b) => b.offsetParent);
+						const now = $("#pathNow"), nowTitle = $("#pathNowTitle");
+						const pathOk = view === "sessions" ? !$("#mobilePath").offsetParent && !!$("#mobileHomeBtn").offsetParent
+							: ups.length === (view === "chat" ? 2 : 1) && ups.every((b) => Math.round(rect(b).height) === 36 && Math.round(rect(b).width) === 36 && b.textContent.trim() === "" && !!b.querySelector("svg[data-kubai]") && !!b.getAttribute("aria-label"))
+								&& !!now.offsetParent && Math.round(rect(now).height) === 36 && getComputedStyle(now).fontSize === "15px" && now.getAttribute("aria-haspopup") === "dialog" && now.getAttribute("aria-expanded") === "false"
+								&& nowTitle.textContent.trim() !== "" && Math.round(rect(nowTitle).height) <= 20 && rect(now).right <= rect(menuBtn).left + 1;
+						// 경로 버튼(위 단계 버튼, 지금 칩)의 누르는 자리: 가운데에서 상하좌우 21.5px(44px 정사각) 안의 점이 모두 그 버튼에 닿는다(::before 로 넓힌 자리 포함).
+						const hit44 = (b) => { const r = rect(b), cx = r.left + r.width / 2, cy = r.top + r.height / 2; return [[0, 0], [-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5], [-21.5, -21.5], [21.5, 21.5]].every(([dx, dy]) => document.elementFromPoint(cx + dx, cy + dy)?.closest("button") === b); };
+						const hitOk = view === "sessions" || [...ups, now].every(hit44);
+						const topBarVisible = barH >= 52 && (innerHeight <= 480 || Math.round(barH) === 60) && leadShown && !!menuBtn.offsetParent;
+						const singleHeaderRow = !$("#flowPane > .pane-title")?.offsetParent && !$("#chatPane > .chat-head")?.offsetParent && !$("#review > .review-head")?.offsetParent;
+						const topToolsOrdered = topBarVisible && lead.every((el, i) => !i || rect(lead[i - 1]).right <= rect(el).left + 1) && rect(lead.at(-1)).right <= rect(menuBtn).left + 1;
+						// 작업 화면은 같은 입력창이 목록 아래에 붙고(세션 전체에 묻기) 카드 목록은 그 위에서 끝난다.
+						const bar = $("#askBar"), flow = $("#flow");
+						// 작업 목록 맨 끝에는 세션 전체 대화를 여는 보이는 알약 버튼(36px 이상)이 있다.
+						const all = $("#flow .flow-all");
+						const askOk = view === "sessions" || (!!bar.offsetParent && rect(bar).bottom <= innerHeight + 0.5 && bar.parentElement === $(view === "work" ? "#flowPane" : "#chatBody") && (view !== "work" || (rect(flow).bottom <= rect(bar).top + 0.5 && !!all?.offsetParent && flow.lastElementChild === all && rect(all).height >= 36)));
+						return { width: innerWidth, height: innerHeight, view, overflowPx: document.documentElement.scrollWidth - innerWidth, paneBottom: Math.round(pane.bottom), noBottomBar: !$("#mobileNav") && !$(".mobile-dock"), topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk, sessionSettingsVisible: !!$("#settingsBtn").offsetParent };
 					})()`);
 					metrics.mobile.samples.push(sample);
+				}
+				if (width === 390 && height === 844) {
+					// 경로 시트와 휴대폰 뒤로(ADR 0129): 대화와 작업 화면에서 지금 칩을 눌러 연 시트의 모양, 닫으면 초점이 칩으로 돌아옴, 뒤로 두 번에 대화, 작업, 세션 순으로 올라감.
+					metrics.mobile.path = await tab.evaluate(`(async () => {
+						const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), rect = (el) => el.getBoundingClientRect();
+						const input = $("#q"), form = $("#form");
+						const composerPx = Math.round(rect(form).height), inputFontPx = parseFloat(getComputedStyle(input).fontSize);
+						const sheet = $("#pathSheet"), now = $("#pathNow");
+						const look = () => {
+							const rows = [...sheet.querySelectorAll(".path-row")], cs = getComputedStyle(sheet), handle = rect(sheet.querySelector(".sheet-handle"));
+							const last = rows.at(-1), steps = rows.map((r) => r.classList[1]).join(" ");
+							const rowsOk = rows.every((r, i) => rect(r).height >= (i ? 64 : 56) && Math.round(rect(r.querySelector(".path-ico")).width) === 40 && getComputedStyle(r.querySelector(".path-step")).fontSize === "12px" && getComputedStyle(r.querySelector(".path-title")).fontSize === "14px" && r.querySelector(".path-title").textContent.trim() !== "")
+								&& rows.slice(0, -1).every((r) => !r.matches(".now") && !!r.querySelector(".path-go")) && last.matches(".now") && last.getAttribute("aria-current") === "step" && !last.querySelector(".path-go")
+								&& rows.slice(1).every((r, i) => r.querySelector(".path-step").dataset.num === String(i + 1)) && !rows[0].querySelector(".path-step").dataset.num;
+							return { open: sheet.open && now.getAttribute("aria-expanded") === "true", steps, rowsOk, bottomGap: Math.round(innerHeight - rect(sheet).bottom), radius: cs.borderTopLeftRadius, handle: Math.round(handle.width) + "x" + Math.round(handle.height), focusInside: sheet.contains(document.activeElement) };
+						};
+						tap("#pathNow"); await wait(80);
+						const chat = look();
+						sheet.close(); await wait(40);
+						const focusBack = document.activeElement === now && now.getAttribute("aria-expanded") === "false";
+						tap("#pathWork"); await wait(80);
+						tap("#pathNow"); await wait(80);
+						const work = look();
+						// 세션 줄로 세션 화면에 가면 지금 칩이 숨으므로 초점은 헤더 로고로 간다.
+						sheet.querySelector(".path-row.sessions").click(); await wait(80);
+						const focusHome = document.body.dataset.mobileView === "sessions" && document.activeElement === $("#mobileHomeBtn");
+						await wait(200);
+						tap("#currentOpen"); await wait(80);
+						tap("#flow .flow-all"); await wait(200);
+						// 뒤로 두 번: 대화, 작업, 세션. 앞으로 가기로 다시 올라선 항목이 남으므로 뒤로마다 기다린다.
+						const views = [document.body.dataset.mobileView];
+						for (let i = 0; i < 2; i++) { history.back(); await wait(300); views.push(document.body.dataset.mobileView); }
+						tap("#currentOpen"); await wait(80); tap("#flow .flow-all"); await wait(80);
+						return { composerPx, inputFontPx, chat, work, focusBack, focusHome, views: views.join(" > ") };
+					})()`);
 				}
 				if (width === 390 && height === 844) {
 					metrics.mobile.review = await tab.evaluate(`(async () => {
@@ -523,7 +585,7 @@ async function main() {
 						const glossWidthPx = gr ? Math.round(gr.width) : 0;
 						const overflowPx = document.documentElement.scrollWidth - innerWidth;
 						if (injected) entry.remove();
-						document.querySelector('#mobileNav [data-view="chat"]').click();
+						document.querySelector("#mobileBackBtn").click();
 						await wait(100);
 						const td = document.createElement("dialog"); td.id = "termDialog";
 						const th = document.createElement("h2"); th.textContent = "WebSocket";
@@ -540,7 +602,7 @@ async function main() {
 					const input = document.querySelector("#q");
 					input.value = ${JSON.stringify(SAMPLE.multi)}; input.dispatchEvent(new Event("input", { bubbles: true }));
 					const box = document.querySelector("#form").getBoundingClientRect();
-					return { minNavHeightPx: Math.min(...[...document.querySelectorAll("#mobileNav button")].map(b => b.getBoundingClientRect().height)), inputFontPx: parseFloat(getComputedStyle(input).fontSize), keyboard: { viewportWidth: innerWidth, viewportHeight: innerHeight, composerTop: box.top, composerBottom: box.bottom, composerLeft: box.left, composerRight: box.right } };
+					return { keyboard: { viewportWidth: innerWidth, viewportHeight: innerHeight, composerTop: box.top, composerBottom: box.bottom, composerLeft: box.left, composerRight: box.right } };
 				})()`));
 			}
 			return metrics;

@@ -1,10 +1,3 @@
-const nav = document.querySelector("#mobileNav");
-export function mobileView(view) {
-  document.body.dataset.mobileView = view;
-  for (const button of nav.querySelectorAll("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
-}
-mobileView("sessions");
-
 // Only viewport geometry is shared with mobile layout, never an extra session stream.
 const viewport = window.visualViewport;
 function resizeViewport() {

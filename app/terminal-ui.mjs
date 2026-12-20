@@ -355,7 +355,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 		return conversationOptions().map((option) => {
 			const card = option.card;
 			const display = card ? cardDisplay(option.answer, option.label) : { title: option.label, summary: "" };
-			const badge = option.kind === "all" ? "전체" : card ? CATEGORY[card.sub] || "작업 내용" : "저장";
+			const badge = option.kind === "all" ? "전체" : card ? CATEGORY[card.sub] || "작업" : "저장";
 			const auto = card?.ask ? client.autoJob(card.ask.requestId) : null;
 			const status = client.active?.thread === option.thread ? { role: "warning", text: `${MARKS.busy} 설명 중` }
 				: auto && !auto.outcome ? { role: "warning", text: `${MARKS.wait} ${auto.stage === "queued" ? "설명 대기" : "미리 설명 중"}` }
@@ -640,7 +640,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 	function threadHeading() {
 		const option = conversationOptions().find((entry) => entry.thread === state.thread);
 		const card = option?.card;
-		const badge = !state.thread ? "전체" : card ? CATEGORY[card.sub] || "작업 내용" : "저장";
+		const badge = !state.thread ? "전체" : card ? CATEGORY[card.sub] || "작업" : "저장";
 		const title = !state.thread ? "세션 전체 대화" : card ? cardDisplay(option.answer, option.label).title : state.focus?.label || option?.label || "선택한 대화";
 		const star = (state.favorites ?? []).some((entry) => entry.thread === state.thread) ? ` ${theme.span("label", MARKS.star)}` : "";
 		const hint = width() >= 70 ? "  Esc 대화 목록 • Ctrl+F 즐겨찾기" : "  Esc 목록";
