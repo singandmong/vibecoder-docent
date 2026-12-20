@@ -7,7 +7,8 @@
 @keyframes sheetIn { from { transform:translateY(100%) } }
 .sheet-handle { display:block; width:36px; height:4px; margin:0 auto 10px; border-radius:2px; background:color-mix(in srgb, var(--ink) 25%, transparent) }
 #pathRows { display:flex; flex-direction:column; gap:4px }
-.path-row { display:flex; align-items:center; gap:14px; box-sizing:border-box; width:100%; min-height:64px; padding:10px 12px; border:0; border-radius:16px; background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer }
+/* 경로 시트는 나무 모양이다(ADR 0133): 아래 단계일수록 12px 씩 들여 쓰고, 펼쳐진 윗단계 줄은 아래 꺾쇠를 단다. 번호와 잇는 선은 없다. */
+.path-row { display:flex; align-items:center; gap:14px; box-sizing:border-box; margin-left:calc(var(--lv, 0) * 12px); min-height:64px; padding:10px 12px; border:0; border-radius:16px; background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer }
 .path-row.project { min-height:56px }
 .path-ico { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--btn-in); color:var(--ink) }
 .path-ico svg { width:18px; height:18px; display:block }
@@ -17,7 +18,6 @@
 .path-step { font-size:12px; line-height:1.4; color:var(--mute) }
 .path-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-size:14px; line-height:1.4 }
 .path-go { flex:none; width:16px; height:16px; color:var(--mute) }
-.path-rule { margin:4px 12px; border:0; border-top:1px solid var(--line) }
 .path-row.now { background:color-mix(in srgb, var(--accent) 14%, transparent) }
 .path-row.now .path-ico { background:var(--accent); color:var(--on-accent) }
 /* 라이트 테마의 노란 글자는 옅은 면 위 대비가 모자라 잉크색 굵게(check:palette 가 잰다). */

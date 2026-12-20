@@ -902,7 +902,7 @@
   .ev .icon-btn.card-more svg { transition:transform .15s } .ev.expanded .card-more svg { transform:rotate(180deg) }
   #flow.fav-only .ev:not(.fav) { display:none }
   /* 세션, 작업 내용, 대화 세 공간: 세션은 그림자, 작업 내용은 옅은 배경, 대화는 흰 바탕 */
-  body { transition:grid-template-columns .3s ease }
+  body { transition:grid-template-columns .32s cubic-bezier(.2, .8, .2, 1) }
   /* 세션과 작업 내용 창 오른쪽 그림자는 아주 옅게, 맨 위 40px 띠 아래에서만 그린다. 그래서 띠는 세 창 위로 끊기지 않는 한 줄이다(ADR 0110). 접힌 사이드바는 로고 말풍선이 오른쪽으로 나가므로 자르지 않는다. */
   :root { --pane-clip:polygon(0 0, 100% 0, 100% var(--bar-top), calc(100% + 40px) var(--bar-top), calc(100% + 40px) 100%, 0 100%) }
   aside { position:relative; z-index:6; border-right:0; box-shadow:1px 0 0 var(--line), var(--pane-shadow); clip-path:var(--pane-clip) }
@@ -910,6 +910,13 @@
   body.side-collapsed aside { clip-path:none; box-shadow:none }
   body.side-collapsed aside::after { content:""; position:absolute; top:var(--bar-top); right:0; bottom:0; width:1px; background:var(--line); pointer-events:none }
   body.side-collapsed { grid-template-columns:64px minmax(0, 1fr) }
+  /* 세션 칸을 접고 펴는 움직임(ADR 0133). 접는 동안(side-folding)은 목록을 제 너비로 둔 채 흐리게 하고 칸만 좁혀, 작업 칸이 왼쪽으로 밀려 들어오게 한다. 다 좁아진 뒤 접힌 모양(side-collapsed)이 된다. 펼 때는 칸이 넓어진 뒤 목록이 나타난다. */
+  body.side-folding { grid-template-columns:64px minmax(0, 1fr) }
+  body.side-folding aside > :not(h1, .resizer) { width:var(--side-from); opacity:0; transition:opacity .16s ease }
+  body.side-folding aside .resizer { display:none }
+  body.side-unfolding aside > :not(h1, .resizer) { width:var(--side-from, auto) }
+  body.side-unfolding aside > :not(h1, .resizer), body.side-collapsed .filter-row { animation:side-in .32s ease both }
+  @keyframes side-in { from, 40% { opacity:0 } }
   body.side-collapsed aside { overflow:visible }
   body.side-collapsed aside h1 { justify-content:center; padding:0 }
   body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #drillBar, body.side-collapsed #sessions { display:none }
@@ -962,7 +969,7 @@
   .chat-body { flex:1; min-height:0; display:flex; flex-direction:column }
   .chat-body.enter { animation:chatIn .32s ease both }
   @keyframes chatIn { from { opacity:0; transform:translateX(28px) } to { opacity:1; transform:none } }
-  @media (prefers-reduced-motion:reduce) { body, #workspace { transition:none } .chat-body.enter, #evidencePanel, .typing-dots i { animation:none } .typing-dots i { opacity:.6 } }
+  @media (prefers-reduced-motion:reduce) { body, #workspace { transition:none } body.side-collapsed .filter-row { animation:none } .chat-body.enter, #evidencePanel, .typing-dots i { animation:none } .typing-dots i { opacity:.6 } }
   @media (min-width:1001px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
   @media (max-width:1000px) {
     /* 위아래 배치: 두 칸 사이 경계를 위아래로 끌어 작업 내용 높이를 정한다. 대화 칸은 160px 이상 남긴다. */
@@ -4672,9 +4679,24 @@ $("#threadClose").onclick = closeThread;
 $("#sessionThreadBtn").onclick = () => { if (current) openThread(null); };
 for (const input of document.querySelectorAll('#favFilter input')) input.onchange = () => setFavOnly(input.value === "fav");
 for (const b of document.querySelectorAll(".star")) b.innerHTML = STAR_SVG;
-/** save 가 거짓이면(세션을 골라 저절로 접을 때) 기기에 기억한 펼침 선택을 바꾸지 않는다. */
+/**
+ * save 가 거짓이면(세션을 골라 저절로 접을 때) 기기에 기억한 펼침 선택을 바꾸지 않는다.
+ * 컴퓨터 폭에서 상태가 바뀌면 움직임을 보인다(ADR 0133): 접을 때는 칸이 다 좁아진 뒤에 접힌 모양으로 바꾸고, 펼 때는 바로 편 모양으로 바꾼 뒤 목록이 나타나게 한다.
+ */
+let sideTimer = 0, sideLive = false;
 function setSide(collapsed, save = true) {
-  document.body.classList.toggle("side-collapsed", collapsed);
+  const cl = document.body.classList, was = cl.contains("side-collapsed") || cl.contains("side-folding");
+  const move = sideLive && was !== collapsed && !phoneWidth.matches && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+  sideLive = true;
+  clearTimeout(sideTimer); cl.remove("side-folding", "side-unfolding");
+  if (move && collapsed) {
+    document.body.style.setProperty("--side-from", `${$("aside").offsetWidth}px`);
+    cl.add("side-folding");
+    sideTimer = setTimeout(() => { cl.remove("side-folding"); cl.add("side-collapsed"); }, 320);
+  } else {
+    cl.toggle("side-collapsed", collapsed);
+    if (move) { cl.add("side-unfolding"); sideTimer = setTimeout(() => cl.remove("side-unfolding"), 320); }
+  }
   // 사이드바를 접으면 처음 로고 애니메이션은 끝난 것으로 친다(다시 펴도 다시 나오지 않는다, ADR 0130).
   if (collapsed) document.documentElement.classList.remove("logo-intro");
   const b = $("#sideToggle"), label = collapsed ? t("web.side.expand") : t("web.side.collapse");
@@ -4771,23 +4793,17 @@ $("#homeBtn").onclick = $("#mobileHomeBtn").onclick = () => {
   else if (current && phoneWidth.matches) mobileView("work");
 };
 /**
- * 데스크톱(601px 이상)에서 세션 목록의 세션을 누르면 세션 칸을 접어 작업 칸이 넓게 보인다(ADR 0130). 접힌 칸은 #sideToggle 로 다시 편다.
- * 저절로 접힌 뒤 사용자가 직접 펴면 이 탭에서는 더 접지 않는다(sessionStorage, 탭이나 앱을 새로 열면 다시 접는다).
+ * 데스크톱(601px 이상)에서 세션 목록의 세션을 누르면 세션 칸을 접어 작업 칸이 왼쪽으로 밀려 들어온다(ADR 0130, 0133). 접힌 칸은 #sideToggle 로 다시 편다.
+ * 직접 편 뒤에도 세션을 고르면 다시 접는다. 고르면 접힌다는 규칙이 늘 같아야 좌에서 우로 가는 순서가 읽힌다.
  */
-let sideAutoFolded = false;
 function foldSideAfterPick() {
   if (phoneWidth.matches || document.body.classList.contains("side-collapsed")) return;
-  try { if (sessionStorage.getItem("docent.sideKeepOpen")) return; } catch {}
   // 키보드로 고른 경우 초점이 접혀 숨는 세션 칸 안에 있으므로, 다시 펴는 버튼으로 옮긴다(초점이 BODY 로 사라지지 않게).
   const inSide = $("aside").contains(document.activeElement) && document.activeElement !== $("#sideToggle");
-  setSide(true, false); sideAutoFolded = true;
+  setSide(true, false);
   if (inSide) $("#sideToggle").focus({ preventScroll: true });
 }
-$("#sideToggle").onclick = () => {
-  const open = document.body.classList.contains("side-collapsed");
-  if (open && sideAutoFolded) try { sessionStorage.setItem("docent.sideKeepOpen", "1"); } catch {}
-  setSide(!open);
-};
+$("#sideToggle").onclick = () => setSide(!document.body.classList.contains("side-collapsed"));
 // 기기에 기억한 선택이 없으면 좁은 화면에서는 세션 목록을 접은 채로 연다.
 setSide(saved("side") === "0" || (saved("side") === null && window.innerWidth <= 560));
 // 창이 좁아지면 펼친 목록을 접어 본문이 찌그러지지 않게 한다.
@@ -4902,7 +4918,7 @@ $("#pathWork").onclick = () => closeThread();
 $("#currentOpen").onclick = () => { if (current) showChat(); };
 
 /**
- * 경로 시트(ADR 0129): 프로젝트, 1 세션, 2 작업, 3 대화 가운데 지금 단계까지 줄로 보인다. 지금 줄은 색으로만 구분하고(aria-current) 누르면 닫기만 한다.
+ * 경로 시트(ADR 0129, 0133): 프로젝트, 세션, 작업, 대화 가운데 지금 단계까지를 나무 모양으로 보인다. 아래 단계일수록 조금씩 들여 쓰고, 펼쳐진 윗단계 줄은 아래 꺾쇠를 단다. 지금 줄은 색으로만 구분하고(aria-current) 누르면 닫기만 한다.
  * 프로젝트 줄과 세션 줄은 세션 화면, 작업 줄은 작업 화면으로 간다. 바깥(어두운 뒤 배경), Esc, 뒤로로 닫히고 닫으면 지금 칩으로 초점이 돌아온다.
  */
 const PATH_ICON = { project: "folder", sessions: "square-terminal", work: "clipboard-list", chat: "message-circle" };
@@ -4912,23 +4928,22 @@ function openPathSheet() {
   const project = levelValueLabel("project", current ? levelKey("project", current) : "", UI);
   const rows = [
     { step: "project", title: String(project).split("/").filter(Boolean).at(-1) || project, go: showSessions },
-    { step: "sessions", num: 1, title: $("#flowSub").textContent, go: showSessions },
-    { step: "work", num: 2, title: chat ? chatTitle() : t("web.path.pick_work"), go: closeThread },
-    ...(chat ? [{ step: "chat", num: 3, title: t("web.path.ask") }] : []),
+    { step: "sessions", title: $("#flowSub").textContent, go: showSessions },
+    { step: "work", title: chat ? chatTitle() : t("web.path.pick_work"), go: closeThread },
+    ...(chat ? [{ step: "chat", title: t("web.path.ask") }] : []),
   ];
   const box = $("#pathRows"); box.replaceChildren();
   rows.forEach((row, i) => {
     const now = i === rows.length - 1;
     const b = button("", () => { pathSheet.close(); if (!now) row.go(); }, `path-row ${row.step}${now ? " now" : ""}`);
     if (now) b.setAttribute("aria-current", "step");
+    b.style.setProperty("--lv", i);
     const ico = el("span", "path-ico"); ico.innerHTML = icon(PATH_ICON[row.step], 18);
-    const head = el("span", "path-step", t(row.num ? `web.pane.${row.step}` : "session.level.project"));
-    if (row.num) head.dataset.num = row.num;
+    const head = el("span", "path-step", t(i ? `web.pane.${row.step}` : "session.level.project"));
     const text = el("span", "path-text"); text.append(head, el("span", "path-title", row.title));
     b.append(ico, text);
-    if (!now) b.insertAdjacentHTML("beforeend", icon("chevron-right", 16, { cls: "path-go" }));
+    if (!now) b.insertAdjacentHTML("beforeend", icon("chevron-down", 16, { cls: "path-go" }));
     box.append(b);
-    if (!i) box.append(el("hr", "path-rule"));
   });
   pathSheet.showModal();
   $("#pathNow").setAttribute("aria-expanded", "true");

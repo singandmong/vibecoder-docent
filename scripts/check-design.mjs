@@ -466,7 +466,9 @@ async function main() {
 			await until(() => tab.evaluate(`!document.querySelector("#q").disabled && !document.querySelector("#chatBody").closest("[hidden]")`), "대화 입력창");
 			steps.states.push(await tab.evaluate(paneStates));
 			// 세션을 고르면 세션 칸이 저절로 접힌다(ADR 0130). 호버는 세 칸이 다 보이게 편 뒤, 본문 화면과 설정창에서 잰다.
+			await until(() => tab.evaluate(`!document.body.classList.contains("side-folding")`), "세션 칸 접힘");
 			await tab.evaluate(`if (document.body.classList.contains("side-collapsed")) document.querySelector("#sideToggle").click()`);
+			await delay(400);
 			const hover = { samples: 0, min: Infinity, worse: [] };
 			await hoverMeasure(tab, "본문", hover);
 			await tab.evaluate(`document.querySelector("#settingsBtn").click()`);
@@ -542,6 +544,7 @@ async function main() {
 				if (document.querySelector("#sessionThreadBtn").offsetParent) document.querySelector("#sessionThreadBtn").click();
 				document.querySelector("#log").replaceChildren();
 			`);
+			await delay(400);
 			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
 			Object.assign(metrics, { steps, hover });
 			metrics.layout = [];
@@ -613,8 +616,8 @@ async function main() {
 							const rows = [...sheet.querySelectorAll(".path-row")], cs = getComputedStyle(sheet), handle = rect(sheet.querySelector(".sheet-handle"));
 							const last = rows.at(-1), steps = rows.map((r) => r.classList[1]).join(" ");
 							const rowsOk = rows.every((r, i) => rect(r).height >= (i ? 64 : 56) && Math.round(rect(r.querySelector(".path-ico")).width) === 40 && getComputedStyle(r.querySelector(".path-step")).fontSize === "12px" && getComputedStyle(r.querySelector(".path-title")).fontSize === "14px" && r.querySelector(".path-title").textContent.trim() !== "")
-								&& rows.slice(0, -1).every((r) => !r.matches(".now") && !!r.querySelector(".path-go")) && last.matches(".now") && last.getAttribute("aria-current") === "step" && !last.querySelector(".path-go")
-								&& rows.slice(1).every((r, i) => r.querySelector(".path-step").dataset.num === String(i + 1)) && !rows[0].querySelector(".path-step").dataset.num;
+								&& rows.slice(0, -1).every((r) => !r.matches(".now") && r.querySelector(".path-go")?.dataset.icon === "chevron-down") && last.matches(".now") && last.getAttribute("aria-current") === "step" && !last.querySelector(".path-go")
+								&& rows.every((r, i) => !r.querySelector(".path-step").dataset.num && Math.round(rect(r).left - rect(rows[0]).left) === i * 12) && !sheet.querySelector(".path-rule");
 							return { open: sheet.open && now.getAttribute("aria-expanded") === "true", steps, rowsOk, bottomGap: Math.round(innerHeight - rect(sheet).bottom), radius: cs.borderTopLeftRadius, handle: Math.round(handle.width) + "x" + Math.round(handle.height), focusInside: sheet.contains(document.activeElement) };
 						};
 						tap("#pathNow"); await wait(80);
