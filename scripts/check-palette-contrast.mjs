@@ -105,6 +105,10 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	const nowRow = face("pop-face").map((bg) => over(resolve("color-mix(in srgb, var(--accent) 14%, transparent)", env, dark), bg));
 	text(`경로 시트 지금 줄 단계 이름(${dark ? "accent" : "ink"})`, one(dark ? "accent" : "ink"), nowRow, 4.5);
 	text("ink on 경로 시트 지금 줄", one("ink"), nowRow, 4.5);
+	// 칸 머리의 지금 칸(ADR 0130, .pane-label[data-state="now"]): 머리줄 면 위 강조색 16% 알약. 글자는 다크에서 강조색, 라이트에서 잉크색이다. 이미 고른 칸은 --mute 글자.
+	const nowHead = [...face("surface"), ...face("pane-work")].map((bg) => over(resolve("color-mix(in srgb, var(--accent) 16%, transparent)", env, dark), bg));
+	text(`칸 머리 지금 칸(${dark ? "accent" : "ink"})`, one(dark ? "accent" : "ink"), nowHead, 4.5);
+	text("mute on 칸 머리(이미 고른 칸)", one("mute"), [...face("surface"), ...face("pane-work")], 4.5);
 	// 칩 글자: 옅은 면(다크는 어두운 틴트) 위 깊은 글자는 7 이상
 	for (const [kind, ink] of [["plan", "cp-ink"], ["result", "cr-ink"], ["question", "cq-ink"], ["current", "cc-ink"]]) chipInk = Math.min(chipInk, text(`${ink} on cat-${kind}`, one(ink), face(`cat-${kind}`), 7));
 	chipInk = Math.min(chipInk, text("errink on errfill", one("errink"), face("errfill"), 7));

@@ -22,7 +22,7 @@
 - 코어나 omp 확장을 고치면 `docent install-omp`(Rust, config 언어로 설치. 개발 중이면 `target/debug/docent install-omp`)를 다시 실행한다.
 - 학습 기억은 사용자·개념·범위를 구분한다. EASY/NORMAL/HARD는 선호이며 능력 등급이 아니다. 근거·저장·PiP 계약은 ADR 0014를 따른다.
 - 화면(CSS, 레이아웃, 여백, 버튼 배치)을 고치면 글자, 여백, 정렬을 검사한다. 이 프로젝트의 규칙과 명령은 `docs/design-check.md`, 공통 절차는 전역 스킬 `jev-design-check`. 관리자 기기에서는 `~/SERVICES/docent/jev-env npm run check:design`으로 Jev 판정까지 통과시킨다(키 위치와 기기별 주의는 `~/SERVICES/docent/README.md`). 그 밖의 환경에서는 `TYPESAFE_API_KEY`를 환경변수로만 넣는다. "Jev로 검사했다"는 키를 넣은 실행 결과일 때만 말한다. 화면 문구에 가운데 점과 엠 대시를 쓰지 않는다.
-- 화면 검사 명령: `cargo build -p docent` 뒤 `DOCENT_BIN=target/debug/docent ~/SERVICES/docent/jev-env npm run check:design` 을 `DOCENT_LANGUAGE` ko, en, zh-CN 으로 세 번 돌린다. 규칙은 25개.
+- 화면 검사 명령: `cargo build -p docent` 뒤 `DOCENT_BIN=target/debug/docent ~/SERVICES/docent/jev-env npm run check:design` 을 `DOCENT_LANGUAGE` ko, en, zh-CN 으로 세 번 돌린다. 규칙은 27개.
 - 화면 글은 `app/i18n/{ko,en,zh-CN}.json` 의 평평한 점 키(Rust `docent_core::i18n::{t, t_with, tn}`, 웹 `{{t:키}}` 와 `t()`)로 둔다. 한국어로 남기는 글은 `app/i18n/keep-ko.txt`(경로별), 용어는 `app/i18n/glossary.tsv`. 모델용 글(전사 머리, 작업 지도 머리, 요청문)은 번역하지 않는다.
 
 ## 운영 원칙
@@ -121,3 +121,4 @@
 - [0127 모바일 아래쪽 캡슐은 화면 위에 뜬다](docs/decisions/0127-floating-mobile-dock.md)
 - [0128 검색 버튼으로 여는 세션 검색칸, 아이콘 버튼 한 크기, 노란 macOS 앱 아이콘](docs/decisions/0128-search-toggle-one-button-size-and-yellow-app-icon.md)
 - [0129 1 세션, 2 작업, 3 대화 단계 이름, 모바일 헤더 경로와 경로 시트, 처음 안내 세 단계 장](docs/decisions/0129-step-names-path-sheet-and-steps-guide.md)
+- [0130 단계 번호 배지, 화면 둘러보기, 칸 머리 상태, 선 없는 칩과 호버 대비](docs/decisions/0130-step-badges-screen-tour-and-quiet-chips.md)

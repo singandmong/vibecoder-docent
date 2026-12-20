@@ -11,7 +11,8 @@
 .path-row.project { min-height:56px }
 .path-ico { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--btn-in); color:var(--ink) }
 .path-ico svg { width:18px; height:18px; display:block }
-.path-row.project .path-ico, .steps-project .path-ico { background:transparent; box-shadow:inset 0 0 0 1px var(--line) }
+/* 번호 없는 프로젝트 줄은 선 대신 더 옅은 면(ADR 0130). */
+.path-row.project .path-ico { background:var(--veil) }
 .path-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px }
 .path-step { font-size:12px; line-height:1.4; color:var(--mute) }
 .path-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-size:14px; line-height:1.4 }
@@ -43,21 +44,22 @@
   #mobileTopBar .path-up { width:36px; height:36px; background:var(--btn-face) }
   .path-sep { flex:none; display:grid; place-items:center; color:var(--mute) }
   .path-sep svg { width:14px; height:14px }
-  .path-now { flex:0 1 auto; min-width:0; display:inline-flex; align-items:center; gap:6px; box-sizing:border-box; height:36px; padding:0 10px 0 12px; border:0; border-radius:999px; background:transparent; box-shadow:inset 0 0 0 1px var(--line); color:var(--ink); font:inherit; font-size:15px; line-height:1.3; cursor:pointer }
+  /* 지금 칩은 선 없이 낮은 면(--btn-face)으로 구분한다(ADR 0130). */
+  .path-now { flex:0 1 auto; min-width:0; display:inline-flex; align-items:center; gap:6px; box-sizing:border-box; height:36px; padding:0 10px 0 12px; border:0; border-radius:999px; background:var(--btn-face); color:var(--ink); font:inherit; font-size:15px; line-height:1.3; cursor:pointer }
   .path-now svg { flex:none; width:16px; height:16px }
   .path-now .path-down { width:14px; height:14px; color:var(--mute) }
   .path-now[data-step="work"] .now-chat, .path-now[data-step="chat"] .now-work { display:none }
   .path-now-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   /* 지금 칩도 위 단계 버튼처럼 누르는 자리를 위아래 6px 넓혀 48px 이고, 줄어도 44px 보다 좁아지지 않는다. */
   .path-now { position:relative; min-width:44px } .path-now::before { content:""; position:absolute; inset:-6px 0 }
-  .mobile-pill-btn { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 9px; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:999px; background:var(--btn-face); color:var(--ink-soft); font:inherit; font-size:12px; font-weight:500; line-height:1; cursor:pointer }
+  .mobile-pill-btn { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 9px; border:1px solid transparent; border-radius:999px; background:var(--btn-face); color:var(--ink-soft); font:inherit; font-size:12px; font-weight:500; line-height:1; cursor:pointer }
   .mobile-pill-btn svg { width:13px; height:13px; flex:none }
-  .mobile-pill-btn[aria-pressed="true"] { background:var(--soft); border-color:var(--sel-line); color:var(--ink) }
+  .mobile-pill-btn[aria-pressed="true"] { background:var(--soft); color:var(--ink) }
   .mobile-menu { position:relative }
   .mobile-menu > summary { list-style:none }
   .mobile-menu > summary::-webkit-details-marker { display:none }
   .mobile-menu[open] > summary { background:var(--hover); color:var(--accent-ink) }
-  .mobile-menu-pop { position:absolute; z-index:30; top:calc(100% + 8px); right:0; min-width:168px; padding:6px; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:14px; background:var(--pop-face); box-shadow:0 10px 30px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .45)); display:grid; gap:2px }
+  .mobile-menu-pop { position:absolute; z-index:30; top:calc(100% + 8px); right:0; min-width:168px; padding:6px; border:1px solid transparent; border-radius:14px; background:var(--pop-face); box-shadow:0 10px 30px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .45)); display:grid; gap:2px }
   .mobile-menu-item { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:0 12px; border:0; border-radius:10px; background:transparent; color:var(--ink); font:inherit; font-size:13px; font-weight:500; text-align:left; white-space:nowrap; cursor:pointer }
   .mobile-menu-item svg { width:16px; height:16px; flex:none; color:var(--ink-soft) }
   .mobile-menu-item.on { background:var(--soft); color:var(--accent-ink) }
@@ -80,13 +82,18 @@
      아이콘 버튼은 데스크톱과 같은 --tool(32px) 원이고, 누르는 자리만 사방 6px 넓혀 44px 이다(ADR 0128). */
   :root { --pin:36px; --side-pad:16px; --pick-fs:13px; --pick-h:38px }
   .icon-btn::before { content:""; position:absolute; inset:-6px }
-  .ev :is(.card-star, .icon-btn.card-more) { top:8px; width:var(--tool); height:var(--tool) } .ev .icon-btn.card-more { right:6px } .ev .card-star { right:44px }
+  /* 펼치기 꺾쇠(ADR 0130): 꺾쇠 그림의 오른쪽 끝이 카드 글의 오른쪽 끝(안쪽 여백 16px 선, 오른쪽 끝맞춤 글이 끝나는 곳)에 맞는다.
+     14px 아이콘의 그림은 아이콘 상자 오른쪽에서 2.75px 안쪽에서 끝난다(24 격자 18 + 선 굵기 절반). 별은 꺾쇠 왼쪽 6px. */
+  .ev { --more-r:calc(16px - (var(--tool) - 14px) / 2 - 2.75px) }
+  .ev :is(.card-star, .icon-btn.card-more) { top:8px; width:var(--tool); height:var(--tool) } .ev .icon-btn.card-more { right:var(--more-r) } .ev .card-star { right:calc(var(--more-r) + var(--tool) + 6px) }
   .ev :is(.card-star, .icon-btn.card-more)::before { inset:-6px -3px -2px }
   .ev .event-heading { padding-right:80px }
   .search-row { padding:8px var(--side-pad); border-bottom:1px solid var(--line) }
   /* 목록 설정 버튼은 검색칸 안의 28px 원이고, 누르는 자리는 검색칸 높이(40px)만큼이다. */
   .search-row .list-menu > summary { width:var(--menu-s); height:var(--menu-s) } .search-row .list-menu > summary::before { inset:calc(-1 * var(--menu-r)) }
   .thread-source-head .icon-btn { width:var(--tool); height:var(--tool) }
+  /* 대화 맨 위 AI 출력 칸의 접기 꺾쇠도 그림의 오른쪽 끝이 칸 글의 오른쪽 끝에 맞는다(12px 로 줄인 14px 아이콘의 그림은 상자 오른쪽에서 2.36px 안쪽). 누르는 원은 칸 안쪽 여백으로 나간다. */
+  .thread-source-head .thread-fold { margin-right:calc((12px - var(--tool)) / 2 - 2.36px) }
 
   #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) }
   #workspace > section { grid-row:1; grid-column:1 }
@@ -113,11 +120,15 @@
   .chat-intro .pill { font-size:13px }
   aside { --row-py:15px } html[data-density="compact"] aside { --row-py:11px }
   body > aside, body.side-collapsed aside { overflow-y:auto; overflow-x:hidden }
+  /* 모바일 헤더에 경로가 있으므로 현재 세션 카드의 경로 칩 줄(기기, 구동환경, 프로젝트)은 숨기고 브랜치와 시간만 둔다(ADR 0130). */
+  .current-session #sessionPath { display:none }
   #sessions { min-height:200px }
 
   /* 4. 대화 화면 및 1행 프롬프트 창(좌측 꺾쇠 아이콘형 바로 질문 + 1줄 입력창 + 우측 전송). 입력창은 높이 56px, 글자 15px, 버튼 36px 이고(ADR 0129)
      작업 화면에서는 같은 입력창이 작업 목록 아래에 붙어 세션 전체에 묻는다(placeHeaderTools). 목록은 입력창 위에서 끝나 가리지 않는다. */
-  #log { padding:0 16px 18px; gap:20px; scrollbar-gutter:auto }
+  /* 대화(#log)와 배운 내용(#reviewBody)은 칸을 펼치거나 접어 세로 스크롤바가 생기고 없어져도 칸 폭이 그대로이도록 데스크톱처럼 스크롤바 자리를 늘 잡는다(ADR 0130).
+     작업 목록(#flow)은 원래 overflow-y:scroll 이다. 휴대폰의 겹침형 스크롤바에서는 자리가 0 이다. */
+  #log { padding:0 16px 18px; gap:20px }
   #log > :first-child { margin-top:12px }
   .chat-toolbar { margin-bottom:-8px }
   .chat-sort-pill { height:26px; padding:0 10px; font-size:12px }
@@ -162,12 +173,12 @@
   /* 로고에서 제목까지 30px = #mobileHomeBtn 폭 28px - 왼쪽 당김 4px + 앞줄 간격 6px. */
   #settings .settings-bar > .logo { display:block; margin-right:calc(30px - 11.4px); animation:none }
   #settings .settings-bar h2 { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400 }
-  #settings .settings-body { scrollbar-gutter:auto; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)) }
+  #settings .settings-body { padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)) }
   #settings .profile-box { padding:14px 16px 0 }
   /* 위아래 여백은 키보드 초점 테두리(밖 3px + 2px)가 가로 스크롤 상자에 잘리지 않을 만큼 둔다. */
   #settings .settings-tabs { gap:6px; height:auto; padding:6px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px)); border-radius:0; background:none; scroll-padding-inline:44px }
-  #settings .settings-tabs [role=tab] { flex:none; height:32px; padding:0 12px; border:1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius:999px; background:var(--btn-face); color:var(--ink-soft); font-size:13px }
-  #settings .settings-tabs [role=tab][aria-selected="true"] { border-color:var(--ink); background:var(--ink); color:var(--bg); box-shadow:none }
+  #settings .settings-tabs [role=tab] { flex:none; height:32px; padding:0 12px; border:1px solid transparent; border-radius:999px; background:var(--btn-face); color:var(--ink-soft); font-size:13px }
+  #settings .settings-tabs [role=tab][aria-selected="true"] { background:var(--ink); color:var(--bg); box-shadow:none }
   #settings .tabs-more { top:6px; bottom:10px; width:44px; border-radius:0 }
   #settings .tabs-more.prev { background:linear-gradient(90deg, var(--panel) 60%, transparent) }
   #settings .tabs-more.next { background:linear-gradient(270deg, var(--panel) 60%, transparent) }
@@ -181,14 +192,14 @@
 
   /* 6. 배운 내용 및 용어집 모바일 장폭 최적화 */
   #review { min-height:0; background:var(--work-bed) }
-  #reviewBody { padding:14px 16px 20px }
+  #reviewBody { padding:14px 16px 20px; scrollbar-gutter:stable }
   .wiki-tools { flex-wrap:wrap; gap:8px; margin-bottom:12px }
   .wiki-tools input { flex:1 1 160px; min-width:0; max-width:none; height:40px; padding:0 12px }
   .wiki-tools select { flex:0 0 auto; min-width:0; width:auto; height:40px }
   .wiki-tools .review-meta { flex:1 0 100%; font-size:12px }
   .wiki-pending { flex-wrap:wrap; gap:8px; padding:12px 14px; border-radius:12px }
   .wiki-list { gap:10px }
-  .wiki-entry { border-radius:14px; border:1px solid color-mix(in srgb, var(--line) 70%, transparent) }
+  .wiki-entry { border-radius:14px; border:1px solid transparent }
   .wiki-entry > summary { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:6px 10px; padding:13px 16px }
   .wiki-term { grid-column:1; grid-row:1; min-width:0; max-width:none; font-size:13px; font-weight:600; line-height:1.35 }
   .wiki-entry > summary .review-meta { grid-column:2; grid-row:1; padding:2px 8px; border-radius:999px; background:var(--veil); font-size:12px; font-weight:500; color:var(--ink-soft) }

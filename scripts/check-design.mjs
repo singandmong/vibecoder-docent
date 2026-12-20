@@ -116,6 +116,8 @@ const RULES = [
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
 	{ name: "220px 사이드바", rule: "layout 의 각 항목에서 sidebar 가 null(390x844 처럼 한 화면 배치라 재지 않음) 이거나 빈 배열 [] 일 것", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
+	{ name: "호버 대비", rule: "hover.samples 가 200개 이상이고 hover.worse 가 빈 목록(모든 색 테마 x 라이트와 다크에서 마우스를 올린 버튼, 배지, 칩의 글자와 바탕 대비가 기본 상태 대비와 4.5 가운데 작은 값보다 0.05 넘게 떨어지지 않음)", pass: (m) => m.hover.samples >= 200 && !m.hover.worse.length, show: (m) => `${m.hover.samples}개, 호버 최소 대비 ${m.hover.min}${m.hover.worse.length ? `, 떨어짐: ${m.hover.worse.slice(0, 6).join("; ")}` : ""}` },
+	{ name: "단계 번호와 칸 머리", rule: "steps.badges 의 모든 번호 배지 background 가 steps.accent 와 같고 color 가 steps.onAccent 와 같으며 둘의 대비가 4.5 이상이고 폭과 높이가 같은 원(radiusOk true). steps.states 가 세션 미선택 \"now - -\", 세션 선택 뒤 \"done now -\", 카드 선택 뒤 \"done done now\"", pass: (m) => { const s = m.steps; return s.badges.length >= 3 && s.badges.every((b) => b.background === s.accent && b.color === s.onAccent && contrast(b.background, b.color) >= 4.5 && b.radiusOk) && s.states.join("|") === "now - -|done now -|done done now"; }, show: (m) => `${m.steps.badges.length}개 배지, 상태 ${m.steps.states.join(" / ")}` },
 	{ name: "버튼 줄", rule: "layout 의 모든 크기에서 buttons 가 빈 목록(머리줄, 입력창, 답 행동 버튼, 설정창 버튼의 글이 잘리지 않고 줄 밖으로 넘치지 않음)", pass: (m) => m.layout.every((s) => !s.buttons.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.buttons)}`).join(", ") },
 ];
 
@@ -306,6 +308,66 @@ async function layoutMeasure(side) {
 	return out;
 }
 
+/** 페이지 안에서 실행된다. 단계 번호 배지(::before)의 계산 색과 모양. */
+function stepBadges() {
+	const accent = document.createElement("span");
+	accent.style.cssText = "position:absolute;background:var(--accent);color:var(--on-accent)"; document.body.append(accent);
+	const ref = getComputedStyle(accent), out = { accent: ref.backgroundColor, onAccent: ref.color, badges: [] }; accent.remove();
+	for (const el of document.querySelectorAll("[data-num]")) {
+		if (!el.getBoundingClientRect().width || el.dataset.state === "done") continue;
+		const cs = getComputedStyle(el, "::before"), w = parseFloat(cs.width), h = parseFloat(cs.height);
+		out.badges.push({ id: el.id, background: cs.backgroundColor, color: cs.color, radiusOk: Math.abs(w - h) < 0.5 && parseFloat(cs.borderTopLeftRadius) >= h / 2 });
+	}
+	return out;
+}
+const paneStates = `["#sessionsTitle", "#flowTitle", "#chatTitle"].map((s) => document.querySelector(s).dataset.state || "-").join(" ")`;
+
+/** 페이지 안에서 실행된다. 지금 보이는 버튼, 배지, 칩을 모아 한가운데 좌표와 기본 상태의 글자, 바탕 대비를 낸다(바탕은 조상의 반투명 면을 겹쳐 계산). */
+function hoverTargets() {
+	const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	const rgba = (s) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = "#000"; pen.fillStyle = s; pen.fillRect(0, 0, 1, 1); const d = pen.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+	const over = (t, b) => [0, 1, 2].map((i) => t[i] * t[3] + b[i] * (1 - t[3])).concat(1);
+	const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+	const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+	window.__hoverRatio = (el) => {
+		const chain = [];
+		for (let n = el; n?.nodeType === 1; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) chain.push(c); if (c[3] >= 1) break; }
+		let bg = chain.at(-1)?.[3] >= 1 ? [0, 0, 0, 1] : rgba(getComputedStyle(document.body).backgroundColor);
+		for (const c of chain.reverse()) bg = over(c, bg);
+		return Math.round(ratio(over(rgba(getComputedStyle(el).color), bg), bg) * 100) / 100;
+	};
+	let style = document.getElementById("hover-probe");
+	if (!style) { style = document.createElement("style"); style.id = "hover-probe"; style.textContent = "*, *::before, *::after { transition:none !important; animation:none !important }"; document.head.append(style); }
+	document.querySelectorAll("[data-hover-probe]").forEach((n) => delete n.dataset.hoverProbe);
+	const out = [];
+	for (const el of document.querySelectorAll("button, summary, a[href], [role=tab], .seg label, .chip, .crumb, .cat, .badge, .sess-code, .path-now")) {
+		const r = el.getBoundingClientRect();
+		if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || +getComputedStyle(el).opacity === 0) continue;
+		const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+		if (!hit || !(el === hit || el.contains(hit))) continue;
+		el.dataset.hoverProbe = String(out.length);
+		out.push({ x, y, base: window.__hoverRatio(el), name: (el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`).slice(0, 40) });
+	}
+	return out;
+}
+
+/** 색 테마 x 라이트와 다크마다 지금 화면의 버튼, 배지, 칩에 실제 마우스를 올려 호버 대비가 기본보다 떨어지는지 잰다(ADR 0130). */
+async function hoverMeasure(tab, where, into) {
+	for (const palette of ["ink", "warm", "duo-violet", "duo-teal", "catppuccin", "neon", "tokyo", "rose-pine"]) for (const theme of ["light", "dark"]) {
+		await tab.evaluate(`(() => { const d = document.documentElement; if (${JSON.stringify(palette)} === "ink") delete d.dataset.palette; else d.dataset.palette = ${JSON.stringify(palette)}; d.dataset.theme = ${JSON.stringify(theme)}; })()`);
+		const targets = await tab.evaluate(`(${hoverTargets.toString()})()`);
+		for (const [i, target] of targets.entries()) {
+			await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: target.x, y: target.y, button: "none" });
+			const hover = await tab.evaluate(`(() => { const el = document.querySelector('[data-hover-probe="${i}"]'); return el ? window.__hoverRatio(el) : null; })()`);
+			if (hover === null) continue;
+			into.samples++; into.min = Math.min(into.min, hover);
+			if (hover < Math.min(target.base, 4.5) - 0.05) into.worse.push(`${where} ${palette}/${theme} ${target.name} ${target.base} > ${hover}`);
+		}
+		await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1, button: "none" });
+	}
+	await tab.evaluate(`(() => { const d = document.documentElement; delete d.dataset.palette; delete d.dataset.theme; document.getElementById("hover-probe")?.remove(); })()`);
+}
+
 async function until(check, label, ms = 15_000) {
 	const deadline = Date.now() + ms;
 	for (;;) {
@@ -393,10 +455,23 @@ async function main() {
 			if (lang !== LANGUAGE) throw new Error(`화면 언어가 ${LANGUAGE} 가 아니라 ${lang} 예요.`);
 			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); localStorage.setItem("docent.welcomeDone", "1"); localStorage.setItem("docent.stepsGuideDone", "1"); location.reload(); } catch {}`);
 			await until(() => tab.evaluate(`!!document.querySelector(".sess")`), "세션 목록");
+			// 단계 번호 배지와 칸 머리 상태(ADR 0130): 세션 미선택, 세션 선택 뒤, 대화 연 뒤.
+			const steps = { ...(await tab.evaluate(`(${stepBadges.toString()})()`)), states: [await tab.evaluate(paneStates)] };
 			await tab.evaluate(`document.querySelector(".sess").click()`);
 			await until(() => tab.evaluate(`!!document.querySelector("#sessionThreadBtn") && !document.querySelector("#sessionThreadBtn").closest("[hidden]")`), "세션 열기");
+			steps.states.push(await tab.evaluate(paneStates));
+			// 세션을 고르기 전에는 작업 칸이 닫혀 있어 그 번호는 지금 잰다(이미 고른 칸의 흐린 번호는 재지 않는다).
+			for (const badge of (await tab.evaluate(`(${stepBadges.toString()})()`)).badges) if (!steps.badges.some((b) => b.id === badge.id)) steps.badges.push(badge);
 			await tab.evaluate(`document.querySelector("#sessionThreadBtn").click()`);
 			await until(() => tab.evaluate(`!document.querySelector("#q").disabled && !document.querySelector("#chatBody").closest("[hidden]")`), "대화 입력창");
+			steps.states.push(await tab.evaluate(paneStates));
+			// 세션을 고르면 세션 칸이 저절로 접힌다(ADR 0130). 호버는 세 칸이 다 보이게 편 뒤, 본문 화면과 설정창에서 잰다.
+			await tab.evaluate(`if (document.body.classList.contains("side-collapsed")) document.querySelector("#sideToggle").click()`);
+			const hover = { samples: 0, min: Infinity, worse: [] };
+			await hoverMeasure(tab, "본문", hover);
+			await tab.evaluate(`document.querySelector("#settingsBtn").click()`);
+			await hoverMeasure(tab, "설정창", hover);
+			await tab.evaluate(`document.querySelector("#settings").close()`);
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 			await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
 			// 모바일 화면 이동은 보이는 버튼만 누른다(ADR 0129).
@@ -468,6 +543,7 @@ async function main() {
 				document.querySelector("#log").replaceChildren();
 			`);
 			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
+			Object.assign(metrics, { steps, hover });
 			metrics.layout = [];
 			for (const [width, height] of LAYOUT_SIZES) {
 				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
