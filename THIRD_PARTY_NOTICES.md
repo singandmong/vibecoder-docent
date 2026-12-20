@@ -11,21 +11,13 @@
 - 저작권 고지와 라이선스 전문: [`app/assets/Pretendard-LICENSE.txt`](app/assets/Pretendard-LICENSE.txt).
 - 개발 의존성의 전체 글꼴 패키지 대신 위 글꼴 파일과 라이선스만 배포한다.
 
-## Kubai Icons
-
-- 패키지: kubai-icons 0.24.2, https://icons.kubai.design
-- Copyright (c) 2026 Kubai087 and the Kubai Icons contributors.
-- 라이선스: MIT (전문은 아래 "번들에 포함한 JavaScript 코드"의 MIT 원문과 같다).
-- 배포 형태: 개발 의존성이다. 화면이 쓰는 line 스타일 아이콘 25개와 움직임 코드만 `app/assets/docent-markdown.js`에 묶어 배포한다(`app/icons.mjs`, ADR 0119). 실행 중 CDN은 쓰지 않는다.
-- 쓰는 아이콘: arrow-down, arrow-up, book-open, chevron-down, chevron-left, chevron-right, chevron-up, circle-check, circle-dot, circle-help, filter, folder, git-branch, info, laptop, list, pin, search, settings, sidebar, square, square-terminal, star, sync, x.
-
 ## Lucide
 
-- 패키지: lucide-static 1.88.0, https://lucide.dev
+- 패키지: lucide-static 0.544.0(화면 아이콘), 1.88.0(CSS 그림), https://lucide.dev
 - Copyright (c) 2026 Lucide Icons and Contributors.
 - 라이선스: ISC. Feather에서 온 아이콘은 MIT (Copyright (c) 2013-present Cole Bemis).
-- 배포 형태: 패키지를 설치하지 않고, 아래 2개 아이콘의 SVG 속 내용을 `app/index.html`의 CSS 그림(선택창 꺾쇠, 체크 표시)에 그대로 넣었다(선 굵기만 화면에 맞게 CSS로 정함). 화면 아이콘은 Kubai Icons로 바꿨다(ADR 0119).
-- 쓰는 아이콘: check, chevron-down. 둘 다 Feather에서 왔다.
+- 배포 형태: 패키지를 설치하지 않고 SVG 속 내용만 옮겼다. 화면 아이콘 50개(0.544.0)는 `app/icons.mjs`에 있고 `app/assets/docent-markdown.js`에 묶여 배포된다(ADR 0132). check, chevron-down 2개(1.88.0)는 `app/index.html`의 CSS 그림(선택창 꺾쇠, 체크 표시)에도 넣었다. 선 굵기만 화면에 맞게 정한다.
+- 쓰는 아이콘: `app/icons.mjs`의 `ICONS` 목록과 check. sync는 refresh-cw, text-size는 a-large-small이다. 일부는 Feather에서 왔다.
 
 ```text
 ISC License
@@ -107,7 +99,6 @@ React, react-dom과 scheduler는 MIT, Streamdown, `@streamdown/cjk`와 remend는
 | `html-void-elements` | 3.0.0 | MIT |
 | `inline-style-parser` | 0.2.7 | MIT |
 | `is-plain-obj` | 4.1.0 | MIT |
-| `kubai-icons` | 0.24.2 | MIT |
 | `longest-streak` | 3.1.0 | MIT |
 | `markdown-table` | 3.0.4 | MIT |
 | `marked` | 17.0.6 | MIT |

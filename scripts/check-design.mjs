@@ -300,7 +300,7 @@ async function layoutMeasure(side) {
 	}
 	out.settingsHeightSpreadPx = Math.round((Math.max(...heights) - Math.min(...heights)) * 10) / 10;
 	out.settingsTopSpreadPx = Math.round((Math.max(...tops) - Math.min(...tops)) * 10) / 10;
-	out.settingsIconCount = dialog.querySelectorAll(".set-ico svg[data-kubai], .settings-tabs svg[data-kubai]").length;
+	out.settingsIconCount = dialog.querySelectorAll(".set-ico svg[data-icon], .settings-tabs svg[data-icon]").length;
 	for (const el of dialog.querySelectorAll(".profile-row > *")) if (shown(el) && (clipped(el) || outside(el, dialog))) out.buttons.push(`프로필 줄 ${name(el)}`);
 	if (dialog.scrollWidth > dialog.clientWidth + 1) out.settingsTabs.push(`설정창 가로 넘침 ${dialog.scrollWidth - dialog.clientWidth}px`);
 	if (overflow() > 0) out.settingsTabs.push(`문서 가로 넘침 ${overflow()}px`);
@@ -584,7 +584,7 @@ async function main() {
 						const ups = [...document.querySelectorAll("#mobilePath .path-up")].filter((b) => b.offsetParent);
 						const now = $("#pathNow"), nowTitle = $("#pathNowTitle");
 						const pathOk = view === "sessions" ? !$("#mobilePath").offsetParent && !!$("#mobileHomeBtn").offsetParent
-							: ups.length === (view === "chat" ? 2 : 1) && ups.every((b) => Math.round(rect(b).height) === 36 && Math.round(rect(b).width) === 36 && b.textContent.trim() === "" && !!b.querySelector("svg[data-kubai]") && !!b.getAttribute("aria-label"))
+							: ups.length === (view === "chat" ? 2 : 1) && ups.every((b) => Math.round(rect(b).height) === 36 && Math.round(rect(b).width) === 36 && b.textContent.trim() === "" && !!b.querySelector("svg[data-icon]") && !!b.getAttribute("aria-label"))
 								&& !!now.offsetParent && Math.round(rect(now).height) === 36 && getComputedStyle(now).fontSize === "15px" && now.getAttribute("aria-haspopup") === "dialog" && now.getAttribute("aria-expanded") === "false"
 								&& nowTitle.textContent.trim() !== "" && Math.round(rect(nowTitle).height) <= 20 && rect(now).right <= rect(menuBtn).left + 1;
 						// 경로 버튼(위 단계 버튼, 지금 칩)의 누르는 자리: 가운데에서 상하좌우 21.5px(44px 정사각) 안의 점이 모두 그 버튼에 닿는다(::before 로 넓힌 자리 포함).

@@ -156,7 +156,7 @@
   }
   }
   /* 세 영역(세션, 작업 내용, 대화)과 머리 줄, 꼬리줄의 바탕. 라이트는 아주 옅은 그레이 한 톤이라 흰 카드가 떠 보이고, 다크는 패널 색 그대로. 목록 머리도 같은 한 톤. */
-  /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 Kubai Icons line(ADR 0119).
+  /* 부품 값은 shadcn/ui(new-york-v4)의 Button, Select, Switch, Checkbox, Tabs, Card 를 Tailwind 클래스에서 CSS 로 옮겼다. 아이콘은 Lucide(ADR 0132).
      움직임은 beUI 의 Action Swap(흐림 전환), Switch(튀는 손잡이), Tabs(미끄러지는 표시)를 CSS 로 옮겼다. */
   :root { --radius:8px; --shadow-xs:0 1px 2px 0 rgb(0 0 0 / .05); --shadow-sm:0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); --spring:cubic-bezier(.3,1.35,.5,1) }
   /* 사이드바 안쪽 여백, 오른쪽 아이콘 버튼 크기, 세션 고정 버튼 크기. 오른쪽 아이콘은 모두 한 세로줄에 선다.
@@ -207,7 +207,7 @@
   .icon-btn svg { width:16px; height:16px }
   .icon-btn.on { background:var(--accent); border-color:var(--hover-line, var(--accent)); color:var(--on-accent) }
   .icon-btn:active:not(:disabled), .control:active:not(:disabled) { transform:scale(.96) }
-  /* 화면 아이콘(Kubai Icons line, MIT, app/icons.mjs, ADR 0119): 아이콘이 12~18px 로 그려져도 보이는 선 굵기가 같도록
+  /* 화면 아이콘(Lucide, ISC, app/icons.mjs, ADR 0132): 아이콘이 12~18px 로 그려져도 보이는 선 굵기가 같도록
      그리는 크기에 맞춰 선 굵기를 정한다(1.5px). CSS 그림(선택창 꺾쇠, 체크 표시)도 같은 1.5px 가 되게 굵기를 맞춘다. */
   :root { --icon-stroke:1.5px }
   .icon-btn[data-tip]:hover::after, .icon-btn[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; z-index:10; top:calc(100% + 6px); right:0; white-space:nowrap; font-size:12px; font-weight:400; line-height:1.4; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); pointer-events:none }
@@ -300,11 +300,11 @@
   :is(.sess-end, .current-meta) .session-meta:is(.time, .activity) { flex:none; margin-left:auto; white-space:nowrap }
   .sess-chips { display:flex; flex-wrap:wrap; gap:6px }
   .chip { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; height:22px; padding:0 9px 0 6px; border:1px solid transparent; border-radius:999px; background:var(--veil); color:var(--ink); font-size:12px; line-height:1; white-space:nowrap }
-  .chip svg { flex:none; width:13px; height:13px } .chip svg:not(.kubai-icon) { stroke-width:2 }
+  .chip svg { flex:none; width:13px; height:13px } .chip svg:not(.ui-icon) { stroke-width:2 }
   .chip span { min-width:0; overflow:hidden; text-overflow:ellipsis }
   .sess .chip { background:color-mix(in srgb, var(--ink) 8%, transparent) }
   /* 고정 버튼은 첫 줄 제목의 세로 중심에, 카드 오른쪽 끝에서 12px 에 둔다. */
-  .sess-pin { position:absolute; top:calc(var(--row-py) + var(--side-fs) * 1.45 / 2 - var(--pin) / 2); right:3px; display:grid; place-items:center; width:var(--pin); height:var(--pin); padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer; opacity:0 }
+  .sess-pin { position:absolute; top:calc(var(--row-py) + var(--side-fs) * 1.45 / 2 - var(--pin) / 2); right:4px; display:grid; place-items:center; width:var(--pin); height:var(--pin); padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer; opacity:0 }
   .sess-pin svg { width:15px; height:15px }
   .sess-pin:focus-visible { outline:2px solid var(--accent-ink); outline-offset:1px }
   .sess-row:hover .sess-pin, .sess-row:focus-within .sess-pin, .sess-pin[aria-pressed="true"] { opacity:1 }
@@ -1004,25 +1004,25 @@
 <header id="mobileTopBar">
   <div class="mobile-top-lead">
     <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
-    <button id="mobileBackBtn" class="icon-btn mobile-back" type="button" aria-label="{{t:web.crumb.back}}" hidden><i data-kubai="chevron-left" data-size="16"></i></button>
+    <button id="mobileBackBtn" class="icon-btn mobile-back" type="button" aria-label="{{t:web.crumb.back}}" hidden><i data-icon="chevron-left" data-size="16"></i></button>
     <span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span>
     <nav id="mobilePath" class="mobile-path" aria-label="{{t:web.path.label}}" hidden>
-      <button id="pathSessions" class="icon-btn path-up" type="button" aria-label="{{t:web.pane.sessions}}"><i data-kubai="square-terminal" data-size="16"></i></button>
-      <span class="path-sep" aria-hidden="true"><i data-kubai="chevron-right" data-size="14"></i></span>
-      <button id="pathWork" class="icon-btn path-up" type="button" aria-label="{{t:web.pane.work}}"><i data-kubai="clipboard-list" data-size="16"></i></button>
-      <span id="pathWorkSep" class="path-sep" aria-hidden="true"><i data-kubai="chevron-right" data-size="14"></i></span>
-      <button id="pathNow" class="path-now" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="pathSheet"><i class="now-work" data-kubai="clipboard-list" data-size="16"></i><i class="now-chat" data-kubai="message-circle" data-size="16"></i><span id="pathNowTitle" class="path-now-title"></span><i class="path-down" data-kubai="chevron-down" data-size="14"></i></button>
+      <button id="pathSessions" class="icon-btn path-up" type="button" aria-label="{{t:web.pane.sessions}}"><i data-icon="square-terminal" data-size="16"></i></button>
+      <span class="path-sep" aria-hidden="true"><i data-icon="chevron-right" data-size="14"></i></span>
+      <button id="pathWork" class="icon-btn path-up" type="button" aria-label="{{t:web.pane.work}}"><i data-icon="clipboard-list" data-size="16"></i></button>
+      <span id="pathWorkSep" class="path-sep" aria-hidden="true"><i data-icon="chevron-right" data-size="14"></i></span>
+      <button id="pathNow" class="path-now" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="pathSheet"><i class="now-work" data-icon="clipboard-list" data-size="16"></i><i class="now-chat" data-icon="message-circle" data-size="16"></i><span id="pathNowTitle" class="path-now-title"></span><i class="path-down" data-icon="chevron-down" data-size="14"></i></button>
     </nav>
   </div>
   <div class="mobile-top-tools">
-    <button id="mobileFavBtn" class="mobile-pill-btn star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" hidden><i data-kubai="star" data-size="13"></i><span id="mobileFavCount"></span></button>
-    <button id="mobileSearchBtn" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-label="{{t:web.sessions.search}}"><i data-kubai="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
+    <button id="mobileFavBtn" class="mobile-pill-btn star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" hidden><i data-icon="star" data-size="13"></i><span id="mobileFavCount"></span></button>
+    <button id="mobileSearchBtn" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-label="{{t:web.sessions.search}}"><i data-icon="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
     <details id="mobileMenu" class="mobile-menu">
-      <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-kubai="more-horizontal" data-size="16"></i></summary>
+      <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-icon="more-horizontal" data-size="16"></i></summary>
       <div class="mobile-menu-pop" role="menu">
-        <button id="mobileRefresh" class="mobile-menu-item" type="button" role="menuitem"><i data-kubai="sync" data-size="16"></i><span>{{t:web.refresh}}</span></button>
-        <button id="mobileReview" class="mobile-menu-item" type="button" role="menuitem" aria-controls="review" aria-pressed="false"><i data-kubai="book-open" data-size="16"></i><span>{{t:web.review}}</span></button>
-        <button id="mobileSettings" class="mobile-menu-item" type="button" role="menuitem" aria-haspopup="dialog" aria-controls="settings"><i data-kubai="settings" data-size="16"></i><span>{{t:web.settings}}</span></button>
+        <button id="mobileRefresh" class="mobile-menu-item" type="button" role="menuitem"><i data-icon="sync" data-size="16"></i><span>{{t:web.refresh}}</span></button>
+        <button id="mobileReview" class="mobile-menu-item" type="button" role="menuitem" aria-controls="review" aria-pressed="false"><i data-icon="book-open" data-size="16"></i><span>{{t:web.review}}</span></button>
+        <button id="mobileSettings" class="mobile-menu-item" type="button" role="menuitem" aria-haspopup="dialog" aria-controls="settings"><i data-icon="settings" data-size="16"></i><span>{{t:web.settings}}</span></button>
       </div>
     </details>
   </div>
@@ -1033,17 +1033,17 @@
   <div class="filter-row">
     <h2 id="sessionsTitle" class="pane-label" data-num="1" title="{{t:web.sessions.list}}">{{t:web.pane.sessions}}</h2>
     <span class="aside-tools">
-      <button id="searchToggle" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-keyshortcuts="/" aria-label="{{t:web.sessions.search}}" data-tip="{{t:web.sessions.search}}"><i data-kubai="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
-      <button id="sideToggle" class="icon-btn side-toggle" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-kubai="sidebar" data-size="16"></i></button>
-      <button id="reviewBtn" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-kubai="book-open" data-size="16"></i></button>
-      <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-kubai="settings" data-size="16"></i></button>
+      <button id="searchToggle" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-keyshortcuts="/" aria-label="{{t:web.sessions.search}}" data-tip="{{t:web.sessions.search}}"><i data-icon="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
+      <button id="sideToggle" class="icon-btn side-toggle" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="16"></i></button>
+      <button id="reviewBtn" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-icon="book-open" data-size="16"></i></button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-icon="settings" data-size="16"></i></button>
     </span>
   </div>
   <div class="search-row">
-    <button id="crumbBack" class="icon-btn crumb-back" type="button" disabled aria-label="{{t:web.crumb.back}}" data-tip="{{t:web.crumb.back}}"><i data-kubai="chevron-left" data-size="16"></i></button>
-    <div id="searchBox" class="search-box" data-kubai-trigger><i data-kubai="search" data-size="14"></i><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd>
+    <button id="crumbBack" class="icon-btn crumb-back" type="button" disabled aria-label="{{t:web.crumb.back}}" data-tip="{{t:web.crumb.back}}"><i data-icon="chevron-left" data-size="16"></i></button>
+    <div id="searchBox" class="search-box"><i data-icon="search" data-size="14"></i><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd>
     <details id="listMenu" class="list-menu">
-      <summary class="icon-btn" data-kubai-trigger aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><i data-kubai="sliders" data-size="15"></i><span class="menu-dot" hidden></span></summary>
+      <summary class="icon-btn" aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><i data-icon="sliders" data-size="15"></i><span class="menu-dot" hidden></span></summary>
       <div class="list-pop">
         <div class="pop-row"><label for="sortMode">{{t:web.list.sort}}</label><select id="sortMode" data-pref="sessionSort"><option value="recent">{{t:web.list.sort.recent}}</option><option value="started">{{t:web.list.sort.started}}</option><option value="name">{{t:web.list.sort.name}}</option></select></div>
         <div class="pop-row"><label for="period">{{t:web.list.period}}</label><select id="period" data-pref="sessionPeriod"><option value="all">{{t:web.list.period.all}}</option><option value="7">{{t:web.list.period.days7}}</option><option value="30" selected>{{t:web.list.period.days30}}</option><option value="90">{{t:web.list.period.days90}}</option></select></div>
@@ -1073,7 +1073,7 @@
   <div id="drillBar" class="drill-bar" hidden></div>
   <div id="sessions">
     <section id="currentSession" class="current-session" aria-label="{{t:web.sessions.current}}" hidden>
-      <div class="current-head"><span id="currentChip" class="cat current"><i data-kubai="circle-dot" data-size="14"></i><span class="cat-label">{{t:web.sessions.current}}</span></span><span id="sessionInfo"></span><span class="current-go" aria-hidden="true"><i data-kubai="chevron-right" data-size="16"></i></span></div>
+      <div class="current-head"><span id="currentChip" class="cat current"><i data-icon="circle-dot" data-size="14"></i><span class="cat-label">{{t:web.sessions.current}}</span></span><span id="sessionInfo"></span><span class="current-go" aria-hidden="true"><i data-icon="chevron-right" data-size="16"></i></span></div>
       <div id="title" class="current-name"></div>
       <div id="currentAbout" class="current-about" hidden></div>
       <div class="current-where"><nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav><div id="currentMeta" class="current-meta"></div></div>
@@ -1105,8 +1105,8 @@
             <span id="refreshed" role="status"></span>
           </div>
           <div class="header-actions">
-            <button id="refreshBtn" class="icon-btn" type="button" aria-label="{{t:web.refresh}}" data-tip="{{t:web.refresh}}"><i data-kubai="sync" data-size="16"></i></button>
-            <button id="threadClose" class="icon-btn" type="button" aria-label="{{t:web.thread.close}}" data-tip="{{t:web.thread.close}}" hidden><i data-kubai="x" data-size="16"></i></button>
+            <button id="refreshBtn" class="icon-btn" type="button" aria-label="{{t:web.refresh}}" data-tip="{{t:web.refresh}}"><i data-icon="sync" data-size="16"></i></button>
+            <button id="threadClose" class="icon-btn" type="button" aria-label="{{t:web.thread.close}}" data-tip="{{t:web.thread.close}}" hidden><i data-icon="x" data-size="16"></i></button>
           </div>
         </div>
       </div>
@@ -1115,16 +1115,16 @@
         <button id="sessionThreadBtn" class="pill" type="button">{{t:web.chat.ask_session}}</button>
       </div>
       <div id="chatBody" class="chat-body" hidden>
-      <div id="logWrap"><div id="log"></div><button id="logJump" class="icon-btn" type="button" hidden aria-label="{{t:web.log.jump}}" title="{{t:web.log.jump}}"><i data-kubai="arrow-down" data-size="16"></i></button></div>
+      <div id="logWrap"><div id="log"></div><button id="logJump" class="icon-btn" type="button" hidden aria-label="{{t:web.log.jump}}" title="{{t:web.log.jump}}"><i data-icon="arrow-down" data-size="16"></i></button></div>
       <footer id="askBar">
         <div id="draftNotice" class="draft-notice" role="status"></div>
         <div id="queueList" class="queue-list"></div>
         <div id="askStatus" class="notice" role="status"></div>
         <form id="form" class="composer">
           <textarea id="q" rows="1" placeholder="{{t:web.ask.placeholder}}" aria-label="{{t:web.ask.label}}" autocomplete="off" disabled></textarea>
-          <details id="explainMenu" class="explain-menu"><summary aria-label="{{t:web.ask.quick}}" data-tip="{{t:web.ask.quick}}"><span class="quick-icon"><i data-kubai="plus" data-size="16"></i></span><span class="quick-label">{{t:web.ask.quick}}</span></summary><div class="chips" id="chips"></div></details>
+          <details id="explainMenu" class="explain-menu"><summary aria-label="{{t:web.ask.quick}}" data-tip="{{t:web.ask.quick}}"><span class="quick-icon"><i data-icon="plus" data-size="16"></i></span><span class="quick-label">{{t:web.ask.quick}}</span></summary><div class="chips" id="chips"></div></details>
           <button id="steer" class="control steer-btn" type="button" hidden>{{t:web.ask.steer}}</button>
-          <button id="send" class="send" aria-label="{{t:web.ask.send}}" title="{{t:web.ask.send}}" disabled><i data-kubai="arrow-up" data-size="18"></i></button>
+          <button id="send" class="send" aria-label="{{t:web.ask.send}}" title="{{t:web.ask.send}}" disabled><i data-icon="arrow-up" data-size="18"></i></button>
         </form>
       </footer>
       </div>
@@ -1147,18 +1147,18 @@
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="settings-top">
-    <div class="settings-bar"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-kubai="x" data-size="16"></i></button></div>
+    <div class="settings-bar"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-icon="x" data-size="16"></i></button></div>
     <div class="tabs-wrap">
-      <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-left" data-size="16"></i></button>
+      <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-icon="chevron-left" data-size="16"></i></button>
       <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
-        <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral"><i data-kubai="sliders" data-size="14"></i><span>{{t:settings.tab.general}}</span></button>
-        <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1"><i data-kubai="bot" data-size="14"></i><span>{{t:settings.tab.docent}}</span></button>
-        <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1"><i data-kubai="square-terminal" data-size="14"></i><span>{{t:web.pane.sessions}}</span></button>
-        <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1"><i data-kubai="clipboard-list" data-size="14"></i><span>{{t:web.pane.work}}</span></button>
-        <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1"><i data-kubai="message-circle" data-size="14"></i><span>{{t:web.pane.chat}}</span></button>
-        <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1"><i data-kubai="link-2" data-size="14"></i><span>{{t:settings.tab.link}}</span></button>
+        <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral"><i data-icon="sliders" data-size="14"></i><span>{{t:settings.tab.general}}</span></button>
+        <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1"><i data-icon="bot" data-size="14"></i><span>{{t:settings.tab.docent}}</span></button>
+        <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1"><i data-icon="square-terminal" data-size="14"></i><span>{{t:web.pane.sessions}}</span></button>
+        <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1"><i data-icon="clipboard-list" data-size="14"></i><span>{{t:web.pane.work}}</span></button>
+        <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1"><i data-icon="message-circle" data-size="14"></i><span>{{t:web.pane.chat}}</span></button>
+        <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1"><i data-icon="link-2" data-size="14"></i><span>{{t:settings.tab.link}}</span></button>
       </div>
-      <button class="tabs-more next" type="button" tabindex="-1" aria-hidden="true" hidden><i data-kubai="chevron-right" data-size="16"></i></button>
+      <button class="tabs-more next" type="button" tabindex="-1" aria-hidden="true" hidden><i data-icon="chevron-right" data-size="16"></i></button>
     </div>
   </div>
   <div class="settings-body">
@@ -1166,7 +1166,7 @@
     <div class="set-sec">
       <section class="set-card">
         <div class="set-row profile-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="user-round" data-size="15"></i></span><label for="profile">{{t:settings.profile}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="user-round" data-size="15"></i></span><label for="profile">{{t:settings.profile}}</label></span>
           <span class="set-trail"><select id="profile" data-own-hit aria-label="{{t:settings.profile}}" disabled></select><button id="profileNew" class="control" data-pc-only type="button" aria-expanded="false" aria-controls="profileCreate" disabled>{{t:settings.profile.add}}</button></span>
         </div>
         <form id="profileCreate" hidden>
@@ -1182,7 +1182,7 @@
       <div class="set-sec-head"><h3>{{t:settings.language.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="languages" data-size="15"></i></span><label for="language">{{t:settings.language.label}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="languages" data-size="15"></i></span><label for="language">{{t:settings.language.label}}</label></span>
           <span class="set-trail"><select id="language">
             <!-- 언어 이름은 그 언어로 쓴다(어느 화면 언어에서도 같다). -->
             <option value="ko" lang="ko">한국어</option>
@@ -1198,7 +1198,7 @@
       <div class="set-sec-head"><h3>{{t:settings.font.title}}</h3></div>
       <section class="set-card">
         <div class="set-row size-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="text-size" data-size="15"></i></span><label for="contentSize">{{t:settings.font.body}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="text-size" data-size="15"></i></span><label for="contentSize">{{t:settings.font.body}}</label></span>
           <span class="set-trail"><select id="contentSize">
             <option value="13">{{t:settings.font.small}} (13 px)</option>
             <option value="14">{{t:settings.font.compact}} (14 px)</option>
@@ -1214,11 +1214,11 @@
       <div class="set-sec-head"><h3>{{t:settings.look.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="sun-moon" data-size="15"></i></span><label for="theme">{{t:settings.look.theme}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="sun-moon" data-size="15"></i></span><label for="theme">{{t:settings.look.theme}}</label></span>
           <span class="set-trail"><select id="theme"><option value="auto">{{t:settings.look.theme.auto}}</option><option value="light">{{t:settings.look.theme.light}}</option><option value="dark">{{t:settings.look.theme.dark}}</option></select></span>
         </div>
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="palette" data-size="15"></i></span><label for="palette">{{t:settings.look.palette}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="palette" data-size="15"></i></span><label for="palette">{{t:settings.look.palette}}</label></span>
           <span class="set-trail"><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><select id="palette"><option value="ink">{{t:settings.look.palette.ink}}</option><option value="warm">{{t:settings.look.palette.warm}}</option><option value="duo-violet">{{t:settings.look.palette.duo_violet}}</option><option value="duo-teal">{{t:settings.look.palette.duo_teal}}</option><option value="catppuccin">{{t:settings.look.palette.catppuccin}}</option><option value="neon">{{t:settings.look.palette.neon}}</option><option value="tokyo">{{t:settings.look.palette.tokyo}}</option><option value="rose-pine">{{t:settings.look.palette.rose_pine}}</option></select></span>
         </div>
       </section>
@@ -1229,7 +1229,7 @@
       <div class="set-sec-head"><h3>{{t:web.tour.again_title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="compass" data-size="15"></i></span><span>{{t:web.tour.again_title}}</span></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="compass" data-size="15"></i></span><span>{{t:web.tour.again_title}}</span></span>
           <span class="set-trail"><button id="tourAgain" class="control" type="button">{{t:web.tour.again}}</button></span>
         </div>
       </section>
@@ -1239,7 +1239,7 @@
       <div class="set-sec-head"><h3>{{t:settings.update.web_title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.web_title}}</span></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="sync" data-size="15"></i></span><span>{{t:settings.update.web_title}}</span></span>
           <span class="set-trail"><button id="webUpdateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="webUpdateApply" class="control" type="button" hidden></button></span>
         </div>
       </section>
@@ -1249,7 +1249,7 @@
       <div class="set-sec-head"><h3>{{t:settings.update.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="sync" data-size="15"></i></span><span>{{t:settings.update.title}}</span></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="sync" data-size="15"></i></span><span>{{t:settings.update.title}}</span></span>
           <span class="set-trail"><button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button></span>
         </div>
       </section>
@@ -1261,15 +1261,15 @@
       <div class="set-sec-head"><h3>{{t:settings.list.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="arrow-up-down" data-size="15"></i></span><label for="setSortMode">{{t:web.list.sort}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="arrow-up-down" data-size="15"></i></span><label for="setSortMode">{{t:web.list.sort}}</label></span>
           <span class="set-trail"><select id="setSortMode" data-pref="sessionSort"><option value="recent">{{t:web.list.sort.recent}}</option><option value="started">{{t:web.list.sort.started}}</option><option value="name">{{t:web.list.sort.name}}</option></select></span>
         </div>
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="calendar" data-size="15"></i></span><label for="setPeriod">{{t:web.list.period}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="calendar" data-size="15"></i></span><label for="setPeriod">{{t:web.list.period}}</label></span>
           <span class="set-trail"><select id="setPeriod" data-pref="sessionPeriod"><option value="all">{{t:web.list.period.all}}</option><option value="7">{{t:web.list.period.days7}}</option><option value="30" selected>{{t:web.list.period.days30}}</option><option value="90">{{t:web.list.period.days90}}</option></select></span>
         </div>
-        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="circle-check" data-size="15"></i></span><span>{{t:web.list.hide_ended}}</span></span><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"></label>
-        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="circle-dot" data-size="15"></i></span><span>{{t:web.list.show_auto}}</span></span><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"></label>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="circle-check" data-size="15"></i></span><span>{{t:web.list.hide_ended}}</span></span><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"></label>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="circle-dot" data-size="15"></i></span><span>{{t:web.list.show_auto}}</span></span><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"></label>
       </section>
       <p class="notice set-sec-foot">{{t:settings.list.notice}}</p>
     </div>
@@ -1277,11 +1277,11 @@
       <div class="set-sec-head"><h3>{{t:settings.card.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="layout-list" data-size="15"></i></span><span id="cardLayoutSetLabel">{{t:web.card.layout}}</span></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="layout-list" data-size="15"></i></span><span id="cardLayoutSetLabel">{{t:web.card.layout}}</span></span>
           <span class="set-trail"><div class="seg" role="radiogroup" aria-labelledby="cardLayoutSetLabel"><label><input type="radio" name="cardLayoutSet" data-card-layout value="one">{{t:web.card.layout.one}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="two">{{t:web.card.layout.two}}</label><label><input type="radio" name="cardLayoutSet" data-card-layout value="full">{{t:web.card.layout.full}}</label></div></span>
         </div>
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="list" data-size="15"></i></span><label for="cardFirst">{{t:settings.card.first}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="list" data-size="15"></i></span><label for="cardFirst">{{t:settings.card.first}}</label></span>
           <span class="set-trail"><select id="cardFirst"><option value="name">{{t:settings.card.first.name}}</option><option value="recent">{{t:web.card.field.recent}}</option></select></span>
         </div>
         <div class="set-pad">
@@ -1318,11 +1318,11 @@
       <div class="set-sec-head"><h3>{{t:settings.shape.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="rows" data-size="15"></i></span><label for="density">{{t:settings.shape.density}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="rows" data-size="15"></i></span><label for="density">{{t:settings.shape.density}}</label></span>
           <span class="set-trail"><select id="density"><option value="comfortable">{{t:settings.shape.density.comfortable}}</option><option value="compact">{{t:settings.shape.density.compact}}</option></select></span>
         </div>
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="text-size" data-size="15"></i></span><label for="sideFont">{{t:settings.shape.side_font}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="text-size" data-size="15"></i></span><label for="sideFont">{{t:settings.shape.side_font}}</label></span>
           <span class="set-trail"><select id="sideFont"><option value="14">{{t:settings.shape.side_font.normal}}</option><option value="15">{{t:settings.shape.side_font.large}}</option><option value="16">{{t:settings.shape.side_font.xlarge}}</option></select></span>
         </div>
       </section>
@@ -1334,11 +1334,11 @@
       <div class="set-sec-head"><h3>{{t:settings.work.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="clipboard-list" data-size="15"></i></span><label for="workTitle">{{t:settings.card.first}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="clipboard-list" data-size="15"></i></span><label for="workTitle">{{t:settings.card.first}}</label></span>
           <span class="set-trail"><select id="workTitle"><option value="summary">{{t:settings.work.first.summary}}</option><option value="first">{{t:settings.work.first.first}}</option></select></span>
         </div>
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="align-left" data-size="15"></i></span><label for="workLines">{{t:settings.work.lines}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="align-left" data-size="15"></i></span><label for="workLines">{{t:settings.work.lines}}</label></span>
           <span class="set-trail"><select id="workLines"><option value="0">{{t:settings.work.lines.n0}}</option><option value="2">{{t:settings.work.lines.n2}}</option><option value="4">{{t:settings.work.lines.n4}}</option></select></span>
         </div>
       </section>
@@ -1350,7 +1350,7 @@
       <div class="set-sec-head"><h3>{{t:settings.chat.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="message-square-quote" data-size="15"></i></span><label for="questionView">{{t:settings.chat.view}}</label></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="message-square-quote" data-size="15"></i></span><label for="questionView">{{t:settings.chat.view}}</label></span>
           <span class="set-trail"><select id="questionView"><option value="short">{{t:settings.chat.view.short}}</option><option value="full">{{t:settings.chat.view.full}}</option></select></span>
         </div>
       </section>
@@ -1360,7 +1360,7 @@
   <section id="paneDocent" class="settings-cards" role="tabpanel" aria-labelledby="tabDocent" hidden>
     <div class="set-sec">
       <details id="preferences" class="set-card">
-        <summary><span class="set-lead"><span class="set-ico"><i data-kubai="sliders" data-size="15"></i></span><h3>{{t:settings.mode.title}}</h3></span></summary>
+        <summary><span class="set-lead"><span class="set-ico"><i data-icon="sliders" data-size="15"></i></span><h3>{{t:settings.mode.title}}</h3></span></summary>
         <div class="set-pad">
           <table class="mode-table">
             <thead><tr><th scope="col">{{t:settings.mode.col.mode}}</th><th scope="col">{{t:settings.mode.col.scope}}</th></tr></thead>
@@ -1384,7 +1384,7 @@
     <div class="set-sec">
       <div class="set-sec-head"><h3>{{t:settings.auto.title}}</h3></div>
       <section class="set-card">
-        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="zap" data-size="15"></i></span><span>{{t:settings.auto.switch}}</span></span><input type="checkbox" class="switch" id="auto"></label>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="zap" data-size="15"></i></span><span>{{t:settings.auto.switch}}</span></span><input type="checkbox" class="switch" id="auto"></label>
         <div class="set-pad">
           <ul class="set-list">
             <li>{{t:settings.auto.li1}}</li>
@@ -1395,7 +1395,7 @@
           </ul>
           <p id="autoStatus" class="notice" role="status" style="margin:0"></p>
         </div>
-        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="code" data-size="15"></i></span><span>{{t:settings.docent.code_context}}</span></span><input type="checkbox" class="switch" id="codeContext" disabled></label>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="code" data-size="15"></i></span><span>{{t:settings.docent.code_context}}</span></span><input type="checkbox" class="switch" id="codeContext" disabled></label>
       </section>
       <p class="notice set-sec-foot">{{t:settings.docent.code_context_hint}}</p>
       <p id="codeContextStatus" class="notice set-sec-foot" role="status"></p>
@@ -1434,12 +1434,12 @@
       <div class="set-sec-head"><h3>{{t:settings.relay.title}}</h3></div>
       <section class="set-card">
         <div id="relayPairedCard" class="set-pad" hidden>
-          <div class="set-lead"><span class="set-ico"><i data-kubai="smartphone" data-size="15"></i></span><h4>{{t:settings.relay.paired_title}}</h4></div>
+          <div class="set-lead"><span class="set-ico"><i data-icon="smartphone" data-size="15"></i></span><h4>{{t:settings.relay.paired_title}}</h4></div>
           <p id="relayPairedNotice" class="notice" style="margin:0"></p>
           <button id="relayDisconnect" class="control" type="button">{{t:settings.relay.disconnect}}</button>
         </div>
         <div id="relayPc" data-pc-only>
-          <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="qr-code" data-size="15"></i></span><span>{{t:settings.relay.switch}}</span></span><input type="checkbox" class="switch" id="relayEnabled" disabled></label>
+          <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="qr-code" data-size="15"></i></span><span>{{t:settings.relay.switch}}</span></span><input type="checkbox" class="switch" id="relayEnabled" disabled></label>
           <div class="set-pad">
             <p class="notice" style="margin:0">{{t:settings.relay.notice}}</p>
             <p id="relayStatus" class="notice" role="status" style="margin:0"></p>
@@ -1456,7 +1456,7 @@
           </div>
         </div>
         <div class="set-pad set-part">
-          <div class="set-lead"><span class="set-ico"><i data-kubai="arrow-down-to-line" data-size="15"></i></span><h4 style="margin:0">{{t:settings.install.title}}</h4></div>
+          <div class="set-lead"><span class="set-ico"><i data-icon="arrow-down-to-line" data-size="15"></i></span><h4 style="margin:0">{{t:settings.install.title}}</h4></div>
           <p id="installHelp" class="notice" style="margin:0"></p>
           <button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button>
         </div>
@@ -1467,7 +1467,7 @@
       <section class="set-card">
         <div class="set-pad">
           <form id="machineForm" class="peer-form" style="margin:0">
-            <span class="set-ico" style="align-self:center"><i data-kubai="laptop" data-size="15"></i></span>
+            <span class="set-ico" style="align-self:center"><i data-icon="laptop" data-size="15"></i></span>
             <input id="machineName" aria-label="{{t:web.machine.title}}" maxlength="40" autocomplete="off" autocapitalize="off" disabled>
             <button id="machineSave" class="control" type="submit" disabled>{{t:web.machine.save}}</button>
           </form>
@@ -1479,7 +1479,7 @@
     <div class="set-sec" data-pc-only>
       <div class="set-sec-head"><h3>{{t:settings.share.title}}</h3></div>
       <section class="set-card">
-        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-kubai="wifi" data-size="15"></i></span><span>{{t:settings.share.switch}}</span></span><input type="checkbox" class="switch" id="tailscaleShare"></label>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="wifi" data-size="15"></i></span><span>{{t:settings.share.switch}}</span></span><input type="checkbox" class="switch" id="tailscaleShare"></label>
         <div class="set-pad">
           <ul class="set-list">
             <li>{{t:settings.share.li1}}</li>
@@ -1510,7 +1510,7 @@
       <div class="set-sec-head"><h3>{{t:web.welcome.again_title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-kubai="compass" data-size="15"></i></span><span>{{t:web.welcome.again_title}}</span></span>
+          <span class="set-lead"><span class="set-ico"><i data-icon="compass" data-size="15"></i></span><span>{{t:web.welcome.again_title}}</span></span>
           <span class="set-trail"><button id="welcomeAgain" class="control" type="button">{{t:web.welcome.again}}</button></span>
         </div>
       </section>
@@ -1533,7 +1533,7 @@
   </div>
 </dialog>
 <dialog id="welcome" aria-labelledby="welcomeTitle">
-  <header><h2 id="welcomeTitle">{{t:web.welcome.title}} <span id="welcomeCount" class="welcome-count"></span></h2><button id="welcomeClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}"><i data-kubai="x" data-size="16"></i></button></header>
+  <header><h2 id="welcomeTitle">{{t:web.welcome.title}} <span id="welcomeCount" class="welcome-count"></span></h2><button id="welcomeClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}"><i data-icon="x" data-size="16"></i></button></header>
   <div class="settings-cards">
     <section class="set-card" data-step>
       <h3>{{t:web.welcome.link_title}}</h3>
@@ -1637,7 +1637,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const button = (text, action, cls = "control") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
 /*
  * CSS 그림(선택창 꺾쇠, 체크 표시): lucide-static 1.88.0 (https://lucide.dev) 의 chevron-down, check. 선 굵기는 CSS 의 --icon-stroke 가 정한다.
- * 화면 아이콘은 Kubai Icons 다(app/icons.mjs). 고지 목록은 THIRD_PARTY_NOTICES.md 에 있다. 아래 고지는 이 파일과 함께 배포된다.
+ * 화면 아이콘은 lucide-static 0.544.0 이다(app/icons.mjs, ADR 0132). 고지 목록은 THIRD_PARTY_NOTICES.md 에 있다. 아래 고지는 이 파일과 함께 배포된다.
  *
  * ISC License
  *
@@ -2562,7 +2562,7 @@ const MACHINE_ICON = icon("laptop", 13);
 const FOLDER_ICON = icon("folder", 13);
 const CHEVRON_RIGHT_SVG = icon("chevron-right", 12);
 /** 경로 칩 사이의 작은 꺾쇠(5x8). 선 굵기는 다른 아이콘과 같게 화면 px 로 그린다. */
-const CRUMB_SEP_SVG = icon("chevron-right", 12, { attrs: { viewBox: "9 5 7 14", preserveAspectRatio: "none" } });
+const CRUMB_SEP_SVG = icon("chevron-right", 12, { attrs: { viewBox: "9 6 6 12", preserveAspectRatio: "none" } });
 const CHEVRON_DOWN_SVG = icon("chevron-down", 13);
 const agentIcon = (provider) => { const icon = AGENT_ICONS[provider]; return typeof icon === "function" ? icon() : (icon ?? AGENT_FALLBACK); };
 const autoLabel = (s) => (Object.hasOwn(AUTO_LABEL, String(s.auto)) ? t(`session.auto.${s.auto}`) : t("web.auto"));
@@ -3104,7 +3104,7 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   info.dataset.key = key;
   info.open = keepOpen && Boolean(shown?.open);
   info.ontoggle = () => syncSessionPop(info);
-  const infoSummary = el("summary"); infoSummary.setAttribute("data-kubai-trigger", "");
+  const infoSummary = el("summary"); 
   // 열리기 전에 자리를 잡아 둬서 처음 열 때 (0, 0) 에서 한 프레임 깜빡이지 않는다.
   infoSummary.addEventListener("pointerdown", () => placeSessionPop(info));
   infoSummary.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") placeSessionPop(info); });

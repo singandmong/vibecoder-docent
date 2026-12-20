@@ -16,15 +16,16 @@ const REQUIRED_ICONS = [
 	"sun-moon", "text-size", "user-round", "wifi", "zap",
 ];
 
-test("app/icons.mjs renders all required webapp and settings Kubai icons with 1.5px visual stroke", () => {
+test("app/icons.mjs renders all required webapp and settings Lucide icons with 1.5px visual stroke", () => {
 	for (const name of REQUIRED_ICONS) {
 		const svg16 = icon(name, 16);
 		assert.match(svg16, /^<svg\b/, `missing svg output for ${name}`);
-		assert.match(svg16, new RegExp(`data-kubai="${name}"`), `missing data-kubai for ${name}`);
+		assert.match(svg16, new RegExp(`data-icon="${name}"`), `missing data-icon for ${name}`);
 		assert.match(svg16, /stroke-width="2\.25"/, `16px icon ${name} should have 2.25 viewBox stroke (1.5px visual)`);
 	}
-	// 점 세 개 메뉴는 선 없이 채운 점이다.
-	assert.match(icon("more-horizontal", 18), /data-kubai="more-horizontal".*fill="currentColor"/s);
+	assert.match(icon("more-horizontal", 18), /data-icon="more-horizontal"/);
+	assert.match(icon("square", 12, { variant: "fill" }), /fill="currentColor"/);
+	assert.throws(() => icon("no-such-icon"));
 	const svg20 = icon("message-circle", 20);
 	assert.match(svg20, /stroke-width="1\.8"/, "20px nav icon should have 1.8 viewBox stroke (1.5px visual)");
 });

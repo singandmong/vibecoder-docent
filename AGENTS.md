@@ -123,3 +123,4 @@
 - [0129 1 세션, 2 작업, 3 대화 단계 이름, 모바일 헤더 경로와 경로 시트, 처음 안내 세 단계 장](docs/decisions/0129-step-names-path-sheet-and-steps-guide.md)
 - [0130 단계 번호 배지, 화면 둘러보기, 칸 머리 상태, 선 없는 칩과 호버 대비](docs/decisions/0130-step-badges-screen-tour-and-quiet-chips.md)
 - [0131 고른 카드는 면 색만, 작업 중 글자, 일반 탭 업데이트, 메뉴 막대 언어](docs/decisions/0131-picked-card-face-working-label-and-update-in-general.md)
+- [0132 화면 아이콘은 Lucide, 앱 아이콘은 노란 바탕](docs/decisions/0132-lucide-icons-and-yellow-app-icons.md)
