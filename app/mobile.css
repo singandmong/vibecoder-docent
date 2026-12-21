@@ -110,7 +110,7 @@
 
   .sess-pin { right:0 } .sess-pin svg { width:18px; height:18px }
   .choice { min-height:54px }
-  .crumb { position:relative; min-height:28px }
+  .crumb, .session-info > summary { position:relative; min-height:28px }
   .crumb::before { content:""; position:absolute; inset:-8px 0 }
   .sess-auto { min-height:42px; font-size:13px }
   .search-box { --search-h:40px; --kbd-w:0px }
