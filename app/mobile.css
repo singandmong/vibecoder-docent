@@ -81,7 +81,7 @@
   body.side-collapsed aside { overflow:hidden }
   body.side-collapsed .search-row.open, body.side-collapsed #drillBar:not([hidden]) { display:flex }
   body.side-collapsed #sessions, body.side-collapsed #sessionNotice:not(:empty) { display:block }
-  #sideToggle, #settingsBtn, #reviewBtn, .resizer, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head, #review > .review-head { display:none }
+  #sideToggle, #settingsBtn, #reviewBtn, .resizer, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head, #reviewBack { display:none }
   aside .side-foot :is(.foot-version, .foot-author, .foot-github), aside .side-foot:not(:has(button:not([hidden]))) { display:none }
 
   /* 3. 모바일 웹앱 여백, 터치 규격, 보조 글자 위계(작업 중만 보기 등 1~2pt 축소)
@@ -130,7 +130,7 @@
 
   /* 4. 대화 화면 및 1행 프롬프트 창(좌측 꺾쇠 아이콘형 바로 질문 + 1줄 입력창 + 우측 전송). 입력창은 높이 56px, 글자 15px, 버튼 36px 이고(ADR 0129)
      작업 화면에서는 같은 입력창이 작업 목록 아래에 붙어 세션 전체에 묻는다(placeHeaderTools). 목록은 입력창 위에서 끝나 가리지 않는다. */
-  /* 대화(#log)와 배운 내용(#reviewBody)은 칸을 펼치거나 접어 세로 스크롤바가 생기고 없어져도 칸 폭이 그대로이도록 데스크톱처럼 스크롤바 자리를 늘 잡는다(ADR 0130).
+  /* 대화(#log)와 배운 내용(.rv-scroll)은 칸을 펼치거나 접어 세로 스크롤바가 생기고 없어져도 칸 폭이 그대로이도록 데스크톱처럼 스크롤바 자리를 늘 잡는다(ADR 0130).
      작업 목록(#flow)은 원래 overflow-y:scroll 이다. 휴대폰의 겹침형 스크롤바에서는 자리가 0 이다. */
   #log { padding:0 16px 18px; gap:20px }
   #log > :first-child { margin-top:12px }
@@ -193,21 +193,38 @@
   .session-pop { left:12px; right:12px; width:auto; max-height:min(60dvh, calc(var(--mobile-height, 100dvh) - var(--pop-top, 0px) - 12px)); overflow:auto }
   #evidencePanel { left:0; right:0; top:0; bottom:0; width:100%; max-width:none; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px) }
 
-  /* 6. 배운 내용 및 용어집 모바일 장폭 최적화 */
-  #review { min-height:0; background:var(--work-bed) }
-  #reviewBody { padding:14px 16px 20px; scrollbar-gutter:stable }
-  .wiki-tools { flex-wrap:wrap; gap:8px; margin-bottom:12px }
-  .wiki-tools input { flex:1 1 160px; min-width:0; max-width:none; height:40px; padding:0 12px }
-  .wiki-tools select { flex:0 0 auto; min-width:0; width:auto; height:40px }
-  .wiki-tools .review-meta { flex:1 0 100%; font-size:12px }
-  .wiki-pending { flex-wrap:wrap; gap:8px; padding:12px 14px; border-radius:12px }
-  .wiki-list { gap:10px }
-  .wiki-entry { border-radius:14px; border:1px solid transparent }
-  .wiki-entry > summary { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:6px 10px; padding:13px 16px }
-  .wiki-term { grid-column:1; grid-row:1; min-width:0; max-width:none; font-size:13px; font-weight:600; line-height:1.35 }
-  .wiki-entry > summary .review-meta { grid-column:2; grid-row:1; padding:2px 8px; border-radius:999px; background:var(--veil); font-size:12px; font-weight:500; color:var(--ink-soft) }
-  .wiki-gloss { grid-column:1 / -1; grid-row:2; font-size:13px; line-height:1.55; color:var(--ink-soft) }
-  .wiki-entry > :not(summary), .wiki-contexts { margin-inline:14px }
+  /* 6. 배운 내용 다시보기(ADR 0143): 헤더는 뒤로 버튼과 제목, 그 아래 같은 탭 줄(넘치면 가로 스크롤), 찾기 한 줄, 정렬과 거르기는 가로 스크롤 한 줄, 한 줄 카드.
+     카드의 담기 버튼은 숨기고 상세에서만 담는다. 상세는 화면 전체로 넘어간다. 누르는 자리는 44px 이상이다. */
+  #review { --z2:var(--surface); --z3:var(--panel); --depth:light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)); min-height:0; background:var(--work-bed) }
+  .rv-head { height:46px; padding:0 12px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none }
+  .rv-head::-webkit-scrollbar { display:none }
+  .rv-tabs { flex:none }
+  .rv-tab { height:38px; padding:0 14px } .rv-tab[aria-selected="true"] { height:44px }
+  #reviewBody { background:var(--z2) }
+  .rv-tools { flex-wrap:wrap; gap:10px; padding:12px 16px 4px }
+  .rv-tools input[type=search] { flex:1 0 100%; height:44px; font-size:14px }
+  .rv-filters { flex:1 0 100%; flex-wrap:nowrap; overflow-x:auto; margin:0 -16px; padding:2px 16px; scrollbar-width:none }
+  .rv-filters::-webkit-scrollbar { display:none }
+  .rv-tools .seg label { padding:0 12px; line-height:36px; font-size:13px }
+  /* 칩은 1px 테두리 안쪽에서 재므로 5px 넓혀야 누르는 자리가 44px 이다. */
+  .rv-tools .seg label::before { content:""; position:absolute; inset:-4px 0 } .rv-chip::before { content:""; position:absolute; inset:-5px -1px }
+  .rv-chip { height:36px; font-size:13px }
+  .rv-result { margin-left:8px }
+  .rv-link, #reviewBody .rv-tools > .control, .rv-acts .control { position:relative; min-height:36px }
+  .rv-link::before { content:""; position:absolute; inset:-4px 0 }
+  .rv-crumbs { flex-wrap:wrap } .rv-acts { flex-wrap:wrap; margin-left:0 }
+  .rv-grid { grid-template-columns:minmax(0, 1fr); gap:12px; padding:12px 16px 20px }
+  .rv-pending { flex-wrap:wrap; margin:12px 16px 0 }
+  .rv-card .rv-put { display:none } .rv-card:has(.rv-put) .rv-title { padding-right:0 }
+  .rv-side::before { inset:-6px }
+  /* 상세는 #review 안에서 탭 줄까지 덮는다. 헤더(#mobileTopBar, z-index 12)와 더보기 메뉴보다 아래다. */
+  .rv-detail { position:absolute; z-index:7; inset:0; width:auto; border-radius:0; box-shadow:none; background:var(--surface) }
+  .rv-detail::after { content:none }
+  .rv-dhead { padding:8px 12px 8px 16px }
+  .rv-dback, .rv-dnav:not(:has(.rv-dprev)) { display:none !important }
+  .rv-dbody { padding:4px 16px calc(24px + env(safe-area-inset-bottom, 0px)) }
+  .rv-ctx { min-height:44px; align-items:center }
+  .rv-pop label { min-height:44px }
 
   #connectionNotice { position:relative; z-index:9; grid-row:3; grid-column:1; padding:7px 12px; font-size:12px }
 

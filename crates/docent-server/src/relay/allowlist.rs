@@ -1,5 +1,7 @@
-//! 릴레이로 들어온 요청이 부를 수 있는 경로. 스펙 4.3절 23개에 다시보기 화면의 `/api/review/*`(GET)와 `/api/folders`(GET, POST)를 더했다.
-//! 경로는 정확히 같아야 한다. 한 마디 `:id` 를 받는 것은 `PATCH /api/profiles/:id`, `PATCH /api/folders/:id`, `DELETE /api/folders/:id`, `POST /api/folders/:id/items` 뿐이다.
+//! 릴레이로 들어온 요청이 부를 수 있는 경로. 스펙 4.3절 23개에 다시보기 화면의 `/api/review/*`(GET), `/api/folders`(GET, POST),
+//! 주제 상태 바꾸기 `PATCH /api/learning/:id` 를 더했다.
+//! 경로는 정확히 같아야 한다. 한 마디 `:id` 를 받는 것은 `PATCH /api/profiles/:id`, `PATCH /api/learning/:id`, `PATCH /api/folders/:id`,
+//! `DELETE /api/folders/:id`, `POST /api/folders/:id/items` 뿐이다.
 use axum::http::Method;
 
 use crate::http::pathname;
@@ -14,7 +16,7 @@ pub fn is_relay_allowed(method: &Method, path: &str) -> bool {
         "/api/session-prefs" | "/api/favorites" | "/api/folders" => get || post,
         "/api/wiki/extract" | "/api/ask" | "/api/ask/cancel" | "/api/ask/steer" => post,
         _ if pathname(path) != path => false,
-        _ if patch && one_segment(path, "/api/profiles/") => true,
+        _ if patch && (one_segment(path, "/api/profiles/") || one_segment(path, "/api/learning/")) => true,
         _ => match path.strip_prefix("/api/folders/") {
             Some(rest) => match rest.strip_suffix("/items") {
                 Some(id) => post && one_segment(id, ""),
@@ -77,10 +79,25 @@ mod tests {
             (&patch, "/api/folders/a"),
             (&Method::DELETE, "/api/folders/a"),
             (&post, "/api/folders/a/items"),
+            (&patch, "/api/learning/a"),
         ] {
             assert!(is_relay_allowed(method, path), "{method} {path}");
         }
-        for (method, path) in [(&post, "/api/folders/a"), (&get, "/api/folders/a/items"), (&Method::DELETE, "/api/folders"), (&patch, "/api/folders/a/b"), (&patch, "/api/folders/..")] {
+        for (method, path) in [
+            (&post, "/api/folders/a"),
+            (&get, "/api/folders/a/items"),
+            (&Method::DELETE, "/api/folders"),
+            (&patch, "/api/folders/a/b"),
+            (&patch, "/api/folders/.."),
+            (&patch, "/api/learning"),
+            (&patch, "/api/learning/"),
+            (&patch, "/api/learning/a/b"),
+            (&patch, "/api/learning/.."),
+            (&patch, "/api/learning/%2e%2e"),
+            (&get, "/api/learning/a"),
+            (&post, "/api/learning/a"),
+            (&Method::DELETE, "/api/learning/a"),
+        ] {
             assert!(!is_relay_allowed(method, path), "{method} {path}");
         }
         for path in ["/api/relay", "/api/relay/code", "/api/relay/devices/x", "/api/host", "/api/peers", "/api/peers/discover", "/api/update", "/api/mobile", "/api/telegram", "/api/stop", "/api/language", "/api/bot", "/"] {

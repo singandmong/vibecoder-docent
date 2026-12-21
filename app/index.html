@@ -462,37 +462,96 @@
   .hint { margin-top:8px; color:var(--mute); font-size:13px }
   .inline-answer { margin-top:8px }
   .empty { margin:auto; color:var(--mute); text-align:center }
-  #review { flex:1; min-height:0; display:flex; flex-direction:column }
-  .review-head { display:flex; align-items:center; justify-content:space-between; gap:16px }
-  #reviewBack { flex:none; font:inherit; font-size:13px; border:0; background:none; color:var(--accent-ink); cursor:pointer; padding:4px 0 }
-  #reviewBody { flex:1; overflow:auto; padding:18px 22px }
-  .review-block { margin-bottom:28px } .review-block h2 { font-size:16px; margin:0 0 12px }
-  .review-meta, .review-empty { color:var(--mute); font-size:13px }
-  .review-block > .review-meta { margin:-6px 0 12px }
-  /* 배운 내용(ADR 0128): 용어 카드는 넓으면 2열 격자(한 칸 360px 이상), 좁으면 1열. 도구 줄과 미정리 알림은 격자와 같은 폭의 한 줄이다. */
-  .wiki-tools, .wiki-pending, .wiki-list { max-width:880px }
-  .wiki-tools { display:flex; align-items:center; gap:10px; margin-bottom:14px }
-  .wiki-tools input { flex:1; max-width:420px; padding:8px 12px }
-  .wiki-pending { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 14px; border:1px solid transparent; border-radius:10px; background:var(--soft) }
-  .wiki-pending .notice { flex:1; color:var(--ink); font-size:13px }
-  .wiki-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 360px), 1fr)); align-items:start; gap:10px }
-  .wiki-list > .review-empty { grid-column:1 / -1 }
-  .wiki-entry { min-width:0; border:1px solid transparent; border-radius:12px; background:var(--panel) }
-  .wiki-entry[open] { background:color-mix(in srgb, var(--tint) 8%, var(--panel)) }
-  .wiki-entry > summary { list-style:none; display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:4px 10px; padding:12px 16px; cursor:pointer }
-  .wiki-entry > summary::-webkit-details-marker { display:none }
-  .wiki-entry > summary:hover { background:var(--hover); border-radius:12px }
-  .wiki-term { grid-column:1; grid-row:1; min-width:0; font-weight:600; font-size:15px; overflow-wrap:anywhere }
-  .wiki-gloss { grid-column:1 / -1; grid-row:2; min-width:0; color:var(--ink); font-size:14px }
-  .wiki-entry > summary .review-meta { grid-column:2; grid-row:1 }
-  .wiki-entry > :not(summary) { margin:0 16px 12px }
-  .wiki-label { font-size:12px; font-weight:500; color:var(--mute); margin-bottom:6px }
-  .wiki-code pre { margin:0 0 8px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb, var(--ink) 7%, transparent); border:1px solid transparent; font:13px/1.6 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere }
-  .wiki-contexts { list-style:none; margin:0 16px 14px; padding:0; display:flex; flex-direction:column; gap:4px }
-  .wiki-context { display:flex; align-items:baseline; gap:10px; width:100%; text-align:left; font:inherit; font-size:14px; border:0; background:none; padding:4px 0; cursor:pointer; color:var(--accent-ink) }
-  .wiki-context .wiki-headline { flex:1; min-width:0; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-  .wiki-context[aria-expanded="true"] .wiki-headline { white-space:normal }
-  .wiki-answer { margin:6px 0 10px; display:flex; flex-direction:column; gap:8px; align-items:flex-start }
+  /* 배운 내용 다시보기(ADR 0143): 색인 탭 셋(단어, 내가 물은 주제, 폴더) 아래 목록 장(#reviewBody)과 카드 격자, 카드를 누르면 오른쪽에서 겹쳐 나오는 앞 장 상세(#rvDetail).
+     고른 탭은 목록 장과 같은 면으로 이어지고 6px 더 높다. 안 고른 탭은 한 단계 짙은 면이고 8px 씩 겹친다. 카드 높이는 px 가 아니라 줄 수(제목 1줄, 본문 2줄 자리, 메타 1줄)로 맞춘다. */
+  #review { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; container:review / inline-size }
+  .rv-head { flex:none; display:flex; align-items:flex-end; gap:12px; height:48px; padding:0 20px 0 14px }
+  .rv-tabs { position:relative; z-index:6; flex:0 1 auto; min-width:0; display:flex; align-items:flex-end; height:100% }
+  .rv-tab { position:relative; flex:none; display:inline-flex; align-items:center; gap:6px; height:36px; margin-left:-8px; padding:0 16px; border:0; border-radius:12px 12px 0 0; background:color-mix(in oklab, var(--z2), var(--ink) 7%); color:var(--ink-soft); font:inherit; font-size:13px; font-weight:500; line-height:1; white-space:nowrap; cursor:pointer; box-shadow:-6px 0 10px -6px var(--depth), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .16)) }
+  .rv-tab:first-child { margin-left:0 }
+  .rv-tab svg { flex:none; width:15px; height:15px }
+  .rv-tab[aria-selected="true"] { z-index:2; height:42px; background:var(--z2); color:var(--ink); box-shadow:-6px 0 12px -6px var(--depth), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)) }
+  .rv-tab:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px }
+  .rv-count { color:var(--mute); font-size:12px; font-weight:400; font-variant-numeric:tabular-nums }
+  #reviewBack { flex:none; align-self:center; margin-left:auto; font:inherit; font-size:13px; border:0; background:none; color:var(--accent-ink); cursor:pointer; padding:4px 0 }
+  #reviewBody { flex:1; min-height:0; display:flex; flex-direction:column }
+  .rv-tools { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:18px 20px 4px }
+  .rv-tools input[type=search] { flex:0 1 300px; min-width:0; height:36px; padding:0 14px; font-size:13px; box-shadow:var(--shadow-xs) }
+  .rv-filters { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+  .rv-tools .seg { flex:none } .rv-tools .seg label { padding:6px 12px }
+  .rv-chip { position:relative; flex:none; display:inline-flex; align-items:center; height:30px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink-soft); font:inherit; font-size:12px; line-height:1; white-space:nowrap; cursor:pointer }
+  .rv-chip[aria-pressed="true"] { border-color:transparent; background:var(--pick-face); color:var(--ink); font-weight:500 }
+  .rv-result { margin-left:auto; color:var(--mute); font-size:12px; white-space:nowrap }
+  .rv-notice { flex:1 0 100%; margin:0 } .rv-notice:empty { display:none }
+  .rv-link { display:inline-flex; align-items:center; gap:2px; min-width:0; border:0; background:none; padding:4px 0; color:var(--accent-ink); font:inherit; font-size:13px; white-space:nowrap; cursor:pointer }
+  .rv-link svg { flex:none; width:14px; height:14px }
+  @media (hover:hover) { .rv-link:hover { text-decoration:underline; text-underline-offset:3px } .rv-chip:not([aria-pressed="true"]):hover, .rv-ctx:hover { background:var(--hover-face) } .rv-tab[aria-selected="false"]:hover { background:color-mix(in oklab, var(--z2), var(--ink) 4%) } }
+  .rv-crumbs { flex:1 0 100%; display:flex; align-items:center; gap:8px; min-width:0; font-size:14px }
+  .rv-crumbs strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600 }
+  .rv-acts { display:flex; align-items:center; gap:8px; margin-left:auto; min-width:0 }
+  .rv-acts .notice { white-space:normal }
+  .rv-form { display:flex; align-items:center; gap:6px; min-width:0 }
+  .rv-form input { flex:1 1 200px; min-width:0; height:32px; padding:0 12px; font-size:13px }
+  .rv-form .control { flex:none; white-space:nowrap }
+  .rv-slash { color:var(--mute) }
+  .rv-scroll { flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable }
+  .rv-pending { display:flex; align-items:center; gap:10px; margin:12px 20px 0; padding:10px 14px; border-radius:10px; background:var(--soft) }
+  .rv-pending .notice { flex:1; color:var(--ink); font-size:13px }
+  .rv-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(232px, 1fr)); gap:12px; padding:16px 20px 20px }
+  .rv-empty { grid-column:1 / -1; margin:4px 0; color:var(--mute); font-size:13px }
+  .rv-card { position:relative; min-width:0; border-radius:12px; background:var(--z3) }
+  .rv-card.on { background:var(--pick-face) }
+  /* 카드 호버는 고른 카드(--pick-face)와 카드 면(--z3) 사이 값이다. 회색 팔레트에서 45% 로는 목록 면(--z2)과 거의 같아져 70% 로 둔다. */
+  @media (hover:hover) { .rv-card:not(.on):has(.rv-open:not(:disabled):hover) { background:color-mix(in srgb, var(--pick-face) 70%, var(--z3)) } }
+  .rv-open { display:grid; gap:6px; width:100%; min-width:0; padding:14px 16px; border:0; border-radius:inherit; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer }
+  .rv-open:disabled { cursor:default; opacity:1 }
+  .rv-open:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px }
+  .rv-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(var(--content-size, 14px) + 1px); font-weight:600; line-height:1.4 }
+  .rv-card:has(.rv-side) .rv-title { padding-right:28px }
+  .rv-title svg { width:15px; height:15px; margin-right:6px; vertical-align:-2px; color:var(--ink-soft) }
+  .rv-body { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; height:3em; color:var(--ink-soft); font-size:var(--content-size, 14px); line-height:1.5; overflow-wrap:anywhere }
+  .rv-meta { display:flex; align-items:center; gap:8px; height:22px; min-width:0; overflow:hidden; color:var(--mute); font-size:12px; line-height:1; white-space:nowrap }
+  .rv-meta > span:not(.rv-tag, .rv-date) { min-width:0; overflow:hidden; text-overflow:ellipsis }
+  .rv-meta .rv-date { flex:none; margin-left:auto }
+  .rv-tag { flex:none; display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:999px; background:var(--veil); color:var(--ink-soft); font-size:12px }
+  .rv-tag[data-state="unknown"], .rv-tag[data-state="unresolved"] { background:color-mix(in srgb, var(--run) 14%, transparent) }
+  .rv-tag[data-state="understood"] { background:color-mix(in srgb, var(--done) 16%, transparent) }
+  .rv-tag[data-state="review"] { background:var(--soft) }
+  .rv-side { position:absolute; top:8px; right:8px; width:32px; height:32px; background:transparent; box-shadow:none; color:var(--mute) }
+  .rv-put.in { color:var(--accent-ink) }
+  .rv-detail { position:absolute; z-index:7; top:56px; right:0; bottom:0; width:440px; max-width:100%; display:flex; flex-direction:column; background:var(--z3); border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
+  .rv-detail[hidden] { display:none }
+  .rv-detail::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)); pointer-events:none }
+  .rv-dhead { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:12px 14px 8px 20px }
+  .rv-dnav { flex:1 0 100%; display:flex; gap:14px; min-width:0 }
+  .rv-dback, .rv-dnav:not(:has(.rv-dprev)) { display:none }
+  .rv-dhead h2 { flex:1; min-width:0; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:18px; font-weight:600; line-height:1.4; outline:none }
+  .rv-dhead .rv-put { flex:none }
+  .rv-dbody { flex:1; min-height:0; overflow:auto; padding:4px 20px 28px }
+  .rv-sec { margin-top:22px } .rv-sec:first-child { margin-top:4px }
+  .rv-sec > h3, .rv-sec > summary { margin:0 0 8px; font-size:12px; font-weight:500; color:var(--mute) }
+  .rv-sec > summary { cursor:pointer }
+  .rv-gloss { margin:0; font-size:var(--content-size, 14px); line-height:1.6; overflow-wrap:anywhere }
+  .rv-related, .rv-states { display:flex; flex-wrap:wrap; gap:6px }
+  .rv-code pre { margin:0 0 8px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb, var(--ink) 7%, transparent); font:13px/1.6 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+  .rv-ctxs { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px }
+  .rv-ctx { display:flex; align-items:baseline; gap:10px; width:calc(100% + 20px); margin:0 -10px; padding:8px 10px; border:0; border-radius:8px; background:none; color:var(--ink); font:inherit; font-size:14px; text-align:left; cursor:pointer }
+  .rv-ctx .rv-line { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .rv-ctx[aria-expanded="true"] .rv-line { white-space:normal }
+  .rv-ctx .rv-date { flex:none; color:var(--mute); font-size:12px }
+  .rv-answer { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:4px 0 14px }
+  .rv-answer > .markdown { width:100% }
+  .rv-pop { position:fixed; inset:auto; margin:0; width:min(280px, calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; padding:12px; gap:2px; border:1px solid transparent; border-radius:12px; background:var(--pop-face); color:var(--ink); font-size:13px; box-shadow:0 0 14px light-dark(#0002, #0008), 0 10px 30px light-dark(#0002, #000a) }
+  .rv-pop:popover-open, .rv-pop:not([popover]) { display:grid }
+  .rv-pop:not([popover]) { z-index:30 }
+  .rv-pop h3 { margin:0 0 4px; padding:0 8px; font-size:12px; font-weight:500; color:var(--mute) }
+  .rv-pop label { display:flex; align-items:center; gap:10px; min-height:36px; padding:0 8px; border-radius:8px; cursor:pointer }
+  .rv-pop label span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  @media (hover:hover) { .rv-pop label:hover { background:color-mix(in srgb, var(--pop-face), var(--ink) 7%) } }
+  .rv-pop .rv-form { margin-top:6px; padding-top:10px; border-top:1px solid var(--line) }
+  .rv-pop .notice { margin:4px 8px 0 } .rv-pop .notice:empty { display:none }
+  /* 복습 영역이 820px 보다 좁으면 상세가 목록을 덮고 머리 줄 왼쪽에 "목록으로" 가 생긴다. */
+  @container review (max-width:819px) { .rv-detail { width:100% } .rv-dback { display:inline-flex } .rv-dnav:not(:has(.rv-dprev)) { display:flex } }
   select, textarea { font:inherit; color:var(--ink); background-color:var(--btn); border:1px solid var(--line); border-radius:999px; max-width:100% }
   textarea { padding:7px 9px }
   select { appearance:none; -webkit-appearance:none; height:36px; min-width:140px; font-size:var(--pick-fs); line-height:1.2; padding:0 calc(var(--pick-chev) + 20px) 0 var(--pick-pl); cursor:pointer; box-shadow:var(--shadow-xs); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8984' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right var(--pick-chev) center; background-size:14px 14px }
@@ -512,7 +571,7 @@
      터치 기기에서 눌린 뒤 노랑이 남지 않게 hover 가 되는 기기에서만. 바탕을 id 로 정한 버튼(#settings 안 버튼, 모바일 경로 버튼 등)이 바탕은 그대로 두고 글자만 --on-accent 로 바뀌어
      어두운 바탕에 어두운 글자가 되지 않게 바탕, 선, 글자를 함께 !important 로 둔다(ADR 0130, 디자인 검사 "호버 대비"). */
   @media (hover:hover) {
-    :is(button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .brand, .wiki-context, .current-open, .tabs-more, .mobile-level, .stair):hover { background:var(--accent) !important; border-color:var(--hover-line, var(--accent)) !important; color:var(--on-accent) !important }
+    :is(button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .brand, .rv-tab, .rv-open, .rv-chip, .rv-ctx, .rv-link, .current-open, .tabs-more, .mobile-level, .stair):hover { background:var(--accent) !important; border-color:var(--hover-line, var(--accent)) !important; color:var(--on-accent) !important }
     :is(.icon-btn.on, .thread-pin[aria-pressed="true"], .control.term-find, form button, .composer .send):not(:disabled):hover { background:var(--accent-strong) !important; border-color:var(--accent-strong) !important; color:var(--on-accent) !important }
     /* 채운 별(강조색)은 노란 호버 면에 묻히므로 호버 동안 글자색으로 채운다. */
     .star[aria-pressed="true"]:not(:disabled):hover svg path { fill:currentColor }
@@ -593,7 +652,7 @@
   .ev:is(:hover, .on) { --mute:var(--ink-soft) }
   .ev.error { background:var(--err-face); --mute:var(--ink-soft) }
   @media (max-width:760px) {
-    header, footer, #log, #reviewBody { padding:12px }
+    header, footer, #log { padding:12px }
     header { flex-wrap:wrap }
     .filter-row, .pane-title { height:auto; min-height:var(--bar-sub) }
     .q { max-width:95% }
@@ -883,17 +942,18 @@
   }
   /* 761px 부터는 늘 좌우 배치다(ADR 0141). 760px 이하는 모바일 화면이다. 맨 위 띠는 없고(ADR 0142) 세션 칸은 창 맨 위, 작업 장은 8px, 대화 장은 16px 에서 시작한다. */
   @media (min-width:761px) {
-    #workspace, main #review { position:relative; z-index:5; margin-top:8px; border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
+    #workspace, main #reviewBody { position:relative; z-index:5; margin-top:8px; border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
+    main #reviewBody { margin-top:0 } main #review { margin-top:8px }
     body #flowPane { background:none }
     #chatPane { position:relative; z-index:6; margin-top:8px; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
-    /* 세션을 고르기 전에는 작업 장이 없다. 대화 장 하나만 깔린다. 복습 화면도 장 하나다. */
-    #workspace[data-stage="none"], main #review { background:var(--z3) } #workspace[data-stage="none"] #chatPane { margin-top:0; box-shadow:none }
+    /* 세션을 고르기 전에는 작업 장이 없다. 대화 장 하나만 깔린다. 복습 화면은 색인 탭 아래 목록 장(#reviewBody) 하나다(ADR 0143). */
+    #workspace[data-stage="none"] { background:var(--z3) } #workspace[data-stage="none"] #chatPane { margin-top:0; box-shadow:none }
     /* 접힌 세션 칸은 바탕을 비워 작업 장의 왼쪽 그림자가 띠 위로 이어진다. 띠와 작업 장 사이에 세로선은 두지 않는다. */
     body.side-collapsed aside { background:none }
   }
   /* 다크 테마는 장의 위와 왼쪽 가장자리에 옅은 밝은 1px 선을 얹는다(모바일 계단과 같은 방식). 세 장의 밝기 차가 커서 선은 옅다(ADR 0144). 라이트는 투명. */
   @media (min-width:761px) {
-    #workspace::after, #chatPane::after, main #review::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)); pointer-events:none }
+    #workspace::after, #chatPane::after, main #reviewBody::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)); pointer-events:none }
     #workspace[data-stage="none"] #chatPane::after { content:none }
   }
   body { transition:grid-template-columns .32s cubic-bezier(.2, .8, .2, 1) }
@@ -1119,12 +1179,17 @@
       </div>
     </section>
   </div>
-  <section id="review" hidden>
-    <header class="review-head">
-      <div><div class="t">{{t:web.review}}</div><div class="m">{{t:web.review.sub}}</div></div>
+  <section id="review" hidden aria-label="{{t:web.review}}">
+    <div class="rv-head">
+      <div class="rv-tabs" role="tablist" aria-label="{{t:web.review}}">
+        <button id="rvTabTerms" class="rv-tab" type="button" role="tab" aria-selected="true" aria-controls="reviewBody" data-tab="terms"><i data-icon="book-a" data-size="15"></i><span>{{t:web.review.tab.terms}}</span><span class="rv-count"></span></button>
+        <button id="rvTabTopics" class="rv-tab" type="button" role="tab" aria-selected="false" aria-controls="reviewBody" data-tab="topics" tabindex="-1"><i data-icon="message-circle-question" data-size="15"></i><span>{{t:web.review.tab.topics}}</span><span class="rv-count"></span></button>
+        <button id="rvTabFolders" class="rv-tab" type="button" role="tab" aria-selected="false" aria-controls="reviewBody" data-tab="folders" tabindex="-1"><i data-icon="folder" data-size="15"></i><span>{{t:web.review.tab.folders}}</span><span class="rv-count"></span></button>
+      </div>
       <button id="reviewBack" type="button">{{t:web.review.back}}</button>
-    </header>
-    <div id="reviewBody"></div>
+    </div>
+    <div id="reviewBody" role="tabpanel"></div>
+    <section id="rvDetail" class="rv-detail" hidden aria-labelledby="rvDetailTitle"></section>
   </section>
 </main>
 <p id="connectionNotice" role="status" hidden></p>
@@ -2089,7 +2154,7 @@ function openTerm(term, contextText, c, opener) {
   request.disabled = busy() || historyLoading;
   actions.append(request, button(t("web.term.open_glossary"), () => {
     dialog.close(); window.focus();
-    showReview().then(() => $("#myGlossary")?.scrollIntoView({ block: "start" }));
+    void showReview("terms");
   }), button(t("web.close"), () => dialog.close()));
   dialog.append(actions); doc.body.append(dialog); termDialog = dialog;
   dialog.addEventListener("close", () => {
@@ -2293,7 +2358,7 @@ function invalidateContext() {
 async function switchProfile(id) {
   if (!profiles.some((p) => p.id === id)) return;
   const session = current, wasReview = view === "review";
-  invalidateContext(); profileId = id;
+  invalidateContext(); rvClosePop(false); profileId = id;
   remember("profile", profileId); renderProfiles();
   sessionPrefMap = new Map(); renderSessions(); void loadSessionPrefs();
   $("#preferencesNotice").textContent = ""; $("#profileNotice").textContent = "";
@@ -2328,113 +2393,554 @@ function setReviewActive(active) {
 
 function showChat() {
   view = "chat"; reviewRequest++;
+  rvClosePop(false); rvCloseDetail(false);
   $("#workspace").hidden = $("#liveNotice").hidden = false;
   $("#review").hidden = true;
   setReviewActive(false);
   mobileView(chatOpen ? "chat" : current ? "work" : "sessions");
 }
 
-async function showReview() {
+/**
+ * 배운 내용 다시보기(ADR 0143): 색인 탭 셋(단어, 내가 물은 주제, 폴더)과 카드 격자, 카드를 누르면 오른쪽에서 겹쳐 나오는 앞 장 상세.
+ * 목록은 처음 60장만 그리고 스크롤이 끝에 닿으면 60장씩 더 그린다. 찾기 글, 정렬, 거르기, 스크롤 위치는 탭(과 연 폴더)마다 남는다.
+ * 상세와 담기 팝오버는 목록과 따로 그려 목록을 다시 그려도 열린 채다. Esc 와 휴대폰 뒤로는 팝오버, 상세, 연 폴더 순으로 닫는다.
+ */
+const RV_PAGE = 60, RV_STATES = ["unknown", "unresolved", "understood", "review"];
+const rv = {
+  tab: "terms", profile: null, data: null, folder: null, detail: null, pop: null, list: [], shown: 0, grid: null, result: null, scroll: new Map(),
+  terms: { q: "", sort: "count", chips: new Set() }, topics: { q: "", sort: "count", chips: new Set() }, folders: { q: "", kind: "all" },
+};
+let rvDetailRequest = 0;
+const rvTabs = () => [...document.querySelectorAll(".rv-tab")];
+const rvDate = (ts) => { const d = new Date(ts); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(LOCALE, { month: "short", day: "numeric" }) : ""; };
+const rvLive = (item) => item.kind === "term" ? rv.data.termByKey.get(item.key) : item.kind === "topic" ? rv.data.topicById.get(item.key) : undefined;
+const rvHome = (kind, key) => rv.data?.folders.filter((f) => f.items.some((i) => i.kind === kind && i.key === key)) ?? [];
+const rvViewKey = () => rv.tab === "folders" && rv.folder ? `folder:${rv.folder}` : rv.tab;
+
+async function showReview(tab, { refresh = false } = {}) {
+  if (tab && tab !== rv.tab) { rvClosePop(false); rvCloseDetail(false); rv.tab = tab; }
   view = "review";
   mobileView("review");
-  const request = ++reviewRequest, c = capture();
-  const body = $("#reviewBody"); clearSurface(body);
-  body.append(el("p", "review-empty", t("web.review.loading")));
+  const request = ++reviewRequest, c = capture(), body = $("#reviewBody");
   $("#workspace").hidden = $("#liveNotice").hidden = true;
   $("#review").hidden = false;
   setReviewActive(true);
-  if (!profilesReady) { body.textContent = t("web.review.need_profile"); return; }
+  if (rv.profile !== c.profileId) { rvCloseDetail(false); rv.folder = null; rv.data = null; rv.scroll.clear(); rv.profile = c.profileId; }
+  rvSyncTabs();
+  const say = (node) => { rvUnwatch(); rv.grid = null; clearSurface(body); delete body.dataset.key; const box = el("div", "rv-tools"); box.append(node); body.append(box); };
+  if (!profilesReady) { say(el("p", "rv-empty", t("web.review.need_profile"))); return; }
+  if (!rv.data) say(el("p", "rv-empty", t("web.review.loading")));
   try {
-    const data = await server.json(scopedUrl("/api/wiki", c));
+    const [terms, topics, folders, favorites] = await Promise.all(["/api/review/terms", "/api/review/topics", "/api/folders", "/api/favorites"].map((path) => server.json(scopedUrl(path, c))));
     if (!isCurrent(c) || view !== "review" || request !== reviewRequest) return;
-    renderReview(data, c);
+    rv.data = { terms: terms.terms, pending: terms.pending, topics: topics.topics, folders: folders.folders, favorites };
+    rv.data.termByKey = new Map(rv.data.terms.map((x) => [x.key, x]));
+    rv.data.topicById = new Map(rv.data.topics.map((x) => [x.id, x]));
+    for (const x of rv.data.terms) x.find = `${x.term ?? ""} ${x.gloss ?? ""}`.toLowerCase();
+    for (const x of rv.data.topics) x.find = `${x.concept ?? ""} ${x.sample ?? ""}`.toLowerCase();
+    const gone = rv.folder && rv.folder !== "fav" && !rv.data.folders.some((f) => f.id === rv.folder);
+    if (gone) rv.folder = null;
+    // 답이 끝나 다시 받은 것이면(refresh) 같은 장의 도구 줄(찾기 초점, 쓰던 이름, 지우기 확인, 팝오버)은 두고 카드만 다시 채운다.
+    if (refresh && !gone && rv.grid?.isConnected && body.dataset.key === rvViewKey()) { rvSyncTabs(); rvFill(false); rvSyncPuts(); }
+    else { rvSyncTabs(); rvDrawList(); }
   } catch (e) {
     if (!isCurrent(c) || view !== "review" || request !== reviewRequest) return;
-    body.textContent = "";
-    body.append(el("div", "a err", t("web.review.load_failed", { message: e.message })), button(t("web.reload"), showReview));
+    // 실패하면 상세, 팝오버, 연 폴더를 닫는다. 남겨 두면 뒤로와 상세가 사라진 데이터를 본다.
+    rvClosePop(false); rvCloseDetail(false); rv.folder = null; rv.data = null;
+    // 옛 서버(아직 올리지 않은 다른 컴퓨터)는 새 경로에 404 를 준다.
+    const box = el("div", "rv-notice");
+    box.append(el("div", "a err", e.status === 404 ? t("web.review.old_server") : t("web.review.load_failed", { message: e.message })));
+    if (e.status !== 404) box.append(button(t("web.reload"), () => showReview()));
+    say(box);
   }
 }
 
-const WIKI_SORTS = ["count", "recent", "name"];
-let wikiQuery = "", wikiSort = "count";
-
-/** 배운 내용은 단어 중심 사전이다. */
-function renderReview(data, c) {
-  const body = $("#reviewBody"); clearSurface(body);
-  const dict = el("section", "review-block"); dict.id = "myGlossary";
-  const tools = el("div", "wiki-tools"), search = el("input"), sort = el("select"), count = el("span", "review-meta");
-  search.type = "search"; search.placeholder = t("web.wiki.search"); search.value = wikiQuery; search.setAttribute("aria-label", t("web.wiki.search"));
-  for (const value of WIKI_SORTS) { const option = el("option", null, t(`web.wiki.sort.${value}`)); option.value = value; sort.append(option); }
-  sort.value = wikiSort; sort.setAttribute("aria-label", t("web.list.sort"));
-  tools.append(search, sort, count);
-  dict.append(tools);
-  if (data.pending) {
-    const row = el("div", "wiki-pending"), message = el("span", "notice", tn("web.wiki.pending", data.pending));
-    message.setAttribute("role", "status");
-    const run = button(t("web.wiki.extract"), async () => {
-      run.disabled = true; message.textContent = t("web.wiki.extracting");
-      try {
-        await server.json("/api/wiki/extract", { method: "POST", body: { profileId: c.profileId } });
-        loadGlossary();
-        if (isCurrent(c) && view === "review") showReview();
-      } catch (e) { if (isCurrent(c)) { message.textContent = t("web.wiki.extract_failed", { message: e.message }); run.disabled = false; } }
-    });
-    row.append(message, run); dict.append(row);
+function rvSyncTabs() {
+  const d = rv.data, n = { terms: d?.terms.length, topics: d?.topics.filter((x) => x.questionCount > 0).length, folders: d?.folders.length };
+  for (const tab of rvTabs()) {
+    const on = tab.dataset.tab === rv.tab;
+    tab.setAttribute("aria-selected", String(on)); tab.tabIndex = on ? 0 : -1;
+    tab.querySelector(".rv-count").textContent = n[tab.dataset.tab] ?? "";
   }
-  const list = el("div", "wiki-list");
-  const draw = () => {
-    clearSurface(list);
-    const query = wikiQuery.trim().toLowerCase();
-    const entries = data.entries.filter((entry) => !query || `${entry.term} ${entry.gloss}`.toLowerCase().includes(query));
-    if (wikiSort === "recent") entries.sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
-    else if (wikiSort === "name") entries.sort((a, b) => a.term.localeCompare(b.term, COLLATE));
-    count.textContent = tn("web.wiki.count", entries.length);
-    for (const entry of entries) list.append(wikiEntry(entry, data.answers, c));
-    if (!entries.length) list.append(el("p", "review-empty", query ? t("web.wiki.not_found") : t("web.wiki.empty")));
+}
+function rvPickTab(tab) {
+  if (tab === rv.tab) return;
+  rvClosePop(false); rvCloseDetail(false);
+  rv.tab = tab; rvSyncTabs();
+  if (rv.data) rvDrawList();
+}
+/** 목록 끝 감시 요소: 보이면 다음 60장을 붙인다. 넓은 창에서 처음 60장이 목록 높이를 못 채워 스크롤이 없어도 끝까지 그린다. */
+let rvWatch = null;
+function rvUnwatch() { rvWatch?.disconnect(); rvWatch = null; }
+function rvWatchEnd(scroll, end) {
+  rvUnwatch();
+  rvWatch = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting) && rv.shown < rv.list.length) rvMore(); }, { root: scroll, rootMargin: "0px 0px 240px 0px" });
+  rvWatch.observe(end);
+}
+for (const tab of rvTabs()) tab.addEventListener("click", () => rvPickTab(tab.dataset.tab));
+arrowTabs(rvTabs(), (tab) => rvPickTab(tab.dataset.tab));
+
+/** 왼쪽에 꺾쇠가 붙은 글자 버튼(폴더로, 목록으로, 이전 단어). */
+function rvLink(text, action, cls = "") {
+  const b = button(text, action, `rv-link ${cls}`.trim());
+  b.insertAdjacentHTML("afterbegin", icon("chevron-left", 14));
+  return b;
+}
+function rvSearch(state, label) {
+  const input = el("input");
+  input.type = "search"; input.value = state.q; input.placeholder = label; input.setAttribute("aria-label", label);
+  input.oninput = () => { state.q = input.value; rvSchedule(); };
+  return input;
+}
+/** 한 묶음에서 하나만 고르는 세그먼트(정렬, 폴더 안 종류). */
+function rvSeg(label, values, current, keyOf, pick) {
+  const seg = el("div", "seg"), name = `rv-${label}-${values.join("")}`;
+  seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", label);
+  for (const value of values) {
+    const item = el("label"), input = el("input");
+    input.type = "radio"; input.name = name; input.value = value; input.checked = value === current;
+    input.onchange = () => pick(value);
+    item.append(input, t(keyOf(value))); seg.append(item);
+  }
+  return seg;
+}
+/** 켜고 끄는 거르기 칩. */
+function rvChip(state, value, text) {
+  const chip = button(text, () => { if (!state.chips.delete(value)) state.chips.add(value); chip.setAttribute("aria-pressed", String(state.chips.has(value))); rvFill(true); }, "rv-chip");
+  chip.setAttribute("aria-pressed", String(state.chips.has(value)));
+  return chip;
+}
+let rvFrame = 0;
+const rvSchedule = () => { if (!rvFrame) rvFrame = requestAnimationFrame(() => { rvFrame = 0; rvFill(true); }); };
+
+/** 이름 입력 한 줄(새 폴더, 이름 바꾸기). Enter 는 저장, Esc 는 취소. 같은 이름이면 서버가 409 를 준다. */
+function rvNameForm(submit, value, save, notice, cancel) {
+  const form = el("form", "rv-form"), input = el("input"), ok = el("button", "control", submit);
+  input.maxLength = 40; input.value = value; input.placeholder = t("web.review.folder.name"); input.setAttribute("aria-label", t("web.review.folder.name"));
+  ok.type = "submit"; form.append(input, ok);
+  if (cancel) form.append(button(t("web.cancel"), cancel));
+  input.onkeydown = (event) => { if (event.key === "Escape" && cancel) { event.preventDefault(); event.stopPropagation(); cancel(); } };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    const c = capture(), key = rvViewKey();
+    ok.disabled = true; notice.textContent = "";
+    try { await save(name); input.value = ""; }
+    catch (e) { if (rv.profile === c.profileId && rvViewKey() === key) notice.textContent = e.status === 409 ? t("web.review.folder.exists") : t("web.review.folder.failed", { message: e.message }); }
+    finally { ok.disabled = false; }
   };
-  search.oninput = () => { wikiQuery = search.value; draw(); };
-  sort.onchange = () => { wikiSort = sort.value; draw(); };
-  draw(); dict.append(list); body.append(dict);
+  return form;
+}
+async function rvCreateFolder(name, c) {
+  const folder = await server.json("/api/folders", { method: "POST", body: { profileId: c.profileId, name } });
+  if (rv.profile === c.profileId) { rv.data.folders.push(folder); rvSyncTabs(); }
+  return folder;
+}
+async function rvSetItem(id, kind, key, on, c) {
+  const folder = await server.json(`/api/folders/${encodeURIComponent(id)}/items`, { method: "POST", body: { profileId: c.profileId, kind, key, on } });
+  if (rv.profile === c.profileId) rv.data.folders = rv.data.folders.map((f) => f.id === folder.id ? folder : f);
+  return folder;
 }
 
-function wikiEntry(entry, answers, c) {
-  const box = el("details", "wiki-entry"), summary = el("summary");
-  summary.append(el("strong", "wiki-term", entry.term), el("span", "wiki-gloss", entry.gloss), el("span", "review-meta", tn("web.wiki.times", entry.count)));
-  box.append(summary);
-  box.addEventListener("toggle", () => {
-    if (!box.open || box.dataset.ready) return;
-    box.dataset.ready = "1";
-    const code = entry.contexts.find((context) => context.code)?.code;
-    if (code) box.append(codePreview(code));
-    const contexts = el("ul", "wiki-contexts");
-    for (const context of entry.contexts) {
-      const item = el("li"), link = button("", null, "wiki-context"), detail = el("div", "wiki-answer");
-      link.append(el("span", "wiki-headline", context.headline || displayOf(context.question)), el("span", "review-meta", rel(context.ts)));
-      link.setAttribute("aria-expanded", "false"); detail.hidden = true;
-      link.onclick = () => {
-        detail.hidden = !detail.hidden; link.setAttribute("aria-expanded", String(!detail.hidden));
-        if (detail.hidden || detail.childElementCount) return;
-        if (answers[context.id]) detail.append(renderAnswer(answers[context.id], c, true));
-        const session = context.sessionId && sessions.find((s) => s.id === context.sessionId);
-        if (session) detail.append(button(t("web.wiki.open_session"), () => select(session, { align: true })));
-      };
-      item.append(link, detail); contexts.append(item);
+/** 목록 장: 도구 줄과 카드 격자. 바꾸기 전 장의 스크롤 위치와 그린 장 수를 남겨 두고, 돌아오면 되살린다. */
+function rvDrawList() {
+  const body = $("#reviewBody"), old = body.querySelector(".rv-scroll");
+  if (old && body.dataset.key) rv.scroll.set(body.dataset.key, { top: old.scrollTop, shown: rv.shown });
+  clearSurface(body);
+  const key = rvViewKey(), c = capture(), d = rv.data;
+  body.dataset.key = key;
+  body.setAttribute("aria-labelledby", rvTabs().find((tab) => tab.dataset.tab === rv.tab).id);
+  const tools = el("div", "rv-tools"), filters = el("div", "rv-filters"), scroll = el("div", "rv-scroll"), grid = el("div", "rv-grid"), notice = el("p", "notice rv-notice");
+  notice.setAttribute("role", "status");
+  rv.grid = grid; rv.result = el("span", "rv-result");
+  if (rv.tab === "terms") {
+    const st = rv.terms;
+    filters.append(rvSeg(t("web.review.sort"), ["count", "recent", "name"], st.sort, (v) => `web.review.terms.sort.${v}`, (v) => { st.sort = v; rvFill(true); }), rvChip(st, "unfiled", t("web.review.terms.unfiled")));
+    tools.append(rvSearch(st, t("web.review.terms.search")), filters);
+    if (d.pending) {
+      const row = el("div", "rv-pending"), message = el("span", "notice", tn("web.review.terms.pending", d.pending));
+      message.setAttribute("role", "status");
+      const run = button(t("web.review.extract"), async () => {
+        run.disabled = true; message.textContent = t("web.review.extracting");
+        try {
+          await server.json("/api/wiki/extract", { method: "POST", body: { profileId: c.profileId } });
+          loadGlossary();
+          if (isCurrent(c) && view === "review") showReview();
+        } catch (e) { if (isCurrent(c)) { message.textContent = t("web.review.extract_failed", { message: e.message }); run.disabled = false; } }
+      });
+      row.append(message, run); scroll.append(row);
     }
-    box.append(el("div", "wiki-label", t("web.wiki.related")), contexts);
+  } else if (rv.tab === "topics") {
+    const st = rv.topics;
+    filters.append(rvSeg(t("web.review.sort"), ["count", "recent"], st.sort, (v) => `web.review.topics.sort.${v}`, (v) => { st.sort = v; rvFill(true); }),
+      rvChip(st, "hard", t("web.review.topics.hard")), rvChip(st, "twice", t("web.review.topics.twice")), rvChip(st, "auto", t("web.review.topics.auto")));
+    tools.append(rvSearch(st, t("web.review.topics.search")), filters);
+  } else if (!rv.folder) {
+    const create = button(t("web.review.folder.create"), () => {
+      const form = rvNameForm(t("web.review.folder.create_submit"), "", async (name) => { await rvCreateFolder(name, c); if (!rvSame(c, key)) return; rvFill(false); restore(true); }, notice, () => restore(true));
+      const restore = (focus) => { form.replaceWith(create); if (focus) create.focus(); };
+      create.replaceWith(form); form.querySelector("input").focus();
+    });
+    create.insertAdjacentHTML("afterbegin", icon("folder-plus", 15));
+    tools.append(create);
+  } else {
+    const fav = rv.folder === "fav", folder = fav ? null : d.folders.find((f) => f.id === rv.folder);
+    const crumbs = el("div", "rv-crumbs"), acts = el("div", "rv-acts"), name = el("strong", null, fav ? t("web.review.fav") : folder.name);
+    const back = rvLink(t("web.review.folder.back"), () => {
+      const was = rv.folder; rv.folder = null; rvDrawList();
+      document.querySelector(`#reviewBody .rv-card[data-folder="${CSS.escape(was)}"] .rv-open`)?.focus();
+    });
+    crumbs.append(back, el("span", "rv-slash", "/"), name);
+    if (!fav) {
+      const rename = button(t("web.review.folder.rename"), () => {
+        acts.replaceChildren(rvNameForm(t("web.save"), folder.name, async (next) => {
+          const saved = await server.json(`/api/folders/${encodeURIComponent(folder.id)}`, { method: "PATCH", body: { profileId: c.profileId, name: next } });
+          if (rv.profile !== c.profileId) return;
+          rv.data.folders = rv.data.folders.map((f) => f.id === saved.id ? saved : f);
+          if (!rvSame(c, key)) return;
+          rvDrawList(); $("#reviewBody .rv-crumbs .rv-link")?.focus();
+        }, notice, () => { acts.replaceChildren(rename, remove); rename.focus(); }));
+        acts.querySelector("input").focus(); acts.querySelector("input").select();
+      });
+      const remove = button(t("web.review.folder.delete"), () => {
+        const yes = button(t("web.review.folder.delete_submit"), async () => {
+          yes.disabled = true; notice.textContent = "";
+          try {
+            await server.json(scopedUrl(`/api/folders/${encodeURIComponent(folder.id)}`, c), { method: "DELETE" });
+            if (rv.profile !== c.profileId) return;
+            rv.data.folders = rv.data.folders.filter((f) => f.id !== folder.id);
+            rv.scroll.delete(key); rvSyncPuts();
+            if (!rvSame(c, key)) return;
+            rv.folder = null; rvDrawList();
+            $("#reviewBody .rv-tools .control")?.focus();
+          } catch (e) { yes.disabled = false; if (rvSame(c, key)) notice.textContent = t("web.review.folder.failed", { message: e.message }); }
+        });
+        const no = button(t("web.cancel"), () => { acts.replaceChildren(rename, remove); remove.focus(); });
+        acts.replaceChildren(el("span", "notice", t("web.review.folder.delete_confirm", { name: folder.name })), yes, no); no.focus();
+      });
+      acts.append(rename, remove);
+      crumbs.append(acts);
+      const st = rv.folders;
+      filters.append(rvSeg(t("web.review.kind.label"), ["all", "term", "topic"], st.kind, (v) => `web.review.kind.${v}`, (v) => { st.kind = v; rvFill(true); }));
+      tools.append(crumbs, rvSearch(st, t("web.review.folder.search")), filters);
+    } else tools.append(crumbs);
+  }
+  filters.append(rv.result);
+  tools.append(notice);
+  const end = el("div", "rv-end");
+  scroll.append(grid, end); body.append(tools, scroll);
+  const kept = rv.scroll.get(key);
+  rvFill(true, kept?.shown);
+  if (kept) scroll.scrollTop = kept.top;
+  rvWatchEnd(scroll, end);
+}
+/** 늦게 온 응답을 반영해도 되는가: 같은 프로필이고 같은 장(탭과 연 폴더)이 보이는 동안. */
+const rvSame = (c, key) => rv.profile === c.profileId && view === "review" && rvViewKey() === key && $("#reviewBody").dataset.key === key;
+
+/** 지금 장의 항목들(찾기, 거르기, 정렬을 거친 것). */
+function rvItems() {
+  const d = rv.data, has = (st) => (x) => !st.q.trim() || x.find.includes(st.q.trim().toLowerCase());
+  if (rv.tab === "terms") {
+    const st = rv.terms;
+    let list = d.terms.filter(has(st));
+    if (st.chips.has("unfiled")) list = list.filter((x) => !rvHome("term", x.key).length);
+    if (st.sort === "recent") list.sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
+    else if (st.sort === "name") list.sort((a, b) => String(a.term).localeCompare(String(b.term), COLLATE));
+    return list.map((x) => ({ type: "term", x }));
+  }
+  if (rv.tab === "topics") {
+    const st = rv.topics;
+    let list = d.topics.filter((x) => (st.chips.has("auto") || x.questionCount > 0) && has(st)(x));
+    if (st.chips.has("hard")) list = list.filter((x) => x.status === "unknown" || x.status === "unresolved");
+    if (st.chips.has("twice")) list = list.filter((x) => x.questionCount >= 2);
+    // 서버 순서가 최근 순이라 안정 정렬로 같은 횟수는 최근 순으로 남는다.
+    if (st.sort === "count") list.sort((a, b) => (b.questionCount ?? 0) - (a.questionCount ?? 0));
+    return list.map((x) => ({ type: "topic", x }));
+  }
+  if (!rv.folder) return [{ type: "fav" }, ...d.folders.map((f) => ({ type: "folder", f }))];
+  if (rv.folder === "fav") return [...d.favorites].sort((a, b) => String(b.ts).localeCompare(String(a.ts))).map((fav) => ({ type: "favitem", fav }));
+  const st = rv.folders, folder = d.folders.find((f) => f.id === rv.folder);
+  return folder.items.map((i) => ({ type: "in", i, x: rvLive(i) })).filter((item) => item.x && (st.kind === "all" || item.i.kind === st.kind) && has(st)(item.x)).reverse();
+}
+function rvFilterOn() {
+  if (rv.tab === "folders") return rv.folder && rv.folder !== "fav" && (rv.folders.q.trim() || rv.folders.kind !== "all");
+  const st = rv[rv.tab];
+  return Boolean(st.q.trim() || st.chips.size);
+}
+/** 격자를 다시 채운다. reset 이면 처음 60장, 아니면 지금 그린 만큼(상태 바꾸기, 빼기 뒤). */
+function rvFill(reset, keep) {
+  if (!rv.grid) return;
+  const shown = reset ? Math.max(RV_PAGE, keep ?? 0) : Math.max(RV_PAGE, rv.shown);
+  rv.list = rvItems(); rv.shown = 0;
+  clearSurface(rv.grid);
+  rvMore(shown);
+  const filtered = rvFilterOn();
+  rv.result.textContent = filtered ? tn("web.review.result", rv.list.length) : "";
+  if (rv.list.length && !(rv.tab === "folders" && !rv.folder && !rv.data.folders.length)) return;
+  const empty = rv.tab === "terms" ? (filtered ? "web.review.not_found" : "web.review.terms.empty")
+    : rv.tab === "topics" ? (filtered ? "web.review.not_found" : "web.review.topics.empty")
+    : !rv.folder ? "web.review.folder.none" : rv.folder === "fav" ? "web.review.fav.empty" : filtered ? "web.review.not_found" : "web.review.folder.empty";
+  rv.grid.append(el("p", "rv-empty", t(empty)));
+}
+function rvMore(count = RV_PAGE) {
+  const end = Math.min(rv.list.length, rv.shown + count), frag = document.createDocumentFragment();
+  for (let i = rv.shown; i < end; i++) frag.append(rvMake(rv.list[i]));
+  rv.shown = end; rv.grid.append(frag);
+  // 감시 요소가 이미 보이는 채로 남으면 새 교차가 오지 않으므로, 목록이 아직 장을 못 채우면 다음 그림에 한 번 더 붙인다.
+  const scroll = rv.grid.parentElement;
+  if (rv.shown < rv.list.length && scroll && scroll.scrollHeight <= scroll.clientHeight + 240) requestAnimationFrame(() => { if (rv.grid?.parentElement === scroll && rv.shown < rv.list.length) rvMore(); });
+}
+
+/** 카드: 누르면 상세가 열리는 버튼 하나와 형제인 오른쪽 위 버튼(담기, 빼기). 버튼 안에 버튼을 넣지 않는다. */
+function rvCard(title, text, meta, { onOpen, side, ic, kind, key } = {}) {
+  const card = el("div", "rv-card"), open = button("", onOpen, "rv-open"), head = el("div", "rv-title");
+  if (ic) head.insertAdjacentHTML("afterbegin", icon(ic, 15));
+  head.append(String(title ?? ""));
+  open.append(head, el("div", "rv-body", text ?? ""), meta);
+  if (!onOpen) open.disabled = true;
+  card.append(open);
+  if (side) card.append(side);
+  if (kind) { card.dataset.kind = kind; card.dataset.key = key; card.classList.toggle("on", rv.detail?.kind === kind && rv.detail.key === key); }
+  return card;
+}
+const rvMeta = (...parts) => { const meta = el("div", "rv-meta"); meta.append(...parts.filter(Boolean)); return meta; };
+const rvStateTag = (status) => { const tag = el("span", "rv-tag", RV_STATES.includes(status) ? t(`web.review.state.${status}`) : ""); tag.dataset.state = status; return tag; };
+function rvMake(item) {
+  const { type, x } = item;
+  if (type === "term") return rvCard(x.term, x.gloss, rvMeta(el("span", null, tn("web.review.times", x.count))), { kind: "term", key: x.key, side: rvPutBtn("term", x.key), onOpen: (e) => rvOpenDetail("term", x.key, e.currentTarget) });
+  if (type === "topic") return rvCard(x.concept, x.sample, rvTopicMeta(x), { kind: "topic", key: x.id, side: rvPutBtn("topic", x.id), onOpen: (e) => rvOpenDetail("topic", x.id, e.currentTarget) });
+  if (type === "fav") return rvFolderCard("fav", t("web.review.fav"), tn("web.review.fav.body", rv.data.favorites.length), "", "star");
+  if (type === "folder") {
+    const live = item.f.items.filter((i) => rvLive(i));
+    return rvFolderCard(item.f.id, item.f.name, t("web.review.folder.counts", { terms: live.filter((i) => i.kind === "term").length, topics: live.filter((i) => i.kind === "topic").length }), rvDate(item.f.updatedAt), "folder");
+  }
+  if (type === "favitem") {
+    const { fav } = item, session = sessions.find((s) => s.id === fav.sessionId);
+    return rvCard(fav.label, fav.text, rvMeta(session ? null : el("span", null, t("web.review.fav.no_session")), el("span", "rv-date", rvDate(fav.ts))), { onOpen: session ? () => select(session, { align: true }) : null });
+  }
+  const { i } = item, kindTag = el("span", "rv-tag", t(`web.review.kind.${i.kind}`));
+  const minus = button("", () => rvRemove(i, minus), "icon-btn rv-side");
+  minus.innerHTML = icon("folder-minus", 16); minus.setAttribute("aria-label", t("web.review.folder.remove")); minus.dataset.tip = t("web.review.folder.remove");
+  const meta = i.kind === "term" ? rvMeta(kindTag, el("span", null, tn("web.review.times", x.count))) : rvTopicMeta(x, kindTag);
+  return rvCard(i.kind === "term" ? x.term : x.concept, i.kind === "term" ? x.gloss : x.sample, meta, { kind: i.kind, key: i.key, side: minus, onOpen: (e) => rvOpenDetail(i.kind, i.key, e.currentTarget) });
+}
+function rvTopicMeta(x, lead) {
+  return rvMeta(lead, rvStateTag(x.status), x.questionCount > 0 ? el("span", null, tn("web.review.topic.asked_count", x.questionCount)) : null, el("span", "rv-date", rvDate(x.lastSeen)));
+}
+function rvFolderCard(id, name, body, date, ic) {
+  const card = rvCard(name, body, rvMeta(el("span", "rv-date", date)), { ic, onOpen: () => { rv.folder = id; rvDrawList(); $("#reviewBody .rv-crumbs .rv-link")?.focus(); } });
+  card.dataset.folder = id;
+  return card;
+}
+async function rvRemove(item, minus) {
+  if (minus.disabled) return;
+  minus.disabled = true;
+  const c = capture(), key = rvViewKey(), notice = $("#reviewBody .rv-notice"), index = [...rv.grid.children].findIndex((card) => card.dataset.kind === item.kind && card.dataset.key === item.key);
+  try { await rvSetItem(rv.folder, item.kind, item.key, false, c); }
+  catch (e) { minus.disabled = false; if (rvSame(c, key) && notice) notice.textContent = t("web.review.save_failed", { message: e.message }); return; }
+  if (rv.profile === c.profileId) rvSyncPuts();
+  if (!rvSame(c, key)) return;
+  rvFill(false); rvSyncPuts();
+  (rv.grid.children[Math.min(index, rv.grid.children.length - 1)]?.querySelector(".rv-open:not(:disabled)") ?? $("#reviewBody .rv-crumbs .rv-link"))?.focus();
+}
+
+/** 담기 버튼: 카드에는 아이콘 하나(오른쪽 위 32px), 상세 머리 줄에는 글자 버튼. 이미 어느 폴더에 담겼으면 folder-check 와 강조 글자색. */
+function rvPutBtn(kind, key, wide = false) {
+  const b = button("", () => rvOpenPop(kind, key, b), wide ? "control rv-put" : "icon-btn rv-side rv-put");
+  b.dataset.kind = kind; b.dataset.key = key; b.setAttribute("aria-haspopup", "dialog");
+  rvSyncPut(b);
+  return b;
+}
+function rvSyncPut(b) {
+  const n = rvHome(b.dataset.kind, b.dataset.key).length, wide = b.classList.contains("control"), label = n ? tn("web.review.put.in", n) : t("web.review.put");
+  b.classList.toggle("in", n > 0);
+  b.innerHTML = icon(n ? "folder-check" : "folder-plus", wide ? 15 : 16);
+  if (wide) b.append(label); else { b.setAttribute("aria-label", label); b.dataset.tip = label; }
+}
+function rvSyncPuts() { for (const b of document.querySelectorAll("#review .rv-put")) rvSyncPut(b); rvSyncTabs(); }
+
+/** 담기 팝오버: 폴더 체크 목록과 맨 아래 새 폴더 만들기. 화면 맨 위 층(popover)이라 상세의 스크롤에 잘리지 않는다. */
+function rvOpenPop(kind, key, opener) {
+  if (rv.pop?.opener === opener) { rvClosePop(); return; }
+  rvClosePop(false);
+  const c = capture(), pop = el("div", "rv-pop"), list = el("div"), notice = el("p", "notice");
+  pop.setAttribute("popover", "manual"); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", t("web.review.put"));
+  notice.setAttribute("role", "status");
+  const state = { pop, opener, changed: false };
+  const row = (folder) => {
+    const label = el("label"), box = el("input");
+    box.type = "checkbox"; box.checked = folder.items.some((i) => i.kind === kind && i.key === key);
+    box.onchange = async () => {
+      const on = box.checked; box.disabled = true; notice.textContent = ""; state.changed = true;
+      try { await rvSetItem(folder.id, kind, key, on, c); }
+      catch (e) { box.checked = !on; notice.textContent = t("web.review.save_failed", { message: e.message }); }
+      finally { box.disabled = false; rvSyncPuts(); }
+    };
+    label.append(box, el("span", null, folder.name));
+    return label;
+  };
+  for (const folder of rv.data.folders) list.append(row(folder));
+  if (!rv.data.folders.length) list.append(el("p", "notice", t("web.review.pop.none")));
+  const form = rvNameForm(t("web.review.folder.create_submit"), "", async (name) => {
+    const folder = await rvCreateFolder(name, c);
+    state.changed = true;
+    const filled = await rvSetItem(folder.id, kind, key, true, c);
+    list.querySelector(":scope > .notice")?.remove(); list.append(row(filled)); rvSyncPuts();
+    form.querySelector("input").focus();
+  }, notice);
+  pop.append(el("h3", null, t("web.review.put")), list, form, notice);
+  // Tab 으로 초점이 팝오버 밖으로 나가면 닫는다. 팝오버는 문서 끝이라 마지막 칸에서 Tab 은 초점을 문서 밖으로 보내므로 relatedTarget 대신 Tab 뒤의 초점을 본다.
+  pop.addEventListener("keydown", (e) => { if (e.key === "Tab") setTimeout(() => { if (rv.pop?.pop === pop && !pop.contains(document.activeElement)) rvClosePop(document.activeElement === document.body || !document.hasFocus()); }); });
+  document.body.append(pop);
+  // popover 를 모르는 브라우저는 속성을 빼고 position:fixed 로만 띄운다(.rv-pop:not([popover]) 규칙이 보이게 한다).
+  if (pop.showPopover) pop.showPopover(); else pop.removeAttribute("popover");
+  const r = opener.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = `${Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8)))}px`;
+  pop.style.top = `${Math.round(r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - h))}px`;
+  rv.pop = state;
+  opener.setAttribute("aria-expanded", "true");
+  (pop.querySelector("input[type=checkbox]") ?? form.querySelector("input")).focus();
+}
+function rvClosePop(focus = true) {
+  if (!rv.pop) return false;
+  const { pop, opener, changed } = rv.pop; rv.pop = null;
+  pop.remove(); opener.setAttribute("aria-expanded", "false");
+  // 연 폴더의 상세에서 담고 뺐으면 그 폴더의 카드도 바뀐다. 바깥 누르기(pointerdown)로 닫혔으면 그 click 이 지난 뒤에 채워, 누른 카드가 사라지지 않게 한다.
+  if (changed && rv.tab === "folders" && rv.folder && rv.data) setTimeout(() => { if (rv.data && rv.grid?.isConnected) rvFill(false); });
+  if (focus && opener.isConnected) opener.focus();
+  return true;
+}
+
+/** 앞 장 상세. trail 은 같이 나온 단어로 넘어간 길(이전 단어로 돌아가기), opener 는 닫을 때 초점이 돌아갈 카드 버튼. */
+function rvOpenDetail(kind, key, opener, step = false) {
+  rvClosePop(false);
+  if (step) Object.assign(rv.detail, { kind, key }); else rv.detail = { kind, key, opener, trail: [] };
+  const c = capture(), box = $("#rvDetail"), request = ++rvDetailRequest, item = kind === "term" ? rv.data.termByKey.get(key) : rv.data.topicById.get(key);
+  for (const card of document.querySelectorAll("#reviewBody .rv-card")) card.classList.toggle("on", card.dataset.kind === kind && card.dataset.key === key);
+  clearSurface(box);
+  const head = el("div", "rv-dhead"), nav = el("div", "rv-dnav"), body = el("div", "rv-dbody"), name = kind === "term" ? item?.term : item?.concept;
+  nav.append(rvLink(t("web.review.detail.list"), () => rvCloseDetail(), "rv-dback"));
+  const prev = rv.detail.trail.at(-1);
+  if (prev) nav.append(rvLink(t("web.review.detail.prev", { name: prev.name }), () => { rv.detail.trail.pop(); rvOpenDetail(prev.kind, prev.key, null, true); }, "rv-dprev"));
+  const title = el("h2", null, String(name ?? key)); title.id = "rvDetailTitle"; title.tabIndex = -1;
+  const close = button("", () => rvCloseDetail(), "icon-btn");
+  close.innerHTML = icon("x", 16); close.setAttribute("aria-label", t("web.close")); close.dataset.tip = t("web.close");
+  head.append(nav, title, rvPutBtn(kind, key, true), close);
+  body.append(el("p", "rv-empty", t("web.review.loading")));
+  box.append(head, body); box.hidden = false; rvSyncCover();
+  title.focus({ preventScroll: true });
+  const path = kind === "term" ? scopedUrl("/api/review/term", c, { key }) : scopedUrl("/api/review/topic", c, { id: key });
+  server.json(path).then((d) => {
+    if (request !== rvDetailRequest || !isCurrent(c)) return;
+    clearSurface(body);
+    if (kind === "term") rvTermBody(body, d, c); else rvTopicBody(body, d, c);
+  }, (e) => {
+    if (request !== rvDetailRequest || !isCurrent(c)) return;
+    clearSurface(body);
+    body.append(el("div", "a err", e.status === 404 ? t("web.review.detail.missing") : t("web.review.load_failed", { message: e.message })));
   });
-  return box;
+}
+function rvCloseDetail(focus = true) {
+  if (!rv.detail) return false;
+  rvClosePop(false);
+  const { kind, key, opener } = rv.detail; rv.detail = null; rvDetailRequest++;
+  const box = $("#rvDetail"); clearSurface(box); box.hidden = true; rvSyncCover();
+  let card = null;
+  for (const one of document.querySelectorAll("#reviewBody .rv-card.on")) { one.classList.remove("on"); if (one.dataset.kind === kind && one.dataset.key === key) card = one; }
+  if (focus) (opener?.isConnected ? opener : card?.querySelector(".rv-open"))?.focus({ preventScroll: true });
+  return true;
+}
+/** 상세가 목록을 덮는 동안(복습 영역 820px 미만, 휴대폰) 가려진 탭 줄과 목록은 inert 로 초점과 보조 기술에서 뺀다. */
+function rvSyncCover() {
+  const box = $("#rvDetail"), covered = !box.hidden && box.getBoundingClientRect().width >= $("#review").getBoundingClientRect().width - 1;
+  for (const part of [$("#review .rv-head"), $("#reviewBody")]) part.inert = covered;
+}
+new ResizeObserver(() => { if (!$("#rvDetail").hidden) rvSyncCover(); }).observe($("#review"));
+/** Esc: 팝오버, 상세 순. 복습 화면 자체는 닫지 않는다. */
+const rvEscape = () => rvClosePop() || rvCloseDetail();
+/** 휴대폰 뒤로: 상세, 연 폴더 순. 더 닫을 것이 없으면 거짓(복습을 닫는다). */
+function rvBack() {
+  if (rvCloseDetail()) return true;
+  if (!(rv.tab === "folders" && rv.folder)) return false;
+  const was = rv.folder; rv.folder = null;
+  if (rv.data) { rvDrawList(); document.querySelector(`#reviewBody .rv-card[data-folder="${CSS.escape(was)}"] .rv-open`)?.focus(); }
+  return true;
+}
+function rvSection(heading, ...nodes) {
+  const sec = el("section", "rv-sec");
+  sec.append(el("h3", null, heading), ...nodes);
+  return sec;
+}
+/** 접힌 줄 하나(한 줄 요약과 날짜). 처음 펼칠 때 본문을 만든다. */
+function rvEntry(line, ts, build) {
+  const item = el("li"), link = button("", null, "rv-ctx"), detail = el("div", "rv-answer");
+  link.append(el("span", "rv-line", line), el("span", "rv-date", rvDate(ts)));
+  link.setAttribute("aria-expanded", "false"); detail.hidden = true;
+  link.onclick = () => {
+    detail.hidden = !detail.hidden; link.setAttribute("aria-expanded", String(!detail.hidden));
+    if (!detail.hidden && !detail.childElementCount) detail.append(...build().filter(Boolean));
+  };
+  item.append(link, detail);
+  return item;
+}
+function rvOpenSession(sessionId) {
+  const session = sessionId && sessions.find((s) => s.id === sessionId);
+  return session ? button(t("web.review.open_session"), () => select(session, { align: true })) : null;
+}
+function rvTermBody(body, d, c) {
+  body.append(el("p", "rv-gloss rv-sec", d.gloss ?? ""));
+  if (d.related?.length) {
+    const chips = el("div", "rv-related");
+    for (const r of d.related) chips.append(button(r.term, () => { rv.detail.trail.push({ kind: "term", key: d.key, name: d.term }); rvOpenDetail("term", r.key, null, true); }, "rv-chip"));
+    body.append(rvSection(t("web.review.term.related"), chips));
+  }
+  const code = d.contexts.find((context) => context.code)?.code;
+  if (code) body.append(codePreview(code));
+  const list = el("ul", "rv-ctxs");
+  for (const context of d.contexts) list.append(rvEntry(context.headline || displayOf(context.question), context.ts, () => [d.answers[context.id] && renderAnswer(d.answers[context.id], c, true), rvOpenSession(context.sessionId)]));
+  body.append(rvSection(d.count > d.contexts.length ? tn("web.review.term.answers_recent", d.count, { m: d.contexts.length }) : tn("web.review.term.answers", d.contexts.length), list));
+}
+function rvTopicBody(body, d, c) {
+  const states = el("div", "rv-states"), notice = el("p", "notice");
+  notice.setAttribute("role", "status");
+  const sync = () => { for (const chip of states.children) chip.setAttribute("aria-pressed", String(chip.dataset.state === d.status)); };
+  // 요청 하나가 끝날 때까지 칩 넷을 잠근다(늦게 온 앞 요청이 뒤 요청을 덮지 않게).
+  const lock = (on) => { for (const chip of states.children) chip.disabled = on; };
+  for (const status of RV_STATES) {
+    const chip = button(t(`web.review.state.${status}`), async () => {
+      if (d.status === status) return;
+      const before = d.status, listed = rv.data?.topicById.get(d.id);
+      const apply = (value) => { d.status = value; if (listed) listed.status = value; sync(); if (rv.data) rvFill(false); };
+      apply(status); notice.textContent = ""; lock(true);
+      try { await server.json(`/api/learning/${encodeURIComponent(d.id)}`, { method: "PATCH", body: { profileId: c.profileId, status } }); }
+      catch (e) { if (rv.profile === c.profileId) { apply(before); notice.textContent = t("web.review.state_failed", { message: e.message }); } }
+      finally { lock(false); }
+    }, "rv-chip");
+    chip.dataset.state = status; states.append(chip);
+  }
+  sync();
+  body.append(rvSection(t("web.review.topic.state"), states, notice));
+  const entry = (e) => rvEntry(displayOf(e.question), e.ts, () => [markdown(e.explanation ?? "", c), rvOpenSession(e.sessionId)]);
+  const newest = [...(d.explanations ?? [])].reverse(), own = newest.filter((e) => !e.auto), auto = newest.filter((e) => e.auto);
+  if (own.length) { const list = el("ul", "rv-ctxs"); list.append(...own.map(entry)); body.append(rvSection(tn("web.review.topic.asked", own.length), list)); }
+  if (auto.length) {
+    const fold = el("details", "rv-sec"), list = el("ul", "rv-ctxs");
+    list.append(...auto.map(entry)); fold.append(el("summary", null, tn("web.review.topic.auto", auto.length)), list);
+    body.append(fold);
+  }
 }
 
 /** 코드는 앞 몇 줄만 보여 주고 눌러야 전체를 연다. */
 function codePreview(code) {
   const lines = code.text.split("\n"), preview = lines.slice(0, 4).join("\n");
-  const wrap = el("div", "wiki-code"), pre = el("pre", null, preview);
-  wrap.append(el("div", "wiki-label", code.lang ? t("web.wiki.code_lang", { lang: code.lang }) : t("web.wiki.code")), pre);
+  const wrap = el("section", "rv-sec rv-code"), pre = el("pre", null, preview);
+  wrap.append(el("h3", null, code.lang ? t("web.review.code_lang", { lang: code.lang }) : t("web.review.code")), pre);
   if (lines.length > 4) {
-    const toggle = button(tn("web.wiki.code_all", lines.length), () => {
+    const toggle = button(tn("web.review.code_all", lines.length), () => {
       const open = pre.textContent === preview;
       pre.textContent = open ? code.text : preview;
-      toggle.textContent = open ? t("web.collapse") : tn("web.wiki.code_all", lines.length);
+      toggle.textContent = open ? t("web.collapse") : tn("web.review.code_all", lines.length);
     });
     wrap.append(toggle);
   }
@@ -4287,18 +4793,18 @@ function showSettingsTab(id) {
   if (body) body.scrollTop = 0;
   revealSettingsTab();
 }
-for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) {
-  tab.addEventListener("click", () => showSettingsTab(tab.id));
-  tab.addEventListener("keydown", (event) => {
-    const i = SETTINGS_TAB_IDS.indexOf(tab.id);
+/** 탭 줄의 방향 키: 오른쪽과 아래는 다음, 왼쪽과 위는 앞 탭으로 옮겨 고르고 초점을 준다(설정창, 배운 내용 다시보기). */
+function arrowTabs(tabs, pick) {
+  for (const tab of tabs) tab.addEventListener("keydown", (event) => {
     const delta = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
     if (!delta) return;
     event.preventDefault();
-    const next = SETTINGS_TAB_IDS[(i + delta + SETTINGS_TAB_IDS.length) % SETTINGS_TAB_IDS.length];
-    showSettingsTab(next);
-    document.getElementById(next).focus();
+    const next = tabs[(tabs.indexOf(tab) + delta + tabs.length) % tabs.length];
+    pick(next); next.focus();
   });
 }
+for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) tab.addEventListener("click", () => showSettingsTab(tab.id));
+arrowTabs(SETTINGS_TAB_IDS.map((id) => document.getElementById(id)), (tab) => showSettingsTab(tab.id));
 
 /** 작업 내용 카드 설정(ADR 0093, 이 기기에만): 첫 줄(요약, 출력 첫 문장)과 흐린 출력 줄 수(0, 2, 4). 첫 값이 기본이고 ADR 0092 그대로다. */
 const WORK_PREFS = { workTitle: ["summary", "first"], workLines: ["2", "0", "4"] };
@@ -4619,7 +5125,7 @@ function finishJob(job, outcome) {
     }
     if (!job.auto && !job.detached) state.status = "";
     loadGlossary(); loadPrefetch();
-    if (view === "review") showReview();
+    if (view === "review") showReview(null, { refresh: true });
   } else if (outcome.type === "cancelled") {
     parts.nodes?.forEach((node) => node.remove()); parts.nodes = null;
     parts.failure?.remove(); parts.failure = null;
@@ -4846,7 +5352,7 @@ function showSessions() {
 /** 한 단계 위로: 배운 내용은 닫고, 대화는 작업으로, 작업은 세션으로, 세션 화면은 목록의 고른 단계(기기, 구동환경, 프로젝트)를 하나 위로. */
 function goUp() {
   const mv = document.body.dataset.mobileView;
-  if (view === "review") showChat();
+  if (view === "review") { if (!rvBack()) showChat(); }
   else if (mv === "chat") closeThread();
   else if (mv === "work") showSessions();
   else if (!$("#crumbBack").disabled) $("#crumbBack").click();
@@ -4864,12 +5370,13 @@ function closeOverlay() {
   const dialog = openDialogs().at(-1), menu = openMenu();
   if (dialog) dialog.close();
   else if (closeStairs()) { /* 계단을 닫았다. */ }
+  else if (rvClosePop()) { /* 담기 팝오버를 닫았다. */ }
   else if (!$("#evidencePanel").hidden) closeEvidence();
   else if (menu) menu.open = false;
   else return false;
   return true;
 }
-function canGoUp() { return view === "review" || document.body.dataset.mobileView !== "sessions" || !$("#crumbBack").disabled || openDialogs().length > 0 || !$("#evidencePanel").hidden || Boolean(openMenu()) || !$("#mobileStairs").hidden; }
+function canGoUp() { return view === "review" || Boolean(rv.pop) || document.body.dataset.mobileView !== "sessions" || !$("#crumbBack").disabled || openDialogs().length > 0 || !$("#evidencePanel").hidden || Boolean(openMenu()) || !$("#mobileStairs").hidden; }
 let historyHandling = false;
 function syncHistory() {
   if (historyMoving || historyHandling) return;
@@ -4896,7 +5403,7 @@ window.addEventListener("popstate", (event) => {
   watch.observe($("#evidencePanel"), { attributes: true, attributeFilter: ["hidden"] });
 }
 phoneWidth.addEventListener("change", () => { placeHeaderTools(); syncHistory(); }); placeHeaderTools(); syncHistory();
-$("#mobileBackBtn").onclick = () => { if (view === "review") showChat(); };
+$("#mobileBackBtn").onclick = () => { if (view === "review") goUp(); };
 $("#mobileFavBtn").onclick = () => setFavOnly(!$("#flow").classList.contains("fav-only"));
 $("#mobileRefresh").onclick = () => { $("#mobileMenu").open = false; $("#refreshBtn").click(); };
 // 현재 세션 카드(카드 전체가 버튼)를 누르면 그 세션의 지금 단계(작업, 열린 대화)로 간다. 데스크톱은 목록에서 세션을 고를 때처럼 세션 칸을 접는다. 카드 안 버튼과 팝업은 그 위에 있어 제 일을 한다.
@@ -5066,7 +5573,9 @@ document.addEventListener("keydown", (e) => {
   if (info) { info.open = false; info.querySelector("summary").focus(); return; }
   if (!$("#evidencePanel").hidden) { closeEvidence(); return; }
   if (document.querySelector("dialog[open]")) return;
+  // 761~1000px 의 세션 서랍은 복습 상세보다 위에 덮이므로 먼저 닫는다.
   if (sideDrawer()) { setSide(true); $("#sideToggle").focus({ preventScroll: true }); return; }
+  if (view === "review" && rvEscape()) return;
   if (busy()) { e.preventDefault(); cancelActiveAsk(); }
 });
 // 목록 설정, 모바일 메뉴, 바로 질문 팝오버와 세션 정보 팝업은 바깥을 누르면 닫힌다.
@@ -5076,6 +5585,7 @@ document.addEventListener("pointerdown", (e) => {
   if ($("#listMenu").open && !$("#listMenu").contains(e.target)) $("#listMenu").open = false;
   const info = $("#sessionInfo details[open]");
   if (info && !info.contains(e.target)) info.open = false;
+  if (rv.pop && !rv.pop.pop.contains(e.target) && !rv.pop.opener.contains(e.target)) rvClosePop(false);
 });
 // "/" 는 어디서든(입력 중이 아닐 때) 세션 검색칸을 열고 그리로 간다. 세션 목록이 안 보이는 화면(모바일의 다른 화면)에서는 아무것도 하지 않는다.
 document.addEventListener("keydown", (e) => {

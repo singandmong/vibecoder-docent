@@ -112,7 +112,8 @@ const RULES = [
 	{ name: "모바일 헤더 경로", rule: "mobile.samples 의 모든 항목에서 noBottomBar, topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk 가 모두 true, paneBottom 이 height 와 같고 sessionSettingsVisible 이 false. mobile.path 에서 chat.steps 가 \"project sessions work\", work.steps 가 \"project sessions\", 둘 다 open, rowsOk, menuOk 가 true, overflowPx 가 0 이하, frontPx 가 60, peekOk, focusBack, escClosed, focusHome 이 true, views 가 \"chat > work > sessions\"", pass: (m) => { const p = m.mobile.path, stairOk = (s, steps) => s.steps === steps && s.open && s.rowsOk && s.menuOk && s.overflowPx <= 0 && s.frontPx === 60; return m.mobile.samples.every((s) => s.noBottomBar && s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.pathOk && s.hitOk && s.askOk && s.paneBottom === s.height && !s.sessionSettingsVisible) && !!p && stairOk(p.chat, "project sessions work") && stairOk(p.work, "project sessions") && p.peekOk && p.focusBack && p.escClosed && p.focusHome && p.views === "chat > work > sessions"; }, show: (m) => `${m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} path:${s.pathOk} hit:${s.hitOk} ask:${s.askOk} ${s.paneBottom}px`).join(", ")}; 계단 ${JSON.stringify(m.mobile.path)}` },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
 	{ name: "설정창 고정 높이와 아이콘", rule: "layout 의 모든 크기에서 settingsHeightSpreadPx 와 settingsTopSpreadPx 가 0.5 이하이고 settingsIconCount 가 12 이상", pass: (m) => m.layout.every((s) => s.settingsHeightSpreadPx <= 0.5 && s.settingsTopSpreadPx <= 0.5 && s.settingsIconCount >= 12), show: (m) => m.layout.map((s) => `${s.size} Δh:${s.settingsHeightSpreadPx}px Δy:${s.settingsTopSpreadPx}px icons:${s.settingsIconCount}`).join(", ") },
-	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, stacked 가 true, glossWidthPx 가 280 이상, termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.stacked && r.glossWidthPx >= 280 && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
+	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, singleColumn 이 true(카드 한 줄), detailFullWidth 가 true(상세가 화면 전체), cardPutHidden 이 true(카드의 담기 버튼이 1개 이상 있고 모두 숨김), termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.singleColumn && r.detailFullWidth && r.cardPutHidden && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
+	{ name: "배운 내용 카드 격자", rule: "review 의 1280x800, 390x844 모두 cards 가 2개 이상이고 heightSpreadPx(화면에 그린 모든 카드의 높이 최대-최소, 풀이 길이가 달라도 줄 수로 맞춘 높이)가 0, gapsPx(카드 사이 가로와 세로 간격)가 모두 12, overflowPx 가 0 이하, tabsCut(탭 셋 중 잘리거나 화면 밖인 탭)이 빈 목록", pass: (m) => m.review?.length === 2 && m.review.every((r) => r.cards >= 2 && r.heightSpreadPx === 0 && r.gapsPx.length > 0 && r.gapsPx.every((g) => g === 12) && r.overflowPx <= 0 && !r.tabsCut.length), show: (m) => (m.review ?? []).map((r) => `${r.size} 카드 ${r.cards}, 카드 높이 차 ${r.heightSpreadPx}px, 간격 ${r.gapsPx.join("/")}px, 넘침 ${r.overflowPx}px, 잘린 탭 ${r.tabsCut.join(",") || "없음"}`).join("; ") },
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
 	{ name: "220px 사이드바", rule: "layout 의 각 항목에서 sidebar 가 null(390x844 처럼 한 화면 배치라 재지 않음) 이거나 빈 배열 [] 일 것", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
@@ -440,7 +441,13 @@ async function main() {
 				focus: { label: `${label} ${i + 1}`, text: `${label} ${i + 1}` }, answer: { headline: SAMPLE.headline, explain: SAMPLE.explain },
 			};
 		});
-		await writeFile(join(home, "state/questions.jsonl"), savedRows.map((row) => JSON.stringify(row)).join("\n") + "\n");
+		// 배운 내용 다시보기의 단어 카드(ADR 0143): 핵심 단어가 저장된 문답 몇 개. 풀이 길이를 섞어 줄 수로 맞춘 카드 높이를 잰다.
+		// 검사하는 세션의 대화 문답 수(4개, 스크롤 뒤 6개)가 바뀌지 않도록 목록에 없는 세션 id 로 둔다.
+		const keywordRows = ["WebSocket", "Docker", "CI", "push", "Rust", "API"].map((term, i) => ({
+			sessionId: "design-review-sample", ts: `2026-01-03T00:00:0${i}Z`, question: `${term} 이 뭐예요?`, answer: { headline: SAMPLE.headline, explain: SAMPLE.explain, raw: SAMPLE.explain },
+			keywords: [{ term, gloss: i % 2 ? "짧은 풀이예요." : "브라우저와 서버가 연결을 끊지 않고 양방향으로 실시간 메시지를 주고받는 통신 방식이에요." }],
+		}));
+		await writeFile(join(home, "state/questions.jsonl"), [...savedRows, ...keywordRows].map((row) => JSON.stringify(row)).join("\n") + "\n");
 
 		const profile = join(home, "chrome");
 		const chrome = spawn(CHROME, ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", `--window-size=${VIEWPORT.width},${VIEWPORT.height}`, "about:blank"], { stdio: "ignore" });
@@ -568,6 +575,15 @@ async function main() {
 				}
 				await tab.evaluate(`document.querySelector("#settings").close()`);
 			}
+			metrics.review = [];
+			for (const [width, height] of [[1280, 800], [390, 844]]) {
+				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+				await delay(200);
+				metrics.review.push({ size: `${width}x${height}`, ...(await tab.evaluate(`(${reviewMeasure.toString()})()`)) });
+				if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${width}x${height}-review.webp`);
+				await tab.evaluate(`document.querySelector(innerWidth > 760 ? "#reviewBack" : "#mobileBackBtn").click()`);
+				await delay(100);
+			}
 			// 모바일 규칙은 예전처럼 표본 답 없이 잰다.
 			await tab.evaluate(`document.querySelector("#log").replaceChildren()`);
 			metrics.mobile = { samples: [] };
@@ -601,7 +617,7 @@ async function main() {
 						const hit44 = (b) => { const r = rect(b), cx = r.left + r.width / 2, cy = r.top + r.height / 2; return [[0, 0], [-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5], [-21.5, -21.5], [21.5, 21.5]].every(([dx, dy]) => document.elementFromPoint(cx + dx, cy + dy)?.closest("button, summary") === b); };
 						const hitOk = rect(level).height >= 44 && hit44(menuBtn);
 						const topBarVisible = barH >= 52 && (innerHeight <= 480 || Math.round(barH) === 60) && leadShown && !!menuBtn.offsetParent;
-						const singleHeaderRow = !$("#flowPane > .pane-title")?.offsetParent && !$("#chatPane > .chat-head")?.offsetParent && !$("#review > .review-head")?.offsetParent;
+						const singleHeaderRow = !$("#flowPane > .pane-title")?.offsetParent && !$("#chatPane > .chat-head")?.offsetParent && !$("#reviewBack")?.offsetParent;
 						const topToolsOrdered = topBarVisible && lead.every((el, i) => !i || rect(lead[i - 1]).right <= rect(el).left + 1) && rect(lead.at(-1)).right <= rect(menuBtn).left + 1 && rect(menuBtn).right <= innerWidth && Math.round(rect(topBar).height - barH) <= 16;
 						// 작업 화면은 같은 입력창이 목록 아래에 붙고(세션 전체에 묻기) 카드 목록은 그 위에서 끝난다.
 						const bar = $("#askBar"), flow = $("#flow");
@@ -656,31 +672,19 @@ async function main() {
 					})()`);
 				}
 				if (width === 390 && height === 844) {
+					// 배운 내용 휴대폰 화면(ADR 0143): 카드는 한 줄, 카드의 담기 버튼은 숨기고, 카드를 누르면 상세가 화면 전체로 넘어간다.
 					metrics.mobile.review = await tab.evaluate(`(async () => {
-						const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-						const revBtn = document.querySelector("#mobileReview");
-						if (!revBtn) return null;
-						revBtn.click();
-						await wait(200);
-						const body = document.querySelector("#reviewBody");
-						let entry = body?.querySelector(".wiki-entry");
-						let injected = false;
-						if (!entry && body) {
-							entry = document.createElement("details"); entry.className = "wiki-entry";
-							const s = document.createElement("summary");
-							const t = document.createElement("strong"); t.className = "wiki-term"; t.textContent = "WebSocket";
-							const g = document.createElement("span"); g.className = "wiki-gloss"; g.textContent = "브라우저와 서버가 연결을 끊지 않고 양방향으로 실시간 메시지를 주고받는 통신 방식이에요.";
-							const m = document.createElement("span"); m.className = "review-meta"; m.textContent = "3회";
-							s.append(t, g, m); entry.append(s); body.append(entry); injected = true;
-						}
-						const tr = entry?.querySelector(".wiki-term")?.getBoundingClientRect();
-						const gr = entry?.querySelector(".wiki-gloss")?.getBoundingClientRect();
-						const stacked = !!tr && !!gr && gr.top >= tr.bottom - 1;
-						const glossWidthPx = gr ? Math.round(gr.width) : 0;
+						const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s);
+						$("#mobileReview").click();
+						for (let i = 0; i < 50 && !$("#reviewBody .rv-card"); i++) await wait(100);
+						const cards = [...document.querySelectorAll("#reviewBody .rv-card")].map((c) => c.getBoundingClientRect());
+						const singleColumn = cards.length >= 2 && cards.every((r) => Math.abs(r.left - cards[0].left) < 0.5);
+						const puts = [...document.querySelectorAll("#reviewBody .rv-card .rv-put")], cardPutHidden = puts.length > 0 && puts.every((b) => !b.getBoundingClientRect().width);
+						$("#reviewBody .rv-card .rv-open").click(); await wait(150);
+						const detail = $("#rvDetail").getBoundingClientRect(), detailFullWidth = !$("#rvDetail").hidden && Math.round(detail.width) === innerWidth;
 						const overflowPx = document.documentElement.scrollWidth - innerWidth;
-						if (injected) entry.remove();
-						document.querySelector("#mobileBackBtn").click();
-						await wait(100);
+						$("#mobileBackBtn").click(); await wait(100);
+						$("#mobileBackBtn").click(); await wait(100);
 						const td = document.createElement("dialog"); td.id = "termDialog";
 						const th = document.createElement("h2"); th.textContent = "WebSocket";
 						td.append(th); document.body.append(td); td.showModal();
@@ -688,7 +692,7 @@ async function main() {
 						const termSheetFullWidth = Math.round(tdr.width) >= innerWidth - 2;
 						const termTitleFontPx = parseFloat(getComputedStyle(th).fontSize);
 						td.close(); td.remove();
-						return { overflowPx, stacked, glossWidthPx, termSheetFullWidth, termTitleFontPx };
+						return { overflowPx, singleColumn, cardPutHidden, detailFullWidth, termSheetFullWidth, termTitleFontPx };
 					})()`);
 				}
 				if (process.env.DESIGN_SHOTS && height === 844) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-390x844-chat.webp`);
@@ -708,6 +712,32 @@ async function main() {
 		await Promise.all(children.map((child) => (child.exitCode === null && child.signalCode === null ? once(child, "exit") : null)));
 		await rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 	}
+}
+
+/**
+ * 페이지 안에서 실행된다. 배운 내용 다시보기 단어 탭을 열어 그린 모든 카드의 높이 차(격자가 같은 줄을 늘려 주므로 줄 안이 아니라 전체로 잰다),
+ * 카드 사이 가로와 세로 간격(소수 첫째 자리), 문서 가로 넘침, 잘리거나 화면 밖으로 나간 탭을 잰다(ADR 0143). 표본 풀이는 길이가 다르다.
+ */
+async function reviewMeasure() {
+	const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s);
+	$(innerWidth > 760 ? "#reviewBtn" : "#mobileReview").click();
+	for (let i = 0; i < 50 && !$("#reviewBody .rv-card"); i++) await wait(100);
+	const rows = new Map();
+	for (const card of document.querySelectorAll("#reviewBody .rv-card")) {
+		const r = card.getBoundingClientRect(), top = Math.round(r.top);
+		if (!rows.has(top)) rows.set(top, []);
+		rows.get(top).push(r);
+	}
+	const round = (n) => Math.round(n * 10) / 10, gaps = new Set(), tops = [...rows.keys()].sort((a, b) => a - b);
+	const heights = [...rows.values()].flat().map((r) => r.height);
+	const heightSpreadPx = heights.length ? round(Math.max(...heights) - Math.min(...heights)) : Infinity;
+	for (const list of rows.values()) {
+		list.sort((a, b) => a.left - b.left);
+		for (let i = 1; i < list.length; i++) gaps.add(round(list[i].left - list[i - 1].right));
+	}
+	if (tops.length > 1) gaps.add(round(rows.get(tops[1])[0].top - rows.get(tops[0])[0].bottom));
+	const tabsCut = [...document.querySelectorAll(".rv-tab")].filter((tab) => tab.scrollWidth > tab.clientWidth + 1 || tab.getBoundingClientRect().right > innerWidth + 0.5).map((tab) => tab.textContent);
+	return { cards: [...rows.values()].flat().length, heightSpreadPx, gapsPx: [...gaps], overflowPx: document.documentElement.scrollWidth - innerWidth, tabsCut };
 }
 
 /** 지금 화면을 webp 로 남긴다. 경로는 저장소 기준으로 풀고, 폴더가 없으면 만든다. */

@@ -14,6 +14,8 @@ const REQUIRED_ICONS = [
 	"layout-list", "link-2", "message-circle", "message-square-quote",
 	"palette", "qr-code", "rows", "sliders", "smartphone",
 	"sun-moon", "text-size", "user-round", "wifi", "zap",
+	// 배운 내용 다시보기의 탭과 폴더 담기(ADR 0143)
+	"book-a", "message-circle-question", "folder-check", "folder-minus", "folder-plus",
 ];
 
 test("app/icons.mjs renders all required webapp and settings Lucide icons with 1.5px visual stroke", () => {
