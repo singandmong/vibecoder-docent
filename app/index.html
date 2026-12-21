@@ -8,9 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="theme-color" content="#f6f6f4" />
 <!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마를 스타일보다 먼저 속성으로 둔다(ADR 0106). 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
-<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme"),rf=s("contentSize"),f=rf===null||rf===""?NaN:Math.round(Number(rf));if(["warm","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(Number.isFinite(f)&&f>=12)d.style.setProperty("--content-size",Math.min(20,f)+"px");else if(matchMedia("(max-width:600px)").matches)d.style.setProperty("--content-size","15px");if(matchMedia("(min-width:761px)").matches)d.classList.add("wide")}catch{}</script>
-<!-- 로고 애니메이션은 탭이나 앱 창을 새로 열 때 한 번만(ADR 0130). sessionStorage 는 같은 탭의 새로고침에는 남고, 탭이나 앱을 닫으면 지워진다. -->
-<script>try{if(!sessionStorage.getItem("docent.logoShown")){sessionStorage.setItem("docent.logoShown","1");document.documentElement.classList.add("logo-intro")}}catch{}</script>
+<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={amber:"warm",violet:"catppuccin",blue:"tokyo",mono:"warm"},p=m[s("palette")]||s("palette"),t=s("theme"),rf=s("contentSize"),f=rf===null||rf===""?NaN:Math.round(Number(rf));if(["warm","duo-violet","duo-teal","catppuccin","neon","tokyo","rose-pine"].includes(p))d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(Number.isFinite(f)&&f>=12)d.style.setProperty("--content-size",Math.min(20,f)+"px");else if(matchMedia("(max-width:760px)").matches)d.style.setProperty("--content-size","15px");}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
@@ -179,25 +177,9 @@
   /* 기본으로 굵게 나오는 제목, 굵은 글씨, 표 머리도 한 단계 가볍게(700 → 600). 명시한 굵기는 각 규칙에서 정한다. */
   h1, h2, h3, h4, h5, h6, b, strong, th { font-weight:600 }
   aside { background:var(--surface); overflow:auto }
-  :root { --bar-top:40px; --bar-sub:56px }
-  aside h1 { display:flex; align-items:center; box-sizing:border-box; height:var(--bar-top); font-size:15px; margin:0; padding:0 16px; border-bottom:1px solid var(--line) }
-  /* 화면 로고(ADR 0117): 원(circle)만으로 된 점 글꼴 한 장. 글자와 D 마크가 같은 높이(14.4px), 같은 점(간격 3px, 지름 2.4px)이다.
-     처음 열 때 VIBECODER DOCENT 전체 글자를 보였다가, DOCENT 의 D 를 뺀 글자가 D 에서 먼 쪽으로 차례로 사라지고 D 가 왼쪽 끝으로 미끄러진 뒤 안쪽 사선 점이 켜져 D 마크가 된다.
-     기본(애니메이션이 없을 때) 모습이 끝난 D 마크라서, 동작 줄이기와 접힌 사이드바에서는 처음부터 D 마크다. 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
+  :root { --bar-sub:56px }
+  /* 화면 로고(ADR 0117): 원(circle)만으로 된 점 글꼴 D 마크(14.4px). 휴대폰 헤더, 설정창, 연결 화면에 있다. 컴퓨터 화면에는 로고가 없다(ADR 0142). 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
   .logo { display:block; flex:none; width:11.4px; height:14.4px; color:light-dark(var(--ink), var(--accent)) }
-  .logo .lg-t { opacity:0; transform:scale(.2); transform-box:fill-box; transform-origin:center }
-  /* 속도(ADR 0130): 전체 글자를 .45초 보인 뒤 글자가 30ms 간격으로 .28초씩 스러지고, D 가 .5초 동안 빠르게 출발해 부드럽게 멈춘 뒤(ease-out) 사선 점이 .25초에 켜진다. 약 1.35초.
-     탭이나 앱 창을 새로 열 때 한 번만(html.logo-intro, 머리 스크립트가 sessionStorage 에 재생 표시가 없을 때만 붙인다). 같은 탭의 새로고침은 표시가 남아 다시 나오지 않고,
-     사이드바를 접으면 setSide 가 html.logo-intro 를 떼서 다시 펴도 나오지 않는다. 애니메이션이 끝난 뒤에는 클래스를 떼지 않는다(끝난 모습이 기본 모습과 같다). */
-  html.logo-intro body:not(.side-collapsed) .logo { animation:lg-shrink .5s cubic-bezier(.16,1,.3,1) .7s backwards }
-  html.logo-intro body:not(.side-collapsed) .logo .lg-t { animation:lg-out .28s cubic-bezier(.33,1,.68,1) calc(.45s + var(--i) * 30ms) backwards }
-  html.logo-intro body:not(.side-collapsed) .logo .lg-d { animation:lg-slide .5s cubic-bezier(.16,1,.3,1) .7s backwards }
-  html.logo-intro body:not(.side-collapsed) .logo .lg-in { animation:lg-in .25s ease-out 1.1s backwards }
-  @keyframes lg-shrink { from { width:224.4px } }
-  @keyframes lg-out { from { opacity:1; transform:none } }
-  @keyframes lg-slide { from { transform:translateX(var(--dx)) } }
-  @keyframes lg-in { from { opacity:0 } }
-  @media (prefers-reduced-motion:reduce) { .logo, .logo * { animation:none !important } }
   .brand { position:relative; display:flex; align-items:center; gap:10px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
   aside { container:side / inline-size }
@@ -665,12 +647,10 @@
   .ev:is(:hover, .on) { --mute:var(--ink-soft) }
   .ev.error { background:var(--err-face); --mute:var(--ink-soft) }
   @media (max-width:760px) {
-    body { grid-template-columns:220px minmax(0,1fr) }
     header, footer, #log, #reviewBody { padding:12px }
     header { flex-wrap:wrap }
     .filter-row, .pane-title { height:auto; min-height:var(--bar-sub) }
     .q { max-width:95% }
-    #sideResizer { display:none }
   }
   aside { display:flex; flex-direction:column; overflow:hidden }
   /* 사이드바 하단 작은 정보 줄: 버전, 제작자, GitHub 링크 */
@@ -681,7 +661,7 @@
   .side-foot .foot-github { margin-left:auto; display:inline-flex; align-items:center }
   .side-foot svg { width:12px; height:12px; display:block }
   body.side-collapsed .side-foot { display:none }
-  aside > h1, .filter-row, .search-row { flex:0 0 auto }
+  .filter-row, .search-row { flex:0 0 auto }
   /* 펼침 카드나 긴 설명으로 목록이 길어져 스크롤바가 생겨도 카드 폭이 변하지 않게 스크롤바 자리를 늘 잡아 둔다. 겹침형 스크롤바(macOS 기본, 모바일)에서는 자리를 차지하지 않는다.
      카드(현재 세션, 목록 줄)는 왼쪽 --card-l(사이드바 여백), 오른쪽 --inset-r(사이드바 여백에서 스크롤바 폭 --sbw 를 뺀 값, syncGutter 가 잰다)이라 고전형 스크롤바가 있어도
      위 검색 줄과 같은 좌우 선에 서서 사이드바 가운데에 놓인다. */
@@ -790,7 +770,7 @@
   .look-rows { display:grid; gap:0; margin:0 }
   /* 설정창 버튼은 기본 버튼 면이고, 마우스를 올렸을 때만 강조색(ADR 0112). */
   #settings form button:not(.control) { background:var(--btn-in); color:var(--ink); min-height:var(--control-h); padding:0 14px; font-weight:500 }
-  :is(#settings, #welcome, #pairing) :is(.control, .icon-btn), .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
+  :is(#settings, #welcome, #pairing) :is(.control, .icon-btn), .tour-tip .control, .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
   #settings .control.term-find, #settings .icon-btn.on { background:var(--accent) }
   /* 색 테마 견본: 고른 팔레트의 칩 글자색 4가지(면은 옅어서 점으로는 안 보인다). 글자 없는 장식이라 보조 기술에는 숨긴다. */
   .palette-swatch { flex:none; display:inline-flex; gap:4px } .palette-swatch i { width:12px; height:12px; border-radius:50% }
@@ -873,7 +853,7 @@
   .fold-row { display:none; flex:none; align-items:center; gap:8px; min-height:48px; padding:8px 16px; border-bottom:1px solid var(--line) }
   .fold-row .icon-btn[data-tip]:hover::after, .fold-row .icon-btn[data-tip]:focus-visible::after { left:0; right:auto }
   .fold-path { flex:1; flex-wrap:nowrap; min-width:0; overflow:hidden }
-  @media (min-width:601px) { body.side-collapsed .fold-row:has(.fold-path:not(:empty)) { display:flex } }
+  @media (min-width:761px) { body.side-collapsed .fold-row:has(.fold-path:not(:empty)) { display:flex } }
   #flowPane { container:work / inline-size }
   @container work (max-width:469.98px) { .fold-path .crumb-seg:not(:last-child) .crumb { justify-content:center; width:28px; min-width:28px; height:28px; padding:0 } .fold-path .crumb-seg:not(:last-child) .crumb > :not(svg:first-child) { display:none } }
   /* 카드를 펼쳐 스크롤이 생겨도 카드 폭이 변하지 않게 세로 스크롤 자리를 항상 잡는다. scrollbar-gutter 는 구형 WebKit(macOS 15.2 미만)에 없어 overflow-y:scroll 로 둔다. 겹침형 스크롤바에서는 자리를 차지하지 않는다. */
@@ -946,30 +926,29 @@
   #flow.fav-only .ev:not(.fav) { display:none }
   /* 세 공간의 깊이(ADR 0135, 0136): 옅은 틴트 단계로 대화가 맨 위다. 맨 위 띠와 세션 칸이 같은 바탕 --z0, 작업 장 --z2, 대화 장이 가장 밝다.
      세션 칸의 카드는 바탕보다 한 단계 밝은 --z2 이고, 현재 세션 카드는 진한 틴트(--side-pick)라 바탕과 갈린다.
-     1001px 부터는 장이 겹친다: 작업 장(#workspace)은 맨 위 띠에서 8px 내려와 창 오른쪽 끝까지 깔리고, 대화 장은 그 위에서 8px 더 내려온다.
+     761px 부터는 장이 겹친다: 작업 장(#workspace)은 맨 위 띠에서 8px 내려와 창 오른쪽 끝까지 깔리고, 대화 장은 그 위에서 8px 더 내려온다.
      두 장 모두 왼쪽 위가 14px 둥글고 왼쪽으로 옅은 그림자를 드리운다. 둥근 모서리 뒤로는 바로 아래 장의 면이 이어져 보인다. 쌓임은 세션 < 작업 < 대화.
      값은 팔레트 토큰(--surface, --tint, --panel)에서 섞어 8종 모두 따라간다. */
-  @media (min-width:601px) {
+  @media (min-width:761px) {
     body { --z0:light-dark(color-mix(in oklab, var(--surface), var(--tint) 18%), color-mix(in oklab, var(--surface) 84%, #000)); --z2:light-dark(color-mix(in oklab, var(--surface), var(--tint) 5%), color-mix(in oklab, var(--surface) 96%, #000)); --z3:light-dark(#fff, color-mix(in srgb, var(--panel), #fff 3%)); --depth:light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)); background:var(--z0) }
-    aside { background:var(--z0) } aside h1 { background:var(--z0); border-bottom:0 } aside .side-foot { background:none }
+    aside { background:var(--z0) } aside .side-foot { background:none }
     aside .sess-row .sess, aside .choice { background:var(--z2) }
-    #workspace { padding-top:var(--bar-top) } #flowPane::before, #chatPane::before { display:none } main #review::before { background:var(--z0); border-bottom:0 }
     body #flowPane { background:var(--z2) } body #flow { background:none } body #chatPane, body #chatPane footer { background:var(--z3) }
   }
-  /* 좌우 배치(html.wide, ADR 0140): 1001px 부터, 그리고 761~1000px 에서 세션 칸을 접었을 때. 그 밖의 601px 이상은 아래 중간 너비 배치다. html.wide 는 syncLayout 이 붙인다. */
+  /* 761px 부터는 늘 좌우 배치다(ADR 0141). 760px 이하는 모바일 화면이다. 맨 위 띠는 없고(ADR 0142) 세션 칸은 창 맨 위, 작업 장은 8px, 대화 장은 16px 에서 시작한다. */
   @media (min-width:761px) {
-    :where(html.wide) #workspace { position:relative; z-index:5; margin-top:calc(var(--bar-top) + 8px); padding-top:0; border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
-    :where(html.wide) body #flowPane { background:none }
-    :where(html.wide) #chatPane { position:relative; z-index:6; margin-top:8px; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
-    /* 세션을 고르기 전에는 작업 장이 없다. 대화 장 하나만 깔린다. */
-    :where(html.wide) #workspace[data-stage="none"] { background:var(--z3) } :where(html.wide) #workspace[data-stage="none"] #chatPane { margin-top:0; box-shadow:none }
+    #workspace, main #review { position:relative; z-index:5; margin-top:8px; border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
+    body #flowPane { background:none }
+    #chatPane { position:relative; z-index:6; margin-top:8px; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
+    /* 세션을 고르기 전에는 작업 장이 없다. 대화 장 하나만 깔린다. 복습 화면도 장 하나다. */
+    #workspace[data-stage="none"], main #review { background:var(--z3) } #workspace[data-stage="none"] #chatPane { margin-top:0; box-shadow:none }
     /* 접힌 세션 칸은 바탕을 비워 작업 장의 왼쪽 그림자가 띠 위로 이어진다. 띠와 작업 장 사이에 세로선은 두지 않는다. */
-    :where(html.wide) body.side-collapsed aside, :where(html.wide) body.side-collapsed aside h1 { background:none }
+    body.side-collapsed aside { background:none }
   }
   /* 다크 테마는 면 사이 명도 차가 작아 장의 위와 왼쪽 가장자리에 밝은 1px 선을 얹는다(모바일 계단과 같은 방식). 라이트는 투명. */
-  @media (min-width:601px) {
-    #workspace::after, #chatPane::after, #flowPane::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .1)); pointer-events:none }
-    :where(html.wide) #flowPane::after, :where(html:not(.wide)) #workspace::after, #workspace[data-stage="none"] #chatPane::after { content:none }
+  @media (min-width:761px) {
+    #workspace::after, #chatPane::after, main #review::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .1)); pointer-events:none }
+    #workspace[data-stage="none"] #chatPane::after { content:none }
   }
   body { transition:grid-template-columns .32s cubic-bezier(.2, .8, .2, 1) }
   aside { position:relative; z-index:4; border-right:0 }
@@ -984,24 +963,21 @@
   body.side-unfolding aside > :not(h1, .resizer), body.side-collapsed .filter-row { animation:side-in .32s ease both }
   @keyframes side-in { from, 40% { opacity:0 } }
   body.side-collapsed aside { overflow:visible }
-  body.side-collapsed aside h1 { justify-content:center; padding:0 }
   body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #drillBar, body.side-collapsed #sessions { display:none }
   body.side-collapsed .filter-row .pane-label { display:none }
   body.side-collapsed .filter-row { flex-direction:column; justify-content:center; height:auto; padding:12px 0; border-bottom:0 }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
-  body.side-collapsed aside :is(.icon-btn, .brand)[data-tip]:hover::after, body.side-collapsed aside :is(.icon-btn, .brand)[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
+  body.side-collapsed aside .icon-btn[data-tip]:hover::after, body.side-collapsed aside .icon-btn[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
   #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns .32s ease }
   #workspace.resizing { transition:none; cursor:col-resize; user-select:none }
   #workspace[data-stage="none"] { --work-w:0px }
   #workspace[data-stage="none"] #flowPane { box-shadow:none }
-  #flowPane { --edge:var(--line); position:relative; z-index:5; background:var(--pane-work); overflow:hidden }
-  /* 맨 위 40px 띠: 세션 창의 로고 줄과 같은 높이, 같은 면색으로 세 창 위를 한 줄로 가로지른다. 작업 내용, 대화, 복습 창의 맨 위는 빈 띠와 아래 1px 선이다. */
-  #flowPane::before, #chatPane::before, #review::before { content:""; flex:none; box-sizing:border-box; height:var(--bar-top); border-bottom:1px solid var(--line); background:var(--surface) }
+  #flowPane { position:relative; z-index:5; background:var(--pane-work); overflow:hidden }
   /* 모바일 작업 화면은 새로고침을 작업 제목 줄에 놓는다. */
   #headerTools { display:contents }
   .chat-head .header-status { flex:0 1 auto; min-width:0; overflow:hidden }
   .resizer { position:absolute; top:0; right:0; bottom:0; width:8px; z-index:3; cursor:col-resize; touch-action:none }
-  /* 노란 표시선은 각 칸 경계선 위에 정확히 얹는다. 세션 목록은 1px 그림자선이고, 작업 내용 칸은 아래 --edge 색을 바꾼다. */
+  /* 노란 표시선은 각 칸 경계선 위에 정확히 얹는다. 세션 목록은 1px 그림자선이고, 작업 내용 칸은 끄는 자리 안쪽 선이다. */
   .resizer::after { content:""; position:absolute; top:0; bottom:0; right:calc(-1 * var(--divider-w, 2px)); width:var(--divider-w, 2px); background:transparent; transition:background .15s }
   aside .resizer { --divider-w:1px }
   .resizer:hover::after, .resizer:focus-visible::after, #workspace.resizing .resizer::after { background:var(--accent) }
@@ -1010,10 +986,9 @@
   body.side-collapsed aside .resizer { display:none }
   .resizer:focus-visible { outline:none }
   #workspace[data-stage="none"] .resizer { display:none }
-  /* 작업 내용 칸은 overflow:hidden 이라 테두리 위에 얹은 선이 잘린다. 넓으면 끄는 자리 오른쪽 안쪽 2px 선, 위아래 배치면 아래 테두리 색을 바꾼다. */
+  /* 작업 내용 칸은 overflow:hidden 이라 테두리 위에 얹은 선이 잘린다. 끄는 자리 오른쪽 안쪽에 2px 선을 둔다. */
   #workResizer::after { content:none }
-  #flowPane:has(> #workResizer:is(:hover, :focus-visible)), #workspace.resizing #flowPane { --edge:var(--accent) }
-  @media (min-width:761px) { :where(html.wide) #flowPane:has(> #workResizer:is(:hover, :focus-visible)) #workResizer, :where(html.wide) #workspace.resizing #workResizer { box-shadow:inset -2px 0 0 var(--accent) } }
+  #flowPane:has(> #workResizer:is(:hover, :focus-visible)) #workResizer, #workspace.resizing #workResizer { box-shadow:inset -2px 0 0 var(--accent) }
   #chatPane { background:var(--surface); overflow:hidden }
   .pane-title h2 { margin:0; font:inherit; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pane-title { gap:8px }
@@ -1037,42 +1012,16 @@
   .chat-body.enter { animation:chatIn .32s ease both }
   @keyframes chatIn { from { opacity:0; transform:translateX(28px) } to { opacity:1; transform:none } }
   @media (prefers-reduced-motion:reduce) { body, #workspace { transition:none } body.side-collapsed .filter-row { animation:none } .chat-body.enter, #evidencePanel, .typing-dots i { animation:none } .typing-dots i { opacity:.6 } }
-  @media (min-width:761px) { :where(html.wide) #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
-  /* 761~1000px 의 좌우 배치: 대화 칸을 360px 이상 남기도록 작업 칸 너비를 줄인다(띠 64px + 대화 360px = 424px). */
+  @media (min-width:761px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
+  /* 761~1000px: 대화 칸을 360px 이상 남기도록 작업 칸 너비를 줄인다(띠 64px + 대화 360px = 424px).
+     세션을 고른 뒤 세션 칸을 펴면 배치는 그대로 두고 세션 칸이 작업 칸 위로 덮이는 서랍이 된다(ADR 0141). 세션을 고르기 전에는 제자리 칸이다. */
   @media (min-width:761px) and (max-width:1000px) {
-    :where(html.wide) #workspace:not([data-stage="none"]) { --work-w:min(var(--work-size, 380px), calc(100vw - 424px)) }
-    :where(html.wide) #flowPane > :not(.resizer) { min-width:min(var(--work-size, 380px), calc(100vw - 424px)) }
+    #workspace:not([data-stage="none"]) { --work-w:min(var(--work-size, 380px), calc(100vw - 424px)) }
+    #flowPane > :not(.resizer) { min-width:min(var(--work-size, 380px), calc(100vw - 424px)) }
+    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) { grid-template-columns:64px minmax(0, 1fr) }
+    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > main { grid-column:2 }
+    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > aside { position:fixed; z-index:9; top:0; left:0; bottom:0; width:var(--side-size, 300px); box-shadow:14px 0 28px -6px var(--depth) }
   }
-  @media (max-width:1000px) {
-    /* 위아래 배치: 두 칸 사이 경계를 위아래로 끌어 작업 내용 높이를 정한다. 대화 칸은 160px 이상 남긴다. */
-    :where(html:not(.wide)) #workspace { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(140px, min(var(--work-h, 35%), calc(100% - 160px))) minmax(0, 1fr); transition:none }
-    :where(html:not(.wide)) #workspace[data-stage="none"] { grid-template-rows:minmax(0, 1fr) }
-    :where(html:not(.wide)) #workspace[data-stage="none"] #flowPane { display:none }
-    :where(html:not(.wide)) #sideResizer { display:none }
-    :where(html:not(.wide)) #workResizer { top:auto; left:0; width:auto; height:8px; cursor:row-resize }
-    :where(html:not(.wide)) #workspace.resizing { cursor:row-resize }
-    :where(html:not(.wide)) #flowPane { z-index:auto; box-shadow:none; border-bottom:2px solid var(--edge) }
-    :where(html:not(.wide)) #chatPane::before { display:none }
-    @media (min-width:601px) { :where(html:not(.wide)) #workspace[data-stage="none"] #chatPane::before { display:block } }
-  }
-  /* 중간 너비 배치(ADR 0138, 0140): 왼쪽 열에 세션 칸이 위, 작업 장이 아래로 겹치고 오른쪽은 대화 장이다. 601~760px 은 늘 이 배치이고 세션 칸을 접지 않는다. 761~1000px 은 세션 칸을 폈을 때만 이 배치다. 작업 장은 왼쪽 8px 을 띄워 카드로 보인다. 높이는 안의 카드에 맞추고(--fit-h, fitMidWork), 경계를 위아래로 끌면 그 높이(--work-h)가 이긴다. 세션 칸은 168px 이상 남긴다(ADR 0139). 이 배치에서는 버전 줄을 숨겨 세션 칸과 작업 장이 바로 이어진다. */
-  @media (min-width:601px) and (max-width:1000px) {
-    :where(html:not(.wide)) body { --mid-h:clamp(140px, var(--work-h, var(--fit-h, 46vh)), calc(100vh - var(--bar-top) - 168px)) }
-    :where(html:not(.wide)) body:has(#workspace:not([hidden], [data-stage="none"])) aside { padding-bottom:var(--mid-h) }
-    :where(html:not(.wide)) aside .side-foot { display:none }
-    :where(html:not(.wide)) :is(#workspace, #workspace[data-stage="none"]) { position:relative; z-index:5; grid-template-rows:minmax(0, 1fr); margin-top:calc(var(--bar-top) + 8px); padding-top:0; border-top-left-radius:14px; background:var(--z3) }
-    :where(html:not(.wide)) #chatPane { position:relative; z-index:6; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
-    :where(html:not(.wide)) body #flowPane { position:fixed; z-index:5; left:8px; bottom:0; width:calc(var(--mid-side, var(--side-size, 300px)) - 8px); height:var(--mid-h); border:0; border-top-left-radius:14px; background:var(--z2); box-shadow:0 -14px 28px -6px var(--depth) }
-    :where(html:not(.wide)) body #flowPane:has(> #workResizer:is(:hover, :focus-visible)), :where(html:not(.wide)) #workspace.resizing #flowPane { box-shadow:inset 0 2px 0 var(--accent), 0 -14px 28px -6px var(--depth) }
-    :where(html:not(.wide)) #workResizer { top:0 }
-    /* 위아래 배치의 작업 내용은 아코디언: 대화가 열린 카드만 펼치고, 나머지는 한 줄 요약만 둔다. 모바일은 한 화면씩이라 펼친 채 둔다. */
-    :where(html:not(.wide)) #flow .ev:not(.on) :is(.event-lead, .event-state, .event-error, .event-more, .card-more) { display:none }
-    :where(html:not(.wide)) #flow .ev:not(.on) .event-title { margin:0 }
-    :where(html:not(.wide)) #flow .ev:not(.on) { padding-bottom:14px }
-  }
-  /* 601~760px: 왼쪽 열이 220px 이라 작업 장도 그 너비에 맞추고, 세션 칸을 접는 버튼은 없다. 현재 세션 칩은 아이콘만 남겨 프로젝트 이름에 자리를 준다. */
-  @media (min-width:601px) and (max-width:760px) { body { --mid-side:220px } #sideToggle { display:none } .current-head .session-info > summary .cat-label { display:none } .current-head .session-info > summary { padding-inline:5px } }
-  @media (max-width:760px) { :root { --side-pad:12px } }
   /* 대화 칸이 넓으면 본문과 입력창을 760px 로 묶어 가운데에 둔다(ADR 0140). 스크롤바는 칸 끝에 그대로 있다. */
   @media (min-width:761px) { #log { padding-inline:max(22px, calc((100% - 760px) / 2)) } #chatPane footer { padding-inline:max(22px, calc((100% - 760px) / 2)) } }
   /* 글을 쓰기 전의 보내기 버튼은 회색이다. 답을 멈추는 버튼(type=button)은 그대로 노랗다. */
@@ -1121,8 +1070,7 @@
   <nav id="mobileStairs" class="mobile-stairs" aria-label="{{t:web.path.label}}" hidden></nav>
 </header>
 <aside>
-  <h1><button id="homeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 224.4 14.4" preserveAspectRatio="xMinYMid slice" fill="currentColor" aria-hidden="true"><g class="lg-t" style="--i:9"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="13.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="13.2" cy="4.2" r="1.2"/><circle cx="4.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="4.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:8"><circle cx="19.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="1.2" r="1.2"/><circle cx="25.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="4.2" r="1.2"/><circle cx="22.2" cy="7.2" r="1.2"/><circle cx="22.2" cy="10.2" r="1.2"/><circle cx="19.2" cy="13.2" r="1.2"/><circle cx="22.2" cy="13.2" r="1.2"/><circle cx="25.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:7"><circle cx="31.2" cy="1.2" r="1.2"/><circle cx="34.2" cy="1.2" r="1.2"/><circle cx="37.2" cy="1.2" r="1.2"/><circle cx="31.2" cy="4.2" r="1.2"/><circle cx="40.2" cy="4.2" r="1.2"/><circle cx="31.2" cy="7.2" r="1.2"/><circle cx="34.2" cy="7.2" r="1.2"/><circle cx="37.2" cy="7.2" r="1.2"/><circle cx="31.2" cy="10.2" r="1.2"/><circle cx="40.2" cy="10.2" r="1.2"/><circle cx="31.2" cy="13.2" r="1.2"/><circle cx="34.2" cy="13.2" r="1.2"/><circle cx="37.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:6"><circle cx="46.2" cy="1.2" r="1.2"/><circle cx="49.2" cy="1.2" r="1.2"/><circle cx="52.2" cy="1.2" r="1.2"/><circle cx="55.2" cy="1.2" r="1.2"/><circle cx="46.2" cy="4.2" r="1.2"/><circle cx="46.2" cy="7.2" r="1.2"/><circle cx="49.2" cy="7.2" r="1.2"/><circle cx="52.2" cy="7.2" r="1.2"/><circle cx="46.2" cy="10.2" r="1.2"/><circle cx="46.2" cy="13.2" r="1.2"/><circle cx="49.2" cy="13.2" r="1.2"/><circle cx="52.2" cy="13.2" r="1.2"/><circle cx="55.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="64.2" cy="1.2" r="1.2"/><circle cx="67.2" cy="1.2" r="1.2"/><circle cx="70.2" cy="1.2" r="1.2"/><circle cx="61.2" cy="4.2" r="1.2"/><circle cx="61.2" cy="7.2" r="1.2"/><circle cx="61.2" cy="10.2" r="1.2"/><circle cx="64.2" cy="13.2" r="1.2"/><circle cx="67.2" cy="13.2" r="1.2"/><circle cx="70.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="79.2" cy="1.2" r="1.2"/><circle cx="82.2" cy="1.2" r="1.2"/><circle cx="76.2" cy="4.2" r="1.2"/><circle cx="85.2" cy="4.2" r="1.2"/><circle cx="76.2" cy="7.2" r="1.2"/><circle cx="85.2" cy="7.2" r="1.2"/><circle cx="76.2" cy="10.2" r="1.2"/><circle cx="85.2" cy="10.2" r="1.2"/><circle cx="79.2" cy="13.2" r="1.2"/><circle cx="82.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="91.2" cy="1.2" r="1.2"/><circle cx="94.2" cy="1.2" r="1.2"/><circle cx="97.2" cy="1.2" r="1.2"/><circle cx="91.2" cy="4.2" r="1.2"/><circle cx="100.2" cy="4.2" r="1.2"/><circle cx="91.2" cy="7.2" r="1.2"/><circle cx="100.2" cy="7.2" r="1.2"/><circle cx="91.2" cy="10.2" r="1.2"/><circle cx="100.2" cy="10.2" r="1.2"/><circle cx="91.2" cy="13.2" r="1.2"/><circle cx="94.2" cy="13.2" r="1.2"/><circle cx="97.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="106.2" cy="1.2" r="1.2"/><circle cx="109.2" cy="1.2" r="1.2"/><circle cx="112.2" cy="1.2" r="1.2"/><circle cx="115.2" cy="1.2" r="1.2"/><circle cx="106.2" cy="4.2" r="1.2"/><circle cx="106.2" cy="7.2" r="1.2"/><circle cx="109.2" cy="7.2" r="1.2"/><circle cx="112.2" cy="7.2" r="1.2"/><circle cx="106.2" cy="10.2" r="1.2"/><circle cx="106.2" cy="13.2" r="1.2"/><circle cx="109.2" cy="13.2" r="1.2"/><circle cx="112.2" cy="13.2" r="1.2"/><circle cx="115.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="121.2" cy="1.2" r="1.2"/><circle cx="124.2" cy="1.2" r="1.2"/><circle cx="127.2" cy="1.2" r="1.2"/><circle cx="121.2" cy="4.2" r="1.2"/><circle cx="130.2" cy="4.2" r="1.2"/><circle cx="121.2" cy="7.2" r="1.2"/><circle cx="124.2" cy="7.2" r="1.2"/><circle cx="127.2" cy="7.2" r="1.2"/><circle cx="121.2" cy="10.2" r="1.2"/><circle cx="127.2" cy="10.2" r="1.2"/><circle cx="121.2" cy="13.2" r="1.2"/><circle cx="130.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="160.2" cy="1.2" r="1.2"/><circle cx="163.2" cy="1.2" r="1.2"/><circle cx="157.2" cy="4.2" r="1.2"/><circle cx="166.2" cy="4.2" r="1.2"/><circle cx="157.2" cy="7.2" r="1.2"/><circle cx="166.2" cy="7.2" r="1.2"/><circle cx="157.2" cy="10.2" r="1.2"/><circle cx="166.2" cy="10.2" r="1.2"/><circle cx="160.2" cy="13.2" r="1.2"/><circle cx="163.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="175.2" cy="1.2" r="1.2"/><circle cx="178.2" cy="1.2" r="1.2"/><circle cx="181.2" cy="1.2" r="1.2"/><circle cx="172.2" cy="4.2" r="1.2"/><circle cx="172.2" cy="7.2" r="1.2"/><circle cx="172.2" cy="10.2" r="1.2"/><circle cx="175.2" cy="13.2" r="1.2"/><circle cx="178.2" cy="13.2" r="1.2"/><circle cx="181.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="187.2" cy="1.2" r="1.2"/><circle cx="190.2" cy="1.2" r="1.2"/><circle cx="193.2" cy="1.2" r="1.2"/><circle cx="196.2" cy="1.2" r="1.2"/><circle cx="187.2" cy="4.2" r="1.2"/><circle cx="187.2" cy="7.2" r="1.2"/><circle cx="190.2" cy="7.2" r="1.2"/><circle cx="193.2" cy="7.2" r="1.2"/><circle cx="187.2" cy="10.2" r="1.2"/><circle cx="187.2" cy="13.2" r="1.2"/><circle cx="190.2" cy="13.2" r="1.2"/><circle cx="193.2" cy="13.2" r="1.2"/><circle cx="196.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="202.2" cy="1.2" r="1.2"/><circle cx="211.2" cy="1.2" r="1.2"/><circle cx="202.2" cy="4.2" r="1.2"/><circle cx="205.2" cy="4.2" r="1.2"/><circle cx="211.2" cy="4.2" r="1.2"/><circle cx="202.2" cy="7.2" r="1.2"/><circle cx="208.2" cy="7.2" r="1.2"/><circle cx="211.2" cy="7.2" r="1.2"/><circle cx="202.2" cy="10.2" r="1.2"/><circle cx="211.2" cy="10.2" r="1.2"/><circle cx="202.2" cy="13.2" r="1.2"/><circle cx="211.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="217.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="1.2" r="1.2"/><circle cx="223.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="4.2" r="1.2"/><circle cx="220.2" cy="7.2" r="1.2"/><circle cx="220.2" cy="10.2" r="1.2"/><circle cx="220.2" cy="13.2" r="1.2"/></g><g class="lg-d" style="--dx:141px"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-in"><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></g></svg></button>
-  </h1>
+  <h1 class="visually-hidden">{{t:app.name}}</h1>
   <div class="filter-row">
     <h2 id="sessionsTitle" class="pane-label" title="{{t:web.sessions.list}}"><i data-icon="square-terminal" data-size="15"></i>{{t:web.pane.sessions}}</h2>
     <span class="aside-tools">
@@ -1185,7 +1133,7 @@
   <div id="sideResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.side}}" aria-valuemin="220" aria-valuemax="480" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
 </aside>
 <main>
-  <div id="workspace">
+  <div id="workspace" data-stage="none">
     <section id="flowPane" aria-labelledby="flowTitle">
       <div class="pane-title"><h2 id="flowTitle" class="pane-label"><i data-icon="clipboard-list" data-size="15"></i>{{t:web.pane.work}}</h2><span id="flowSub" class="chat-sub"></span><div id="favFilter" class="seg fav-seg" role="radiogroup" aria-label="{{t:web.fav.only}}" hidden><label><input type="radio" name="favView" value="all" checked>{{t:web.fav.all}}</label><label><input type="radio" name="favView" value="fav">{{t:web.fav.tab}} <span id="favCount"></span></label></div></div>
       <div class="fold-row"><button id="foldBack" class="icon-btn" type="button" aria-label="{{t:web.fold.back}}" data-tip="{{t:web.fold.back}}"><i data-icon="chevron-left" data-size="16"></i></button><nav class="session-path fold-path" aria-label="{{t:web.crumbs}}"></nav></div>
@@ -1790,8 +1738,8 @@ const state = { draft: "", latest: null, focus: null, status: "" };
 // 작업 내용 카드마다 대화가 따로 이어진다. 스레드 키는 서버가 정한 문자열, 빈 문자열은 세션 전체 대화.
 // 문답의 소속은 서버가 붙인 thread 로만 정한다(conversations.mjs의 inThread). 카드가 목록에 없는 저장 대화는 세션 전체 대화 위에 따로 보인다.
 let threadRecords = [], chatOpen = false;
-// 모바일 한 화면 배치(600px 이하)와 휴대폰 뒤로용으로 쌓아 둔 방문 기록 항목(ADR 0129, syncHistory).
-const phoneWidth = matchMedia("(max-width:600px)");
+// 모바일 한 화면 배치(760px 이하, ADR 0141)와 휴대폰 뒤로용으로 쌓아 둔 방문 기록 항목(ADR 0129, syncHistory). 761~1000px 은 세션 칸이 서랍인 너비다.
+const phoneWidth = matchMedia("(max-width:760px)"), bandWidth = matchMedia("(min-width:761px) and (max-width:1000px)");
 let historyTop = history.state?.docentUp === true, historyMoving = false;
 const favoriteThreads = new Set(), cardByThread = new Map();
 const currentThread = () => state.focus?.thread ?? "";
@@ -2087,7 +2035,7 @@ function composerKeydown(event) {
     if (busy() && state.draft.trim()) steerActiveAsk(); else submitDraft();
     return;
   }
-  const mobileInput = input === $("#q") && matchMedia("(max-width:600px)").matches;
+  const mobileInput = input === $("#q") && matchMedia("(max-width:760px)").matches;
   if (!event.shiftKey && !mobileInput) { submitDraft(); return; }
   const caret = input.selectionStart, start = input.value.lastIndexOf("\n", caret - 1) + 1;
   const line = input.value.slice(start, caret);
@@ -2106,7 +2054,7 @@ function syncComposer() {
   if ($("#q").value !== state.draft) { $("#q").value = state.draft; fitComposer($("#q")); }
   $("#q").disabled = !current || !profilesReady || historyLoading;
   // 모바일 작업 화면 아래의 같은 입력창은 세션 전체에 묻는다(ADR 0129).
-  const phone = matchMedia("(max-width:600px)").matches;
+  const phone = matchMedia("(max-width:760px)").matches;
   setPlaceholder($("#q"), historyLoading ? PLACEHOLDERS.loading : !phone ? PLACEHOLDERS.idle : document.body.dataset.mobileView === "work" ? t("web.chat.ask_session") : t("web.ask.placeholder_mobile"));
   const send = $("#send");
   send.disabled = $("#q").disabled;
@@ -2696,7 +2644,7 @@ const syncListMenuDot = () => { for (const dot of document.querySelectorAll("#li
 /** 세션 검색칸 열고 닫기(ADR 0128). 닫으면 검색어를 비우고 목록 설정도 닫는다. 데스크톱에서 접힌 사이드바는 열 때 편다. */
 function setSearch(open, focus = open) {
   const row = $(".search-row");
-  if (open && document.body.classList.contains("side-collapsed") && !matchMedia("(max-width:600px)").matches) setSide(false);
+  if (open && document.body.classList.contains("side-collapsed") && !matchMedia("(max-width:760px)").matches) setSide(false);
   row.classList.toggle("open", open);
   for (const b of document.querySelectorAll(".search-toggle")) { b.setAttribute("aria-expanded", String(open)); b.classList.toggle("on", open); }
   if (!open) {
@@ -3063,7 +3011,7 @@ function goTo(level, key, base = resolvedScope) {
  */
 function showInList(level, value) {
   if ($("#filter").value) $("#filter").value = "";
-  if (document.body.classList.contains("side-collapsed") && !matchMedia("(max-width:600px)").matches) setSide(false);
+  if (document.body.classList.contains("side-collapsed") && !matchMedia("(max-width:760px)").matches) setSide(false);
   goTo(level, null);
   mobileView("sessions");
   const box = $("#sessions");
@@ -3265,7 +3213,7 @@ function syncSessionPop(info) {
 
 /**
  * 세션 정보 팝업은 top layer 의 화면 기준(position:fixed)이라 사이드바의 overflow, container, backdrop-filter 에 갇히지 않는다. 현재 세션 칩 왼쪽 끝에 맞춰(ADR 0135)
- * 열고, 세로는 칩 아래에 둔다(버튼을 가리지 않음, 화면 밖으로는 나가지 않음). 창이 좁아 화면 오른쪽에 모자라면 화면 안으로 당긴다. 모바일(600px 이하)은 세션 탭이 화면 전체라 가로 전체로 열고, 아래가 모자라는 낮은 화면(390x420 등)에서는 위로 올려 팝업이 잘리지 않게 한다(mobile.css).
+ * 열고, 세로는 칩 아래에 둔다(버튼을 가리지 않음, 화면 밖으로는 나가지 않음). 창이 좁아 화면 오른쪽에 모자라면 화면 안으로 당긴다. 모바일(760px 이하)은 세션 탭이 화면 전체라 가로 전체로 열고, 아래가 모자라는 낮은 화면(390x420 등)에서는 위로 올려 팝업이 잘리지 않게 한다(mobile.css).
  */
 function placeSessionPop(info) {
   const rect = info.querySelector("summary").getBoundingClientRect(), width = Math.min(500, innerWidth - 16), height = visualViewport?.height ?? innerHeight;
@@ -3276,7 +3224,7 @@ function placeSessionPop(info) {
 }
 const replaceOpenPop = () => { const open = $("#sessionInfo details[open]"); if (open) placeSessionPop(open); };
 window.addEventListener("resize", replaceOpenPop);
-// 사이드바를 접거나 폭을 끌거나 카드가 스크롤되면 열린 팝업도 따라간다. 600px 이하에서는 사이드바(aside) 자체가 스크롤된다.
+// 사이드바를 접거나 폭을 끌거나 카드가 스크롤되면 열린 팝업도 따라간다. 760px 이하에서는 사이드바(aside) 자체가 스크롤된다.
 new ResizeObserver(replaceOpenPop).observe($("aside"));
 $("#sessions").addEventListener("scroll", replaceOpenPop, { passive: true });
 $("aside").addEventListener("scroll", replaceOpenPop, { passive: true });
@@ -3383,8 +3331,10 @@ async function toggleFavorite(focus) {
 
 /** 세션을 고르면 작업 내용이, 카드를 누르면 대화가 펼쳐진다. */
 function setStage() {
-  const stage = !current ? "none" : chatOpen ? "chat" : "work";
+  const stage = !current ? "none" : chatOpen ? "chat" : "work", was = $("#workspace").dataset.stage;
   $("#workspace").dataset.stage = stage;
+  // 761~1000px 은 세션을 고르기 전에만 세션 칸이 제자리에 펴 있다. 세션이 열리면 접는다(ADR 0141).
+  if (bandWidth.matches && stage !== "none" && (!was || was === "none")) setSide(true, false);
   // 칸 머리 상태(ADR 0130): 지금 골라야 하는 칸은 now, 이미 고른 칸은 done, 아직인 칸은 표시 없음.
   const marks = { none: ["now", "", ""], work: ["done", "now", ""], chat: ["done", "done", "now"] }[stage];
   ["#sessionsTitle", "#flowTitle", "#chatTitle"].forEach((id, i) => { if (marks[i]) $(id).dataset.state = marks[i]; else delete $(id).dataset.state; });
@@ -3564,7 +3514,7 @@ function openThread(focus) {
   setFocus(focus); chatOpen = true; setStage();
   const body = $("#chatBody"); body.classList.remove("enter"); void body.offsetWidth; body.classList.add("enter");
   renderThread({ top: true });
-  if (!$("#q").disabled && !matchMedia("(max-width:600px)").matches) $("#q").focus();
+  if (!$("#q").disabled && !matchMedia("(max-width:760px)").matches) $("#q").focus();
 }
 
 function closeThread() {
@@ -4216,7 +4166,7 @@ async function openTour() {
   if (document.querySelector("dialog[open]")) return;
   tourShown = TOUR_STEPS.filter(tourTarget);
   if (!tourShown.length) return;
-  // 연 곳(설정 다시 보기 버튼 등)이 닫히거나 숨으면 화면 머리의 첫 버튼(데스크톱 로고, 모바일 메뉴)으로 돌아간다.
+  // 연 곳(설정 다시 보기 버튼 등)이 닫히거나 숨으면 화면 머리의 첫 버튼(컴퓨터는 세션 칸 접기, 모바일은 더보기 메뉴)으로 돌아간다.
   const opener = document.activeElement;
   tourOpener = opener?.offsetParent && !opener.closest("dialog") ? opener : null;
   tour.showModal();
@@ -4227,7 +4177,7 @@ $("#tourPrev").onclick = () => { if (tourAt > 0) showTourStep(tourAt - 1); };
 $("#tourSkip").onclick = () => tour.close();
 tour.addEventListener("close", () => {
   try { localStorage.setItem("docent.stepsGuideDone", "1"); } catch {}
-  (tourOpener?.offsetParent ? tourOpener : $(phoneWidth.matches ? "#mobileMenu > summary" : "#homeBtn"))?.focus({ preventScroll: true });
+  (tourOpener?.offsetParent ? tourOpener : $(phoneWidth.matches ? "#mobileMenu > summary" : "#sideToggle"))?.focus({ preventScroll: true });
 });
 /** 둘러보기 중 창 폭이 바뀌어(데스크톱과 모바일 사이 포함) 보이는 대상이 달라지면 단계 목록을 다시 세고, 보던 단계가 남아 있으면 그 단계에, 없으면 같은 순번 근처에 선다. */
 function refreshTour() {
@@ -4430,9 +4380,9 @@ $("#questionView").onchange = () => {
   for (const job of client.manual) job.view.nodes?.[0]?.setOpen?.(questionFull);
 };
 
-/** 본문 글자 크기(px): 일반 탭에서 선택하고 이 기기에 기억한다. 저장한 값이 없으면 모바일(600px 이하)은 15px, 데스크톱은 14px 이다. */
+/** 본문 글자 크기(px): 일반 탭에서 선택하고 이 기기에 기억한다. 저장한 값이 없으면 모바일(760px 이하)은 15px, 데스크톱은 14px 이다. */
 const CONTENT_MIN = 12, CONTENT_MAX = 20, CONTENT_DEFAULT_DESKTOP = 14, CONTENT_DEFAULT_MOBILE = 15;
-const phoneSizeMedia = matchMedia("(max-width:600px)");
+const phoneSizeMedia = matchMedia("(max-width:760px)");
 const contentFontSize = () => {
   const raw = saved("contentSize");
   const v = raw === null || raw === "" ? NaN : Math.round(Number(raw));
@@ -4785,10 +4735,9 @@ for (const b of document.querySelectorAll(".star")) b.innerHTML = STAR_SVG;
  */
 let sideTimer = 0, sideLive = false;
 function setSide(collapsed, save = true) {
-  if (narrowWidth.matches && !phoneWidth.matches) collapsed = false; // 601~760px 은 왼쪽 열에 세션과 작업이 함께 있어 접지 않는다(ADR 0138)
-  if (bandWidth.matches) save = false; // 761~1000px 은 늘 접힌 채로 시작한다. 여기서 펴고 접은 것은 넓은 창의 기억을 바꾸지 않는다(ADR 0140)
+  if (bandWidth.matches) save = false; // 761~1000px 에서 펴고 접은 것은 넓은 창의 기억을 바꾸지 않는다(ADR 0140, 0141)
   const cl = document.body.classList, was = cl.contains("side-collapsed") || cl.contains("side-folding");
-  const move = sideLive && was !== collapsed && !phoneWidth.matches && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const move = sideLive && was !== collapsed && !phoneWidth.matches && !bandWidth.matches && !matchMedia("(prefers-reduced-motion:reduce)").matches;
   sideLive = true;
   clearTimeout(sideTimer); cl.remove("side-folding", "side-unfolding");
   if (move && collapsed) {
@@ -4799,98 +4748,49 @@ function setSide(collapsed, save = true) {
     cl.toggle("side-collapsed", collapsed);
     if (move) { cl.add("side-unfolding"); sideTimer = setTimeout(() => cl.remove("side-unfolding"), 320); }
   }
-  // 사이드바를 접으면 처음 로고 애니메이션은 끝난 것으로 친다(다시 펴도 다시 나오지 않는다, ADR 0130).
-  if (collapsed) document.documentElement.classList.remove("logo-intro");
-  syncLayout(); fitMidWork(); setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
+  setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
   const b = $("#sideToggle"), label = collapsed ? t("web.side.expand") : t("web.side.collapse");
   b.setAttribute("aria-expanded", String(!collapsed)); b.setAttribute("aria-label", label); b.dataset.tip = label;
   if (save) remember("side", collapsed ? "0" : "1");
 }
-/** 작업 내용 크기는 경계를 끌어 조절하고 기기에 기억한다. 넓으면 너비(좌우), 601~1000px 는 왼쪽 열 아래에 깔린 작업 장의 높이. */
-const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380, WORK_H_MIN = 140, CHAT_H_MIN = 160;
-const bandWidth = matchMedia("(min-width:761px) and (max-width:1000px)"), narrowWidth = matchMedia("(max-width:760px)"), stackedWidth = matchMedia("(max-width:1000px)");
-/**
- * 배치(ADR 0140): 좌우 배치(html.wide)는 1001px 부터, 그리고 761~1000px 에서 세션 칸을 접었을 때다.
- * 그 밖은 위아래 배치(stacked)다: 601~760px, 761~1000px 에서 세션 칸을 폈을 때, 모바일.
- */
-const stacked = { get matches() { return !document.documentElement.classList.contains("wide"); } };
-function syncLayout() {
-  const cl = document.body.classList;
-  document.documentElement.classList.toggle("wide", !stackedWidth.matches || (bandWidth.matches && (cl.contains("side-collapsed") || cl.contains("side-folding"))));
-}
+/** 작업 내용 너비는 경계를 끌어 조절하고 기기에 기억한다. */
+const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380;
+/** 761~1000px(ADR 0141): 세션을 고른 뒤 편 세션 칸은 작업 칸 위로 덮이는 서랍이다. 칸 자리는 늘 접힌 띠 64px 다. */
+const sideDrawer = () => bandWidth.matches && !document.body.classList.contains("side-collapsed") && !document.body.classList.contains("side-folding") && $("#workspace").dataset.stage !== "none";
 /** 끈 값은 `now` 로 받는다. 넓은 창은 너비가 .32초 동안 움직이므로 그 사이 잰 크기는 옛 값이다. 없으면 지금 크기를 잰다. */
 function syncWorkResizer(now) {
-  const handle = $("#workResizer"), v = stacked.matches, pane = $("#flowPane").getBoundingClientRect();
-  handle.setAttribute("aria-orientation", v ? "horizontal" : "vertical");
-  handle.setAttribute("aria-label", v ? t("web.resize.work_height") : t("web.resize.work_width"));
-  handle.title = v ? t("web.resize.height_tip") : t("web.resize.width_tip");
-  handle.setAttribute("aria-valuemin", String(v ? WORK_H_MIN : WORK_MIN));
-  handle.setAttribute("aria-valuemax", String(v ? Math.max(WORK_H_MIN, $("#workspace").clientHeight - CHAT_H_MIN) : WORK_MAX));
-  handle.setAttribute("aria-valuenow", String(Math.round(now ?? (v ? pane.height : pane.width))));
+  $("#workResizer").setAttribute("aria-valuenow", String(Math.round(now ?? $("#flowPane").getBoundingClientRect().width)));
 }
 function setWorkWidth(px, save = true) {
-  // 세션 칸이 접히거나 펴지는 중에는 칸 너비가 아직 옛 값이라, 다 움직인 뒤의 너비(접히면 띠 64px, 펴면 --side-size)로 센다.
-  const cl = document.body.classList, side = cl.contains("side-collapsed") || cl.contains("side-folding") ? 64 : parseFloat(getComputedStyle(document.body).getPropertyValue("--side-size")) || 300;
+  // 세션 칸이 접히거나 펴지는 중에는 칸 너비가 아직 옛 값이라, 다 움직인 뒤의 너비(접히면 띠 64px, 펴면 --side-size)로 센다. 761~1000px 은 서랍이라 늘 64px 다.
+  const cl = document.body.classList, side = bandWidth.matches || cl.contains("side-collapsed") || cl.contains("side-folding") ? 64 : parseFloat(getComputedStyle(document.body).getPropertyValue("--side-size")) || 300;
   const max = Math.min(WORK_MAX, Math.max(WORK_MIN, innerWidth - side - 360));
   const width = Math.round(Math.min(max, Math.max(WORK_MIN, px)));
   $("#workspace").style.setProperty("--work-size", `${width}px`);
   if (save) remember("workWidth", String(width));
-  syncWorkResizer(stacked.matches ? undefined : width);
-}
-function setWorkHeight(px, save = true) {
-  const max = Math.max(WORK_H_MIN, $("#workspace").clientHeight - CHAT_H_MIN);
-  const height = Math.round(Math.min(max, Math.max(WORK_H_MIN, px)));
-  document.body.style.setProperty("--work-h", `${height}px`);
-  if (save) remember("workHeight", String(height));
-  syncWorkResizer(height);
+  syncWorkResizer(width);
 }
 $("#workResizer").addEventListener("pointerdown", (event) => {
   // 누른 자리와 칸 경계가 몇 px 어긋나도 크기가 튀지 않게 시작 크기에 움직인 거리만 더한다.
-  const handle = event.currentTarget, pane = $("#flowPane").getBoundingClientRect(), v = stacked.matches, origin = v ? event.clientY : event.clientX;
-  const set = v ? setWorkHeight : setWorkWidth, start = v ? pane.height : pane.width, at = (e) => start + (v ? origin - e.clientY : e.clientX - origin); // 작업 장은 아래에 붙어 있어 위로 끌면 커진다
+  const handle = event.currentTarget, start = $("#flowPane").getBoundingClientRect().width, origin = event.clientX, at = (e) => start + e.clientX - origin;
   event.preventDefault(); handle.setPointerCapture(event.pointerId); $("#workspace").classList.add("resizing");
-  const move = (e) => set(at(e), false);
+  const move = (e) => setWorkWidth(at(e), false);
   const up = (e) => {
     handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
-    $("#workspace").classList.remove("resizing"); set(at(e));
+    $("#workspace").classList.remove("resizing"); setWorkWidth(at(e));
   };
   handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
 });
 $("#workResizer").addEventListener("keydown", (event) => {
-  const step = event.shiftKey ? 60 : 20, pane = $("#flowPane").getBoundingClientRect();
-  const [less, more, set, now] = stacked.matches ? ["ArrowDown", "ArrowUp", setWorkHeight, pane.height] : ["ArrowLeft", "ArrowRight", setWorkWidth, pane.width];
-  if (event.key === less) set(now - step); else if (event.key === more) set(now + step); else return;
+  const step = event.shiftKey ? 60 : 20, now = $("#flowPane").getBoundingClientRect().width;
+  if (event.key === "ArrowLeft") setWorkWidth(now - step); else if (event.key === "ArrowRight") setWorkWidth(now + step); else return;
   event.preventDefault();
 });
-$("#workResizer").addEventListener("dblclick", () => {
-  if (!stacked.matches) { setWorkWidth(WORK_DEFAULT); return; }
-  document.body.style.removeProperty("--work-h"); remember("workHeight", ""); syncWorkResizer();
-});
-// 저장한 높이는 그대로 두고, 창이 낮아지면 CSS 의 min() 이 대화 칸 160px 을 남긴다.
-if (Number(saved("workHeight")) > 0) document.body.style.setProperty("--work-h", `${Number(saved("workHeight"))}px`);
+$("#workResizer").addEventListener("dblclick", () => setWorkWidth(WORK_DEFAULT));
 setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
-for (const media of [stackedWidth, narrowWidth, phoneWidth]) media.addEventListener("change", () => setSide(bandWidth.matches || saved("side") === "0", false));
-/**
- * 중간 너비(ADR 0139): 끌어 정한 높이가 없으면 작업 장 높이를 안의 카드에 맞춘다.
- * 카드가 적으면 그만큼만 차지하고, 많으면 세션 목록이 쓰고 남은 높이(적어도 화면의 46%)까지 커진다.
- */
-let fitFrame = 0;
-const contentHeight = (box) => {
-  const last = [...box.children].findLast((c) => c.offsetParent);
-  return last ? last.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop + parseFloat(getComputedStyle(box).paddingBottom) : 0;
-};
-function fitMidWork() {
-  cancelAnimationFrame(fitFrame);
-  fitFrame = requestAnimationFrame(() => {
-    if (!stacked.matches || phoneWidth.matches) return;
-    const pane = $("#flowPane"), flow = $("#flow"), list = $("#sessions");
-    const work = pane.offsetHeight - flow.clientHeight + contentHeight(flow);
-    const side = innerHeight - pane.offsetHeight - list.clientHeight + contentHeight(list);
-    document.body.style.setProperty("--fit-h", `${Math.ceil(Math.min(work, Math.max(innerHeight * .46, innerHeight - side)))}px`);
-  });
-}
-for (const box of [$("#flow"), $("#sessions")]) new MutationObserver(fitMidWork).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
-window.addEventListener("resize", fitMidWork); fitMidWork();
+/** 기기에 기억한 펼침: 761~1000px 은 세션을 고른 뒤면 접고, 고르기 전이면 편다. 그 밖은 기억한 대로다. */
+const restSide = () => bandWidth.matches ? !!current : saved("side") === "0";
+for (const media of [bandWidth, phoneWidth]) media.addEventListener("change", () => setSide(restSide(), false));
 window.addEventListener("resize", () => syncWorkResizer());
 /** 세션 목록 너비도 끌어서 조절하고 기기에 기억한다. 접힌 상태에서는 숨긴다. */
 const SIDE_MIN = 220, SIDE_MAX = 480, SIDE_DEFAULT = 300;
@@ -4920,7 +4820,7 @@ $("#sideResizer").addEventListener("keydown", (event) => {
 $("#sideResizer").addEventListener("dblclick", () => setSideWidth(SIDE_DEFAULT));
 setSideWidth(Number(saved("sideWidth")) || SIDE_DEFAULT, false);
 /** 로고: 다시보기와 열린 대화를 닫고 가장 최근에 활동한 사람 세션(지금 작업 중일 가능성이 가장 큰 것)으로 간다. */
-$("#homeBtn").onclick = $("#mobileHomeBtn").onclick = () => {
+$("#mobileHomeBtn").onclick = () => {
   if (view === "review") showChat();
   const latest = sessions.find((s) => !isAuto(s));
   if (latest && latest.id !== current?.id) { select(latest, { align: true }); return; }
@@ -4928,23 +4828,21 @@ $("#homeBtn").onclick = $("#mobileHomeBtn").onclick = () => {
   else if (current && phoneWidth.matches) mobileView("work");
 };
 /**
- * 데스크톱(601px 이상)에서 세션 목록의 세션을 누르면 세션 칸을 접어 작업 칸이 왼쪽으로 밀려 들어온다(ADR 0130, 0133). 접힌 칸은 #sideToggle 로 다시 편다.
+ * 데스크톱(761px 이상)에서 세션 목록의 세션을 누르면 세션 칸을 접어 작업 칸이 왼쪽으로 밀려 들어온다(ADR 0130, 0133). 접힌 칸은 #sideToggle 로 다시 편다.
  * 직접 편 뒤에도 세션을 고르면 다시 접는다. 고르면 접힌다는 규칙이 늘 같아야 좌에서 우로 가는 순서가 읽힌다.
  */
 function foldSideAfterPick() {
-  if (narrowWidth.matches || document.body.classList.contains("side-collapsed")) return;
+  if (phoneWidth.matches || document.body.classList.contains("side-collapsed")) return;
   // 키보드로 고른 경우 초점이 접혀 숨는 세션 칸 안에 있으므로, 다시 펴는 버튼으로 옮긴다(초점이 BODY 로 사라지지 않게).
   const inSide = $("aside").contains(document.activeElement) && document.activeElement !== $("#sideToggle");
   setSide(true, false);
   if (inSide) $("#sideToggle").focus({ preventScroll: true });
 }
 $("#sideToggle").onclick = () => setSide(!document.body.classList.contains("side-collapsed"));
-// 기기에 기억한 선택이 없으면 좁은 화면에서는 세션 목록을 접은 채로 연다.
-setSide(bandWidth.matches || saved("side") === "0" || (saved("side") === null && window.innerWidth <= 560));
-// 창이 좁아지면 펼친 목록을 접어 본문이 찌그러지지 않게 한다.
-window.addEventListener("resize", () => {
-  if (window.innerWidth <= 560 && !document.body.classList.contains("side-collapsed")) setSide(true);
-});
+// 처음에는 지난번 세션이 다시 열릴 것으로 보고 761~1000px 을 접어 둔다. 다시 열리지 않으면 initialize 가 편다.
+setSide(bandWidth.matches ? !!saved("session") : restSide(), false);
+// 761~1000px 의 서랍(ADR 0141)은 바깥을 누르면 닫힌다.
+document.addEventListener("pointerdown", (e) => { if (sideDrawer() && !e.target.closest?.("aside, dialog")) setSide(true); });
 /** 대화 단계의 제목(ADR 0129): 카드 대화는 카드에 보이는 제목, 세션 전체 대화는 그 이름. 헤더 부제와 계단의 작업 띠가 같이 쓴다. */
 function chatTitle() { return state.focus ? state.focus.card?.querySelector(".event-open")?.textContent || state.focus.label : t("conv.all"); }
 /**
@@ -5218,6 +5116,7 @@ document.addEventListener("keydown", (e) => {
   if (info) { info.open = false; info.querySelector("summary").focus(); return; }
   if (!$("#evidencePanel").hidden) { closeEvidence(); return; }
   if (document.querySelector("dialog[open]")) return;
+  if (sideDrawer()) { setSide(true); $("#sideToggle").focus({ preventScroll: true }); return; }
   if (busy()) { e.preventDefault(); cancelActiveAsk(); }
 });
 // 목록 설정, 모바일 메뉴, 바로 질문 팝오버와 세션 정보 팝업은 바깥을 누르면 닫힌다.
@@ -5230,7 +5129,7 @@ document.addEventListener("pointerdown", (e) => {
 });
 // "/" 는 어디서든(입력 중이 아닐 때) 세션 검색칸을 열고 그리로 간다. 세션 목록이 안 보이는 화면(모바일의 다른 화면)에서는 아무것도 하지 않는다.
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || !$("aside").offsetParent) return;
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || !$("aside").getClientRects().length) return;
   e.preventDefault(); setSearch(true);
 });
 window.addEventListener("pagehide", (event) => { client.close(); if (!event.persisted) unmountMarkdown(document); });
@@ -5242,6 +5141,7 @@ async function initialize() {
     await Promise.all([loadProfiles(), loadSessions()]);
     renderSessions();
     if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) await select(s); }
+    if (bandWidth.matches && !current) setSide(false, false);
     void maybeWelcome();
   })().finally(() => { initPromise = null; });
   return initPromise;

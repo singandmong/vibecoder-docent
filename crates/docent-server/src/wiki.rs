@@ -14,7 +14,7 @@ use crate::store::row_key;
 const MAX_CONTEXTS: usize = 6;
 
 /// 사전에 넣을 단어인가. 한 글자 한글이나 한자 낱말(개, 줄, 번, 个 같은 단위와 일상어)은 기술 용어가 아니고, 화면에서는 거의 모든 답의 글자와 겹쳐 보인다.
-fn glossary_term(term: &JsValue) -> bool {
+pub(crate) fn glossary_term(term: &JsValue) -> bool {
     let text = string_of(term);
     let mut chars = text.chars();
     !matches!((chars.next(), chars.next()), (Some('\u{AC00}'..='\u{D7A3}' | '\u{4E00}'..='\u{9FFF}'), None))
@@ -70,6 +70,27 @@ struct Entry {
     contexts: Vec<Context>,
 }
 
+/// 사전 화면의 문맥 한 줄 `{id, sessionId, ts, auto, question, headline, code}`. `id` 는 `row_key(row)`.
+pub(crate) fn context_of(row: &JsValue, id: &JsValue) -> JsValue {
+    let answer = row.get("answer");
+    object([
+        ("id", id.clone()),
+        ("sessionId", row.get("sessionId").or(&JsValue::Null).clone()),
+        ("ts", row.get("ts").clone()),
+        ("auto", JsValue::Bool(row.get("auto").truthy())),
+        ("question", s(&slice16(&string_or_empty(row.get("question")), 0, Some(300)))),
+        ("headline", s(&Some(plain_line(answer.get("headline"))).filter(|h| !h.is_empty()).unwrap_or_else(|| plain_line(answer.get("raw"))))),
+        ("code", first_code(answer.get("raw"))),
+    ])
+}
+
+/// 문맥의 답 전체에 그 문답의 keywords 를 붙인 것.
+pub(crate) fn answer_of(row: &JsValue) -> JsValue {
+    let mut copy = jv::spread(row.get("answer"));
+    copy.set("keywords", row.get("keywords").clone());
+    JsValue::Object(copy)
+}
+
 /// `{entries:[{term, gloss, count, lastSeen, contexts:[{id, sessionId, ts, auto, question, headline, code}]}], answers:{id: answer}, pending}`
 pub fn wiki(rows: &[JsValue]) -> Result<JsValue> {
     let mut order: Vec<String> = Vec::new();
@@ -86,15 +107,7 @@ pub fn wiki(rows: &[JsValue]) -> Result<JsValue> {
             continue;
         };
         let id = row_key(row);
-        let context = object([
-            ("id", id.clone()),
-            ("sessionId", row.get("sessionId").or(&JsValue::Null).clone()),
-            ("ts", row.get("ts").clone()),
-            ("auto", JsValue::Bool(row.get("auto").truthy())),
-            ("question", s(&slice16(&string_or_empty(row.get("question")), 0, Some(300)))),
-            ("headline", s(&Some(plain_line(answer.get("headline"))).filter(|h| !h.is_empty()).unwrap_or_else(|| plain_line(answer.get("raw"))))),
-            ("code", first_code(answer.get("raw"))),
-        ]);
+        let context = context_of(row, &id);
         let ts = string_of(row.get("ts"));
         for keyword in keywords {
             let (term, gloss) = (keyword.get("term"), keyword.get("gloss"));
@@ -116,9 +129,7 @@ pub fn wiki(rows: &[JsValue]) -> Result<JsValue> {
                 entry.last_seen = row.get("ts").clone();
             }
             entry.contexts.push(Context { id: id.clone(), ts: ts.clone(), value: context.clone() });
-            let mut copy = jv::spread(answer);
-            copy.set("keywords", row.get("keywords").clone());
-            answers.insert(docent_core::js::to_js_string(&id), JsValue::Object(copy));
+            answers.insert(docent_core::js::to_js_string(&id), answer_of(row));
         }
     }
     let mut entries: Vec<Entry> = order.iter().filter_map(|key| map.remove(key)).collect();

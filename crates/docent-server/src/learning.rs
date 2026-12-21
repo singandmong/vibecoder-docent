@@ -112,9 +112,9 @@ pub async fn update_profile(store: &Store, id: &JsValue, patch: &JsValue) -> Res
         .await
 }
 
-type Records<'a> = HashMap<String, &'a JsValue>;
+pub(crate) type Records<'a> = HashMap<String, &'a JsValue>;
 
-fn record_index<'a>(state: &'a JsValue, profile_id: &JsValue) -> Records<'a> {
+pub(crate) fn record_index<'a>(state: &'a JsValue, profile_id: &JsValue) -> Records<'a> {
     state
         .get("records")
         .as_array()
@@ -150,7 +150,7 @@ fn explanation_view(explanation: &JsValue, records: &Records, lang: Lang) -> Res
 }
 
 /// 외부 응답에서만 설명/근거를 펼친다. 문자열과 근거 배열은 원본 문답을 공유한다.
-fn learning_view(item: &JsValue, records: &Records, lang: Lang) -> Result<JsValue> {
+pub(crate) fn learning_view(item: &JsValue, records: &Records, lang: Lang) -> Result<JsValue> {
     let Some(list) = item.get("explanations").as_array() else {
         return Err(Error::internal("item.explanations.map is not a function"));
     };

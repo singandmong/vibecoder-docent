@@ -24,7 +24,7 @@ use crate::error::{Error, Result};
 use crate::http::{ConnFd, MAX_BODY, Reply, decode_uri_component, error_reply, json, known_host, local_request, pathname, peer_closed, query_get, read_json_object, reply};
 use crate::jv::{self, arr, is_str, object, s};
 use crate::ask::Opened;
-use crate::{learning, models, peers, update, wiki};
+use crate::{learning, models, peers, review, update, wiki};
 
 const NDJSON: &str = "application/x-ndjson";
 // 열어 둘 수 있는 실시간(SSE) 연결 수 상한 (ADR 0075). 넘으면 스트림을 열기 전에 503 으로 답한다.
@@ -572,6 +572,15 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             return ok(store.set_session_pref(&input_profile(&input), input.get("id"), &JsValue::Object(patch)).await?);
         }
         "/api/wiki" if get => return ok(wiki::wiki(&store.history(None, &ctx.profile_id()).await?)?),
+        "/api/review/terms" if get => return ok(review::terms(&store.history(None, &ctx.profile_id()).await?)?),
+        "/api/review/term" if get => return ok(review::term(&store.history(None, &ctx.profile_id()).await?, &ctx.param("key").unwrap_or_default(), lang)?),
+        "/api/review/topics" if get => return ok(review::topics(store, &ctx.profile_id()).await?),
+        "/api/review/topic" if get => return ok(review::topic(store, &ctx.profile_id(), &ctx.param("id").unwrap_or_default()).await?),
+        "/api/folders" if get => return ok(object([("folders", arr(store.folders(&ctx.profile_id()).await?))])),
+        "/api/folders" if post => {
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            return Ok(Some(json(201, &store.create_folder(&input_profile(&input), input.get("name")).await?)));
+        }
         "/api/wiki/extract" if post => {
             let input = read_json_object(&ctx.headers, body, lang).await?;
             return ok(app.ask.extract_keywords(&input_profile(&input)).await?);
@@ -609,6 +618,23 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         let id = decode_uri_component(id)?;
         let input = read_json_object(&ctx.headers, body, lang).await?;
         return ok(learning::update_profile(store, &s(&id), &input).await?);
+    }
+    if let Some(rest) = path.strip_prefix("/api/folders/") {
+        let (id, items) = rest.strip_suffix("/items").map_or((rest, false), |id| (id, true));
+        if !id.is_empty() && !id.contains('/') {
+            let id = decode_uri_component(id)?;
+            if items && post {
+                let input = read_json_object(&ctx.headers, body, lang).await?;
+                return ok(store.set_folder_item(&input_profile(&input), &id, &input).await?);
+            }
+            if !items && patch {
+                let input = read_json_object(&ctx.headers, body, lang).await?;
+                return ok(store.rename_folder(&input_profile(&input), &id, input.get("name")).await?);
+            }
+            if !items && ctx.method == Method::DELETE {
+                return ok(store.delete_folder(&ctx.profile_id(), &id).await?);
+            }
+        }
     }
     if let Some(id) = tail(path, "/api/relay/devices/").filter(|_| ctx.method == Method::DELETE) {
         peers::require_local(ctx.local(), lang)?;
@@ -702,6 +728,89 @@ mod tests {
         let (_, rows) = call(&app, Method::GET, "/api/history?id=s1", "").await;
         assert_eq!(displays(&rows), [s(t(Lang::En, "action.explain")), JsValue::Undefined]);
         assert_ne!(t(Lang::En, "action.explain"), "쉽게 설명해줘");
+    }
+
+    fn test_app(dir: &tempfile::TempDir) -> App {
+        let home = dir.path().join("state");
+        let env = |name: &str| (name == "HOME").then(|| dir.path().to_string_lossy().into_owned());
+        let settings = Settings::resolve(&env, home.clone(), JsValue::Undefined).unwrap();
+        App::new(settings, Store::new(home), "0.0.0", dir.path()).unwrap()
+    }
+
+    /// topics 의 sample 은 자동 설명을 건너뛰고 직접 물은 가장 최근 질문을 고른다. 원본이 없는 설명은 목록을 깨지 않는다. topic 상세는 없으면 404.
+    #[tokio::test]
+    async fn review_topics_sample_and_topic_detail() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = test_app(&dir);
+        call(&app, Method::GET, "/api/profiles", "").await;
+        let record = |id: &str, q: &str, auto: bool| {
+            object([("recordId", s(id)), ("profileId", s("default")), ("ts", s("2026-01-01T00:00:00Z")), ("question", s(q)), ("auto", JsValue::Bool(auto)), ("answer", object([("raw", s("a"))]))])
+        };
+        let ex = |id: &str| object([("recordId", s(id))]);
+        app.store
+            .update_state(|state| {
+                let records = state.get_mut("records").and_then(JsValue::as_array_mut).unwrap();
+                records.extend([record("r1", "옛  질문", false), record("r2", "새\n  질문", false), record("r3", "자동", true)]);
+                jv::set(state, "items", arr(vec![
+                    object([("id", s("i1")), ("profileId", s("default")), ("concept", s("c")), ("lastSeen", s("2026-01-02")), ("explanations", arr(vec![ex("r1"), ex("r2"), ex("r3"), ex("gone")]))]),
+                    object([("id", s("i2")), ("profileId", s("default")), ("concept", s("d")), ("lastSeen", s("2026-01-03")), ("explanations", arr(vec![ex("r3")]))]),
+                ]));
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let (status, body) = call(&app, Method::GET, "/api/review/topics", "").await;
+        assert_eq!(status, 200);
+        let topics = body.get("topics").as_array().unwrap();
+        assert_eq!((topics[0].get("id"), topics[0].get("sample")), (&s("i2"), &s("")));
+        assert_eq!((topics[1].get("id"), topics[1].get("sample")), (&s("i1"), &s("새 질문")));
+        assert!(topics[1].get("explanations").is_nullish());
+        let (status, body) = call(&app, Method::GET, "/api/review/topic?id=i2", "").await;
+        assert_eq!((status, body.get("explanations").as_array().unwrap()[0].get("question")), (200, &s("자동")));
+        assert_eq!(call(&app, Method::GET, "/api/review/topic?id=none", "").await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn folders_create_rename_delete_items_and_profiles() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = test_app(&dir);
+        call(&app, Method::GET, "/api/profiles", "").await;
+        let (_, other) = call(&app, Method::POST, "/api/profiles", r#"{"name":"work"}"#).await;
+        let other = jv::string_of(other.get("id"));
+
+        assert_eq!(call(&app, Method::POST, "/api/folders", r#"{"name":"  "}"#).await.0, 400);
+        assert_eq!(call(&app, Method::POST, "/api/folders", &format!(r#"{{"name":"{}"}}"#, "가".repeat(41))).await.0, 400);
+        let (status, folder) = call(&app, Method::POST, "/api/folders", r#"{"name":" 러스트 "}"#).await;
+        assert_eq!((status, folder.get("name"), folder.get("profileId")), (201, &s("러스트"), &JsValue::Undefined));
+        assert_eq!(call(&app, Method::POST, "/api/folders", r#"{"name":"러스트"}"#).await.0, 409);
+        let id = jv::string_of(folder.get("id"));
+        call(&app, Method::POST, "/api/folders", r#"{"name":"웹"}"#).await;
+        assert_eq!(call(&app, Method::PATCH, &format!("/api/folders/{id}"), r#"{"name":"웹"}"#).await.0, 409);
+        let (status, renamed) = call(&app, Method::PATCH, &format!("/api/folders/{id}"), r#"{"name":"Rust"}"#).await;
+        assert_eq!((status, renamed.get("name")), (200, &s("Rust")));
+
+        let items = format!("/api/folders/{id}/items");
+        assert_eq!(call(&app, Method::POST, &items, r#"{"kind":"x","key":"a","on":true}"#).await.0, 400);
+        assert_eq!(call(&app, Method::POST, &items, r#"{"kind":"term","key":"","on":true}"#).await.0, 400);
+        call(&app, Method::POST, &items, r#"{"kind":"term","key":"rust","on":true}"#).await;
+        call(&app, Method::POST, &items, r#"{"kind":"topic","key":"i1","on":true}"#).await;
+        let (_, twice) = call(&app, Method::POST, &items, r#"{"kind":"term","key":"rust","on":true}"#).await;
+        assert_eq!(twice.get("items").as_array().unwrap().len(), 2);
+        let (_, off) = call(&app, Method::POST, &items, r#"{"kind":"term","key":"rust","on":false}"#).await;
+        assert_eq!(off.get("items"), &arr(vec![object([("kind", s("topic")), ("key", s("i1"))])]));
+
+        // 다른 프로필에서는 보이지도 고쳐지지도 않는다.
+        let (_, list) = call(&app, Method::GET, &format!("/api/folders?profileId={other}"), "").await;
+        assert_eq!(list, object([("folders", arr(vec![]))]));
+        assert_eq!(call(&app, Method::PATCH, &format!("/api/folders/{id}"), &format!(r#"{{"profileId":"{other}","name":"x"}}"#)).await.0, 404);
+        assert_eq!(call(&app, Method::POST, &items, &format!(r#"{{"profileId":"{other}","kind":"term","key":"a","on":true}}"#)).await.0, 404);
+        assert_eq!(call(&app, Method::DELETE, &format!("/api/folders/{id}?profileId={other}"), "").await.0, 404);
+        assert_eq!(call(&app, Method::POST, "/api/folders", &format!(r#"{{"profileId":"{other}","name":"Rust"}}"#)).await.0, 201);
+
+        assert_eq!(call(&app, Method::DELETE, &format!("/api/folders/{id}"), "").await.1, object([("deleted", JsValue::Bool(true))]));
+        assert_eq!(call(&app, Method::DELETE, &format!("/api/folders/{id}"), "").await.0, 404);
+        let (_, list) = call(&app, Method::GET, "/api/folders", "").await;
+        assert_eq!(list.get("folders").as_array().unwrap().iter().map(|f| f.get("name").clone()).collect::<Vec<_>>(), [s("웹")]);
     }
 
     /// 화면에 가는 오류 글과 새로 만드는 기본 프로필 이름은 만들 때의 언어를 따른다. ko 는 예전 글과 같고, 저장된 이름은 언어를 바꿔도 그대로다.

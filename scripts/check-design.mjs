@@ -220,7 +220,7 @@ async function layoutMeasure(side) {
 	if (overflow() > 0) out.buttons.push(`문서 가로 넘침 ${overflow()}px`);
 
 	// 대화 제목 줄(데스크톱, 대화 스레드가 열린 상태 포함): 갱신 시각과 버튼이 대화 창 안에 있고 서로, 제목과 겹치지 않고, 버튼은 눌려 찌그러지지 않고, 글은 잘리지 않는다.
-	if (!matchMedia("(max-width:600px)").matches) {
+	if (!matchMedia("(max-width:760px)").matches) {
 		const ask = $("#sessionThreadBtn");
 		if (ask && shown(ask)) { ask.click(); await wait(250); }
 		const pane = $("#chatPane"), head = $("#chatPane .chat-head");
@@ -238,24 +238,24 @@ async function layoutMeasure(side) {
 		// 열린 스레드는 닫지 않는다(앞뒤 검사가 같은 화면 상태를 쓴다).
 	}
 
-	// 사이드바(220px)와 목록 설정 팝오버. 한 화면 배치(600px 이하)에서는 세션 화면으로 넘어가 팝오버만 잰다.
-	const mobile = matchMedia("(max-width:600px)").matches;
+	// 사이드바(220px)와 목록 설정 팝오버. 한 화면 배치(760px 이하)에서는 세션 화면으로 넘어가 팝오버만 잰다.
+	const mobile = matchMedia("(max-width:760px)").matches;
 	// 모바일 화면 이동은 보이는 버튼만 누른다(숨은 버튼을 누르면 사용자가 못 가는 길을 재게 된다).
 	const tap = (s) => { const el = $(s); if (!el?.offsetParent) throw new Error(`보이지 않는 버튼을 누르려 함: ${s}`); el.click(); };
 	// 세션 화면은 헤더 제목을 눌러 연 계단의 세션 띠로 간다(ADR 0135).
 	if (mobile && document.body.dataset.mobileView !== "sessions") { tap("#mobileLevel"); tap("#mobileStairs .stair.sessions"); }
-	// 761~1000px 은 세션 칸이 접힌 채로 열린다(ADR 0140). 사이드바와 팝오버는 편 뒤에 잰다.
+	// 761~1000px 은 세션을 고른 뒤 세션 칸이 접힌 띠이고 펴면 서랍이다(ADR 0141). 사이드바와 팝오버는 편 뒤에 잰다.
 	if (!mobile && document.body.classList.contains("side-collapsed")) { $("#sideToggle").click(); await wait(450); }
 	if (side) {
 		out.sidebar = [];
 		document.body.style.setProperty("--side-size", "220px");
 		await wait(150);
 		const aside = $("aside");
-		for (const el of aside.querySelectorAll("h1 .brand, h1 .logo, .filter-row .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn, #drillBar > *, #drillBar .drill-meta > *, .current-head > *")) {
+		for (const el of aside.querySelectorAll(".filter-row .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn, #drillBar > *, #drillBar .drill-meta > *, .current-head > *")) {
 			if (!shown(el)) continue;
 			if (outside(el, aside)) out.sidebar.push(`넘침 ${name(el)}`);
 		}
-		// 영역 이름 줄에서 「세션」 이름과 오른쪽 아이콘 버튼이 겹치지 않아야 한다(이름은 줄지 않고 버튼은 오른쪽 끝). 맨 위 40px 띠의 로고와 워드마크는 사이드바 안에 있어야 한다.
+		// 영역 이름 줄에서 「세션」 이름과 오른쪽 아이콘 버튼이 겹치지 않아야 한다(이름은 줄지 않고 버튼은 오른쪽 끝).
 		const title = rect($(".filter-row .pane-label")), tools = rect($(".filter-row .aside-tools"));
 		if (!title.width || !tools.width) out.sidebar.push("영역 이름 줄의 이름이나 아이콘이 안 보임");
 		else if (title.right > tools.left + 0.5) out.sidebar.push("세션 이름과 오른쪽 아이콘 겹침");
@@ -560,9 +560,9 @@ async function main() {
 				await delay(200);
 				const sizeKey = `${width}x${height}`;
 				if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${sizeKey}.webp`);
-				metrics.layout.push({ size: sizeKey, ...(await tab.evaluate(`(${layoutMeasure.toString()})(${width > 600})`)) });
+				metrics.layout.push({ size: sizeKey, ...(await tab.evaluate(`(${layoutMeasure.toString()})(${width > 760})`)) });
 				if (process.env.DESIGN_SHOTS) {
-					await tab.evaluate(`document.querySelector(${JSON.stringify(width <= 600 ? "#mobileSettings" : "#settingsBtn")}).click()`);
+					await tab.evaluate(`document.querySelector(${JSON.stringify(width <= 760 ? "#mobileSettings" : "#settingsBtn")}).click()`);
 					await delay(200);
 					await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${sizeKey}-settings.webp`);
 				}
@@ -571,7 +571,7 @@ async function main() {
 			// 모바일 규칙은 예전처럼 표본 답 없이 잰다.
 			await tab.evaluate(`document.querySelector("#log").replaceChildren()`);
 			metrics.mobile = { samples: [] };
-			for (const [width, height] of [[320, 568], [390, 844], [390, 420]]) {
+			for (const [width, height] of [[320, 568], [390, 844], [390, 420], [700, 844]]) {
 				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 				await delay(150);
 				for (const view of ["sessions", "work", "chat"]) {

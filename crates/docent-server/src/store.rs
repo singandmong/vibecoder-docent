@@ -326,6 +326,28 @@ fn pref_output(entry: &JsValue) -> JsValue {
 
 const PREF_NAME_MAX: usize = 80;
 
+const FOLDER_NAME_MAX: usize = 40;
+const FOLDERS_MAX: usize = 50;
+const FOLDER_ITEMS_MAX: usize = 500;
+const FOLDER_KEY_MAX: usize = 200;
+
+/// 화면에 보낼 폴더(profileId 는 뺀다).
+fn folder_output(entry: &JsValue) -> JsValue {
+    let mut out = jv::spread(entry);
+    out.remove("profileId");
+    JsValue::Object(out)
+}
+
+/// 앞뒤 공백을 뗀 1~40자 이름.
+fn folder_name(name: &JsValue, lang: Lang) -> Result<JsStr> {
+    match name {
+        JsValue::String(text) => Some(text.trim()),
+        _ => None,
+    }
+    .filter(|n| !n.is_empty() && n.len() <= FOLDER_NAME_MAX)
+    .ok_or_else(|| Error::new(400, t_with(lang, "server.store.folder_name", &[("max", &FOLDER_NAME_MAX.to_string())])))
+}
+
 /// `state.<field> ??= []` 뒤의 배열.
 fn list_mut<'a>(state: &'a mut JsValue, field: &str) -> Result<&'a mut Vec<JsValue>> {
     set_default(state, field, arr(vec![]));
@@ -624,6 +646,123 @@ impl Store {
                 list.remove(at);
             }
             Ok(object([("favorite", JsValue::Bool(on))]))
+        })
+        .await
+    }
+
+    /// 프로필의 폴더, 만든 순서대로.
+    pub async fn folders(&self, profile_id: &JsValue) -> Result<Vec<JsValue>> {
+        let state = self.read_state().await?;
+        profile_from(&state, profile_id, self.lang())?;
+        Ok(list_of(&state, "folders")?.iter().filter(|f| jv::strict_eq(f.get("profileId"), profile_id)).map(folder_output).collect())
+    }
+
+    pub async fn create_folder(&self, profile_id: &JsValue, name: &JsValue) -> Result<JsValue> {
+        let lang = self.lang();
+        let name = folder_name(name, lang)?;
+        self.update_state(|state| {
+            profile_from(state, profile_id, lang)?;
+            let list = list_mut(state, "folders")?;
+            let own = list.iter().filter(|f| jv::strict_eq(f.get("profileId"), profile_id));
+            if own.clone().any(|f| f.get("name").as_str() == Some(&name)) {
+                return Err(Error::new(409, t(lang, "server.store.folder_exists")));
+            }
+            if own.count() >= FOLDERS_MAX {
+                return Err(Error::new(400, t_with(lang, "server.store.folder_full", &[("max", &FOLDERS_MAX.to_string())])));
+            }
+            let ts = now_iso();
+            let folder = object([
+                ("id", s(&uuid::Uuid::new_v4().to_string())),
+                ("profileId", profile_id.clone()),
+                ("name", JsValue::String(name)),
+                ("items", arr(vec![])),
+                ("createdAt", s(&ts)),
+                ("updatedAt", s(&ts)),
+            ]);
+            list.push(folder.clone());
+            Ok(folder_output(&folder))
+        })
+        .await
+    }
+
+    /// 프로필의 폴더 하나를 고친다. 없거나 다른 프로필의 폴더면 404. `change` 가 `false` 를 돌려주면 그대로 둔다.
+    async fn change_folder(&self, profile_id: &JsValue, id: &str, change: impl FnOnce(&[JsValue], &mut JsValue) -> Result<bool>) -> Result<JsValue> {
+        let lang = self.lang();
+        self.update_state(|state| {
+            profile_from(state, profile_id, lang)?;
+            let list = list_mut(state, "folders")?;
+            let at = list
+                .iter()
+                .position(|f| jv::strict_eq(f.get("profileId"), profile_id) && is_str(f.get("id"), id))
+                .ok_or_else(|| Error::new(404, t(lang, "server.store.folder_missing")))?;
+            let mut folder = list[at].clone();
+            if change(list, &mut folder)? {
+                set(&mut folder, "updatedAt", s(&now_iso()));
+                list[at] = folder.clone();
+            }
+            Ok(folder_output(&folder))
+        })
+        .await
+    }
+
+    pub async fn rename_folder(&self, profile_id: &JsValue, id: &str, name: &JsValue) -> Result<JsValue> {
+        let lang = self.lang();
+        let name = folder_name(name, lang)?;
+        self.change_folder(profile_id, id, |list, folder| {
+            let taken = list.iter().any(|f| jv::strict_eq(f.get("profileId"), profile_id) && !is_str(f.get("id"), id) && f.get("name").as_str() == Some(&name));
+            if taken {
+                return Err(Error::new(409, t(lang, "server.store.folder_exists")));
+            }
+            set(folder, "name", JsValue::String(name));
+            Ok(true)
+        })
+        .await
+    }
+
+    /// 폴더만 지운다. 담긴 단어와 학습 기록은 그대로다.
+    pub async fn delete_folder(&self, profile_id: &JsValue, id: &str) -> Result<JsValue> {
+        let lang = self.lang();
+        self.update_state(|state| {
+            profile_from(state, profile_id, lang)?;
+            let list = list_mut(state, "folders")?;
+            let at = list
+                .iter()
+                .position(|f| jv::strict_eq(f.get("profileId"), profile_id) && is_str(f.get("id"), id))
+                .ok_or_else(|| Error::new(404, t(lang, "server.store.folder_missing")))?;
+            list.remove(at);
+            Ok(object([("deleted", JsValue::Bool(true))]))
+        })
+        .await
+    }
+
+    /// 폴더에 담기/빼기. `kind` 는 "term" 이나 "topic", `key` 는 1~200자. 같은 항목은 한 번만 담긴다.
+    pub async fn set_folder_item(&self, profile_id: &JsValue, id: &str, input: &JsValue) -> Result<JsValue> {
+        let lang = self.lang();
+        let (kind, key) = (input.get("kind"), input.get("key"));
+        let valid = (is_str(kind, "term") || is_str(kind, "topic"))
+            && key.as_str().is_some_and(|k| !k.is_empty() && k.len() <= FOLDER_KEY_MAX)
+            && matches!(input.get("on"), JsValue::Bool(_));
+        if !valid {
+            return Err(Error::new(400, t(lang, "server.store.folder_item")));
+        }
+        let on = input.get("on").truthy();
+        self.change_folder(profile_id, id, |_, folder| {
+            set_default(folder, "items", arr(vec![]));
+            let items = folder.get_mut("items").and_then(JsValue::as_array_mut).ok_or_else(|| Error::internal("folder.items is not an array"))?;
+            let index = items.iter().position(|i| jv::strict_eq(i.get("kind"), kind) && jv::strict_eq(i.get("key"), key));
+            match (on, index) {
+                (true, None) => {
+                    if items.len() >= FOLDER_ITEMS_MAX {
+                        return Err(Error::new(400, t_with(lang, "server.store.folder_items_full", &[("max", &FOLDER_ITEMS_MAX.to_string())])));
+                    }
+                    items.push(object([("kind", kind.clone()), ("key", key.clone())]));
+                }
+                (false, Some(at)) => {
+                    items.remove(at);
+                }
+                _ => return Ok(false),
+            }
+            Ok(true)
         })
         .await
     }

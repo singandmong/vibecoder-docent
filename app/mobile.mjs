@@ -1,7 +1,7 @@
 // Only viewport geometry is shared with mobile layout, never an extra session stream.
 const viewport = window.visualViewport;
 function resizeViewport() {
-  if (matchMedia("(max-width:600px)").matches && (!viewport || viewport.scale === 1)) {
+  if (matchMedia("(max-width:760px)").matches && (!viewport || viewport.scale === 1)) {
     document.documentElement.style.setProperty("--mobile-height", `${viewport?.height ?? innerHeight}px`);
   }
 }

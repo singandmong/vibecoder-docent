@@ -132,3 +132,5 @@
 - [0138 중간 너비의 왼쪽 열 겹침, 경로 칩 다음에 현재 세션 칩](docs/decisions/0138-mid-width-side-column-and-path-before-current-chip.md)
 - [0139 다크 테마의 겹침 가장자리 선, 중간 너비 작업 장의 여백과 자동 높이](docs/decisions/0139-dark-stair-edge-and-mid-work-fit.md)
 - [0140 761~1000px 의 접힌 좌우 배치, 앱 창의 모바일 화면, 화면 다듬기](docs/decisions/0140-band-layout-phone-size-app-and-polish.md)
+- [0141 중간 너비 배치를 없애고 760px 이하는 모바일 화면](docs/decisions/0141-drop-mid-layout-mobile-under-761.md)
+- [0142 컴퓨터 화면의 맨 위 띠와 로고를 없앤다](docs/decisions/0142-no-top-band-no-desktop-logo.md)

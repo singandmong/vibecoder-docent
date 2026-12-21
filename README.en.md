@@ -143,7 +143,7 @@ Install Tailscale on the computer and the phone and join the same trusted privat
 
 - `docent-mobile` only reads status by default. Only `--enable` sets up Tailscale Serve. It never overwrites an HTTPS 443 setup used by another service and refuses if public Funnel is on.
 - Turn sharing off with `tailscale serve --https=443 off`. The web app's **Also open on the Tailscale address** switch is an HTTP IPv4 listener setting and does not turn Serve's HTTPS sharing on or off.
-- At 600px and below you move between **Sessions / Work / Chat / Settings**. On mobile, Enter in the input box adds a line break, and you send with the send button.
+- At 760px and below you move between **Sessions / Work / Chat / Settings**. On mobile, Enter in the input box adds a line break, and you send with the send button.
 - When the connection drops, an offline screen appears (in your language). The service worker stores only the offline notice, never transcripts or Q&A. A draft you are typing stays in the device's localStorage like the web app.
 - Installing on mobile needs HTTPS. Do not expose it to the public internet. A profile is not a login, and access on the private network should be limited to devices you trust.
 
