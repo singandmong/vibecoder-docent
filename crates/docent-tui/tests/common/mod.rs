@@ -5,6 +5,7 @@
 use std::future::Future;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime};
@@ -181,6 +182,8 @@ impl HerdrRun for RecordingRun {
 
 pub struct Term {
     input: UnboundedSender<Vec<u8>>,
+    sent_inputs: AtomicU64,
+    painted_inputs: Arc<AtomicU64>,
     signals: UnboundedSender<Signal>,
     size: Arc<Mutex<(usize, usize)>>,
     frames: Arc<Mutex<Frames>>,
@@ -211,6 +214,7 @@ impl Term {
         let (input, input_rx) = unbounded_channel();
         let (signals, signals_rx) = unbounded_channel();
         let frames: Arc<Mutex<Frames>> = Arc::default();
+        let painted_inputs = Arc::new(AtomicU64::new(0));
         let size = Arc::new(Mutex::new((options.columns, options.rows)));
         let copied: Arc<Mutex<Vec<String>>> = Arc::default();
         let herdr = Arc::new(RecordingRun::default());
@@ -222,6 +226,7 @@ impl Term {
         run.initial_session = options.session;
         run.herdr = herdr.clone();
         run.cwd = options.cwd;
+        run.input_painted = Some(painted_inputs.clone());
         if !options.system_copy {
             run.copy = Some(Box::new({
                 let copied = copied.clone();
@@ -232,7 +237,7 @@ impl Term {
             let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("런타임");
             runtime.block_on(run_terminal(run))
         });
-        Self { input, signals, size, frames, copied, herdr, thread: Some(thread) }
+        Self { input, sent_inputs: AtomicU64::new(0), painted_inputs, signals, size, frames, copied, herdr, thread: Some(thread) }
     }
 
     pub fn screen(&self) -> String {
@@ -260,8 +265,14 @@ impl Term {
         lock(&self.frames).frames
     }
 
-    pub fn send(&self, keys: &str) {
+    fn send_seq(&self, keys: &str) -> u64 {
+        let seq = self.sent_inputs.fetch_add(1, Ordering::Relaxed) + 1;
         let _ = self.input.send(keys.as_bytes().to_vec());
+        seq
+    }
+
+    pub fn send(&self, keys: &str) {
+        let _ = self.send_seq(keys);
     }
 
     /// 입력을 닫는다(표준 입력의 끝).
@@ -289,11 +300,11 @@ impl Term {
         self.send(&format!("\u{1b}[<{code};{};{}{last}", x + 1, y + 1));
     }
 
-    /// 입력을 보내고 새 프레임이 하나 그려질 때까지 기다린다.
+    /// 입력을 보내고 화면 작업이 그 입력을 처리해 그린 뒤 돌려준다.
+    /// 배경 프레임(기록 불러오기, 스피너 등)에 속아 일찍 끝나거나, 화면 변화가 없는 키에서 무한 대기하지 않는다.
     pub async fn key(&self, keys: &str) {
-        let before = self.frames();
-        self.send(keys);
-        until(&format!("키 {keys:?} 뒤의 새 프레임"), || self.frames() > before).await;
+        let target = self.send_seq(keys);
+        until(&format!("키 {keys:?} 뒤의 화면 반영"), || self.painted_inputs.load(Ordering::Acquire) >= target).await;
     }
 
     pub async fn resize(&self, columns: usize, rows: usize) {

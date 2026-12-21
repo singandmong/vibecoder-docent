@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
-import { appendFile, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdtemp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,7 +57,7 @@ export async function fixture(t, options = {}) {
 	await writeFile(catalogFile, JSON.stringify(catalog));
 	await writeFile(controlFile, "{}");
 	await writeFile(logFile, "");
-	// control: holdPlanning, failPlanning, failExplanation, slowExplanation(ms per chunk)
+	// control: holdPlanning, holdExplanation, failPlanning, failExplanation, slowExplanation(ms per chunk)
 	// 가짜 omp 는 `.mjs` 라 서버가 OMP_BIN 을 Node 로 실행한다(shebang 에 기대지 않아 Windows 에서도 된다).
 	await writeFile(executable, `import { appendFile, readFile, stat } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -88,6 +88,14 @@ if (args[0] === '--version') {
 		await log({ planning: false, model, provider, pid: process.pid, message });
 		if (c.failExplanation) { process.stderr.write('never-expose-execution-secret'); process.exit(2); }
 		out({ type: 'agent_start' });
+		if (c.holdExplanation) {
+			const deadline = Date.now() + 15000;
+			while (current === mine && !await stat(${JSON.stringify(releaseFile)}).catch(() => null)) {
+				if (Date.now() > deadline) process.exit(3);
+				await delay(10);
+			}
+			if (current !== mine) return;
+		}
 		const text = '# ' + (model ?? 'default') + '\\n\\n설명 깊이와 출력을 줄이지 않은 답변입니다.' + (message.includes('바로잡기') ? '\\n\\n보정을 반영했어요.' : '');
 		for (const piece of text.match(/[\\s\\S]{1,8}/g)) {
 			if (current !== mine) return;
@@ -129,6 +137,7 @@ if (args[0] === '--version') {
 	let server;
 	let address;
 	let output = "";
+	let controlSeq = 0;
 	async function stop() {
 		if (!server || server.exitCode !== null || server.signalCode !== null) return;
 		const exit = once(server, "exit");
@@ -187,7 +196,11 @@ if (args[0] === '--version') {
 			return lines;
 		},
 		async calls() { return (await readFile(logFile, "utf8")).split("\n").filter(Boolean).map((entry) => JSON.parse(entry)); },
-		control(value) { return writeFile(controlFile, JSON.stringify(value)); },
+		async control(value) {
+			const temp = `${controlFile}.${process.pid}.${++controlSeq}.tmp`;
+			await writeFile(temp, JSON.stringify(value));
+			await rename(temp, controlFile);
+		},
 		release() { return writeFile(releaseFile, "ready"); },
 		catalog(value) { return writeFile(catalogFile, JSON.stringify(value)); },
 		appendSession(entry) { return appendFile(sessionFile, line(entry)); },
