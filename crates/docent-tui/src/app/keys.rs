@@ -40,7 +40,8 @@ impl Ui {
         if kind == PickerKind::ModelScope {
             self.scope_draft = self.profile.get("modelScope").as_array().map(|list| list.iter().map(text_of).collect()).unwrap_or_default();
         }
-        self.picker = Some(Picker { kind, query: Query::default(), index: 0, start: 0, page: 5, touched: false, auto });
+        self.picker = Some(Picker { kind, query: Query::default(), index: 0, start: 0, page: 5, touched: false, auto, shown_thread: None });
+        self.sync_picker_default_thread();
         self.schedule_render();
     }
 
@@ -138,18 +139,18 @@ impl Ui {
                 Key::Escape => {
                     if picker.query.text.is_empty() {
                         self.close_picker();
-                    } else if let Some(picker) = self.picker.as_mut() {
-                        picker.query = Query::default();
-                        picker.touched = false;
-                        picker.start = 0;
+                    } else {
+                        if let Some(picker) = self.picker.as_mut() {
+                            picker.query = Query::default();
+                            picker.touched = false;
+                            picker.start = 0;
+                        }
+                        self.sync_picker_default_thread();
                         self.schedule_render();
                     }
                 }
                 Key::CtrlF => {
-                    let list = self.pick_items(picker.kind);
-                    let shown = list.visible(&picker.query.text);
-                    let index = self.resolved_picker_index(picker, &list, &shown);
-                    if let Some(option) = shown.get(index).and_then(|&i| list.meta[i].option.clone()) {
+                    if let Some(option) = self.picker_favorite_option(picker) {
                         self.toggle_favorite(text_of(option.get("thread")), super::flows::focus_from(option.get("focus")));
                     }
                 }
@@ -162,17 +163,24 @@ impl Ui {
 
     /// 검색창 편집. 글이 바뀌면 처음 항목으로 돌아간다.
     fn edit_search(&mut self, event: &Event) -> bool {
-        let Some(picker) = self.picker.as_mut() else { return false };
-        let mut line = Line { text: picker.query.text.clone(), cursor: picker.query.cursor };
-        if !edit_line(&mut line, event, 200) {
-            return false;
+        let mut cleared = false;
+        {
+            let Some(picker) = self.picker.as_mut() else { return false };
+            let mut line = Line { text: picker.query.text.clone(), cursor: picker.query.cursor };
+            if !edit_line(&mut line, event, 200) {
+                return false;
+            }
+            let changed = line.text != picker.query.text;
+            picker.query = Query { text: line.text, cursor: line.cursor };
+            if changed {
+                picker.index = 0;
+                picker.start = 0;
+                picker.touched = !picker.query.text.is_empty();
+                cleared = !picker.touched;
+            }
         }
-        let changed = line.text != picker.query.text;
-        picker.query = Query { text: line.text, cursor: line.cursor };
-        if changed {
-            picker.index = 0;
-            picker.start = 0;
-            picker.touched = !picker.query.text.is_empty();
+        if cleared {
+            self.sync_picker_default_thread();
         }
         self.schedule_render();
         true

@@ -765,6 +765,35 @@ impl Ui {
         index.min(shown.len().saturating_sub(1))
     }
 
+    /// 대화 선택창을 열거나 검색을 비워 `touched=false` 가 된 시점의 기본 항목 순번과 스레드를 보존한다.
+    pub(super) fn sync_picker_default_thread(&mut self) {
+        let Some(picker) = self.picker.clone().filter(|p| p.kind == PickerKind::Conversations && !p.touched) else { return };
+        let list = self.pick_items(PickerKind::Conversations);
+        let shown = list.visible(&picker.query.text);
+        let index = self.default_index(&picker, &list, &shown);
+        let thread = shown.get(index).and_then(|&i| list.meta[i].option.as_ref()).map(|o| text_of(o.get("thread")));
+        if let Some(open) = self.picker.as_mut() {
+            open.index = index;
+            open.shown_thread = thread;
+        }
+    }
+
+    /// 선택창에서 Ctrl+F 가 즐겨찾기할 대화 항목.
+    /// 사용자가 직접 선택하기 전(`touched=false`)에는 열 때의 기본 대상이나 마지막으로 실제 그린 대화를 유지해
+    /// 새 카드 도착과 다시 그리기 사이에 아직 안 보이는 카드의 즐겨찾기가 바뀌지 않게 한다.
+    pub(super) fn picker_favorite_option(&self, picker: &super::Picker) -> Option<JsValue> {
+        let list = self.pick_items(picker.kind);
+        let shown = list.visible(&picker.query.text);
+        if !picker.touched
+            && let Some(thread) = &picker.shown_thread
+            && let Some(&at) = shown.iter().find(|&&i| list.meta[i].option.as_ref().is_some_and(|o| text_of(o.get("thread")) == *thread))
+        {
+            return list.meta[at].option.clone();
+        }
+        let index = self.resolved_picker_index(picker, &list, &shown);
+        shown.get(index).and_then(|&i| list.meta[i].option.clone())
+    }
+
     /// 대화 선택창이 열려 있고 사용자가 고른 항목이 있으면 그 스레드 id 를 기억한다.
     pub(super) fn selected_conversation_thread(&self) -> Option<String> {
         let picker = self.picker.as_ref().filter(|p| p.kind == PickerKind::Conversations && p.touched)?;

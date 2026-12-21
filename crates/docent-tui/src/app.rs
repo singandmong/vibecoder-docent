@@ -182,6 +182,8 @@ pub(crate) struct Picker {
     pub touched: bool,
     /// 세션을 고른 직후 자동으로 열린 창.
     pub auto: bool,
+    /// 열 때의 기본 대상 또는 마지막으로 실제 그린 대화 스레드(`touched=false` 일 때 Ctrl+F 대상으로 보존).
+    pub shown_thread: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -899,5 +901,167 @@ mod tests {
         assert!(wants_pbcopy(true, &empty));
         assert!(!wants_pbcopy(true, &ssh));
         assert!(!wants_pbcopy(false, &none));
+    }
+
+    fn test_ui() -> super::Ui {
+        use std::collections::{HashMap, HashSet};
+        use std::rc::Rc;
+        use std::sync::{Arc, Mutex};
+        use docent_core::js::JsValue;
+        use tokio::sync::mpsc::unbounded_channel;
+        use crate::herdr::{HerdrReporter, ProcessRun, unix_ms};
+        use crate::input::TerminalInput;
+        use crate::markdown::Markdown;
+        use crate::session_client::{Config, SessionClient};
+        use crate::status::status_symbols;
+        use crate::theme::Theme;
+        use crate::transport::HttpTransport;
+
+        let env = Env::from_pairs([("NO_COLOR", "1"), ("DOCENT_MOUSE", "0")]);
+        let theme = Rc::new(Theme::new(&env));
+        let api = Arc::new(HttpTransport::new("http://127.0.0.1:1").unwrap());
+        let drafts: super::DraftMap = Arc::default();
+        let card_titles: Arc<Mutex<Vec<JsValue>>> = Arc::default();
+        let config = Config::new(api.clone(), Arc::new(super::DraftStore(drafts.clone())));
+        let (client, _changes) = SessionClient::new(config);
+        let (tx, _msgs) = unbounded_channel();
+        let profile = JsValue::object([("id", JsValue::str("default")), ("name", JsValue::str("기본")), ("defaultDifficulty", JsValue::str("NORMAL"))]);
+        let session = JsValue::object([("id", JsValue::str("claude:project/session.jsonl")), ("provider", JsValue::str("claude")), ("title", JsValue::str("세션"))]);
+        super::Ui {
+            theme: theme.clone(),
+            md: Rc::new(super::view::Md::new(Markdown::new((*theme).clone()))),
+            symbols: status_symbols(&env),
+            out: Box::new(Vec::<u8>::new()),
+            size: Box::new(|| (84, 31)),
+            dims: (84, 31),
+            now_ms: Arc::new(unix_ms),
+            copy: None,
+            cwd: "/nowhere".to_string(),
+            api,
+            client,
+            herdr: HerdrReporter::new(&env, None, Arc::new(ProcessRun::default()), unix_ms),
+            tx,
+            hardware_cursor: false,
+            title_supported: false,
+            card_titles,
+            running: true,
+            profiles: vec![profile.clone()],
+            sessions: vec![session.clone()],
+            profile,
+            session: Some(session),
+            cards: Vec::new(),
+            card_keys: HashSet::new(),
+            history: Rc::new(Vec::new()),
+            focus: None,
+            thread: String::new(),
+            purpose: super::Purpose::Ask,
+            drafts,
+            picker: None,
+            selected_answer: None,
+            expanded_answers: HashSet::new(),
+            settling: None,
+            active: None,
+            auto_states: HashMap::new(),
+            body_scroll: 0,
+            follow_selection: true,
+            follow_bottom: false,
+            notice: String::new(),
+            notice_kind: super::NoticeKind::Info,
+            live_notice: String::new(),
+            live_connection: false,
+            completion: super::Completion::default(),
+            models: None,
+            favorites: Some(Vec::new()),
+            wiki: None,
+            evidence: None,
+            panel: None,
+            session_model: None,
+            scope_draft: Vec::new(),
+            ended_view: false,
+            spinner_frame: 0,
+            mouse: super::MouseState::default(),
+            mouse_layout: super::MouseLayout::default(),
+            screen_text: Vec::new(),
+            last_max_scroll: 0,
+            history_generation: 0,
+            session_generation: 0,
+            restart_requested: false,
+            server_version: None,
+            painted_size: (0, 0),
+            painted_rows: Vec::new(),
+            painted_cursor: String::new(),
+            terminal_restored: true,
+            input: TerminalInput::new(),
+            input_seq: 0,
+            input_painted: None,
+            render_at: None,
+            last_render: None,
+            escape_at: None,
+            spinner_at: None,
+            env,
+        }
+    }
+
+    fn favorite_threads(ui: &super::Ui) -> Vec<String> {
+        ui.favorites.as_ref().expect("favorites").iter().map(|entry| super::text_of(entry.get("thread"))).collect()
+    }
+
+    fn first_card_event(thread: &str) -> docent_core::js::JsValue {
+        use docent_core::js::JsValue;
+        JsValue::object([
+            ("kind", JsValue::str("question")),
+            ("sub", JsValue::str("question")),
+            ("text", JsValue::str("첫 질문 내용")),
+            ("thread", JsValue::str(thread)),
+            ("focus", JsValue::object([("label", JsValue::str("첫 카드")), ("text", JsValue::str("첫 질문 내용"))])),
+        ])
+    }
+
+    #[tokio::test]
+    async fn ctrl_f_between_first_card_arrival_and_redraw_keeps_the_displayed_whole_session_target() {
+        use crate::input::{Event, Key};
+        use crate::session_client::Change;
+
+        // 1) 화면에 전체 대화가 그려진 뒤 첫 카드가 도착했지만 다시 그리기 전에 Ctrl+F 를 누르면 전체 대화가 즐겨찾기된다.
+        let mut ui = test_ui();
+        ui.open_picker(super::PickerKind::Conversations, true);
+        ui.render();
+        ui.on_change(Change::Live { event: first_card_event("card-thread-1") });
+        ui.key(&Event::Key(Key::CtrlF));
+        assert_eq!(favorite_threads(&ui), vec![""], "아직 안 그려진 첫 카드가 아니라 화면에 보이던 전체 대화가 대상이어야 해요");
+
+        // 다시 그려 새 카드가 선택 표시된 뒤에는 Ctrl+F 가 새 카드를 즐겨찾기한다.
+        ui.render();
+        ui.key(&Event::Key(Key::CtrlF));
+        assert_eq!(favorite_threads(&ui), vec!["", "card-thread-1"]);
+
+        // 2) 선택창을 연 직후 첫 그리기 전에 첫 카드가 도착하고 Ctrl+F 를 눌러도 열 때의 기본 대상(전체 대화)을 유지한다.
+        let mut before_first_paint = test_ui();
+        before_first_paint.open_picker(super::PickerKind::Conversations, true);
+        before_first_paint.on_change(Change::Live { event: first_card_event("card-thread-1") });
+        before_first_paint.key(&Event::Key(Key::CtrlF));
+        assert_eq!(favorite_threads(&before_first_paint), vec![""]);
+
+        // 3) 사용자가 방향키로 직접 옮긴 뒤(touched=true)에는 다시 그리기 전이어도 옮긴 항목을 즐겨찾기하고,
+        //    그 상태에서 새 카드가 위에 삽입돼 순서가 바뀌어도 가리키던 스레드를 유지한다.
+        let mut moved = test_ui();
+        moved.open_picker(super::PickerKind::Conversations, true);
+        moved.render();
+        moved.on_change(Change::Live { event: first_card_event("card-thread-1") });
+        moved.render();
+        moved.key(&Event::Key(Key::Down)); // 카드(1) -> 전체 대화(0), touched=true
+        moved.key(&Event::Key(Key::Down)); // 전체 대화(0) -> 카드(1), touched=true
+        moved.on_change(Change::Live { event: first_card_event("card-thread-2") }); // 새 카드가 인덱스 1로 삽입, card-thread-1 은 인덱스 2로 이동
+        moved.key(&Event::Key(Key::CtrlF));
+        assert_eq!(favorite_threads(&moved), vec!["card-thread-1"], "touched 선택은 새 카드 삽입 뒤에도 가리키던 스레드를 유지해야 해요");
+
+        // 4) 검색으로 직접 고른 뒤(touched=true)에는 다시 그리기 전이어도 검색 결과 항목을 즐겨찾기한다.
+        let mut searched = test_ui();
+        searched.open_picker(super::PickerKind::Conversations, true);
+        searched.render();
+        searched.on_change(Change::Live { event: first_card_event("card-thread-1") });
+        searched.key(&Event::Text("첫 카드".to_string()));
+        searched.key(&Event::Key(Key::CtrlF));
+        assert_eq!(favorite_threads(&searched), vec!["card-thread-1"], "검색으로 고른 항목은 다시 그리기 전에도 대상이어야 해요");
     }
 }
