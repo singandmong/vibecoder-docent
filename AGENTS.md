@@ -128,3 +128,4 @@
 - [0134 컴퓨터 연결은 화면 전체 과정, 말은 연결로 통일](docs/decisions/0134-connect-screen-as-process.md)
 - [0135 칸 이름 아이콘, 옅은 틴트 깊이, 한 줄 목록 머리, 모바일 헤더 계단](docs/decisions/0135-pane-icons-tinted-depth-one-row-filter-and-header-stairs.md)
 - [0136 겹친 장, 세션 칸 바탕, 릴레이는 한 컴퓨터에 하나](docs/decisions/0136-stacked-sheets-side-face-and-single-relay-owner.md)
+- [0137 모바일 헤더의 닫힌 겹침](docs/decisions/0137-mobile-header-resting-overlap.md)
