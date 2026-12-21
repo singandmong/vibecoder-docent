@@ -34,7 +34,7 @@
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
       --agent-claude:#b24724; --agent-codex:#221a33; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
       --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00;
-      --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --pick-face:#efe8ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7;
+      --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --pick-face:#efe8ff; --side-pick:#eae0ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7;
     }
     html[data-theme="dark"] {
       --bg:#16121f; --panel:#201a2e; --surface:#1b1627; --line:#342b47; --ink:#efeaf7; --mute:#a89fbb; --ink-soft:#c7bfd8;
@@ -46,7 +46,7 @@
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
       --agent-claude:#f09375; --agent-codex:#efeaf7; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
       --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
-      --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --pick-face:#453c5c; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839;
+      --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --pick-face:#453c5c; --side-pick:#453c5c; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839;
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
@@ -151,6 +151,7 @@
     --hover-face:light-dark(color-mix(in srgb, var(--ink) 4%, var(--panel)), color-mix(in srgb, var(--ink) 3.5%, var(--panel)));
     --sel-line:light-dark(color-mix(in srgb, var(--tint) 60%, var(--ink-soft)), color-mix(in srgb, var(--tint) 55%, var(--panel)));
     --pick-face:light-dark(color-mix(in srgb, var(--tint) 30%, var(--panel)), color-mix(in srgb, var(--tint) 22%, var(--panel)));
+    --side-pick:light-dark(color-mix(in srgb, var(--tint) 40%, var(--panel)), color-mix(in srgb, var(--tint) 22%, var(--panel)));
     --err-face:light-dark(color-mix(in srgb, var(--blk) 18%, var(--panel)), color-mix(in srgb, var(--blk) 12%, var(--panel)));
     /* --pick-face 는 고른 카드의 면(ADR 0131): 테두리와 그림자 없이 틴트를 진하게 섞은 면으로만 구분한다. 강조색(노랑)은 지금 골라야 할 곳에만 쓴다. 이 주석은 블록 끝에 둔다(check:palette 가 주석 바로 뒤 선언을 읽지 못한다). */
   }
@@ -386,10 +387,10 @@
   /* 현재 세션(ADR 0105, 0107): 세션 창 스크롤 안 맨 위(작업 중만 보기 바로 아래)에 목록과 함께 스크롤된다. 작업 카드와 같은 면(--panel) 하나이고, 네 영역은 면색이 아니라 1px 가로선(--line)으로만 가른다.
      1 현재 세션 칩(작업 중이면 점), 세션 정보, 세션 코드(오른쪽 끝) 2 이름(2줄) 3 설명(3줄) 4 경로 칩(기기와 구동환경이 첫 줄, 레포가 둘째 줄, 칩 하나는 한 줄이고 넘치면 말줄임)과 브랜치와 시간. 카드가 보이면 경로 칩이 지금 위치라 아래 목록에는 위치 줄을 두지 않는다. 이름과 설명 사이에는 선이 없다. 다크는 가장자리에 옅은 빛(inset 1px)을 둔다.
      줄 수를 자르는 행은 아래 패딩을 0 으로 두고 margin-bottom 으로 간격을 둬서, 잘린 줄이 패딩 자리에 비쳐 보이지 않게 한다. */
-  /* 현재 세션 카드는 작업의 선택한 카드(.ev.on)와 같은 면(--pick-face)이고 테두리와 그림자가 없다(ADR 0131). */
+  /* 현재 세션 카드는 테두리와 그림자 없이 면으로만 갈린다(ADR 0131). 세션 칸 바탕(--z0)이 틴트라, 작업의 선택한 카드(--pick-face)보다 라이트에서 틴트를 더 섞은 --side-pick 을 쓴다(ADR 0136). */
   /* 진한 면 위에서는 칩 면(--veil)이 묻히므로 고른 카드 안에서만 더 짙게 한다. */
   .current-session, .ev.on { --veil:color-mix(in srgb, var(--ink) 18%, transparent) }
-  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid transparent; border-radius:8px; background:var(--pick-face); --mute:var(--ink-soft) }
+  .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid transparent; border-radius:8px; background:var(--side-pick); --mute:var(--ink-soft) }
   /* 행 사이 가로선은 카드 끝까지 가지 않고 글자 왼쪽 끝과 오른쪽 끝(안쪽 여백 17px)에 맞춘다. */
   .current-session > * { min-width:0; padding:14px 17px } .current-session > * + *:not(.current-about, .current-open) { background:linear-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 0 0) no-repeat 17px 0 / calc(100% - 34px) 1px }
   /* 현재 세션 카드 전체가 "지금 단계로 가기" 버튼이다(ADR 0129). 버튼은 카드 뒤에 깔리고, 카드 글은 누름을 통과시키며 카드 안 버튼과 팝업만 제 누름을 받는다.
@@ -583,7 +584,7 @@
      터치 기기에서 눌린 뒤 노랑이 남지 않게 hover 가 되는 기기에서만. 바탕을 id 로 정한 버튼(#settings 안 버튼, 모바일 경로 버튼 등)이 바탕은 그대로 두고 글자만 --on-accent 로 바뀌어
      어두운 바탕에 어두운 글자가 되지 않게 바탕, 선, 글자를 함께 !important 로 둔다(ADR 0130, 디자인 검사 "호버 대비"). */
   @media (hover:hover) {
-    :is(button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .brand, .wiki-context, .current-open, .tabs-more):hover { background:var(--accent) !important; border-color:var(--hover-line, var(--accent)) !important; color:var(--on-accent) !important }
+    :is(button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .brand, .wiki-context, .current-open, .tabs-more, .mobile-level, .stair):hover { background:var(--accent) !important; border-color:var(--hover-line, var(--accent)) !important; color:var(--on-accent) !important }
     :is(.icon-btn.on, .thread-pin[aria-pressed="true"], .control.term-find, form button, .composer .send):not(:disabled):hover { background:var(--accent-strong) !important; border-color:var(--accent-strong) !important; color:var(--on-accent) !important }
     /* 채운 별(강조색)은 노란 호버 면에 묻히므로 호버 동안 글자색으로 채운다. */
     .star[aria-pressed="true"]:not(:disabled):hover svg path { fill:currentColor }
@@ -943,17 +944,24 @@
   .ev .event-heading { padding-right:56px }
   .ev .icon-btn.card-more svg { transition:transform .15s } .ev.expanded .card-more svg { transform:rotate(180deg) }
   #flow.fav-only .ev:not(.fav) { display:none }
-  /* 세 공간의 깊이(ADR 0135): 옅은 틴트 단계로 대화가 맨 위다. 맨 위 띠와 바탕 --z0, 세션 칸 --z1, 작업 칸 --z2, 대화 칸이 가장 밝다.
-     작업 칸과 대화 칸은 왼쪽으로 옅은 그림자를 드리우고 머리 왼쪽 위가 14px 둥글다. 쌓임은 세션 < 작업 < 대화. 값은 팔레트 토큰(--surface, --tint, --panel)에서 섞어 8종 모두 따라간다. */
+  /* 세 공간의 깊이(ADR 0135, 0136): 옅은 틴트 단계로 대화가 맨 위다. 맨 위 띠와 세션 칸이 같은 바탕 --z0, 작업 장 --z2, 대화 장이 가장 밝다.
+     세션 칸의 카드는 바탕보다 한 단계 밝은 --z2 이고, 현재 세션 카드는 진한 틴트(--side-pick)라 바탕과 갈린다.
+     1001px 부터는 장이 겹친다: 작업 장(#workspace)은 맨 위 띠에서 8px 내려와 창 오른쪽 끝까지 깔리고, 대화 장은 그 위에서 8px 더 내려온다.
+     두 장 모두 왼쪽 위가 14px 둥글고 왼쪽으로 옅은 그림자를 드리운다. 둥근 모서리 뒤로는 바로 아래 장의 면이 이어져 보인다. 쌓임은 세션 < 작업 < 대화.
+     값은 팔레트 토큰(--surface, --tint, --panel)에서 섞어 8종 모두 따라간다. */
   @media (min-width:601px) {
-    body { --z0:light-dark(color-mix(in oklab, var(--surface), var(--tint) 18%), color-mix(in oklab, var(--surface) 84%, #000)); --z1:light-dark(color-mix(in oklab, var(--surface), var(--tint) 11%), color-mix(in oklab, var(--surface) 90%, #000)); --z2:light-dark(color-mix(in oklab, var(--surface), var(--tint) 5%), color-mix(in oklab, var(--surface) 96%, #000)); --z3:light-dark(#fff, color-mix(in srgb, var(--panel), #fff 3%)); --depth:light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)); background:var(--z0) }
-    aside { background:var(--z1) } aside h1 { background:var(--z0); border-bottom:0 }
-    #workspace { padding-top:var(--bar-top) } #flowPane::before, #chatPane::before { display:none } #review::before { background:var(--z0) }
+    body { --z0:light-dark(color-mix(in oklab, var(--surface), var(--tint) 18%), color-mix(in oklab, var(--surface) 84%, #000)); --z2:light-dark(color-mix(in oklab, var(--surface), var(--tint) 5%), color-mix(in oklab, var(--surface) 96%, #000)); --z3:light-dark(#fff, color-mix(in srgb, var(--panel), #fff 3%)); --depth:light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)); background:var(--z0) }
+    aside { background:var(--z0) } aside h1 { background:var(--z0); border-bottom:0 } aside .side-foot { background:none }
+    aside .sess-row .sess, aside .choice { background:var(--z2) }
+    #workspace { padding-top:var(--bar-top) } #flowPane::before, #chatPane::before { display:none } main #review::before { background:var(--z0); border-bottom:0 }
     body #flowPane { background:var(--z2) } body #flow { background:none } body #chatPane, body #chatPane footer { background:var(--z3) }
   }
   @media (min-width:1001px) {
-    #flowPane { border-top-left-radius:14px; box-shadow:-14px 0 28px -6px var(--depth) }
-    #chatPane { position:relative; z-index:6; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
+    #workspace { position:relative; z-index:5; margin-top:calc(var(--bar-top) + 8px); padding-top:0; border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
+    body #flowPane { background:none }
+    #chatPane { position:relative; z-index:6; margin-top:8px; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
+    /* 세션을 고르기 전에는 작업 장이 없다. 대화 장 하나만 깔린다. */
+    #workspace[data-stage="none"] { background:var(--z3) } #workspace[data-stage="none"] #chatPane { margin-top:0; box-shadow:none }
   }
   body { transition:grid-template-columns .32s cubic-bezier(.2, .8, .2, 1) }
   aside { position:relative; z-index:4; border-right:0 }

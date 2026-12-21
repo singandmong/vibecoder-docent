@@ -26,6 +26,9 @@ use identity::{Device, DeviceStore, PairingCode, PcIdentity};
 /// 릴레이 규격의 바이트 필드는 모두 패딩 없는 base64url 이다. 패딩이나 남는 비트가 있으면 받지 않는다.
 pub(crate) const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
+/// 워커가 `relay.lock` 을 못 잡았을 때의 오류 표식. 화면에는 `server.relay.busy` 글로 나간다.
+const BUSY: &str = "busy";
+
 fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
@@ -114,7 +117,7 @@ impl RelayManager {
             _ => None,
         };
         let status = if inner.enabled { inner.status } else { "off" };
-        let error = inner.error.as_deref().filter(|_| status == "error").map(|e| t_with(lang, "server.relay.failed", &[("error", e)]));
+        let error = inner.error.as_deref().filter(|_| status == "error").map(|e| if e == BUSY { t(lang, "server.relay.busy").to_string() } else { t_with(lang, "server.relay.failed", &[("error", e)]) });
         let mut out = object([
             ("enabled", JsValue::Bool(inner.enabled)),
             ("status", s(status)),

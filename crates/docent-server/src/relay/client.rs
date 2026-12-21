@@ -5,7 +5,11 @@
 //!   끊을 때는 `{"type":"phone_close","phoneId","code"}` 를 보낸다(4401 해지와 인증 실패, 4400 규격 위반).
 //! - 요청(평문 JSON, 암호화 채널 안): `req {id,m,p,h,b?}`, `abort {id}`. 답: `head {id,s,h}`, `chunk {id,d}`(32 KiB 이하), `end {id}`, `err {id,e}`.
 //!   `b`, `d` 는 표준 base64(패딩 있음, 브라우저 `btoa`)다. 핸드셰이크 필드만 base64url 이다.
+//! - 한 컴퓨터에 하나: 릴레이는 같은 `server_id` 로 뒤에 붙은 PC 가 앞 PC 를 갈아치운다. 같은 상태 폴더의 도슨트 둘이 함께 붙으면
+//!   서로 밀어내 휴대폰 연결이 계속 끊기므로, `relay.lock` 을 쥔 프로세스 하나만 붙고 나머지는 `busy` 로 기다린다.
 use std::collections::HashMap;
+use std::fs::{File, TryLockError};
+use std::path::Path;
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
@@ -52,10 +56,48 @@ fn jittered(base: Duration) -> Duration {
     base + Duration::from_millis(extra)
 }
 
+/// `relay.lock` 을 잡는다. 다른 프로세스(또는 이 프로세스의 다른 워커)가 쥐고 있으면 `Err(BUSY)`.
+/// 닫으면 풀리므로 워커가 멈추거나 프로세스가 끝나면 다음 도슨트가 이어받는다.
+/// 잠금 파일을 못 열거나 잠금을 못 쓰는 파일 시스템에서는 예전처럼 그냥 붙는다(잠금 때문에 휴대폰 연결이 막히면 안 된다).
+fn hold_lock(dir: &Path) -> Result<Option<File>, &'static str> {
+    let Ok(file) = File::options().create(true).truncate(false).write(true).open(dir.join("relay.lock")) else { return Ok(None) };
+    match file.try_lock() {
+        Err(TryLockError::WouldBlock) => Err(super::BUSY),
+        _ => Ok(Some(file)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hold_lock;
+
+    #[test]
+    fn only_one_holder_per_state_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = hold_lock(dir.path()).unwrap();
+        assert_eq!(hold_lock(dir.path()).unwrap_err(), "busy");
+        drop(first);
+        assert!(hold_lock(dir.path()).unwrap().is_some());
+        // 잠금 파일을 못 열면(폴더가 없음) 막지 않고 그냥 붙는다.
+        assert!(hold_lock(&dir.path().join("missing")).unwrap().is_none());
+    }
+}
+
 /// 꺼질 때까지 붙고 끊기고 다시 붙기를 되풀이한다. 상태는 `generation` 을 붙여 관리자에게 알린다.
 pub(super) fn spawn(manager: Arc<RelayManager>, app: Weak<App>, identity: Arc<PcIdentity>, url: String, generation: u64) -> JoinHandle<()> {
     tokio::spawn(async move {
         let mut delay = Duration::from_secs(1);
+        let _lock = loop {
+            match hold_lock(&manager.dir) {
+                Ok(file) => break file,
+                Err(e) => manager.report(generation, "error", Some(e.to_string())),
+            }
+            sleep(jittered(delay)).await;
+            delay = (delay * 2).min(BACKOFF_MAX);
+        };
+        // 기다리다 잠금을 얻었으면 "다른 도슨트가 쓰는 중" 글을 바로 내린다.
+        manager.report(generation, "connecting", None);
+        delay = Duration::from_secs(1);
         loop {
             let started = Instant::now();
             match connection(&manager, &app, &identity, &url, generation).await {

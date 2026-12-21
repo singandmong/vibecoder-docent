@@ -375,6 +375,7 @@
   "server.peers.url_type": "url 必须是字符串或 null。",
   "server.peers.url_unknown_device": "在 Tailscale 中找不到设备“{host}”。请输入 Tailscale 设备名称或 100.x.x.x 地址。",
   "server.profile.code_context_bool": "“一并发送修改过的文件内容”必须为 true 或 false。",
+  "server.relay.busy": "这台电脑上的另一个 Docent 正在使用手机连接。关闭它后由这里接手。",
   "server.relay.enabled_bool": "enabled 必须是 true 或 false。",
   "server.relay.failed": "无法连接到中继服务器（{error}）。",
   "server.relay.forbidden": "通过手机连接无法使用此功能。",

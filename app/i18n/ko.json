@@ -375,6 +375,7 @@
   "server.peers.url_type": "url 은 문자열이나 null 이어야 해요.",
   "server.peers.url_unknown_device": "Tailscale에서 '{host}' 기기를 찾지 못했어요. Tailscale 기기 이름이나 100.x.x.x 주소를 적어 주세요.",
   "server.profile.code_context_bool": "바꾼 파일 내용 같이 보내기는 참/거짓이어야 해요.",
+  "server.relay.busy": "이 컴퓨터의 다른 도슨트가 모바일 연결을 쓰고 있어요. 그쪽을 끄면 여기서 이어받아요.",
   "server.relay.enabled_bool": "enabled 는 참이나 거짓이어야 해요.",
   "server.relay.failed": "릴레이 서버에 연결하지 못했어요 ({error}).",
   "server.relay.forbidden": "모바일 연결로는 이 기능을 쓸 수 없어요.",
