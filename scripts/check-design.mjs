@@ -109,7 +109,7 @@ const RULES = [
 	{ name: "글자 굵기", rule: "weights 에서 body, headline, cardTitle 이 400 이고 heading 이 550 이고 boldLead 가 600", pass: (m) => { const w = m.weights; return w.body === 400 && w.headline === 400 && w.cardTitle === 400 && w.heading === 550 && w.boldLead === 600; }, show: (m) => { const w = m.weights; return `본문 ${w.body}, 결론 ${w.headline}, 카드 제목 ${w.cardTitle}, 소제목 ${w.heading}, 굵은 글씨 ${w.boldLead}`; } },
 	{ name: "모바일 화면 너비", rule: "mobile.samples 의 모든 항목에서 overflowPx 가 0 이하", pass: (m) => m.mobile.samples.every((s) => s.overflowPx <= 0), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view}: ${s.overflowPx}px`).join(", ") },
 	{ name: "모바일 터치와 입력 글자", rule: "mobile.path.composerPx 가 56 이고 mobile.path.inputFontPx 가 15", pass: (m) => m.mobile.path?.composerPx === 56 && m.mobile.path.inputFontPx === 15, show: (m) => `입력창 ${m.mobile.path?.composerPx}px, 입력 ${m.mobile.path?.inputFontPx}px` },
-	{ name: "모바일 헤더 경로", rule: "mobile.samples 의 모든 항목에서 noBottomBar, topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk 가 모두 true, paneBottom 이 height 와 같고 sessionSettingsVisible 이 false. mobile.path 에서 chat.steps 가 \"project sessions work chat\", work.steps 가 \"project sessions work\", 둘 다 open, rowsOk, focusInside 가 true, bottomGap 이 0, radius 가 \"24px\", handle 이 \"36x4\", focusBack 과 focusHome 이 true, views 가 \"chat > work > sessions\"", pass: (m) => { const p = m.mobile.path, sheetOk = (s, steps) => s.steps === steps && s.open && s.rowsOk && s.focusInside && s.bottomGap === 0 && s.radius === "24px" && s.handle === "36x4"; return m.mobile.samples.every((s) => s.noBottomBar && s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.pathOk && s.hitOk && s.askOk && s.paneBottom === s.height && !s.sessionSettingsVisible) && !!p && sheetOk(p.chat, "project sessions work chat") && sheetOk(p.work, "project sessions work") && p.focusBack && p.focusHome && p.views === "chat > work > sessions"; }, show: (m) => `${m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} path:${s.pathOk} hit:${s.hitOk} ask:${s.askOk} ${s.paneBottom}px`).join(", ")}; 시트 ${JSON.stringify(m.mobile.path)}` },
+	{ name: "모바일 헤더 경로", rule: "mobile.samples 의 모든 항목에서 noBottomBar, topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk 가 모두 true, paneBottom 이 height 와 같고 sessionSettingsVisible 이 false. mobile.path 에서 chat.steps 가 \"project sessions work\", work.steps 가 \"project sessions\", 둘 다 open 과 rowsOk 가 true, overflowPx 가 0 이하, frontPx 가 60, focusBack, escClosed, focusHome 이 true, views 가 \"chat > work > sessions\"", pass: (m) => { const p = m.mobile.path, stairOk = (s, steps) => s.steps === steps && s.open && s.rowsOk && s.overflowPx <= 0 && s.frontPx === 60; return m.mobile.samples.every((s) => s.noBottomBar && s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.pathOk && s.hitOk && s.askOk && s.paneBottom === s.height && !s.sessionSettingsVisible) && !!p && stairOk(p.chat, "project sessions work") && stairOk(p.work, "project sessions") && p.focusBack && p.escClosed && p.focusHome && p.views === "chat > work > sessions"; }, show: (m) => `${m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} path:${s.pathOk} hit:${s.hitOk} ask:${s.askOk} ${s.paneBottom}px`).join(", ")}; 계단 ${JSON.stringify(m.mobile.path)}` },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
 	{ name: "설정창 고정 높이와 아이콘", rule: "layout 의 모든 크기에서 settingsHeightSpreadPx 와 settingsTopSpreadPx 가 0.5 이하이고 settingsIconCount 가 12 이상", pass: (m) => m.layout.every((s) => s.settingsHeightSpreadPx <= 0.5 && s.settingsTopSpreadPx <= 0.5 && s.settingsIconCount >= 12), show: (m) => m.layout.map((s) => `${s.size} Δh:${s.settingsHeightSpreadPx}px Δy:${s.settingsTopSpreadPx}px icons:${s.settingsIconCount}`).join(", ") },
 	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, stacked 가 true, glossWidthPx 가 280 이상, termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.stacked && r.glossWidthPx >= 280 && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
@@ -117,7 +117,7 @@ const RULES = [
 	{ name: "220px 사이드바", rule: "layout 의 각 항목에서 sidebar 가 null(390x844 처럼 한 화면 배치라 재지 않음) 이거나 빈 배열 [] 일 것", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
 	{ name: "호버 대비", rule: "hover.samples 가 200개 이상이고 hover.worse 가 빈 목록(모든 색 테마 x 라이트와 다크에서 마우스를 올린 버튼, 배지, 칩의 글자와 바탕 대비가 기본 상태 대비와 4.5 가운데 작은 값보다 0.05 넘게 떨어지지 않음)", pass: (m) => m.hover.samples >= 200 && !m.hover.worse.length, show: (m) => `${m.hover.samples}개, 호버 최소 대비 ${m.hover.min}${m.hover.worse.length ? `, 떨어짐: ${m.hover.worse.slice(0, 6).join("; ")}` : ""}` },
-	{ name: "단계 번호와 칸 머리", rule: "steps.badges 의 모든 번호 배지 background 가 steps.accent 와 같고 color 가 steps.onAccent 와 같으며 둘의 대비가 4.5 이상이고 폭과 높이가 같은 원(radiusOk true). steps.states 가 세션 미선택 \"now - -\", 세션 선택 뒤 \"done now -\", 카드 선택 뒤 \"done done now\"", pass: (m) => { const s = m.steps; return s.badges.length >= 3 && s.badges.every((b) => b.background === s.accent && b.color === s.onAccent && contrast(b.background, b.color) >= 4.5 && b.radiusOk) && s.states.join("|") === "now - -|done now -|done done now"; }, show: (m) => `${m.steps.badges.length}개 배지, 상태 ${m.steps.states.join(" / ")}` },
+	{ name: "칸 이름 아이콘과 칸 머리", rule: "steps.icons 가 3개이고 sessionsTitle 은 square-terminal, flowTitle 은 clipboard-list, chatTitle 은 message-circle 아이콘이며 모두 size 15, noNumber 와 doneOk 가 true. steps.states 가 세션 미선택 \"now - -\", 세션 선택 뒤 \"done now -\", 카드 선택 뒤 \"done done now\"", pass: (m) => { const s = m.steps, want = { sessionsTitle: "square-terminal", flowTitle: "clipboard-list", chatTitle: "message-circle" }; return s.icons.length === 3 && s.icons.every((b) => b.icon === want[b.id] && b.size === 15 && b.noNumber && b.doneOk) && s.states.join("|") === "now - -|done now -|done done now"; }, show: (m) => `${m.steps.icons.map((b) => `${b.id} ${b.icon} ${b.size}px${b.doneOk ? "" : " 흐림"}`).join(", ")}, 상태 ${m.steps.states.join(" / ")}` },
 	{ name: "버튼 줄", rule: "layout 의 모든 크기에서 buttons 가 빈 목록(머리줄, 입력창, 답 행동 버튼, 설정창 버튼의 글이 잘리지 않고 줄 밖으로 넘치지 않음)", pass: (m) => m.layout.every((s) => !s.buttons.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.buttons)}`).join(", ") },
 ];
 
@@ -242,13 +242,14 @@ async function layoutMeasure(side) {
 	const mobile = matchMedia("(max-width:600px)").matches;
 	// 모바일 화면 이동은 보이는 버튼만 누른다(숨은 버튼을 누르면 사용자가 못 가는 길을 재게 된다).
 	const tap = (s) => { const el = $(s); if (!el?.offsetParent) throw new Error(`보이지 않는 버튼을 누르려 함: ${s}`); el.click(); };
-	if (mobile) tap("#pathSessions");
+	// 세션 화면은 헤더 제목을 눌러 연 계단의 세션 띠로 간다(ADR 0135).
+	if (mobile && document.body.dataset.mobileView !== "sessions") { tap("#mobileLevel"); tap("#mobileStairs .stair.sessions"); }
 	if (side) {
 		out.sidebar = [];
 		document.body.style.setProperty("--side-size", "220px");
 		await wait(150);
 		const aside = $("aside");
-		for (const el of aside.querySelectorAll("h1 .brand, h1 .logo, .filter-row .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn")) {
+		for (const el of aside.querySelectorAll("h1 .brand, h1 .logo, .filter-row .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn, #drillBar > *, #drillBar .drill-meta > *, .current-head > *")) {
 			if (!shown(el)) continue;
 			if (outside(el, aside)) out.sidebar.push(`넘침 ${name(el)}`);
 		}
@@ -308,17 +309,19 @@ async function layoutMeasure(side) {
 	return out;
 }
 
-/** 페이지 안에서 실행된다. 단계 번호 배지(::before)의 계산 색과 모양. */
-function stepBadges() {
-	const accent = document.createElement("span");
-	accent.style.cssText = "position:absolute;background:var(--accent);color:var(--on-accent)"; document.body.append(accent);
-	const ref = getComputedStyle(accent), out = { accent: ref.backgroundColor, onAccent: ref.color, badges: [] }; accent.remove();
-	for (const el of document.querySelectorAll("[data-num]")) {
-		if (!el.getBoundingClientRect().width || el.dataset.state === "done") continue;
-		const cs = getComputedStyle(el, "::before"), w = parseFloat(cs.width), h = parseFloat(cs.height);
-		out.badges.push({ id: el.id, background: cs.backgroundColor, color: cs.color, radiusOk: Math.abs(w - h) < 0.5 && parseFloat(cs.borderTopLeftRadius) >= h / 2 });
+/** 페이지 안에서 실행된다. 세 칸 이름 앞 아이콘(ADR 0135): 보이는 칸마다 아이콘 이름과 크기, 번호(::before) 없음. 이미 고른 칸의 글자색이 --ink-soft 이고 흐리지 않음(opacity 1). */
+function paneIcons() {
+	const probe = document.createElement("span");
+	probe.style.cssText = "position:absolute;color:var(--ink-soft)"; document.body.append(probe);
+	const soft = getComputedStyle(probe).color; probe.remove();
+	const icons = [];
+	for (const id of ["sessionsTitle", "flowTitle", "chatTitle"]) {
+		const el = document.getElementById(id), svg = el.querySelector(":scope > svg[data-icon]");
+		if (!el.getBoundingClientRect().width) continue;
+		const cs = getComputedStyle(el);
+		icons.push({ id, icon: svg?.dataset.icon ?? null, size: svg ? Math.round(svg.getBoundingClientRect().width) : 0, noNumber: getComputedStyle(el, "::before").content === "none", doneOk: el.dataset.state !== "done" || (cs.color === soft && cs.opacity === "1") });
 	}
-	return out;
+	return icons;
 }
 const paneStates = `["#sessionsTitle", "#flowTitle", "#chatTitle"].map((s) => document.querySelector(s).dataset.state || "-").join(" ")`;
 
@@ -340,7 +343,7 @@ function hoverTargets() {
 	if (!style) { style = document.createElement("style"); style.id = "hover-probe"; style.textContent = "*, *::before, *::after { transition:none !important; animation:none !important }"; document.head.append(style); }
 	document.querySelectorAll("[data-hover-probe]").forEach((n) => delete n.dataset.hoverProbe);
 	const out = [];
-	for (const el of document.querySelectorAll("button, summary, a[href], [role=tab], .seg label, .chip, .crumb, .cat, .badge, .sess-code, .path-now")) {
+	for (const el of document.querySelectorAll("button, summary, a[href], [role=tab], .seg label, .chip, .crumb, .cat, .badge, .sess-code")) {
 		const r = el.getBoundingClientRect();
 		if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || +getComputedStyle(el).opacity === 0) continue;
 		const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
@@ -455,13 +458,13 @@ async function main() {
 			if (lang !== LANGUAGE) throw new Error(`화면 언어가 ${LANGUAGE} 가 아니라 ${lang} 예요.`);
 			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); localStorage.setItem("docent.welcomeDone", "1"); localStorage.setItem("docent.stepsGuideDone", "1"); location.reload(); } catch {}`);
 			await until(() => tab.evaluate(`!!document.querySelector(".sess")`), "세션 목록");
-			// 단계 번호 배지와 칸 머리 상태(ADR 0130): 세션 미선택, 세션 선택 뒤, 대화 연 뒤.
-			const steps = { ...(await tab.evaluate(`(${stepBadges.toString()})()`)), states: [await tab.evaluate(paneStates)] };
+			// 칸 이름 아이콘과 칸 머리 상태(ADR 0130, 0135): 세션 미선택, 세션 선택 뒤, 대화 연 뒤.
+			const steps = { icons: await tab.evaluate(`(${paneIcons.toString()})()`), states: [await tab.evaluate(paneStates)] };
 			await tab.evaluate(`document.querySelector(".sess").click()`);
 			await until(() => tab.evaluate(`!!document.querySelector("#sessionThreadBtn") && !document.querySelector("#sessionThreadBtn").closest("[hidden]")`), "세션 열기");
 			steps.states.push(await tab.evaluate(paneStates));
-			// 세션을 고르기 전에는 작업 칸이 닫혀 있어 그 번호는 지금 잰다(이미 고른 칸의 흐린 번호는 재지 않는다).
-			for (const badge of (await tab.evaluate(`(${stepBadges.toString()})()`)).badges) if (!steps.badges.some((b) => b.id === badge.id)) steps.badges.push(badge);
+			// 세션을 고르기 전에는 작업 칸이 닫혀 있어 그 아이콘은 지금 잰다. 고른 칸은 상태가 done 이라 글자색도 함께 잰다.
+			for (const one of await tab.evaluate(`(${paneIcons.toString()})()`)) { const at = steps.icons.findIndex((b) => b.id === one.id); if (at < 0) steps.icons.push(one); else if (!one.doneOk) steps.icons[at] = one; }
 			await tab.evaluate(`document.querySelector("#sessionThreadBtn").click()`);
 			await until(() => tab.evaluate(`!document.querySelector("#q").disabled && !document.querySelector("#chatBody").closest("[hidden]")`), "대화 입력창");
 			steps.states.push(await tab.evaluate(paneStates));
@@ -477,7 +480,9 @@ async function main() {
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 			await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
 			// 모바일 화면 이동은 보이는 버튼만 누른다(ADR 0129).
-			await tab.evaluate(`window.tap = (s) => { const el = document.querySelector(s); if (!el?.offsetParent) throw new Error("보이지 않는 버튼을 누르려 함: " + s + " (화면 " + document.body.dataset.mobileView + ", " + innerWidth + "x" + innerHeight + ")"); el.click(); }; tap("#pathSessions")`);
+			// 윗단계로는 헤더 제목을 눌러 연 계단의 띠로 간다(ADR 0135).
+			await tab.evaluate(`window.tap = (s) => { const el = document.querySelector(s); if (!el?.offsetParent) throw new Error("보이지 않는 버튼을 누르려 함: " + s + " (화면 " + document.body.dataset.mobileView + ", " + innerWidth + "x" + innerHeight + ")"); el.click(); };
+				window.goStep = (step) => { if (document.body.dataset.mobileView === step) return; tap("#mobileLevel"); tap("#mobileStairs .stair." + step); }; goStep("sessions")`);
 			const auxFontOk = await tab.evaluate(`(() => {
 				const switches = [...document.querySelectorAll(".sess-switch")];
 				return switches.length > 0 && switches.every((sw) => getComputedStyle(sw).fontSize === "12px");
@@ -571,9 +576,9 @@ async function main() {
 					// 세션은 헤더의 세션 버튼, 작업과 대화는 현재 세션 카드로 돌아간 뒤 헤더 작업 버튼이나 작업 목록 끝의 세션 전체 대화 버튼(ADR 0129). 아래 버튼 바는 없다.
 					await tab.evaluate(`(() => {
 						const at = () => document.body.dataset.mobileView;
-						if (${JSON.stringify(view)} === "sessions") { tap("#pathSessions"); return; }
+						if (${JSON.stringify(view)} === "sessions") { goStep("sessions"); return; }
 						if (at() === "sessions") tap("#currentOpen");
-						if (${JSON.stringify(view)} === "work" && at() === "chat") tap("#pathWork");
+						if (${JSON.stringify(view)} === "work" && at() === "chat") goStep("work");
 						if (${JSON.stringify(view)} === "chat" && at() === "work") tap("#flow .flow-all");
 					})()`);
 					await delay(60);
@@ -581,18 +586,18 @@ async function main() {
 						const view = document.body.dataset.mobileView, $ = (s) => document.querySelector(s), rect = (el) => el.getBoundingClientRect();
 						const pane = rect($(view === "sessions" ? "aside" : "main"));
 						const topBar = $("#mobileTopBar"), menuBtn = $("#mobileMenu > summary"), barH = rect(topBar).height;
-						const lead = view === "sessions" ? [$("#mobileHomeBtn"), $("#mobileTitle")] : [...document.querySelectorAll("#mobilePath > :not([hidden])")];
-						const leadShown = lead.every((el) => !!el.offsetParent) && (view !== "sessions" || $("#mobileTitle").textContent.trim() !== "");
-						// 세션 화면은 로고와 제목, 작업은 [세션] > [지금 칩], 대화는 [세션] > [작업] > [지금 칩]. 위 단계 버튼은 36px 원 아이콘(이름은 aria-label), 지금 칩은 36px 한 줄 15px 에 aria-haspopup.
-						const ups = [...document.querySelectorAll("#mobilePath .path-up")].filter((b) => b.offsetParent);
-						const now = $("#pathNow"), nowTitle = $("#pathNowTitle");
-						const pathOk = view === "sessions" ? !$("#mobilePath").offsetParent && !!$("#mobileHomeBtn").offsetParent
-							: ups.length === (view === "chat" ? 2 : 1) && ups.every((b) => Math.round(rect(b).height) === 36 && Math.round(rect(b).width) === 36 && b.textContent.trim() === "" && !!b.querySelector("svg[data-icon]") && !!b.getAttribute("aria-label"))
-								&& !!now.offsetParent && Math.round(rect(now).height) === 36 && getComputedStyle(now).fontSize === "15px" && now.getAttribute("aria-haspopup") === "dialog" && now.getAttribute("aria-expanded") === "false"
-								&& nowTitle.textContent.trim() !== "" && Math.round(rect(nowTitle).height) <= 20 && rect(now).right <= rect(menuBtn).left + 1;
-						// 경로 버튼(위 단계 버튼, 지금 칩)의 누르는 자리: 가운데에서 상하좌우 21.5px(44px 정사각) 안의 점이 모두 그 버튼에 닿는다(::before 로 넓힌 자리 포함).
-						const hit44 = (b) => { const r = rect(b), cx = r.left + r.width / 2, cy = r.top + r.height / 2; return [[0, 0], [-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5], [-21.5, -21.5], [21.5, 21.5]].every(([dx, dy]) => document.elementFromPoint(cx + dx, cy + dy)?.closest("button") === b); };
-						const hitOk = view === "sessions" || [...ups, now].every(hit44);
+						// 닫힌 헤더(ADR 0135): 세션 화면은 로고와 제목 버튼, 작업과 대화는 제목 버튼(지금 단계 아이콘 16px, 이름 15px, 부제 13px 한 줄, 아래 꺾쇠)이 더보기 왼쪽에 있다.
+						const level = $("#mobileLevel"), sub = $("#mobileSub");
+						const lead = view === "sessions" ? [$("#mobileHomeBtn"), level] : [level];
+						const leadShown = lead.every((el) => !!el.offsetParent) && $("#mobileTitle").textContent.trim() !== "";
+						const shownIcon = [...level.querySelectorAll(":scope > svg.lv")].filter((s) => s.getBoundingClientRect().width).map((s) => s.dataset.icon).join(" ");
+						const pathOk = (view === "sessions" ? !!$("#mobileHomeBtn").offsetParent && shownIcon === "" : !$("#mobileHomeBtn").offsetParent && shownIcon === (view === "chat" ? "message-circle" : "clipboard-list"))
+							&& getComputedStyle($("#mobileTitle")).fontSize === "15px" && getComputedStyle(sub).fontSize === "13px" && sub.textContent.trim() !== "" && Math.round(rect(sub).height) <= 20
+							&& level.getAttribute("aria-expanded") === "false" && !!level.querySelector(".mobile-down")?.getBoundingClientRect().width && $("#mobileStairs").hidden && rect(level).right <= rect(menuBtn).left + 1;
+						// 헤더 버튼의 누르는 자리: 제목 버튼은 높이 44px 이상, 맨 오른쪽 더보기 버튼은 가운데에서 상하좌우 21.5px(44px 정사각) 안의 점이 모두 그 버튼에 닿는다(::before 로 넓힌 자리 포함).
+						// 검색 버튼은 6px 간격의 더보기와 넓힌 자리가 겹쳐(뒤에 그린 더보기가 받음) 정사각 검사에서 빠진다. 1.9.4 의 경로 버튼 검사도 이 둘은 재지 않았다.
+						const hit44 = (b) => { const r = rect(b), cx = r.left + r.width / 2, cy = r.top + r.height / 2; return [[0, 0], [-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5], [-21.5, -21.5], [21.5, 21.5]].every(([dx, dy]) => document.elementFromPoint(cx + dx, cy + dy)?.closest("button, summary") === b); };
+						const hitOk = rect(level).height >= 44 && hit44(menuBtn);
 						const topBarVisible = barH >= 52 && (innerHeight <= 480 || Math.round(barH) === 60) && leadShown && !!menuBtn.offsetParent;
 						const singleHeaderRow = !$("#flowPane > .pane-title")?.offsetParent && !$("#chatPane > .chat-head")?.offsetParent && !$("#review > .review-head")?.offsetParent;
 						const topToolsOrdered = topBarVisible && lead.every((el, i) => !i || rect(lead[i - 1]).right <= rect(el).left + 1) && rect(lead.at(-1)).right <= rect(menuBtn).left + 1;
@@ -606,30 +611,31 @@ async function main() {
 					metrics.mobile.samples.push(sample);
 				}
 				if (width === 390 && height === 844) {
-					// 경로 시트와 휴대폰 뒤로(ADR 0129): 대화와 작업 화면에서 지금 칩을 눌러 연 시트의 모양, 닫으면 초점이 칩으로 돌아옴, 뒤로 두 번에 대화, 작업, 세션 순으로 올라감.
+					// 헤더 계단과 휴대폰 뒤로(ADR 0135): 대화와 작업 화면에서 제목을 눌러 연 계단의 모양, 다시 누르면 닫히고 초점이 제목에 남음, 뒤로 두 번에 대화, 작업, 세션 순으로 올라감.
 					metrics.mobile.path = await tab.evaluate(`(async () => {
 						const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), rect = (el) => el.getBoundingClientRect();
 						const input = $("#q"), form = $("#form");
 						const composerPx = Math.round(rect(form).height), inputFontPx = parseFloat(getComputedStyle(input).fontSize);
-						const sheet = $("#pathSheet"), now = $("#pathNow");
+						const stairs = $("#mobileStairs"), level = $("#mobileLevel"), front = $(".mobile-front");
+						// 띠마다 x(왼쪽 끝), 너비, 높이. 앞 줄에서 d 단계 먼 띠는 x 가 d*16px, 너비가 화면 너비, 높이 28px, 글자 12px, 아이콘 13px, 아래 띠와 3px 겹침, 왼쪽 위 14px 둥글기.
 						const look = () => {
-							const rows = [...sheet.querySelectorAll(".path-row")], cs = getComputedStyle(sheet), handle = rect(sheet.querySelector(".sheet-handle"));
-							const last = rows.at(-1), steps = rows.map((r) => r.classList[1]).join(" ");
-							const rowsOk = rows.every((r, i) => rect(r).height >= (i ? 64 : 56) && Math.round(rect(r.querySelector(".path-ico")).width) === 40 && getComputedStyle(r.querySelector(".path-step")).fontSize === "12px" && getComputedStyle(r.querySelector(".path-title")).fontSize === "14px" && r.querySelector(".path-title").textContent.trim() !== "")
-								&& rows.slice(0, -1).every((r) => !r.matches(".now") && r.querySelector(".path-go")?.dataset.icon === "chevron-down") && last.matches(".now") && last.getAttribute("aria-current") === "step" && !last.querySelector(".path-go")
-								&& rows.every((r, i) => !r.querySelector(".path-step").dataset.num && Math.round(rect(r).left - rect(rows[0]).left) === i * 12) && !sheet.querySelector(".path-rule");
-							return { open: sheet.open && now.getAttribute("aria-expanded") === "true", steps, rowsOk, bottomGap: Math.round(innerHeight - rect(sheet).bottom), radius: cs.borderTopLeftRadius, handle: Math.round(handle.width) + "x" + Math.round(handle.height), focusInside: sheet.contains(document.activeElement) };
+							const rows = [...stairs.querySelectorAll(".stair")], n = rows.length;
+							const strips = rows.map((r) => ({ step: r.classList[1], x: Math.round(rect(r).left), width: Math.round(rect(r).width), height: Math.round(rect(r).height) }));
+							const rowsOk = rows.every((r, i) => { const s = strips[i], next = rows[i + 1] ?? front; return s.x === (n - i) * 16 && s.width === innerWidth && s.height === 28 && getComputedStyle(r).fontSize === "12px" && Math.round(rect(r.querySelector("svg")).width) === 13 && Math.round(rect(r).bottom - rect(next).top) === 3 && getComputedStyle(r).borderTopLeftRadius === "14px" && r.querySelector(".stair-title").textContent.trim() !== ""; })
+								&& getComputedStyle(front).borderTopLeftRadius === "18px" && !$("#mobileSub").getBoundingClientRect().width && rect(stairs).bottom <= rect(front).top + 3.5;
+							return { open: !stairs.hidden && level.getAttribute("aria-expanded") === "true", steps: strips.map((s) => s.step).join(" "), strips, rowsOk, overflowPx: document.documentElement.scrollWidth - innerWidth, frontPx: Math.round(rect(front).height) };
 						};
-						tap("#pathNow"); await wait(80);
+						tap("#mobileLevel"); await wait(80);
 						const chat = look();
-						sheet.close(); await wait(40);
-						const focusBack = document.activeElement === now && now.getAttribute("aria-expanded") === "false";
-						tap("#pathWork"); await wait(80);
-						tap("#pathNow"); await wait(80);
+						tap("#mobileLevel"); await wait(40);
+						const focusBack = document.activeElement === level && level.getAttribute("aria-expanded") === "false" && stairs.hidden;
+						goStep("work"); await wait(80);
+						tap("#mobileLevel"); await wait(80);
 						const work = look();
-						// 세션 줄로 세션 화면에 가면 지금 칩이 숨으므로 초점은 헤더 로고로 간다.
-						sheet.querySelector(".path-row.sessions").click(); await wait(80);
-						const focusHome = document.body.dataset.mobileView === "sessions" && document.activeElement === $("#mobileHomeBtn");
+						document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(40);
+						const escClosed = stairs.hidden && document.activeElement === level;
+						goStep("sessions"); await wait(80);
+						const focusHome = document.body.dataset.mobileView === "sessions" && stairs.hidden;
 						await wait(200);
 						tap("#currentOpen"); await wait(80);
 						tap("#flow .flow-all"); await wait(200);
@@ -637,7 +643,7 @@ async function main() {
 						const views = [document.body.dataset.mobileView];
 						for (let i = 0; i < 2; i++) { history.back(); await wait(300); views.push(document.body.dataset.mobileView); }
 						tap("#currentOpen"); await wait(80); tap("#flow .flow-all"); await wait(80);
-						return { composerPx, inputFontPx, chat, work, focusBack, focusHome, views: views.join(" > ") };
+						return { composerPx, inputFontPx, chat, work, focusBack, escClosed, focusHome, views: views.join(" > ") };
 					})()`);
 				}
 				if (width === 390 && height === 844) {

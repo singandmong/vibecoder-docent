@@ -34,7 +34,7 @@
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
       --agent-claude:#b24724; --agent-codex:#221a33; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
       --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00;
-      --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --pick-face:#efe8ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7; --pane-shadow:4px 0 12px rgb(0 0 0 / .03);
+      --veil:rgb(34 26 51 / .09); --sel-face:#f7f4ff; --pick-face:#efe8ff; --hover-face:#f6f6f7; --sel-line:#9685bf; --err-face:#f1d8d7;
     }
     html[data-theme="dark"] {
       --bg:#16121f; --panel:#201a2e; --surface:#1b1627; --line:#342b47; --ink:#efeaf7; --mute:#a89fbb; --ink-soft:#c7bfd8;
@@ -46,7 +46,7 @@
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
       --agent-claude:#f09375; --agent-codex:#efeaf7; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
       --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
-      --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --pick-face:#453c5c; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839; --pane-shadow:4px 0 12px rgb(0 0 0 / .19);
+      --veil:rgb(239 234 247 / .09); --sel-face:#2e263f; --pick-face:#453c5c; --hover-face:#272135; --sel-line:#7d6ea1; --err-face:#3b2839;
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
@@ -146,7 +146,7 @@
     --agent-claude:light-dark(#b24724, #f09375); --agent-codex:var(--ink); --agent-antigravity:light-dark(#185abc, #6daeff); --agent-gemini:light-dark(#3b4cca, #93a8ff);
     --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#087079, #00dbe4);
     --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
-    --veil:color-mix(in srgb, var(--ink) 9%, transparent); --pane-shadow:4px 0 12px light-dark(#00000008, #00000030);
+    --veil:color-mix(in srgb, var(--ink) 9%, transparent);
     --sel-face:light-dark(color-mix(in srgb, var(--tint) 15%, var(--panel)), color-mix(in srgb, var(--tint) 8%, var(--panel)));
     --hover-face:light-dark(color-mix(in srgb, var(--ink) 4%, var(--panel)), color-mix(in srgb, var(--ink) 3.5%, var(--panel)));
     --sel-line:light-dark(color-mix(in srgb, var(--tint) 60%, var(--ink-soft)), color-mix(in srgb, var(--tint) 55%, var(--panel)));
@@ -217,7 +217,7 @@
   .search-box { position:relative; flex:1; min-width:0; display:flex; align-items:center }
   /* 검색칸은 검색 버튼(#searchToggle, 모바일 #mobileSearchBtn)을 눌렀을 때만 보인다(ADR 0128). 닫혀 있고 뒤로가기도 꺼져 있으면 줄째 숨긴다. */
   .search-row:not(.open) .search-box { display:none }
-  .search-row:not(.open):has(#crumbBack:disabled) { display:none }
+  .search-row:not(.open) { display:none }
   .search-box > svg { position:absolute; left:13px; width:14px; height:14px; color:var(--mute); pointer-events:none }
   /* 검색칸은 알약 모양이고, 목록 설정 버튼(--menu-s 원형)이 칸 안 오른쪽 끝에서 위아래와 같은 여백(--menu-r)에 선다. `/` 표시는 그 왼쪽 4px.
      입력 글은 버튼과 `/` 표시 밑으로 들어가지 않는다(`/` 표시가 숨는 288px 미만 사이드바와 모바일은 --kbd-w 0). 모바일은 --search-h 가 40px. */
@@ -325,10 +325,15 @@
   #sessionNotice:not(:empty) { margin:0; padding:8px var(--side-pad) 0 }
   #sessionNotice:empty { display:none }
   /* 드릴다운: 검색 줄 아래에 세션 수와 작업 중만 보기 줄이 목록 스크롤 밖에 있어 늘 위에 보인다. 스크롤 영역 밖이라 따로 바탕을 칠하지 않고 사이드바 바탕을 그대로 쓴다(테마와 무관하게 위 검색 줄과 같은 면). 그 아래 흐린 한 줄이 지금 위치: 고르는 중이면 "OMP › 프로젝트 고르기", 세션 목록이면 기기 › 구동환경 › 프로젝트. */
-  .drill-bar { flex:none; padding:6px var(--side-pad) 10px; border-bottom:1px solid var(--line) }
+  /* 목록 머리 한 줄(ADR 0135): 뒤로, 세션 수(보이는 수/전체), 작업 중만 보기. 칸이 262px 보다 좁으면 "세션" 과 "작업 중" 글자가 빠지고 점, 수, 스위치만 남는다. */
+  .drill-bar { flex:none; display:flex; align-items:center; gap:8px; min-height:48px; padding:8px var(--side-pad); border-bottom:1px solid var(--line) }
+  .drill-bar[hidden] { display:none }
   .crumb-back { flex:none } .crumb-back[data-tip]:hover::after, .crumb-back[data-tip]:focus-visible::after { left:0; right:auto }
   .list-head.where { display:flex; flex-wrap:wrap; align-items:center; gap:2px 4px } .list-head.where span { min-width:0; overflow-wrap:anywhere }
-  .drill-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 8px; min-height:28px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums }
+  .drill-meta { flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums; white-space:nowrap }
+  .drill-meta > .count { min-width:0; overflow:hidden; text-overflow:ellipsis }
+  .working-only .wo-dot { flex:none; width:6px; height:6px; margin-right:-4px; border-radius:50%; background:var(--activity) }
+  @container side (max-width:261.98px) { .drill-meta .count-word, .working-only .wo-text { display:none } }
   /* 경로 칩(작업 내용 칸의 현재 세션): 여백을 줄여 한 줄에 들어가게 하고, 넘치면 칩 안 글을 말줄임으로 줄인다. 단계마다 아이콘과 색, 단계 사이 꺾쇠 아이콘. 누르면 사이드바가 그 세션의 그 단계로 간다. */
   .crumb { display:inline-flex; align-items:center; gap:4px; flex:0 1 auto; min-width:44px; max-width:100%; min-height:22px; padding:2px 8px; border:1px solid transparent; border-radius:999px; background:var(--veil); font:inherit; font-weight:500; color:var(--ink); text-align:left; cursor:pointer }
   .crumb svg { flex:none; width:13px; height:13px }
@@ -346,7 +351,7 @@
   .crumb.pending { flex-shrink:1; background:color-mix(in srgb, var(--ink) 4%, transparent); color:var(--ink-soft); font-weight:400; cursor:default }
   /* 경로 칩 호버는 강조색 면 + --on-accent 글자라 아이콘과 꺾쇠도 글자색을 따르고, 다색 마크는 단색판으로 바뀐다. */
   @media (hover:hover) { .crumb:hover > svg, .crumb:hover > svg[data-agent], .crumb:hover .crumb-down { color:currentColor } .crumb:hover .brand-mark :is(.om, .pa, .pb, .pc) { fill:currentColor } }
-  .working-only { min-height:28px; color:var(--ink) }
+  .working-only { min-height:28px; gap:6px; color:var(--ink) }
   .working-only b { font-weight:500; color:var(--activity) }
   .list-head { margin:0; padding:14px var(--side-pad) 6px; font-size:12px; font-weight:500; color:var(--mute) }
   .choice { display:block; width:calc(100% - var(--card-l, var(--row-inset)) - var(--inset-r, var(--row-inset))); margin:0 var(--inset-r, var(--row-inset)) var(--row-mb) var(--card-l, var(--row-inset)); padding:var(--row-py) var(--row-px); border:0; border-radius:var(--radius); font:inherit; text-align:left; cursor:pointer }
@@ -387,31 +392,37 @@
   .current-session { box-sizing:border-box; margin:14px var(--inset-r, var(--row-inset)) 10px var(--card-l, var(--row-inset)); border:1px solid transparent; border-radius:8px; background:var(--pick-face); --mute:var(--ink-soft) }
   /* 행 사이 가로선은 카드 끝까지 가지 않고 글자 왼쪽 끝과 오른쪽 끝(안쪽 여백 17px)에 맞춘다. */
   .current-session > * { min-width:0; padding:14px 17px } .current-session > * + *:not(.current-about, .current-open) { background:linear-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 0 0) no-repeat 17px 0 / calc(100% - 34px) 1px }
-  /* 카드 전체를 덮는 "지금 단계로 돌아가기" 버튼은 모바일에만 있다(mobile.css, ADR 0129). */
-  #currentOpen { display:none }
+  /* 현재 세션 카드 전체가 "지금 단계로 가기" 버튼이다(ADR 0129). 버튼은 카드 뒤에 깔리고, 카드 글은 누름을 통과시키며 카드 안 버튼과 팝업만 제 누름을 받는다.
+     모바일은 작업(열린 대화) 화면으로 넘어가고, 데스크톱은 세션 칸을 접는다. 오른쪽 꺾쇠(.current-go)가 그 표시다. */
+  .current-session { position:relative }
+  #currentOpen { display:block; position:absolute; inset:0; z-index:0; margin:0; padding:0; border:0; border-radius:inherit; background:transparent; box-shadow:none; cursor:pointer }
+  .current-session > :not(#currentOpen) { position:relative; z-index:1; pointer-events:none }
+  .current-session :is(button, a, summary, input, form, [popover]) { pointer-events:auto }
   /* 현재 세션 칩은 진한 고른 면 위에서도 또렷하게 강조색 면을 쓴다(ADR 0131). */
   .cat.current { --cat:var(--accent); color:var(--on-accent); min-width:0 }
   .cat.current .cat-label { min-width:0; overflow:hidden; text-overflow:ellipsis }
+  /* 카드 머리(ADR 0135): 현재 세션 칩(ⓘ, 누르면 세션 정보), 그 뒤에 경로 칩, 오른쪽 끝 꺾쇠. 카드가 470px 보다 좁으면 마지막 칩(프로젝트)만 남는다. */
+  .current-session { container:card / inline-size }
   .current-head { display:flex; align-items:center; gap:8px; min-height:26px; padding-block:12px }
-  #sessionInfo { flex:none } .current-go { flex:none; display:flex; margin:0 -6px 0 auto; color:var(--ink-soft) }
+  #sessionInfo { flex:none; min-width:0 } .current-go { flex:none; display:flex; margin:0 -6px 0 auto; color:var(--ink-soft) }
+  .current-head .session-path { flex:0 1 auto; flex-wrap:nowrap; min-width:0; overflow:hidden }
+  @container card (max-width:469.98px) { .current-head .crumb-seg:not(:last-child), .current-head .crumb-seg:last-child > .crumb-sep { display:none } }
   .current-name, .current-about { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; padding-bottom:0; margin-bottom:14px; overflow-wrap:anywhere }
   .current-name { -webkit-line-clamp:2; font-size:14px; line-height:1.45; font-weight:600; margin-bottom:0 } .current-name:has(+ .current-about[hidden]) { margin-bottom:14px }
   .current-about { -webkit-line-clamp:3; font-size:13px; line-height:1.6; color:var(--ink); white-space:pre-line; padding-top:3px }
   .current-where { display:flex; flex-direction:column; gap:10px }
   .session-path { display:flex; flex-wrap:wrap; align-items:center; gap:8px 6px; font-size:12px; line-height:1.35 } .session-path:empty { display:none }
+  .session-path .crumb-seg:last-child { min-width:0 }
   /* 칩은 바로 아래 고르기 목록의 지금 범위를 따라가고, 칩 사이에는 작은 꺾쇠(›)가 있다. 칩이 셋(기기, 구동환경, 레포)이어도 여백이 있으면 한 줄이고, 모자라면 꺾쇠가 뒤 칩과 함께 다음 줄로 넘어간다. 칩은 한 줄이고 넘치면 칩 안 글이 말줄임이며, 칩 최대 너비는 카드 폭이다. 사이드바가 288px 미만이면 기기와 구동환경 칩은 아이콘과 꺾쇠만 둔다(이름은 title 과 aria-label). */
   .crumb-seg { display:flex; align-items:center; gap:6px; min-width:0; max-width:100% }
   .session-path .crumb { flex:0 1 auto; min-width:44px; max-width:100% }
   .crumb-seg > .crumb-sep { flex:none; color:color-mix(in srgb, var(--mute) 70%, transparent) } .crumb-seg > .crumb-sep svg { width:3.5px; height:6px; overflow:visible }
-  @container side (max-width:287.98px) { .session-path .crumb:not(.project) { justify-content:center; min-width:0; max-width:none; padding-inline:6px } .session-path .crumb:not(.project) span { display:none } }
   .session-info { font-size:12px }
-  .session-info > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; line-height:1; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-size:12px; font-weight:500; color:var(--ink); border:1px solid transparent; background:var(--veil); border-radius:999px; padding:0 9px 0 7px }
+  .session-info > summary { list-style:none; display:inline-flex; align-items:center; max-width:100%; box-sizing:border-box; border:1px solid transparent; cursor:pointer }
   .session-info > summary svg { display:block }
   .session-info > summary::-webkit-details-marker { display:none }
-  .session-info[open] > summary { background:var(--accent); color:var(--on-accent) }
+  .session-info[open] > summary { background:var(--accent-strong) }
   .session-info > summary svg { width:14px; height:14px; flex:none }
-  /* 세션 정보 버튼은 글자를 기본으로 둔다. 영어("Current session" + "Session info")가 안 들어가면 세션 코드 표식이 먼저 말줄임(바닥 28px)되고 그다음 현재 세션 칩 글이 줄어든다. 사이드바가 260px 미만일 때만 아이콘 단추만 둔다(이름은 title 과 aria-label). */
-  @container side (max-width:259.98px) { .session-info .info-label { display:none } .session-info > summary { width:22px; padding:0 } }
   /* 팝업은 top layer(popover)에 올려 사이드바의 overflow, container, backdrop-filter 에 갇히지 않는다. 자리(--pop-top, --pop-left)는 열 때 placeSessionPop 이 정한다.
      항목이 많아 빽빽해 보이지 않게 안쪽 여백과 줄 사이를 넉넉히 둔다. */
   .session-pop { position:fixed; z-index:15; inset:auto; top:var(--pop-top, 0px); left:var(--pop-left, 0px); margin:0; height:auto; width:min(500px, calc(100vw - 16px)); max-height:calc(100dvh - var(--pop-top, 0px) - 12px); overflow:auto; padding:20px 22px; font-size:13px; line-height:1.55; color:var(--ink); background:var(--pop-face); border:1px solid transparent; border-radius:12px; box-shadow:0 0 14px light-dark(#0002, #0008), 0 10px 30px light-dark(#0002, #000a) }
@@ -700,9 +711,6 @@
   .settings-bar > .logo { display:none }
   .settings-body { flex:1; min-height:0; overflow-y:scroll; scrollbar-gutter:stable; overscroll-behavior:contain }
   .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
-  /* 단계 번호 배지(ADR 0129, 0130): 칸 이름, 경로 시트, 둘러보기 말풍선의 단계 번호는 모두 이 한 규칙이다. 강조색 원 안에 --on-accent 숫자.
-     번호는 화면 글에 넣지 않고 data-num 으로 붙여 aria-label 같은 다른 쓰임은 이름만 쓴다. 원은 글의 세로 가운데에 선다. */
-  [data-num]::before { content:attr(data-num); display:inline-grid; place-items:center; box-sizing:border-box; min-width:1.8em; height:1.8em; margin-right:.45em; padding:0 .3em; border-radius:999px; background:var(--accent); color:var(--on-accent); font-size:max(10px, .75em); font-weight:600; line-height:1; font-variant-numeric:tabular-nums; vertical-align:middle; position:relative; top:-.1em }
   .welcome-count { margin-left:6px; font-size:var(--fs-sub); font-weight:400; color:var(--mute) }
   /* 화면 둘러보기(ADR 0130): 투명한 화면 전체 창 위에 강조색 테두리 구멍(.tour-spot, 나머지는 어둡게)과 말풍선(.tour-tip). 자리는 placeTour 가 정한다. */
   #tour { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; overflow:hidden; color:var(--ink) }
@@ -858,15 +866,23 @@
   #flowPane, #chatPane { display:flex; flex-direction:column; min-height:0; min-width:0 }
   .pane-title { flex:none; box-sizing:border-box; height:var(--bar-sub); display:flex; align-items:center; margin:0; padding:0 16px; font-size:13px; font-weight:500; color:var(--mute); border-bottom:1px solid var(--line) }
   /* 작업 내용 칸의 카드는 창 좌우 여백 12px(오른쪽 --sbw 만큼 스크롤바 자리)이고 즐겨찾기 버튼은 카드 별과 같은 세로줄이다. */
-  #flowPane > .pane-title { padding-right:calc(max(12px, var(--sbw, 0px) + 2px) + 4px); background:var(--surface) }
+  #flowPane > .pane-title { padding-right:calc(max(12px, var(--sbw, 0px) + 2px) + 4px) }
   .pane-notice { padding:8px 16px 0 } .pane-notice:empty { display:none }
+  /* 세션 칸이 접힌 동안 작업 칸 제목 아래 한 줄(ADR 0135): 세션 칸을 다시 펴는 뒤로 버튼과 카드와 같은 경로 칩. 작업 칸이 470px 보다 좁으면 앞 단계 칩은 28px 아이콘만 남는다. */
+  .fold-row { display:none; flex:none; align-items:center; gap:8px; min-height:48px; padding:8px 16px; border-bottom:1px solid var(--line) }
+  .fold-row .icon-btn[data-tip]:hover::after, .fold-row .icon-btn[data-tip]:focus-visible::after { left:0; right:auto }
+  .fold-path { flex:1; flex-wrap:nowrap; min-width:0; overflow:hidden }
+  @media (min-width:601px) { body.side-collapsed .fold-row:has(.fold-path:not(:empty)) { display:flex } }
+  #flowPane { container:work / inline-size }
+  @container work (max-width:469.98px) { .fold-path .crumb-seg:not(:last-child) .crumb { justify-content:center; width:28px; min-width:28px; height:28px; padding:0 } .fold-path .crumb-seg:not(:last-child) .crumb > :not(svg:first-child) { display:none } }
   /* 카드를 펼쳐 스크롤이 생겨도 카드 폭이 변하지 않게 세로 스크롤 자리를 항상 잡는다. scrollbar-gutter 는 구형 WebKit(macOS 15.2 미만)에 없어 overflow-y:scroll 로 둔다. 겹침형 스크롤바에서는 자리를 차지하지 않는다. */
   /* 카드는 창 좌우 여백 12px 로 가운데에 선다(겹침형 스크롤바). 고전형 스크롤바(--sbw, syncGutter 가 #flowPane 에 잰다)는 오른쪽 여백 자리를 쓰되, 왼쪽을 스크롤바 폭만큼 늘려 좌우를 맞춘다(스크롤바 2px 옆에 카드). */
   #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px max(2px, calc(12px - var(--sbw, 0px))) 12px max(12px, calc(var(--sbw, 0px) + 2px)); display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
-  /* 작업 내용, 대화, 설정창 스크롤바는 얇고 옅게(8px): 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다. */
-  :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
-  :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
-  :is(#flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
+  /* 세션 목록, 작업 내용, 대화, 설정창 스크롤바는 얇고 옅게(8px): 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다.
+     세션 목록이 빠져 있으면 고전형 스크롤바에서 혼자 약 15px 로 굵게 보인다. 폭은 syncGutter 가 --sbw 로 다시 잰다. */
+  :is(#sessions, #flow, #log, .settings-body, #welcome, #pairing, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
+  :is(#sessions, #flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar { width:8px } :is(#sessions, #flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-track { background:transparent }
+  :is(#sessions, #flow, #log, .settings-body, #welcome, #pairing, #modelScopeList)::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:color-mix(in srgb, var(--ink) 16%, transparent) padding-box }
   #flow .ev { max-width:none }
   .q-focus { display:block; font-size:12px; color:var(--mute); margin-bottom:2px }
   .composer { display:flex; align-items:flex-end; gap:6px; padding:5px 5px 5px 4px; border:1px solid var(--line); border-radius:24px; background:var(--btn) }
@@ -927,13 +943,22 @@
   .ev .event-heading { padding-right:56px }
   .ev .icon-btn.card-more svg { transition:transform .15s } .ev.expanded .card-more svg { transform:rotate(180deg) }
   #flow.fav-only .ev:not(.fav) { display:none }
-  /* 세션, 작업 내용, 대화 세 공간: 세션은 그림자, 작업 내용은 옅은 배경, 대화는 흰 바탕 */
+  /* 세 공간의 깊이(ADR 0135): 옅은 틴트 단계로 대화가 맨 위다. 맨 위 띠와 바탕 --z0, 세션 칸 --z1, 작업 칸 --z2, 대화 칸이 가장 밝다.
+     작업 칸과 대화 칸은 왼쪽으로 옅은 그림자를 드리우고 머리 왼쪽 위가 14px 둥글다. 쌓임은 세션 < 작업 < 대화. 값은 팔레트 토큰(--surface, --tint, --panel)에서 섞어 8종 모두 따라간다. */
+  @media (min-width:601px) {
+    body { --z0:light-dark(color-mix(in oklab, var(--surface), var(--tint) 18%), color-mix(in oklab, var(--surface) 84%, #000)); --z1:light-dark(color-mix(in oklab, var(--surface), var(--tint) 11%), color-mix(in oklab, var(--surface) 90%, #000)); --z2:light-dark(color-mix(in oklab, var(--surface), var(--tint) 5%), color-mix(in oklab, var(--surface) 96%, #000)); --z3:light-dark(#fff, color-mix(in srgb, var(--panel), #fff 3%)); --depth:light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)); background:var(--z0) }
+    aside { background:var(--z1) } aside h1 { background:var(--z0); border-bottom:0 }
+    #workspace { padding-top:var(--bar-top) } #flowPane::before, #chatPane::before { display:none } #review::before { background:var(--z0) }
+    body #flowPane { background:var(--z2) } body #flow { background:none } body #chatPane, body #chatPane footer { background:var(--z3) }
+  }
+  @media (min-width:1001px) {
+    #flowPane { border-top-left-radius:14px; box-shadow:-14px 0 28px -6px var(--depth) }
+    #chatPane { position:relative; z-index:6; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
+  }
   body { transition:grid-template-columns .32s cubic-bezier(.2, .8, .2, 1) }
-  /* 세션과 작업 내용 창 오른쪽 그림자는 아주 옅게, 맨 위 40px 띠 아래에서만 그린다. 그래서 띠는 세 창 위로 끊기지 않는 한 줄이다(ADR 0110). 접힌 사이드바는 로고 말풍선이 오른쪽으로 나가므로 자르지 않는다. */
-  :root { --pane-clip:polygon(0 0, 100% 0, 100% var(--bar-top), calc(100% + 40px) var(--bar-top), calc(100% + 40px) 100%, 0 100%) }
-  aside { position:relative; z-index:6; border-right:0; box-shadow:1px 0 0 var(--line), var(--pane-shadow); clip-path:var(--pane-clip) }
-  /* 접힌 사이드바: 로고 말풍선이 오른쪽으로 나가므로 자르지 않고, 그림자 대신 맨 위 띠 아래에서 시작하는 1px 선만 둔다. */
-  body.side-collapsed aside { clip-path:none; box-shadow:none }
+  aside { position:relative; z-index:4; border-right:0 }
+  /* 접힌 사이드바: 도움말 말풍선이 오른쪽으로 나가므로 작업 칸 위로 올리고, 맨 위 띠 아래에서 시작하는 1px 선을 둔다. */
+  body.side-collapsed aside { z-index:7 }
   body.side-collapsed aside::after { content:""; position:absolute; top:var(--bar-top); right:0; bottom:0; width:1px; background:var(--line); pointer-events:none }
   body.side-collapsed { grid-template-columns:64px minmax(0, 1fr) }
   /* 세션 칸을 접고 펴는 움직임(ADR 0133). 접는 동안(side-folding)은 목록을 제 너비로 둔 채 흐리게 하고 칸만 좁혀, 작업 칸이 왼쪽으로 밀려 들어오게 한다. 다 좁아진 뒤 접힌 모양(side-collapsed)이 된다. 펼 때는 칸이 넓어진 뒤 목록이 나타난다. */
@@ -954,8 +979,7 @@
   #workspace.resizing { transition:none; cursor:col-resize; user-select:none }
   #workspace[data-stage="none"] { --work-w:0px }
   #workspace[data-stage="none"] #flowPane { box-shadow:none }
-  /* 작업 내용 칸 오른쪽은 세션 창과 같은 옅은 그림자이고, 두 창 모두 오른쪽 영역보다 위(z-index)에 그려 그림자가 보인다. */
-  #flowPane { --edge:var(--line); position:relative; z-index:5; background:var(--pane-work); overflow:hidden; box-shadow:1px 0 0 var(--edge), var(--pane-shadow); clip-path:var(--pane-clip) }
+  #flowPane { --edge:var(--line); position:relative; z-index:5; background:var(--pane-work); overflow:hidden }
   /* 맨 위 40px 띠: 세션 창의 로고 줄과 같은 높이, 같은 면색으로 세 창 위를 한 줄로 가로지른다. 작업 내용, 대화, 복습 창의 맨 위는 빈 띠와 아래 1px 선이다. */
   #flowPane::before, #chatPane::before, #review::before { content:""; flex:none; box-sizing:border-box; height:var(--bar-top); border-bottom:1px solid var(--line); background:var(--surface) }
   /* 모바일 작업 화면은 새로고침을 작업 제목 줄에 놓는다. */
@@ -971,21 +995,23 @@
   body.side-collapsed aside .resizer { display:none }
   .resizer:focus-visible { outline:none }
   #workspace[data-stage="none"] .resizer { display:none }
-  /* 작업 내용 칸은 overflow:hidden 이라 테두리 위에 얹은 선이 잘린다. 표시선 대신 칸 오른쪽 선(넓으면 그림자의 1px 선, 위아래 배치면 아래 테두리) 색을 바꾼다. */
+  /* 작업 내용 칸은 overflow:hidden 이라 테두리 위에 얹은 선이 잘린다. 넓으면 끄는 자리 오른쪽 안쪽 2px 선, 위아래 배치면 아래 테두리 색을 바꾼다. */
   #workResizer::after { content:none }
   #flowPane:has(> #workResizer:is(:hover, :focus-visible)), #workspace.resizing #flowPane { --edge:var(--accent) }
+  @media (min-width:1001px) { #flowPane:has(> #workResizer:is(:hover, :focus-visible)) #workResizer, #workspace.resizing #workResizer { box-shadow:inset -2px 0 0 var(--accent) } }
   #chatPane { background:var(--surface); overflow:hidden }
   .pane-title h2 { margin:0; font:inherit; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pane-title { gap:8px }
   /* 세 영역 이름(세션, 작업 내용, 대화)은 같은 높이의 줄 맨 왼쪽에 같은 색으로 둔다 (ADR 0092). 다크는 노란 글자, 라이트는 검정. */
   /* 칸 머리 상태(ADR 0130): 지금 골라야 하는 칸(now)은 강조색 옅은 면 알약(경로 시트 지금 줄과 같은 글자색), 이미 고른 칸(done)은 흐린 글자와 흐린 번호, 아직인 칸은 기본.
      세 상태 모두 같은 안쪽 여백이라 상태가 바뀌어도 글이 움직이지 않고, 왼쪽 3px 은 바깥 여백으로 되돌려 이름 줄의 왼쪽 선이 그대로다. */
-  :is(.pane-title, .filter-row) .pane-label { flex:none; margin:0 0 0 -3px; padding:3px 10px 3px 3px; border-radius:999px; font:inherit; font-size:14px; font-weight:600; color:var(--ink) }
+  /* 칸 이름 앞은 번호 대신 15px 아이콘(ADR 0135). 지금 골라야 하는 칸만 강조색 알약이고, 이미 고른 칸은 흐리게 하지 않고 글자만 --ink-soft 다. */
+  :is(.pane-title, .filter-row) .pane-label { flex:none; display:inline-flex; align-items:center; gap:6px; margin:0 0 0 -3px; padding:3px 10px 3px 6px; border-radius:999px; font:inherit; font-size:14px; font-weight:600; color:var(--ink) }
+  .pane-label > svg { flex:none; width:15px; height:15px }
   .pane-label[data-state="now"] { background:color-mix(in srgb, var(--accent) 16%, transparent); color:light-dark(var(--ink), var(--accent)) }
-  .pane-label[data-state="done"] { color:var(--mute) }
-  .pane-label[data-state="done"]::before { background:color-mix(in srgb, var(--ink) 12%, transparent); color:var(--ink-soft) }
-  /* 288px 미만 사이드바(아이콘 28px)에서는 영어 "1 Sessions" 와 아이콘 넷이 한 줄에 들어가도록 알약 면과 여백을 빼고 번호 원을 조금 줄인다. 지금 칸과 고른 칸은 글자색으로 갈린다. */
-  @container side (max-width:287.98px) { body:not(.side-collapsed) .filter-row .pane-label { margin:0; padding:0; background:none } body:not(.side-collapsed) .filter-row .pane-label::before { min-width:1.6em; height:1.6em; margin-right:3px } }
+  .pane-label[data-state="done"] { color:var(--ink-soft) }
+  /* 288px 미만 사이드바(아이콘 28px)에서는 영어 "Sessions" 와 아이콘 넷이 한 줄에 들어가도록 알약 면과 여백을 뺀다. 지금 칸과 고른 칸은 글자색으로 갈린다. */
+  @container side (max-width:287.98px) { body:not(.side-collapsed) .filter-row .pane-label { margin:0; padding:0; background:none } }
   #flowTitle { flex:none }
   /* 사이드바가 안 보일 때(접힌 데스크톱 사이드바, 모바일)만 작업 내용 제목 옆에 세션 이름 한 줄(ADR 0105). */
   #flowSub { display:none } body.side-collapsed #flowSub { display:block }
@@ -1035,17 +1061,11 @@
 </head>
 <body data-mobile-view="sessions">
 <header id="mobileTopBar">
+  <div class="mobile-front">
   <div class="mobile-top-lead">
     <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
     <button id="mobileBackBtn" class="icon-btn mobile-back" type="button" aria-label="{{t:web.crumb.back}}" hidden><i data-icon="chevron-left" data-size="16"></i></button>
-    <span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span>
-    <nav id="mobilePath" class="mobile-path" aria-label="{{t:web.path.label}}" hidden>
-      <button id="pathSessions" class="icon-btn path-up" type="button" aria-label="{{t:web.pane.sessions}}"><i data-icon="square-terminal" data-size="16"></i></button>
-      <span class="path-sep" aria-hidden="true"><i data-icon="chevron-right" data-size="14"></i></span>
-      <button id="pathWork" class="icon-btn path-up" type="button" aria-label="{{t:web.pane.work}}"><i data-icon="clipboard-list" data-size="16"></i></button>
-      <span id="pathWorkSep" class="path-sep" aria-hidden="true"><i data-icon="chevron-right" data-size="14"></i></span>
-      <button id="pathNow" class="path-now" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="pathSheet"><i class="now-work" data-icon="clipboard-list" data-size="16"></i><i class="now-chat" data-icon="message-circle" data-size="16"></i><span id="pathNowTitle" class="path-now-title"></span><i class="path-down" data-icon="chevron-down" data-size="14"></i></button>
-    </nav>
+    <button id="mobileLevel" class="mobile-level" type="button" aria-expanded="false" aria-controls="mobileStairs" data-step="sessions" disabled><i class="lv lv-work" data-icon="clipboard-list" data-size="16"></i><i class="lv lv-chat" data-icon="message-circle" data-size="16"></i><span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span><span id="mobileSub" class="mobile-sub"></span><i class="mobile-down" data-icon="chevron-down" data-size="14"></i></button>
   </div>
   <div class="mobile-top-tools">
     <button id="mobileFavBtn" class="mobile-pill-btn star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" hidden><i data-icon="star" data-size="13"></i><span id="mobileFavCount"></span></button>
@@ -1059,12 +1079,14 @@
       </div>
     </details>
   </div>
+  </div>
+  <nav id="mobileStairs" class="mobile-stairs" aria-label="{{t:web.path.label}}" hidden></nav>
 </header>
 <aside>
   <h1><button id="homeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 224.4 14.4" preserveAspectRatio="xMinYMid slice" fill="currentColor" aria-hidden="true"><g class="lg-t" style="--i:9"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="13.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="13.2" cy="4.2" r="1.2"/><circle cx="4.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="4.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:8"><circle cx="19.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="1.2" r="1.2"/><circle cx="25.2" cy="1.2" r="1.2"/><circle cx="22.2" cy="4.2" r="1.2"/><circle cx="22.2" cy="7.2" r="1.2"/><circle cx="22.2" cy="10.2" r="1.2"/><circle cx="19.2" cy="13.2" r="1.2"/><circle cx="22.2" cy="13.2" r="1.2"/><circle cx="25.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:7"><circle cx="31.2" cy="1.2" r="1.2"/><circle cx="34.2" cy="1.2" r="1.2"/><circle cx="37.2" cy="1.2" r="1.2"/><circle cx="31.2" cy="4.2" r="1.2"/><circle cx="40.2" cy="4.2" r="1.2"/><circle cx="31.2" cy="7.2" r="1.2"/><circle cx="34.2" cy="7.2" r="1.2"/><circle cx="37.2" cy="7.2" r="1.2"/><circle cx="31.2" cy="10.2" r="1.2"/><circle cx="40.2" cy="10.2" r="1.2"/><circle cx="31.2" cy="13.2" r="1.2"/><circle cx="34.2" cy="13.2" r="1.2"/><circle cx="37.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:6"><circle cx="46.2" cy="1.2" r="1.2"/><circle cx="49.2" cy="1.2" r="1.2"/><circle cx="52.2" cy="1.2" r="1.2"/><circle cx="55.2" cy="1.2" r="1.2"/><circle cx="46.2" cy="4.2" r="1.2"/><circle cx="46.2" cy="7.2" r="1.2"/><circle cx="49.2" cy="7.2" r="1.2"/><circle cx="52.2" cy="7.2" r="1.2"/><circle cx="46.2" cy="10.2" r="1.2"/><circle cx="46.2" cy="13.2" r="1.2"/><circle cx="49.2" cy="13.2" r="1.2"/><circle cx="52.2" cy="13.2" r="1.2"/><circle cx="55.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="64.2" cy="1.2" r="1.2"/><circle cx="67.2" cy="1.2" r="1.2"/><circle cx="70.2" cy="1.2" r="1.2"/><circle cx="61.2" cy="4.2" r="1.2"/><circle cx="61.2" cy="7.2" r="1.2"/><circle cx="61.2" cy="10.2" r="1.2"/><circle cx="64.2" cy="13.2" r="1.2"/><circle cx="67.2" cy="13.2" r="1.2"/><circle cx="70.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="79.2" cy="1.2" r="1.2"/><circle cx="82.2" cy="1.2" r="1.2"/><circle cx="76.2" cy="4.2" r="1.2"/><circle cx="85.2" cy="4.2" r="1.2"/><circle cx="76.2" cy="7.2" r="1.2"/><circle cx="85.2" cy="7.2" r="1.2"/><circle cx="76.2" cy="10.2" r="1.2"/><circle cx="85.2" cy="10.2" r="1.2"/><circle cx="79.2" cy="13.2" r="1.2"/><circle cx="82.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="91.2" cy="1.2" r="1.2"/><circle cx="94.2" cy="1.2" r="1.2"/><circle cx="97.2" cy="1.2" r="1.2"/><circle cx="91.2" cy="4.2" r="1.2"/><circle cx="100.2" cy="4.2" r="1.2"/><circle cx="91.2" cy="7.2" r="1.2"/><circle cx="100.2" cy="7.2" r="1.2"/><circle cx="91.2" cy="10.2" r="1.2"/><circle cx="100.2" cy="10.2" r="1.2"/><circle cx="91.2" cy="13.2" r="1.2"/><circle cx="94.2" cy="13.2" r="1.2"/><circle cx="97.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="106.2" cy="1.2" r="1.2"/><circle cx="109.2" cy="1.2" r="1.2"/><circle cx="112.2" cy="1.2" r="1.2"/><circle cx="115.2" cy="1.2" r="1.2"/><circle cx="106.2" cy="4.2" r="1.2"/><circle cx="106.2" cy="7.2" r="1.2"/><circle cx="109.2" cy="7.2" r="1.2"/><circle cx="112.2" cy="7.2" r="1.2"/><circle cx="106.2" cy="10.2" r="1.2"/><circle cx="106.2" cy="13.2" r="1.2"/><circle cx="109.2" cy="13.2" r="1.2"/><circle cx="112.2" cy="13.2" r="1.2"/><circle cx="115.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="121.2" cy="1.2" r="1.2"/><circle cx="124.2" cy="1.2" r="1.2"/><circle cx="127.2" cy="1.2" r="1.2"/><circle cx="121.2" cy="4.2" r="1.2"/><circle cx="130.2" cy="4.2" r="1.2"/><circle cx="121.2" cy="7.2" r="1.2"/><circle cx="124.2" cy="7.2" r="1.2"/><circle cx="127.2" cy="7.2" r="1.2"/><circle cx="121.2" cy="10.2" r="1.2"/><circle cx="127.2" cy="10.2" r="1.2"/><circle cx="121.2" cy="13.2" r="1.2"/><circle cx="130.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:1"><circle cx="160.2" cy="1.2" r="1.2"/><circle cx="163.2" cy="1.2" r="1.2"/><circle cx="157.2" cy="4.2" r="1.2"/><circle cx="166.2" cy="4.2" r="1.2"/><circle cx="157.2" cy="7.2" r="1.2"/><circle cx="166.2" cy="7.2" r="1.2"/><circle cx="157.2" cy="10.2" r="1.2"/><circle cx="166.2" cy="10.2" r="1.2"/><circle cx="160.2" cy="13.2" r="1.2"/><circle cx="163.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:2"><circle cx="175.2" cy="1.2" r="1.2"/><circle cx="178.2" cy="1.2" r="1.2"/><circle cx="181.2" cy="1.2" r="1.2"/><circle cx="172.2" cy="4.2" r="1.2"/><circle cx="172.2" cy="7.2" r="1.2"/><circle cx="172.2" cy="10.2" r="1.2"/><circle cx="175.2" cy="13.2" r="1.2"/><circle cx="178.2" cy="13.2" r="1.2"/><circle cx="181.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:3"><circle cx="187.2" cy="1.2" r="1.2"/><circle cx="190.2" cy="1.2" r="1.2"/><circle cx="193.2" cy="1.2" r="1.2"/><circle cx="196.2" cy="1.2" r="1.2"/><circle cx="187.2" cy="4.2" r="1.2"/><circle cx="187.2" cy="7.2" r="1.2"/><circle cx="190.2" cy="7.2" r="1.2"/><circle cx="193.2" cy="7.2" r="1.2"/><circle cx="187.2" cy="10.2" r="1.2"/><circle cx="187.2" cy="13.2" r="1.2"/><circle cx="190.2" cy="13.2" r="1.2"/><circle cx="193.2" cy="13.2" r="1.2"/><circle cx="196.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:4"><circle cx="202.2" cy="1.2" r="1.2"/><circle cx="211.2" cy="1.2" r="1.2"/><circle cx="202.2" cy="4.2" r="1.2"/><circle cx="205.2" cy="4.2" r="1.2"/><circle cx="211.2" cy="4.2" r="1.2"/><circle cx="202.2" cy="7.2" r="1.2"/><circle cx="208.2" cy="7.2" r="1.2"/><circle cx="211.2" cy="7.2" r="1.2"/><circle cx="202.2" cy="10.2" r="1.2"/><circle cx="211.2" cy="10.2" r="1.2"/><circle cx="202.2" cy="13.2" r="1.2"/><circle cx="211.2" cy="13.2" r="1.2"/></g><g class="lg-t" style="--i:5"><circle cx="217.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="1.2" r="1.2"/><circle cx="223.2" cy="1.2" r="1.2"/><circle cx="220.2" cy="4.2" r="1.2"/><circle cx="220.2" cy="7.2" r="1.2"/><circle cx="220.2" cy="10.2" r="1.2"/><circle cx="220.2" cy="13.2" r="1.2"/></g><g class="lg-d" style="--dx:141px"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/></g><g class="lg-in"><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></g></svg></button>
   </h1>
   <div class="filter-row">
-    <h2 id="sessionsTitle" class="pane-label" data-num="1" title="{{t:web.sessions.list}}">{{t:web.pane.sessions}}</h2>
+    <h2 id="sessionsTitle" class="pane-label" title="{{t:web.sessions.list}}"><i data-icon="square-terminal" data-size="15"></i>{{t:web.pane.sessions}}</h2>
     <span class="aside-tools">
       <button id="searchToggle" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-keyshortcuts="/" aria-label="{{t:web.sessions.search}}" data-tip="{{t:web.sessions.search}}"><i data-icon="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
       <button id="sideToggle" class="icon-btn side-toggle" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="16"></i></button>
@@ -1073,7 +1095,6 @@
     </span>
   </div>
   <div class="search-row">
-    <button id="crumbBack" class="icon-btn crumb-back" type="button" disabled aria-label="{{t:web.crumb.back}}" data-tip="{{t:web.crumb.back}}"><i data-icon="chevron-left" data-size="16"></i></button>
     <div id="searchBox" class="search-box"><i data-icon="search" data-size="14"></i><input id="filter" type="search" placeholder="{{t:web.sessions.search}}" aria-label="{{t:web.sessions.search}}" aria-keyshortcuts="/" autocomplete="off" /><kbd aria-hidden="true">/</kbd>
     <details id="listMenu" class="list-menu">
       <summary class="icon-btn" aria-label="{{t:web.list.settings}}" data-tip="{{t:web.list.settings}}"><i data-icon="sliders" data-size="15"></i><span class="menu-dot" hidden></span></summary>
@@ -1103,13 +1124,15 @@
     </div>
   </div>
   <p id="sessionNotice" class="notice" role="status"></p>
-  <div id="drillBar" class="drill-bar" hidden></div>
+  <div id="drillBar" class="drill-bar" hidden>
+    <button id="crumbBack" class="icon-btn crumb-back" type="button" disabled aria-label="{{t:web.crumb.back}}" data-tip="{{t:web.crumb.back}}"><i data-icon="chevron-left" data-size="16"></i></button>
+  </div>
   <div id="sessions">
     <section id="currentSession" class="current-session" aria-label="{{t:web.sessions.current}}" hidden>
-      <div class="current-head"><span id="currentChip" class="cat current"><i data-icon="circle-dot" data-size="14"></i><span class="cat-label">{{t:web.sessions.current}}</span></span><span id="sessionInfo"></span><span class="current-go" aria-hidden="true"><i data-icon="chevron-right" data-size="16"></i></span></div>
+      <div class="current-head"><span id="sessionInfo"></span><nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav><span class="current-go" aria-hidden="true"><i data-icon="chevron-right" data-size="16"></i></span></div>
       <div id="title" class="current-name"></div>
       <div id="currentAbout" class="current-about" hidden></div>
-      <div class="current-where"><nav id="sessionPath" class="session-path" aria-label="{{t:web.crumbs}}"></nav><div id="currentMeta" class="current-meta"></div></div>
+      <div class="current-where"><div id="currentMeta" class="current-meta"></div></div>
       <button id="currentOpen" class="current-open" type="button" aria-label="{{t:web.pane.work}}"></button>
     </section>
     <div id="sessionBody"></div>
@@ -1126,13 +1149,14 @@
 <main>
   <div id="workspace">
     <section id="flowPane" aria-labelledby="flowTitle">
-      <div class="pane-title"><h2 id="flowTitle" class="pane-label" data-num="2">{{t:web.pane.work}}</h2><span id="flowSub" class="chat-sub"></span><div id="favFilter" class="seg fav-seg" role="radiogroup" aria-label="{{t:web.fav.only}}" hidden><label><input type="radio" name="favView" value="all" checked>{{t:web.fav.all}}</label><label><input type="radio" name="favView" value="fav">{{t:web.fav.tab}} <span id="favCount"></span></label></div></div>
+      <div class="pane-title"><h2 id="flowTitle" class="pane-label"><i data-icon="clipboard-list" data-size="15"></i>{{t:web.pane.work}}</h2><span id="flowSub" class="chat-sub"></span><div id="favFilter" class="seg fav-seg" role="radiogroup" aria-label="{{t:web.fav.only}}" hidden><label><input type="radio" name="favView" value="all" checked>{{t:web.fav.all}}</label><label><input type="radio" name="favView" value="fav">{{t:web.fav.tab}} <span id="favCount"></span></label></div></div>
+      <div class="fold-row"><button id="foldBack" class="icon-btn" type="button" aria-label="{{t:web.fold.back}}" data-tip="{{t:web.fold.back}}"><i data-icon="chevron-left" data-size="16"></i></button><nav class="session-path fold-path" aria-label="{{t:web.crumbs}}"></nav></div>
       <div id="liveNotice" class="notice pane-notice" role="status"></div>
       <div id="workResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.work_width}}" aria-valuemin="280" aria-valuemax="720" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
       <div id="flow"><p class="empty flow-empty">{{t:web.flow.empty}}</p></div>
     </section>
     <section id="chatPane" aria-labelledby="chatTitle">
-      <div class="pane-title chat-head"><h2 id="chatTitle" class="pane-label" data-num="3">{{t:web.pane.chat}}</h2><span id="chatSub" class="chat-sub"></span>
+      <div class="pane-title chat-head"><h2 id="chatTitle" class="pane-label"><i data-icon="message-circle" data-size="15"></i>{{t:web.pane.chat}}</h2><span id="chatSub" class="chat-sub"></span>
         <div id="headerTools">
           <div class="header-status">
             <span id="refreshed" role="status"></span>
@@ -1172,12 +1196,6 @@
   </section>
 </main>
 <p id="connectionNotice" role="status" hidden></p>
-<!-- 모바일 경로 시트(ADR 0129): 지금 칩을 누르면 아래에서 올라온다. 줄은 openPathSheet 가 지금 단계까지 그린다. -->
-<dialog id="pathSheet" aria-labelledby="pathSheetTitle">
-  <span class="sheet-handle" aria-hidden="true"></span>
-  <h2 id="pathSheetTitle" class="visually-hidden">{{t:web.path.label}}</h2>
-  <div id="pathRows"></div>
-</dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="settings-top">
     <div class="settings-bar"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-icon="x" data-size="16"></i></button></div>
@@ -2757,7 +2775,7 @@ async function loadSessionAbout(s, key) {
 function syncCurrentMeta(multiHost) {
   const s = sessions.find((entry) => entry.id === current?.id) ?? current;
   if (!s) return;
-  const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || multiHost)), path = $("#sessionPath");
+  const levels = LEVELS.filter((level) => levelsOn[level] && (level !== "host" || multiHost));
   const steps = new Map((listView?.steps ?? []).map((step) => [step.level, step])), choosingAt = listView?.level ? LEVELS.indexOf(listView.level) : Infinity;
   const parts = levels.map((level) => {
     if (listView && LEVELS.indexOf(level) >= choosingAt) return { level, value: null, label: t(`session.level.${level}`), hint: t("web.sessions.choose", { level: t(`session.level.${level}`) }), pending: true };
@@ -2765,7 +2783,8 @@ function syncCurrentMeta(multiHost) {
     return { level, value, label: step ? step.label : levelValueLabel(level, value, UI), pending: false };
   });
   const key = JSON.stringify(parts.map((part) => [part.level, part.value, part.label, part.pending]));
-  if (path.dataset.key !== key) {
+  // 같은 경로를 카드 머리(#sessionPath)와 세션 칸이 접혔을 때의 작업 칸 줄(.fold-path)에 그린다(ADR 0135).
+  for (const path of [$("#sessionPath"), $(".fold-path")]) if (path.dataset.key !== key) {
     path.dataset.key = key; path.replaceChildren();
     for (const part of parts) {
       const node = part.pending ? el("span", `crumb ${part.level} pending`) : button("", () => showInList(part.level, part.value), `crumb ${part.level}`);
@@ -3027,14 +3046,19 @@ function syncBack(view) {
   syncHistory();
 }
 
-/** 목록 머리(#drillBar 안): 세션 수와 작업 중만 보기 스위치. 목록 스크롤 밖이라 늘 위에 보인다. */
-function drillMeta(view, total) {
+/** 목록 머리(#drillBar 안, 뒤로 버튼 오른쪽, ADR 0135): "세션 11/400"(보이는 수/전체, 같으면 수만)과 작업 중만 보기 스위치. 온전한 문장은 title 과 aria-label 에 둔다. */
+function drillMeta(view, shown, total, sentence) {
   const meta = el("div", "drill-meta"), working = view.sessions.filter((s) => isWorking(s)).length;
   const toggle = el("label", "sess-switch working-only"), box = el("input", "switch");
   box.type = "checkbox"; box.checked = workingOnly; box.disabled = !working && !workingOnly; box.dataset.focus = "working";
+  box.setAttribute("aria-label", t("web.working_only"));
   box.onchange = () => { workingOnly = box.checked; renderSessions(); $("#sessions").scrollTop = 0; };
-  toggle.append(t("web.working_only"), el("b", "", String(working)), box);
-  meta.append(el("span", "", total), toggle);
+  const dot = el("span", "wo-dot"); dot.setAttribute("aria-hidden", "true");
+  toggle.title = t("web.working_only");
+  toggle.append(dot, el("span", "wo-text", t("web.working")), el("b", "", String(working)), box);
+  const count = el("span", "count"); count.title = sentence; count.setAttribute("aria-label", sentence);
+  count.append(el("span", "count-word", `${t("web.pane.sessions")} `), shown === total ? String(shown) : `${shown}/${total}`);
+  meta.append(count, toggle);
   return meta;
 }
 
@@ -3083,7 +3107,7 @@ function renderSessions() {
 function renderSessionList() {
   const query = $("#filter").value.trim().toLowerCase(), box = $("#sessionBody"), bar = $("#drillBar");
   box.textContent = "";
-  bar.replaceChildren(); bar.hidden = true;
+  bar.querySelector(".drill-meta")?.remove(); bar.hidden = true;
   const setBar = (meta) => { bar.append(meta); bar.hidden = false; };
   syncCurrentShown();
   syncListMenuDot();
@@ -3097,7 +3121,7 @@ function renderSessionList() {
     // 검색은 단계를 건너뛰고 전체에서 찾는다. 고정했거나 열린 자동 실행 세션도 찾는다.
     const matches = sessions.filter((s) => (poolSet.has(s) || kept(s)) && [sessionName(s), s.title, s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, agentLabel(s.provider), isAuto(s) ? autoLabel(s) : "", s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))).sort(sessionOrder);
     const meta = el("div", "drill-meta");
-    meta.append(el("span", "", t("web.sessions.found", { count: countText(matches.length) }))); setBar(meta);
+    meta.append(el("span", "count", t("web.sessions.found", { count: countText(matches.length) }))); setBar(meta);
     syncBack(null);
     if (!matches.length) empty(t("web.sessions.not_found"));
     else box.append(sessionList(matches, `q:${query}`, show, first, allChips));
@@ -3114,7 +3138,7 @@ function renderSessionList() {
   const items = inScope.filter((s) => s.id !== current?.id);
   // 고정한 세션이 아래 목록에 없으면 어느 단계에서든 남긴다. 열린 세션은 카드에 있으므로 목록과 고정 목록에는 넣지 않는다.
   const pinnedOut = sessions.filter((s) => isPinned(s) && s.id !== current?.id && !items.includes(s)).sort(sessionOrder);
-  if (pool.length) setBar(drillMeta(view, countText(workingOnly ? inScope.length : view.sessions.length)));
+  if (pool.length) { const n = workingOnly ? inScope.length : view.sessions.length; setBar(drillMeta(view, n, Math.max(all.length, n), countText(n))); }
   if (pinnedOut.length) {
     const section = el("section", "pinned-list");
     section.append(el("h3", "list-head", t("web.sessions.pinned")));
@@ -3152,8 +3176,9 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
   // 열리기 전에 자리를 잡아 둬서 처음 열 때 (0, 0) 에서 한 프레임 깜빡이지 않는다.
   infoSummary.addEventListener("pointerdown", () => placeSessionPop(info));
   infoSummary.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") placeSessionPop(info); });
-  infoSummary.innerHTML = icon("info", 14);
-  infoSummary.append(el("span", "info-label", t("web.info"))); infoSummary.title = t("web.info"); infoSummary.setAttribute("aria-label", t("web.info")); info.append(infoSummary);
+  // 현재 세션 칩이 세션 정보 버튼이다(ADR 0135). 이름은 "현재 세션", 누르면 세션 정보.
+  infoSummary.className = "cat current"; infoSummary.innerHTML = icon("info", 14);
+  infoSummary.append(el("span", "cat-label", t("web.sessions.current"))); infoSummary.title = t("web.info"); infoSummary.setAttribute("aria-label", t("web.info.open")); info.append(infoSummary);
   const fields = el("dl");
   const date = (value) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(LOCALE) : t("web.info.unknown");
   const customName = sessionPrefMap.get(s.id)?.name;
@@ -3194,18 +3219,19 @@ function renderSessionInfo(s, { keepOpen = false } = {}) {
 /** 팝업을 top layer 에 올리거나 내린다(manual: 닫기는 Esc 와 바깥 누르기가 맡는다). 열린 details 와 같이 움직인다. popover 를 모르는 브라우저에서는 자리만 잡는다(top layer 없이 열려 사이드바에 잘릴 수 있다). */
 function syncSessionPop(info) {
   const pop = info.querySelector(".session-pop");
-  if (!pop.showPopover) { if (info.open) placeSessionPop(info); return; }
+  if (!pop.showPopover) { info.querySelector("summary").setAttribute("aria-expanded", String(info.open)); if (info.open) placeSessionPop(info); return; }
   const shown = pop.matches(":popover-open");
+  info.querySelector("summary").setAttribute("aria-expanded", String(info.open));
   if (info.open) { placeSessionPop(info); if (!shown) pop.showPopover(); } else if (shown) pop.hidePopover();
 }
 
 /**
- * 세션 정보 팝업은 top layer 의 화면 기준(position:fixed)이라 사이드바의 overflow, container, backdrop-filter 에 갇히지 않는다. 사이드바 오른쪽 끝에서 왼쪽으로 24px 들어와 카드 위에 살짝 겹치게
- * 열어 어느 창 소속인지 보이게 하고, 세로는 세션 정보 버튼 아래에 둔다(버튼을 가리지 않음, 화면 밖으로는 나가지 않음). 창이 좁아 화면 오른쪽에 모자라면 화면 안으로 당긴다. 모바일(600px 이하)은 세션 탭이 화면 전체라 가로 전체로 열고, 아래가 모자라는 낮은 화면(390x420 등)에서는 위로 올려 팝업이 잘리지 않게 한다(mobile.css).
+ * 세션 정보 팝업은 top layer 의 화면 기준(position:fixed)이라 사이드바의 overflow, container, backdrop-filter 에 갇히지 않는다. 현재 세션 칩 왼쪽 끝에 맞춰(ADR 0135)
+ * 열고, 세로는 칩 아래에 둔다(버튼을 가리지 않음, 화면 밖으로는 나가지 않음). 창이 좁아 화면 오른쪽에 모자라면 화면 안으로 당긴다. 모바일(600px 이하)은 세션 탭이 화면 전체라 가로 전체로 열고, 아래가 모자라는 낮은 화면(390x420 등)에서는 위로 올려 팝업이 잘리지 않게 한다(mobile.css).
  */
 function placeSessionPop(info) {
   const rect = info.querySelector("summary").getBoundingClientRect(), width = Math.min(500, innerWidth - 16), height = visualViewport?.height ?? innerHeight;
-  const left = Math.max(8, Math.min($("aside").getBoundingClientRect().right - 24, innerWidth - width - 8));
+  const left = Math.max(8, Math.min(rect.left, innerWidth - width - 8));
   const top = Math.min(rect.bottom + 8, Math.max(8, height - 280));
   info.style.setProperty("--pop-top", `${Math.round(top)}px`);
   info.style.setProperty("--pop-left", `${Math.round(left)}px`);
@@ -4096,14 +4122,14 @@ async function maybeWelcome() {
  * 이전, 다음, 건너뛰기, Esc(창 닫기)로 끝내고, 끝나면 완료 표시를 남기고 연 곳으로 초점을 돌린다.
  */
 const TOUR_STEPS = [
-  { id: "sessions", num: 1, desk: "#sessions", phone: "#sessions" },
+  { id: "sessions", desk: "#sessions", phone: "#sessions" },
   { id: "search", desk: "#searchToggle", phone: "#mobileSearchBtn" },
-  { id: "card", num: 2, desk: "#flow > .ev", phone: "#flow > .ev" },
-  { id: "chat", num: 3, desk: "#chatPane", phone: null },
+  { id: "card", desk: "#flow > .ev", phone: "#flow > .ev" },
+  { id: "chat", desk: "#chatPane", phone: null },
   { id: "ask", desk: "#form", phone: "#form" },
   { id: "quick", desk: "#explainMenu > summary", phone: "#explainMenu > summary" },
   { id: "review", desk: "#reviewBtn", phone: null },
-  { id: "path", desk: "#sideToggle", phone: "#mobilePath" },
+  { id: "path", desk: "#sideToggle", phone: "#mobileLevel" },
   { id: "settings", desk: "#settingsBtn", phone: "#mobileMenu > summary" },
 ];
 const tour = $("#tour");
@@ -4138,7 +4164,6 @@ function showTourStep(n) {
   const step = tourShown[n], title = $("#tourTitle"), last = n === tourShown.length - 1;
   $("#tourCount").textContent = `${n + 1} / ${tourShown.length}`;
   title.textContent = t(tourKey(step, "title"));
-  if (step.num) title.dataset.num = step.num; else delete title.dataset.num;
   $("#tourText").textContent = t(tourKey(step, "text"));
   $("#tourPrev").hidden = n === 0; $("#tourSkip").hidden = last;
   $("#tourNext").textContent = t(last ? "web.welcome.finish" : "web.welcome.next");
@@ -4847,25 +4872,28 @@ setSide(saved("side") === "0" || (saved("side") === null && window.innerWidth <=
 window.addEventListener("resize", () => {
   if (window.innerWidth <= 560 && !document.body.classList.contains("side-collapsed")) setSide(true);
 });
-/** 대화 단계의 제목(ADR 0129): 카드 대화는 카드에 보이는 제목, 세션 전체 대화는 그 이름. 헤더 지금 칩과 경로 시트의 작업 줄이 같이 쓴다. */
+/** 대화 단계의 제목(ADR 0129): 카드 대화는 카드에 보이는 제목, 세션 전체 대화는 그 이름. 헤더 부제와 계단의 작업 띠가 같이 쓴다. */
 function chatTitle() { return state.focus ? state.focus.card?.querySelector(".event-open")?.textContent || state.focus.label : t("conv.all"); }
 /**
- * 모바일 헤더(ADR 0129): 세션 화면은 로고와 "세션" 제목, 작업과 대화 화면은 위 단계 아이콘 버튼과 지금 칩(경로). 배운 내용은 뒤로 버튼과 제목.
- * 경로의 번호와 이름은 시트가 보이고, 헤더에는 아이콘만 둔다.
+ * 모바일 헤더(ADR 0135): 닫힌 모습은 60px 한 줄로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 한 줄 부제(세션은 프로젝트, 작업은 세션 이름, 대화는 작업 이름), 아래 꺾쇠다.
+ * 제목을 누르면 앞 줄 위에 윗단계 띠가 계단처럼 열린다(openStairs). 배운 내용은 뒤로 버튼과 제목.
  */
+const projectName = () => { const label = current ? levelValueLabel("project", levelKey("project", current), UI) : ""; return String(label).split("/").filter(Boolean).at(-1) || label; };
 function syncMobileHeader() {
-  const titleEl = $("#mobileTitle");
-  const mv = document.body.dataset.mobileView || "sessions";
-  const inReview = view === "review" || mv === "review", inPath = !inReview && (mv === "work" || mv === "chat");
-  $("#mobileHomeBtn").hidden = titleEl.hidden = inPath; $("#mobilePath").hidden = !inPath;
+  const level = $("#mobileLevel"), mv = document.body.dataset.mobileView || "sessions";
+  const inReview = view === "review" || mv === "review", step = inReview ? "review" : mv;
+  $("#mobileHomeBtn").hidden = step === "work" || step === "chat";
   $("#mobileBackBtn").hidden = !inReview;
   $("#mobileSearchBtn").hidden = inReview || mv !== "sessions";
   $("#mobileFavBtn").hidden = !(!inReview && mv === "work" && !$("#favFilter").hidden);
-  if (!inPath) { titleEl.textContent = t(inReview ? "web.review" : "web.pane.sessions"); return; }
-  const chat = mv === "chat", now = $("#pathNow"), title = chat ? chatTitle() : $("#flowSub").textContent || t("web.pane.work");
-  $("#pathWork").hidden = $("#pathWorkSep").hidden = !chat;
-  now.dataset.step = mv; $("#pathNowTitle").textContent = title;
-  now.setAttribute("aria-label", t("web.labeled", { label: t(chat ? "web.pane.chat" : "web.pane.work"), value: title }));
+  const sub = step === "sessions" ? projectName() : step === "work" ? $("#flowSub").textContent : step === "chat" ? chatTitle() : "";
+  level.dataset.step = step;
+  $("#mobileTitle").textContent = t(inReview ? "web.review" : `web.pane.${step}`);
+  $("#mobileSub").textContent = sub;
+  level.disabled = inReview || !current;
+  if (level.disabled) closeStairs(false);
+  level.setAttribute("aria-label", sub ? t("web.labeled", { label: $("#mobileTitle").textContent, value: sub }) : $("#mobileTitle").textContent);
+  level.title = t("web.path.label");
 }
 /** 모바일 작업 화면 카드 목록 맨 끝의 세션 전체 대화 열기(ADR 0129). 목록을 비우면 같이 빠지고 placeHeaderTools 가 다시 붙인다. */
 const flowAllBtn = button(t("conv.all"), () => { if (current) openThread(null); }, "pill flow-all");
@@ -4884,12 +4912,12 @@ function placeHeaderTools() {
   syncMobileHeader(); syncComposer();
 }
 function mobileView(nextView) {
-  $("#mobileMenu").open = false;
+  $("#mobileMenu").open = false; closeStairs(false);
   document.body.dataset.mobileView = nextView;
   placeHeaderTools();
   syncHistory();
 }
-/** 세션 화면으로(배운 내용이 열려 있으면 닫고). 헤더 세션 버튼, 경로 시트의 프로젝트 줄과 세션 줄이 쓴다. */
+/** 세션 화면으로(배운 내용이 열려 있으면 닫고). 헤더 계단의 세션 띠가 쓴다. */
 function showSessions() {
   if (view === "review") showChat();
   mobileView("sessions");
@@ -4914,12 +4942,13 @@ function openMenu() { return document.querySelector("#mobileMenu[open], #explain
 function closeOverlay() {
   const dialog = openDialogs().at(-1), menu = openMenu();
   if (dialog) dialog.close();
+  else if (closeStairs()) { /* 계단을 닫았다. */ }
   else if (!$("#evidencePanel").hidden) closeEvidence();
   else if (menu) menu.open = false;
   else return false;
   return true;
 }
-function canGoUp() { return view === "review" || document.body.dataset.mobileView !== "sessions" || !$("#crumbBack").disabled || openDialogs().length > 0 || !$("#evidencePanel").hidden || Boolean(openMenu()); }
+function canGoUp() { return view === "review" || document.body.dataset.mobileView !== "sessions" || !$("#crumbBack").disabled || openDialogs().length > 0 || !$("#evidencePanel").hidden || Boolean(openMenu()) || !$("#mobileStairs").hidden; }
 let historyHandling = false;
 function syncHistory() {
   if (historyMoving || historyHandling) return;
@@ -4949,49 +4978,42 @@ phoneWidth.addEventListener("change", () => { placeHeaderTools(); syncHistory();
 $("#mobileBackBtn").onclick = () => { if (view === "review") showChat(); };
 $("#mobileFavBtn").onclick = () => setFavOnly(!$("#flow").classList.contains("fav-only"));
 $("#mobileRefresh").onclick = () => { $("#mobileMenu").open = false; $("#refreshBtn").click(); };
-$("#pathSessions").onclick = showSessions;
-$("#pathWork").onclick = () => closeThread();
-// 세션 화면의 현재 세션 카드(모바일은 카드 전체가 버튼)를 누르면 그 세션의 지금 단계(작업, 열린 대화)로 돌아간다. 카드 안 버튼과 팝업은 그 위에 있어 제 일을 한다.
-$("#currentOpen").onclick = () => { if (current) showChat(); };
+// 현재 세션 카드(카드 전체가 버튼)를 누르면 그 세션의 지금 단계(작업, 열린 대화)로 간다. 데스크톱은 목록에서 세션을 고를 때처럼 세션 칸을 접는다. 카드 안 버튼과 팝업은 그 위에 있어 제 일을 한다.
+$("#currentOpen").onclick = () => { if (!current) return; showChat(); foldSideAfterPick(); };
+$("#foldBack").onclick = () => setSide(false);
 
 /**
- * 경로 시트(ADR 0129, 0133): 프로젝트, 세션, 작업, 대화 가운데 지금 단계까지를 나무 모양으로 보인다. 아래 단계일수록 조금씩 들여 쓰고, 펼쳐진 윗단계 줄은 아래 꺾쇠를 단다. 지금 줄은 색으로만 구분하고(aria-current) 누르면 닫기만 한다.
- * 프로젝트 줄과 세션 줄은 세션 화면, 작업 줄은 작업 화면으로 간다. 바깥(어두운 뒤 배경), Esc, 뒤로로 닫히고 닫으면 지금 칩으로 초점이 돌아온다.
+ * 모바일 계단(ADR 0135): 헤더 안 앞 줄 위에 윗단계 띠를 한 장씩(먼 단계가 위) 쌓는다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀어질 때마다 16px 씩 오른쪽으로 밀린다.
+ * 세션 화면은 프로젝트, 작업 화면은 프로젝트와 세션, 대화 화면은 프로젝트, 세션, 작업. 띠를 누르면 그 단계로 간다(프로젝트는 세션 화면의 프로젝트 고르기).
+ * 제목을 다시 누르거나 Esc, 휴대폰 뒤로, 화면 이동으로 닫히고, 닫으면 초점은 제목으로 돌아온다.
  */
-const PATH_ICON = { project: "folder", sessions: "square-terminal", work: "clipboard-list", chat: "message-circle" };
-const pathSheet = $("#pathSheet");
-function openPathSheet() {
-  const chat = document.body.dataset.mobileView === "chat";
-  const project = levelValueLabel("project", current ? levelKey("project", current) : "", UI);
-  const rows = [
-    { step: "project", title: String(project).split("/").filter(Boolean).at(-1) || project, go: showSessions },
-    { step: "sessions", title: $("#flowSub").textContent, go: showSessions },
-    { step: "work", title: chat ? chatTitle() : t("web.path.pick_work"), go: closeThread },
-    ...(chat ? [{ step: "chat", title: t("web.path.ask") }] : []),
-  ];
-  const box = $("#pathRows"); box.replaceChildren();
+const STAIR_ICON = { project: "folder", sessions: "square-terminal", work: "clipboard-list" };
+function openStairs() {
+  const mv = document.body.dataset.mobileView, box = $("#mobileStairs");
+  const rows = [{ step: "project", title: projectName(), go: () => showInList("project", levelKey("project", current)) }];
+  if (mv === "work" || mv === "chat") rows.push({ step: "sessions", title: $("#flowSub").textContent, go: showSessions });
+  if (mv === "chat") rows.push({ step: "work", title: chatTitle(), go: closeThread });
+  box.replaceChildren();
   rows.forEach((row, i) => {
-    const now = i === rows.length - 1;
-    const b = button("", () => { pathSheet.close(); if (!now) row.go(); }, `path-row ${row.step}${now ? " now" : ""}`);
-    if (now) b.setAttribute("aria-current", "step");
-    b.style.setProperty("--lv", i);
-    const ico = el("span", "path-ico"); ico.innerHTML = icon(PATH_ICON[row.step], 18);
-    const head = el("span", "path-step", t(i ? `web.pane.${row.step}` : "session.level.project"));
-    const text = el("span", "path-text"); text.append(head, el("span", "path-title", row.title));
-    b.append(ico, text);
-    if (!now) b.insertAdjacentHTML("beforeend", icon("chevron-down", 16, { cls: "path-go" }));
+    const b = button("", () => { closeStairs(false); row.go(); }, `stair ${row.step}`);
+    b.style.setProperty("--d", rows.length - i);
+    b.innerHTML = icon(STAIR_ICON[row.step], 13);
+    b.append(el("span", "stair-step", t(row.step === "project" ? "session.level.project" : `web.pane.${row.step}`)), el("span", "stair-title", row.title));
+    b.setAttribute("aria-label", t("web.labeled", { label: t(row.step === "project" ? "session.level.project" : `web.pane.${row.step}`), value: row.title }));
     box.append(b);
   });
-  pathSheet.showModal();
-  $("#pathNow").setAttribute("aria-expanded", "true");
+  box.hidden = false; $("#mobileTopBar").classList.add("stairs-open"); $("#mobileLevel").setAttribute("aria-expanded", "true");
+  syncHistory();
 }
-$("#pathNow").onclick = openPathSheet;
-pathSheet.addEventListener("click", (event) => { if (event.target === pathSheet && event.clientY < pathSheet.getBoundingClientRect().top) pathSheet.close(); });
-// 닫으면 초점은 지금 칩으로, 세션 화면으로 옮겨 칩이 숨었으면 헤더 로고로 간다.
-pathSheet.addEventListener("close", () => {
-  $("#pathNow").setAttribute("aria-expanded", "false");
-  ($("#pathNow").offsetParent ? $("#pathNow") : $("#mobileHomeBtn")).focus({ preventScroll: true });
-});
+function closeStairs(focus = true) {
+  const box = $("#mobileStairs");
+  if (box.hidden) return false;
+  box.hidden = true; box.replaceChildren(); $("#mobileTopBar").classList.remove("stairs-open"); $("#mobileLevel").setAttribute("aria-expanded", "false");
+  if (focus && $("#mobileLevel").offsetParent) $("#mobileLevel").focus({ preventScroll: true });
+  syncHistory();
+  return true;
+}
+$("#mobileLevel").onclick = () => { if (!closeStairs()) openStairs(); };
 $("#form").onsubmit = (e) => { e.preventDefault(); submitDraft(); };
 $("#profile").onchange = () => switchProfile($("#profile").value);
 $("#profileNew").onclick = () => {
@@ -5115,6 +5137,7 @@ $("#evidenceClose").onclick = () => closeEvidence();
 window.addEventListener("resize", () => { if (!$("#evidencePanel").hidden) fitEvidenceDrawer(); });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (closeStairs()) return;
   if ($("#mobileMenu")?.open) { $("#mobileMenu").open = false; $("#mobileMenu > summary").focus(); return; }
   if ($("#explainMenu")?.open) { $("#explainMenu").open = false; $("#explainMenu > summary").focus(); return; }
   if ($("#listMenu").open) { $("#listMenu").open = false; $("#listMenu > summary").focus(); return; }

@@ -126,3 +126,4 @@
 - [0132 화면 아이콘은 Lucide, 앱 아이콘은 노란 바탕](docs/decisions/0132-lucide-icons-and-yellow-app-icons.md)
 - [0133 모바일 경로 시트는 나무 모양, 고르면 늘 접고 움직임으로 순서](docs/decisions/0133-mobile-path-tree-and-side-fold-motion.md)
 - [0134 컴퓨터 연결은 화면 전체 과정, 말은 연결로 통일](docs/decisions/0134-connect-screen-as-process.md)
+- [0135 칸 이름 아이콘, 옅은 틴트 깊이, 한 줄 목록 머리, 모바일 헤더 계단](docs/decisions/0135-pane-icons-tinted-depth-one-row-filter-and-header-stairs.md)
