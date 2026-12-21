@@ -15,15 +15,16 @@
   .mobile-front { position:relative; display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; box-sizing:border-box; max-width:100%; height:60px; min-height:60px; padding:0 12px 0 16px; border-top-left-radius:18px; background:var(--surface); border-bottom:1px solid var(--line) }
   /* 띠 면: 라이트는 바탕에 틴트를 먼 띠부터 30, 20, 10%, 뒤 배경 42%. 다크는 바탕에 검정을 먼 띠부터 20, 13, 6%, 뒤 배경 30%. */
   /* 윗단계가 있으면(제목 버튼이 눌리면) 앞 줄은 늘 띠 위에 3px 겹쳐 얹힌다. 닫혀 있을 때는 얇은 띠(.stair-peek), 열면 이름이 적힌 띠. */
-  #mobileTopBar:not(:has(.mobile-level:disabled)) .mobile-front { z-index:1; margin-top:-3px; box-shadow:-4px -4px 10px -2px light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)) }
+  #mobileTopBar:not(:has(.mobile-level:disabled)) .mobile-front { z-index:1; margin-top:-3px; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), -4px -4px 10px -2px light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)) }
+  /* 다크에서는 면 색 차이가 작아 띠와 앞 줄 위 가장자리에 밝은 1px 선을 둔다(ADR 0139). */
   /* 닫힌 겹침(ADR 0137): 윗단계 수만큼 얇은 띠가 4px 씩 보인다(세션 화면 1, 작업 2, 대화 3). 색과 16px 밀림은 열린 띠와 같고, 누르는 자리가 아닌 장식이다. */
   .stair-peek { order:-2; display:flex; flex-direction:column; max-width:100%; padding-top:4px; overflow-x:clip; pointer-events:none }
   .stairs-open .stair-peek, #mobileTopBar:has(.mobile-level:disabled) .stair-peek { display:none }
-  .stair-peek i { --d:1; flex:none; height:7px; margin:0 0 -3px calc(var(--d) * 16px); border-top-left-radius:10px; background:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface) calc(100% - var(--d) * 6.67%), #000)); box-shadow:-3px -3px 8px -2px light-dark(rgb(60 40 120 / .14), rgb(0 0 0 / .45)) }
+  .stair-peek i { --d:1; flex:none; height:7px; margin:0 0 -3px calc(var(--d) * 16px); border-top-left-radius:10px; background:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface) calc(100% - var(--d) * 6.67%), #000)); box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), -3px -3px 8px -2px light-dark(rgb(60 40 120 / .14), rgb(0 0 0 / .45)) }
   .stair-peek i:nth-child(1) { --d:3 } .stair-peek i:nth-child(2) { --d:2 } .stair-peek i:last-child { margin-bottom:0 }
   body:not([data-mobile-view="chat"]) .stair-peek i:nth-child(1), body[data-mobile-view="sessions"] .stair-peek i:nth-child(2) { display:none }
   .mobile-stairs { order:-1; display:flex; flex-direction:column; padding-top:6px; overflow-x:clip }
-  .stair { --face:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface) calc(100% - var(--d) * 6.67%), #000)); position:relative; display:flex; align-items:center; gap:6px; box-sizing:border-box; flex:none; width:100%; height:28px; margin:0 calc(var(--d) * -16px) -3px calc(var(--d) * 16px); padding:0 16px 3px; border:0; border-top-left-radius:14px; background:var(--face); color:var(--ink); font:inherit; font-size:12px; line-height:1; text-align:left; cursor:pointer; box-shadow:-4px -4px 10px -2px light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)) }
+  .stair { --face:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface) calc(100% - var(--d) * 6.67%), #000)); position:relative; display:flex; align-items:center; gap:6px; box-sizing:border-box; flex:none; width:100%; height:28px; margin:0 calc(var(--d) * -16px) -3px calc(var(--d) * 16px); padding:0 16px 3px; border:0; border-top-left-radius:14px; background:var(--face); color:var(--ink); font:inherit; font-size:12px; line-height:1; text-align:left; cursor:pointer; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), -4px -4px 10px -2px light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)) }
   .stair:last-child { margin-bottom:0 }
   .stair > svg { flex:none; width:13px; height:13px; color:var(--ink-soft) }
   .stair-step { flex:none; color:var(--ink-soft) }

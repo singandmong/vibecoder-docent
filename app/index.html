@@ -1043,14 +1043,14 @@
     #chatPane::before { display:none }
     @media (min-width:601px) { #workspace[data-stage="none"] #chatPane::before { display:block } }
   }
-  /* 중간 너비(601~1000px, ADR 0138): 왼쪽 열에 세션 칸이 위, 작업 장이 아래로 겹치고 오른쪽은 대화 장이다. 세션 칸은 접지 않는다. 경계를 위아래로 끌어 작업 장 높이를 정하고 세션 칸은 168px 이상 남긴다. */
+  /* 중간 너비(601~1000px, ADR 0138): 왼쪽 열에 세션 칸이 위, 작업 장이 아래로 겹치고 오른쪽은 대화 장이다. 세션 칸은 접지 않는다. 작업 장은 왼쪽 8px 을 띄워 카드로 보인다. 높이는 안의 카드에 맞추고(--fit-h, fitMidWork), 경계를 위아래로 끌면 그 높이(--work-h)가 이긴다. 세션 칸은 168px 이상 남긴다(ADR 0139). */
   @media (min-width:601px) and (max-width:1000px) {
-    body { --mid-h:clamp(140px, var(--work-h, 46vh), calc(100vh - var(--bar-top) - 168px)) }
+    body { --mid-h:clamp(140px, var(--work-h, var(--fit-h, 46vh)), calc(100vh - var(--bar-top) - 168px)) }
     #sideToggle { display:none }
     body:has(#workspace:not([hidden], [data-stage="none"])) aside { padding-bottom:var(--mid-h) }
     #workspace, #workspace[data-stage="none"] { position:relative; z-index:5; grid-template-rows:minmax(0, 1fr); margin-top:calc(var(--bar-top) + 8px); padding-top:0; border-top-left-radius:14px; background:var(--z3) }
     #chatPane { position:relative; z-index:6; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
-    body #flowPane { position:fixed; z-index:5; left:0; bottom:0; width:var(--side-size, 300px); height:var(--mid-h); border:0; border-top-left-radius:14px; background:var(--z2); box-shadow:0 -14px 28px -6px var(--depth) }
+    body #flowPane { position:fixed; z-index:5; left:8px; bottom:0; width:calc(var(--side-size, 300px) - 8px); height:var(--mid-h); border:0; border-top-left-radius:14px; background:var(--z2); box-shadow:0 -14px 28px -6px var(--depth) }
     body #flowPane:has(> #workResizer:is(:hover, :focus-visible)), #workspace.resizing #flowPane { box-shadow:inset 0 2px 0 var(--accent), 0 -14px 28px -6px var(--depth) }
     #workResizer { top:0 }
   }
@@ -4839,6 +4839,27 @@ $("#workResizer").addEventListener("dblclick", () => {
 if (Number(saved("workHeight")) > 0) document.body.style.setProperty("--work-h", `${Number(saved("workHeight"))}px`);
 setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
 stacked.addEventListener("change", () => { setSide(saved("side") === "0", false); syncWorkResizer(); });
+/**
+ * 중간 너비(ADR 0139): 끌어 정한 높이가 없으면 작업 장 높이를 안의 카드에 맞춘다.
+ * 카드가 적으면 그만큼만 차지하고, 많으면 세션 목록이 쓰고 남은 높이(적어도 화면의 46%)까지 커진다.
+ */
+let fitFrame = 0;
+const contentHeight = (box) => {
+  const last = [...box.children].findLast((c) => c.offsetParent);
+  return last ? last.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop + parseFloat(getComputedStyle(box).paddingBottom) : 0;
+};
+function fitMidWork() {
+  cancelAnimationFrame(fitFrame);
+  fitFrame = requestAnimationFrame(() => {
+    if (!stacked.matches || phoneWidth.matches) return;
+    const pane = $("#flowPane"), flow = $("#flow"), list = $("#sessions");
+    const work = pane.offsetHeight - flow.clientHeight + contentHeight(flow);
+    const side = innerHeight - pane.offsetHeight - list.clientHeight + contentHeight(list);
+    document.body.style.setProperty("--fit-h", `${Math.ceil(Math.min(work, Math.max(innerHeight * .46, innerHeight - side)))}px`);
+  });
+}
+for (const box of [$("#flow"), $("#sessions")]) new MutationObserver(fitMidWork).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
+window.addEventListener("resize", fitMidWork); stacked.addEventListener("change", fitMidWork); fitMidWork();
 window.addEventListener("resize", () => syncWorkResizer());
 /** 세션 목록 너비도 끌어서 조절하고 기기에 기억한다. 접힌 상태에서는 숨긴다. */
 const SIDE_MIN = 220, SIDE_MAX = 480, SIDE_DEFAULT = 300;

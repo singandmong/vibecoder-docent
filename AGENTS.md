@@ -130,3 +130,4 @@
 - [0136 겹친 장, 세션 칸 바탕, 릴레이는 한 컴퓨터에 하나](docs/decisions/0136-stacked-sheets-side-face-and-single-relay-owner.md)
 - [0137 모바일 헤더의 닫힌 겹침](docs/decisions/0137-mobile-header-resting-overlap.md)
 - [0138 중간 너비의 왼쪽 열 겹침, 경로 칩 다음에 현재 세션 칩](docs/decisions/0138-mid-width-side-column-and-path-before-current-chip.md)
+- [0139 다크 테마의 겹침 가장자리 선, 중간 너비 작업 장의 여백과 자동 높이](docs/decisions/0139-dark-stair-edge-and-mid-work-fit.md)
