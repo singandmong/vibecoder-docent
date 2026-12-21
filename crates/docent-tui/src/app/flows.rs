@@ -376,11 +376,13 @@ impl Ui {
         card.set("thread", thread.clone());
         card.set("key", JsValue::str(&key));
         let card = JsValue::Object(card);
+        let kept = self.selected_conversation_thread();
         self.cards.push(card.clone());
         if self.cards.len() > 200 {
             let removed = self.cards.remove(0);
             self.card_keys.remove(&text_of(removed.get("key")));
         }
+        self.restore_conversation_selection(kept);
         self.refresh_card_titles();
         Some(card)
     }
@@ -554,7 +556,9 @@ impl Ui {
                     self.favorites = favorites.as_ref().and_then(JsValue::as_array).cloned();
                     match rows {
                         Ok(rows) => {
+                            let kept = self.selected_conversation_thread();
                             self.history = Rc::new(array_or_empty(&rows));
+                            self.restore_conversation_selection(kept);
                             self.after_history_loaded();
                         }
                         Err(error) => self.fail_notice(&trf("tui.notice.history_failed", &[("error", &error)])),
@@ -577,7 +581,9 @@ impl Ui {
                 }
                 match rows {
                     Ok(rows) => {
+                        let kept = self.selected_conversation_thread();
                         self.history = Rc::new(array_or_empty(&rows));
+                        self.restore_conversation_selection(kept);
                         if self.notice == tr("tui.notice.loading_history") {
                             self.notice.clear();
                         }

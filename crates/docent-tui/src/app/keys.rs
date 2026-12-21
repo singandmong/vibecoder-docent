@@ -54,20 +54,20 @@ impl Ui {
         self.schedule_render();
     }
 
-    fn visible_count(&self) -> usize {
-        self.picker.as_ref().map_or(0, |picker| self.pick_items(picker.kind).visible(&picker.query.text).len())
-    }
-
     fn move_picker(&mut self, delta: i64) {
-        let count = self.visible_count() as i64;
+        let Some(picker) = self.picker.clone() else { return };
+        let list = self.pick_items(picker.kind);
+        let shown = list.visible(&picker.query.text);
+        let count = shown.len() as i64;
         if count == 0 {
             return;
         }
-        let Some(picker) = self.picker.as_mut() else { return };
-        picker.touched = true;
-        let next = picker.index as i64 + delta;
-        // 한 칸씩은 끝에서 반대편으로, 쪽 단위는 끝에서 멈춘다.
-        picker.index = if delta.abs() == 1 { (next + count).rem_euclid(count) } else { next.clamp(0, count - 1) } as usize;
+        let next = self.resolved_picker_index(&picker, &list, &shown) as i64 + delta;
+        if let Some(open) = self.picker.as_mut() {
+            open.touched = true;
+            // 한 칸씩은 끝에서 반대편으로, 쪽 단위는 끝에서 멈춘다.
+            open.index = if delta.abs() == 1 { (next + count).rem_euclid(count) } else { next.clamp(0, count - 1) } as usize;
+        }
         self.schedule_render();
     }
 
@@ -75,7 +75,8 @@ impl Ui {
         let Some(picker) = self.picker.clone() else { return };
         let list = self.pick_items(picker.kind);
         let shown = list.visible(&picker.query.text);
-        let Some(&at) = shown.get(picker.index.min(shown.len().saturating_sub(1))) else {
+        let index = self.resolved_picker_index(&picker, &list, &shown);
+        let Some(&at) = shown.get(index) else {
             self.fail_notice(tr("tui.notice.nothing_to_choose"));
             return;
         };
@@ -147,7 +148,8 @@ impl Ui {
                 Key::CtrlF => {
                     let list = self.pick_items(picker.kind);
                     let shown = list.visible(&picker.query.text);
-                    if let Some(option) = shown.get(picker.index).and_then(|&i| list.meta[i].option.clone()) {
+                    let index = self.resolved_picker_index(picker, &list, &shown);
+                    if let Some(option) = shown.get(index).and_then(|&i| list.meta[i].option.clone()) {
                         self.toggle_favorite(text_of(option.get("thread")), super::flows::focus_from(option.get("focus")));
                     }
                 }
@@ -623,13 +625,17 @@ impl Ui {
     }
 
     fn step_picker(&mut self, delta: i64) {
-        let count = self.visible_count() as i64;
+        let Some(picker) = self.picker.clone() else { return };
+        let list = self.pick_items(picker.kind);
+        let shown = list.visible(&picker.query.text);
+        let count = shown.len() as i64;
         if count == 0 {
             return;
         }
-        if let Some(picker) = self.picker.as_mut() {
-            picker.touched = true;
-            picker.index = (picker.index as i64 + delta).clamp(0, count - 1) as usize;
+        let current = self.resolved_picker_index(&picker, &list, &shown) as i64;
+        if let Some(open) = self.picker.as_mut() {
+            open.touched = true;
+            open.index = (current + delta).clamp(0, count - 1) as usize;
         }
         self.schedule_render();
     }

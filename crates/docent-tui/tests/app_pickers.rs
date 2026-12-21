@@ -139,3 +139,22 @@ async fn the_session_picker_starts_on_the_session_of_the_current_folder() {
     let at = ui.rows().iter().position(|row| row.contains('→')).expect("고른 줄");
     assert!(ui.rows()[at + 1].contains("이 폴더 세션"), "{}", ui.screen());
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn conversation_picker_keeps_the_highlighted_thread_when_history_reorders_while_open() {
+    let f = Fixture::new().await;
+    f.ask("a-one", "A 첫 질문", Some(("대화 A", "A 질문 대상"))).await;
+    f.ask("b-one", "B 첫 질문", Some(("대화 B", "B 질문 대상"))).await;
+    let ui = Term::open(&f.url, Stage::Thread).await;
+    ui.key("\u{14}").await;
+    ui.key("\u{1b}[B").await;
+    assert!(ui.selected_row().contains("대화 B"), "{}", ui.screen());
+
+    // 선택창이 열려 있는 동안 다른 대화에 새 문답이 저장돼 목록 순서가 바뀌어도 가리키던 대화를 유지한다.
+    f.ask("a-two", "A 새 질문", Some(("대화 A", "A 질문 대상"))).await;
+    until("대화 A 가 대화 B 위로 올라옴", || matches!((ui.row_of("대화 A"), ui.row_of("대화 B")), (Some(a), Some(b)) if a < b)).await;
+    assert!(ui.selected_row().contains("대화 B"), "목록이 재배치돼도 고른 대화가 바뀌지 않아야 해요\n{}", ui.screen());
+    ui.key("\r").await;
+    assert!(!ui.screen().contains("대화 선택"), "{}", ui.screen());
+    assert!(ui.screen().contains("B 첫 질문") && !ui.screen().contains("A 새 질문"), "{}", ui.screen());
+}

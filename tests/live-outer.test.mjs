@@ -196,7 +196,7 @@ test("late subscribers receive past events and hello for both profile and profil
 
 test("pre-explanation stays queued and finishes even after the SSE connection closes", async (t) => {
 	const f = await fixture(t);
-	await f.control({ slowExplanation: 400 });
+	await f.control({ holdExplanation: true });
 
 	const sub = await openLive(f.address, `id=${encodeURIComponent(f.sessionId)}&profileId=default`);
 	await sub.nextEvent((ev) => ev.kind === "hello");
@@ -204,7 +204,7 @@ test("pre-explanation stays queued and finishes even after the SSE connection cl
 	sub.close();
 	await delay(50);
 
-	// SSE 가 닫힌 뒤 두 질문을 이어서 쓰면 하나는 실행 중, 나머지 하나는 미리 설명 대기열에 남는다.
+	// SSE 가 닫힌 뒤 두 질문을 이어서 쓰면 하나는 실행 중(게이트에 묶임), 나머지 하나는 미리 설명 대기열에 남는다.
 	await f.appendSession(askQuestionEntry("auto1", "닫힌 뒤 첫 번째 질문인가요?", "2026-01-01T00:02:00Z"));
 	await f.appendSession(askQuestionEntry("auto2", "닫힌 뒤 두 번째 질문인가요?", "2026-01-01T00:02:01Z"));
 
@@ -215,8 +215,8 @@ test("pre-explanation stays queued and finishes even after the SSE connection cl
 	const jobs = (await f.api(`/api/jobs?id=${encodeURIComponent(f.sessionId)}&profileId=default`)).body;
 	assert.ok(jobs.some((job) => job.auto === true && job.stage === "queued"), `expected a queued auto job, got ${JSON.stringify(jobs)}`);
 
-	// 남은 설명을 빠르게 끝내고 기록 저장까지 확인한다.
-	await f.control({});
+	// 첫 설명을 풀어 두 미리 설명이 모두 저장되는지 확인한다.
+	await f.release();
 	await until(async () => (await f.api(`/api/history?id=${encodeURIComponent(f.sessionId)}&profileId=default`)).body.length === 2, 10_000);
 	const rows = (await f.api(`/api/history?id=${encodeURIComponent(f.sessionId)}&profileId=default`)).body;
 	assert.ok(rows.every((row) => row.auto === true));

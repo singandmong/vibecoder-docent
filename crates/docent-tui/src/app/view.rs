@@ -520,11 +520,7 @@ impl Ui {
         let list = self.pick_items(picker.kind);
         let shown = list.visible(&picker.query.text);
         let items: Vec<&crate::select::SelectItem> = shown.iter().map(|&i| &list.select[i]).collect();
-        let mut index = picker.index;
-        if !picker.touched {
-            index = self.default_index(&picker, &list, &shown);
-        }
-        index = index.min(items.len().saturating_sub(1));
+        let index = self.resolved_picker_index(&picker, &list, &shown);
         let hint = if width < 72 { tr("tui.picker.hint_short").to_string() } else { trf("tui.picker.hint", &[("keys", spec.keys)]) };
         let detail = self.picker_detail(picker.kind);
         let view = render_selector(&SelectorView { theme: &self.theme, width, lines, title: spec.title, detail: &detail, query: &picker.query, placeholder: spec.placeholder, items: &items, total: list.select.len(), index, start: picker.start, hint: &hint, empty: spec.empty });
@@ -650,5 +646,6 @@ impl Ui {
         self.painted_size = size;
         self.painted_rows = shown;
         self.painted_cursor = cursor;
+        self.mark_input_painted();
     }
 }

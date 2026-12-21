@@ -759,6 +759,34 @@ impl Ui {
         }
     }
 
+    /// 열려 있는 선택창의 현재 순번. 아직 사용자가 움직이지 않았으면 첫 그리기 전이어도 기본 항목 순번을 쓴다.
+    pub(super) fn resolved_picker_index(&self, picker: &super::Picker, list: &PickList, shown: &[usize]) -> usize {
+        let index = if picker.touched { picker.index } else { self.default_index(picker, list, shown) };
+        index.min(shown.len().saturating_sub(1))
+    }
+
+    /// 대화 선택창이 열려 있고 사용자가 고른 항목이 있으면 그 스레드 id 를 기억한다.
+    pub(super) fn selected_conversation_thread(&self) -> Option<String> {
+        let picker = self.picker.as_ref().filter(|p| p.kind == PickerKind::Conversations && p.touched)?;
+        let list = self.pick_items(PickerKind::Conversations);
+        let shown = list.visible(&picker.query.text);
+        let &at = shown.get(picker.index.min(shown.len().saturating_sub(1)))?;
+        list.meta[at].option.as_ref().map(|o| text_of(o.get("thread")))
+    }
+
+    /// 기록이나 카드가 바뀌어 대화 목록 순서가 달라져도 사용자가 가리키던 대화를 계속 가리키게 한다.
+    pub(super) fn restore_conversation_selection(&mut self, thread: Option<String>) {
+        let Some(thread) = thread else { return };
+        let Some(picker) = self.picker.as_ref().filter(|p| p.kind == PickerKind::Conversations && p.touched) else { return };
+        let list = self.pick_items(PickerKind::Conversations);
+        let shown = list.visible(&picker.query.text);
+        if let Some(pos) = shown.iter().position(|&i| list.meta[i].option.as_ref().is_some_and(|o| text_of(o.get("thread")) == thread))
+            && let Some(open) = self.picker.as_mut()
+        {
+            open.index = pos;
+        }
+    }
+
     // --- 명령 목록 ---
     /// 한글 이름은 모든 언어에서 받고, 이름표에는 ko 일 때만 함께 보인다.
     fn command(ko: &'static str, en: &'static str, aliases: &'static str, description: impl Into<String>, run: Cmd) -> Command {

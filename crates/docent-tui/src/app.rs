@@ -17,6 +17,7 @@ mod view;
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -79,6 +80,8 @@ pub struct Options {
     pub cwd: String,
     /// 터미널을 되돌리는 값(`Tty`). 화면을 지운 직후, Herdr 에 끝을 알리기 전에 버린다. 오류와 패닉에서도 버려진다.
     pub terminal_guard: Option<Box<dyn Send>>,
+    /// 처리하고 화면에 반영한 입력 조각 순번(`input` 채널에서 받은 개수). 시험이 배경 프레임과 입력 반영을 구분할 때 쓴다.
+    pub input_painted: Option<Arc<AtomicU64>>,
 }
 
 impl Options {
@@ -97,6 +100,7 @@ impl Options {
             now_ms: Arc::new(unix_ms),
             cwd: std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
             terminal_guard: None,
+            input_painted: None,
         }
     }
 }
@@ -377,6 +381,8 @@ pub(crate) struct Ui {
 
     // 시간 맞추기
     input: TerminalInput,
+    input_seq: u64,
+    input_painted: Option<Arc<AtomicU64>>,
     render_at: Option<Instant>,
     last_render: Option<Instant>,
     escape_at: Option<Instant>,
@@ -514,6 +520,15 @@ impl Ui {
         }
     }
 
+    pub(super) fn mark_input_painted(&self) {
+        if let Some(counter) = &self.input_painted
+            && !self.input.waiting()
+            && self.render_at.is_none()
+        {
+            counter.store(self.input_seq, Ordering::Release);
+        }
+    }
+
     // --- 끝내기 ---
     fn exit(&mut self) {
         if !self.running {
@@ -525,6 +540,7 @@ impl Ui {
         self.client.close();
         self.input.close();
         self.restore_terminal();
+        self.mark_input_painted();
     }
 
     fn restore_terminal(&mut self) {
@@ -570,10 +586,12 @@ impl Ui {
 
     // --- 입력 ---
     fn on_input(&mut self, bytes: &[u8]) {
+        self.input_seq += 1;
         // 새 글이 오면 기다리던 ESC 타이머는 끝난 것이다. 아직 기다릴 일이 남았으면 dispatch 가 다시 건다.
         self.escape_at = None;
         let events = self.input.feed_bytes(bytes);
         self.dispatch(events);
+        self.mark_input_painted();
     }
 
     fn dispatch(&mut self, events: Vec<Event>) {
@@ -595,6 +613,7 @@ impl Ui {
         self.escape_at = None;
         let events = self.input.flush_timeout();
         self.dispatch(events);
+        self.mark_input_painted();
     }
 
     fn on_signal(&mut self, signal: Signal) {
@@ -632,7 +651,7 @@ impl Drop for Ui {
 /// 화면 전체를 돌린다. 서버 연결을 확인한 뒤 입력이 끝나거나 종료할 때까지 돈다.
 /// 이 future 는 `Send` 가 아니므로 `block_on` 이나 `LocalSet` 에서 돌린다.
 pub async fn run_terminal(options: Options) -> Result<Outcome, String> {
-    let Options { base_url, initial_session, input, output, size, signals, env, copy, herdr, now_ms, cwd, terminal_guard } = options;
+    let Options { base_url, initial_session, input, output, size, signals, env, copy, herdr, now_ms, cwd, terminal_guard, input_painted } = options;
     let theme = Rc::new(Theme::new(&env));
     let symbols = status_symbols(&env);
     let api = Arc::new(HttpTransport::new(&base_url).map_err(|e| e.message)?);
@@ -748,6 +767,8 @@ pub async fn run_terminal(options: Options) -> Result<Outcome, String> {
         painted_cursor: String::new(),
         terminal_restored: false,
         input: TerminalInput::new(),
+        input_seq: 0,
+        input_painted,
         render_at: None,
         last_render: None,
         escape_at: None,
