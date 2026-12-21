@@ -3,8 +3,8 @@
 #connectionNotice { position:fixed; z-index:40; bottom:env(safe-area-inset-bottom, 0px); left:0; right:0; margin:0; padding:10px 16px; background:var(--soft); color:var(--ink); text-align:center; font-size:13px }
 @media (max-width:760px) {
   html { height:100%; overflow:hidden }
-  /* --stair-back 은 헤더 앞 줄 뒤에 깔린 면이다(라이트는 바탕에 틴트 42%, 다크는 검정 30%). 닫혀 있을 때도 앞 줄의 둥근 왼쪽 위 모서리와 노치 자리에 보여서, 띠가 쌓일 때 면이 바뀌지 않는다. */
-  body, body.side-collapsed { --stair-back:light-dark(color-mix(in srgb, var(--surface), var(--tint) 42%), color-mix(in srgb, var(--surface) 70%, #000)); height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; background:var(--stair-back); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
+  /* --stair-back 은 헤더 앞 줄 뒤에 깔린 면이다(라이트는 면에 틴트 42%, 다크는 테마 바탕 --bg. 검정을 섞지 않는다, ADR 0144). 닫혀 있을 때도 앞 줄의 둥근 왼쪽 위 모서리와 노치 자리에 보여서, 띠가 쌓일 때 면이 바뀌지 않는다. */
+  body, body.side-collapsed { --stair-back:light-dark(color-mix(in srgb, var(--surface), var(--tint) 42%), var(--bg)); height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; background:var(--stair-back); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
 
   /* 1. 상단 모바일 헤더(ADR 0135): 닫힌 모습은 60px 한 줄(.mobile-front)로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 부제, 아래 꺾쇠, 우측은 즐겨찾기, 검색, 메뉴.
      제목을 누르면 앞 줄 위에 윗단계 띠(#mobileStairs)가 계단처럼 쌓인다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀수록 16px 씩 오른쪽으로 밀려 오른쪽 끝은 띠 묶음 밖에서 잘린다.
@@ -13,18 +13,18 @@
   /* 앞 줄은 닫혀 있을 때도 왼쪽 위가 18px 둥글다. 띠가 쌓여도 모양이 그대로라 움직임이 이어진다.
      max-width 가 없으면 긴 부제가 앞 줄을 화면보다 넓혀 더보기 버튼이 밖으로 밀린다(헤더가 넘침을 자르지 않으므로). */
   .mobile-front { position:relative; display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; box-sizing:border-box; max-width:100%; height:60px; min-height:60px; padding:0 12px 0 16px; border-top-left-radius:18px; background:var(--surface); border-bottom:1px solid var(--line) }
-  /* 띠 면: 라이트는 바탕에 틴트를 먼 띠부터 30, 20, 10%, 뒤 배경 42%. 다크는 바탕에 검정을 먼 띠부터 20, 13, 6%, 뒤 배경 30%. */
+  /* 띠 면: 라이트는 면에 틴트를 먼 띠부터 30, 20, 10%, 뒤 배경 42%. 다크는 면(--surface)에서 바탕(--bg)으로 먼 띠부터 75, 50, 25% 내려가고 뒤 배경이 바탕이다. */
   /* 윗단계가 있으면(제목 버튼이 눌리면) 앞 줄은 늘 띠 위에 3px 겹쳐 얹힌다. 닫혀 있을 때는 얇은 띠(.stair-peek), 열면 이름이 적힌 띠. */
-  #mobileTopBar:not(:has(.mobile-level:disabled)) .mobile-front { z-index:1; margin-top:-3px; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), -4px -4px 10px -2px light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)) }
+  #mobileTopBar:not(:has(.mobile-level:disabled)) .mobile-front { z-index:1; margin-top:-3px; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -4px -4px 10px -2px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .28)) }
   /* 다크에서는 면 색 차이가 작아 띠와 앞 줄 위 가장자리에 밝은 1px 선을 둔다(ADR 0139). */
   /* 닫힌 겹침(ADR 0137): 윗단계 수만큼 얇은 띠가 4px 씩 보인다(세션 화면 1, 작업 2, 대화 3). 색과 16px 밀림은 열린 띠와 같고, 누르는 자리가 아닌 장식이다. */
   .stair-peek { order:-2; display:flex; flex-direction:column; max-width:100%; padding-top:4px; overflow-x:clip; pointer-events:none }
   .stairs-open .stair-peek, #mobileTopBar:has(.mobile-level:disabled) .stair-peek { display:none }
-  .stair-peek i { --d:1; flex:none; height:7px; margin:0 0 -3px calc(var(--d) * 16px); border-top-left-radius:10px; background:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface) calc(100% - var(--d) * 6.67%), #000)); box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), -3px -3px 8px -2px light-dark(rgb(60 40 120 / .14), rgb(0 0 0 / .45)) }
+  .stair-peek i { --d:1; flex:none; height:7px; margin:0 0 -3px calc(var(--d) * 16px); border-top-left-radius:10px; background:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface), var(--bg) calc(var(--d) * 25%))); box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -3px -3px 8px -2px light-dark(rgb(0 0 0 / .09), rgb(0 0 0 / .25)) }
   .stair-peek i:nth-child(1) { --d:3 } .stair-peek i:nth-child(2) { --d:2 } .stair-peek i:last-child { margin-bottom:0 }
   body:not([data-mobile-view="chat"]) .stair-peek i:nth-child(1), body[data-mobile-view="sessions"] .stair-peek i:nth-child(2) { display:none }
   .mobile-stairs { order:-1; display:flex; flex-direction:column; padding-top:6px; overflow-x:clip }
-  .stair { --face:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface) calc(100% - var(--d) * 6.67%), #000)); position:relative; display:flex; align-items:center; gap:6px; box-sizing:border-box; flex:none; width:100%; height:36px; margin:0 calc(var(--d) * -16px) -3px calc(var(--d) * 16px); padding:0 16px 3px; border:0; border-top-left-radius:14px; background:var(--face); color:var(--ink); font:inherit; font-size:12px; line-height:1; text-align:left; cursor:pointer; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .22)), -4px -4px 10px -2px light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)) }
+  .stair { --face:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface), var(--bg) calc(var(--d) * 25%))); position:relative; display:flex; align-items:center; gap:6px; box-sizing:border-box; flex:none; width:100%; height:36px; margin:0 calc(var(--d) * -16px) -3px calc(var(--d) * 16px); padding:0 16px 3px; border:0; border-top-left-radius:14px; background:var(--face); color:var(--ink); font:inherit; font-size:12px; line-height:1; text-align:left; cursor:pointer; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -4px -4px 10px -2px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .28)) }
   .stair:last-child { margin-bottom:0 }
   .stair > svg { flex:none; width:13px; height:13px; color:var(--ink-soft) }
   .stair-step { flex:none; color:var(--ink-soft) }

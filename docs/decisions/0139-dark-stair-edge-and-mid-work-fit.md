@@ -1,7 +1,7 @@
 # 0139: 다크 테마의 겹침 가장자리 선, 중간 너비 작업 장의 여백과 자동 높이
 
 Date: 2026-12-21
-Status: Accepted, 구현됨(2026-12-21)
+Status: Accepted, 구현됨(2026-12-21). 일부 대체됨: 다크 가장자리 선의 진하기는 ADR 0144 가 바꿨다.
 
 [0137](0137-mobile-header-resting-overlap.md)과 [0138](0138-mid-width-side-column-and-path-before-current-chip.md) 결정 1, 3을 보탠다.
 

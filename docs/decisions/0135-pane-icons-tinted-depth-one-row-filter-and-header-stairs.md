@@ -1,7 +1,7 @@
 # 0135: 칸 이름 아이콘, 옅은 틴트 깊이, 한 줄 목록 머리, 카드 머리 경로, 모바일 헤더 계단
 
 Date: 2026-12-21
-Status: Accepted, 구현됨(2026-12-21)
+Status: Accepted, 구현됨(2026-12-21). 일부 대체됨: 깊이 토큰의 식은 ADR 0144 가 바꿨다.
 
 [0129](0129-step-names-path-sheet-and-steps-guide.md)와 [0130](0130-step-badges-screen-tour-and-quiet-chips.md)의 칸 번호 배지, 모바일 헤더 경로(위 단계 아이콘 버튼과 지금 칩), [0133](0133-mobile-path-tree-and-side-fold-motion.md)의 모바일 경로 시트를 대체한다. 고르면 세션 칸을 접는 규칙과 접고 펴는 움직임(0133)은 그대로다.
 

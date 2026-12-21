@@ -134,3 +134,4 @@
 - [0140 761~1000px 의 접힌 좌우 배치, 앱 창의 모바일 화면, 화면 다듬기](docs/decisions/0140-band-layout-phone-size-app-and-polish.md)
 - [0141 중간 너비 배치를 없애고 760px 이하는 모바일 화면](docs/decisions/0141-drop-mid-layout-mobile-under-761.md)
 - [0142 컴퓨터 화면의 맨 위 띠와 로고를 없앤다](docs/decisions/0142-no-top-band-no-desktop-logo.md)
+- [0144 색 테마 3종(그레이, 보라, 파랑)과 어두운 화면의 대비](docs/decisions/0144-three-palettes-and-dark-contrast.md)

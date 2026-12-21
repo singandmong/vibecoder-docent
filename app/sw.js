@@ -1,7 +1,7 @@
 // Only the public offline page is cached. Transcripts, API responses and the
 // application document remain network-only so no personal record enters CacheStorage.
-// v3: offline.html holds all three languages (ADR 0095).
-const CACHE = "docent-offline-v3";
+// v3: offline.html holds all three languages (ADR 0095). v4: gray palette and a dark offline page (ADR 0144).
+const CACHE = "docent-offline-v4";
 const OFFLINE = "/offline.html";
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE)).then(() => self.skipWaiting()));
