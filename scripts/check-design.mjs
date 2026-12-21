@@ -244,6 +244,8 @@ async function layoutMeasure(side) {
 	const tap = (s) => { const el = $(s); if (!el?.offsetParent) throw new Error(`보이지 않는 버튼을 누르려 함: ${s}`); el.click(); };
 	// 세션 화면은 헤더 제목을 눌러 연 계단의 세션 띠로 간다(ADR 0135).
 	if (mobile && document.body.dataset.mobileView !== "sessions") { tap("#mobileLevel"); tap("#mobileStairs .stair.sessions"); }
+	// 761~1000px 은 세션 칸이 접힌 채로 열린다(ADR 0140). 사이드바와 팝오버는 편 뒤에 잰다.
+	if (!mobile && document.body.classList.contains("side-collapsed")) { $("#sideToggle").click(); await wait(450); }
 	if (side) {
 		out.sidebar = [];
 		document.body.style.setProperty("--side-size", "220px");
@@ -621,7 +623,7 @@ async function main() {
 						const look = () => {
 							const rows = [...stairs.querySelectorAll(".stair")], n = rows.length;
 							const strips = rows.map((r) => ({ step: r.classList[1], x: Math.round(rect(r).left), width: Math.round(rect(r).width), height: Math.round(rect(r).height) }));
-							const rowsOk = rows.every((r, i) => { const s = strips[i], next = rows[i + 1] ?? front; return s.x === (n - i) * 16 && s.width === innerWidth && s.height === 28 && getComputedStyle(r).fontSize === "12px" && Math.round(rect(r.querySelector("svg")).width) === 13 && Math.round(rect(r).bottom - rect(next).top) === 3 && getComputedStyle(r).borderTopLeftRadius === "14px" && r.querySelector(".stair-title").textContent.trim() !== ""; })
+							const rowsOk = rows.every((r, i) => { const s = strips[i], next = rows[i + 1] ?? front; return s.x === (n - i) * 16 && s.width === innerWidth && s.height === 36 && getComputedStyle(r).fontSize === "12px" && Math.round(rect(r.querySelector("svg")).width) === 13 && Math.round(rect(r).bottom - rect(next).top) === 3 && getComputedStyle(r).borderTopLeftRadius === "14px" && r.querySelector(".stair-title").textContent.trim() !== ""; })
 								&& getComputedStyle(front).borderTopLeftRadius === "18px" && !$("#mobileSub").getBoundingClientRect().width && rect(stairs).bottom <= rect(front).top + 3.5;
 							// 띠가 쌓인 채로 더보기 메뉴를 열어도 메뉴 항목이 헤더에 잘리지 않고 눌린다(1.9.5 에서 헤더의 overflow:hidden 이 메뉴를 가렸다).
 							const menu = $("#mobileMenu"); menu.open = true;

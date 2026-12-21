@@ -131,3 +131,4 @@
 - [0137 모바일 헤더의 닫힌 겹침](docs/decisions/0137-mobile-header-resting-overlap.md)
 - [0138 중간 너비의 왼쪽 열 겹침, 경로 칩 다음에 현재 세션 칩](docs/decisions/0138-mid-width-side-column-and-path-before-current-chip.md)
 - [0139 다크 테마의 겹침 가장자리 선, 중간 너비 작업 장의 여백과 자동 높이](docs/decisions/0139-dark-stair-edge-and-mid-work-fit.md)
+- [0140 761~1000px 의 접힌 좌우 배치, 앱 창의 모바일 화면, 화면 다듬기](docs/decisions/0140-band-layout-phone-size-app-and-polish.md)

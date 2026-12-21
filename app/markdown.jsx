@@ -37,6 +37,13 @@ function docentProse({ names = [] } = {}) {
         }
       }
       if (!node.children) return;
+      // 글에 적힌 <img> 태그는 그리지 않는다. Markdown 그림과 같은 "그림: 설명" 안내로 바꾼다(태그가 글자 그대로 보이지 않게).
+      node.children = node.children.flatMap((child) => {
+        if (child.type !== "html" && child.type !== "text") return [child];
+        const parts = child.value.split(/(<img\b[^>]*>)/i);
+        if (parts.length === 1) return [child];
+        return parts.filter(Boolean).map((part) => /^<img\b/i.test(part) ? { type: "image", url: "", alt: /\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(part)?.slice(1).find((v) => v != null) ?? "" } : { ...child, value: part });
+      });
       node.children = node.children.flatMap((child) => {
         if (child.type !== "text" || !names.length) { visit(child); return [child]; }
         const text = child.value, lower = text.toLowerCase(), parts = [];

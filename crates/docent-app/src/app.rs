@@ -317,7 +317,7 @@ fn open_window(app: &AppHandle, url: Url) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
         .title(title())
         .inner_size(1440.0, 960.0)
-        .min_inner_size(940.0, 620.0)
+        .min_inner_size(360.0, 560.0)
         // wry(macOS)는 `target=_blank` 에서 이 판정을 `on_new_window` 보다 먼저 부른다. 거절해도 https 는 여기서 브라우저로 넘겨야 열린다.
         .on_navigation(move |url| match policy::navigation(&nav_base, url) {
             Nav::Allow => true,
