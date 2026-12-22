@@ -130,7 +130,7 @@
   h1, h2, h3, h4, h5, h6, b, strong, th { font-weight:600 }
   aside { background:var(--surface); overflow:auto }
   :root { --bar-sub:56px }
-  /* 화면 로고(ADR 0117): 원(circle)만으로 된 점 글꼴 D 마크(14.4px). 휴대폰 헤더와 연결 화면에 있다. 컴퓨터 화면에는 로고가 없다(ADR 0142). 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
+  /* 화면 로고(ADR 0117): 원(circle)만으로 된 점 글꼴 D 마크(14.4px). 휴대폰 헤더, 연결 화면, 컴퓨터 화면의 세션 칸 왼쪽 아래(ADR 0147)에 있다. 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
   .logo { display:block; flex:none; width:11.4px; height:14.4px; color:light-dark(var(--ink), var(--accent)) }
   .brand { position:relative; display:flex; align-items:center; gap:10px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
@@ -660,12 +660,17 @@
     .q { max-width:95% }
   }
   aside { display:flex; flex-direction:column; overflow:hidden }
-  /* 세션 칸 맨 아래 줄(ADR 0145): 접기와 처음으로. 버전과 GitHub 는 설정창 일반 탭에 있다. 접힌 띠에서는 글 없이 아이콘 둘이 세로로 선다. */
+  /* 세션 칸 맨 아래 줄(ADR 0147): 왼쪽 끝에 로고(처음으로), 오른쪽 끝에 설정과 접기. 버전과 GitHub 는 설정창 일반 탭에 있다. 접힌 띠에서는 로고가 맨 아래에 남고 그 위로 설정, 접기가 선다. */
   .side-foot { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:10px 16px; border-top:1px solid var(--line) }
-  /* 접기와 처음으로는 아이콘만 있는 버튼이고 이름은 도움말 말풍선이 위로 보인다. */
-  .side-foot .icon-btn[data-tip]:is(:hover, :focus-visible)::after { top:auto; right:auto; bottom:calc(100% + 6px); left:0 }
+  /* 아이콘만 있는 버튼이고 이름은 도움말 말풍선이 위로 보인다. */
+  .side-foot .icon-btn[data-tip]:is(:hover, :focus-visible)::after { top:auto; bottom:calc(100% + 6px) }
+  .side-foot .foot-home[data-tip]:is(:hover, :focus-visible)::after { right:auto; left:0 }
+  /* 로고는 면 없이 그림만 두고 그림의 왼쪽 끝을 카드 왼쪽 선(16px)에 맞춘다. 로고의 여백은 그림을 정수 픽셀에 놓는다(ADR 0113). */
+  .side-foot .foot-home { margin:0 auto 0 -10px } .side-foot .foot-home:not(:hover) { background:none; box-shadow:none }
+  .side-foot .foot-home .logo { width:11.4px; height:14.4px; margin:.4px .6px 0 0 }
+  body.side-collapsed .side-foot .foot-home { margin:0 }
   .side-foot .control { flex:1 0 100%; order:-1 }
-  body.side-collapsed .side-foot { flex-direction:column; flex-wrap:nowrap; margin-top:auto; padding:12px 0; border-top:0 }
+  body.side-collapsed .side-foot { flex-direction:column-reverse; flex-wrap:nowrap; margin-top:auto; padding:12px 0; border-top:0 }
   body.side-collapsed .side-foot .control { display:none }
   .filter-row, .search-row { flex:0 0 auto }
   /* 펼침 카드나 긴 설명으로 목록이 길어져 스크롤바가 생겨도 카드 폭이 변하지 않게 스크롤바 자리를 늘 잡아 둔다. 겹침형 스크롤바(macOS 기본, 모바일)에서는 자리를 차지하지 않는다.
@@ -1114,7 +1119,6 @@
     <span class="aside-tools">
       <button id="searchToggle" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-keyshortcuts="/" aria-label="{{t:web.sessions.search}}" data-tip="{{t:web.sessions.search}}"><i data-icon="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
       <button id="reviewBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="review" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-icon="book-open" data-size="16"></i></button>
-      <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-icon="settings" data-size="16"></i></button>
     </span>
   </div>
   <div class="search-row">
@@ -1161,8 +1165,9 @@
     <div id="sessionBody"></div>
   </div>
   <footer class="side-foot">
+    <button id="sideHome" class="icon-btn foot-btn foot-home" type="button" aria-label="{{t:web.side.home}}" data-tip="{{t:web.side.home}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
+    <button id="settingsBtn" class="icon-btn foot-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-icon="settings" data-size="16"></i></button>
     <button id="sideToggle" class="icon-btn foot-btn" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="15"></i></button>
-    <button id="sideHome" class="icon-btn foot-btn" type="button" aria-label="{{t:web.side.home}}" data-tip="{{t:web.side.home}}"><i data-icon="house" data-size="15"></i></button>
     <button id="reloadNew" class="control" type="button" hidden>{{t:settings.update.apply}}</button>
     <button id="reloadLang" class="control" type="button" hidden>{{t:web.language.changed}}</button>
   </footer>
@@ -5358,7 +5363,7 @@ function foldSideAfterPick() {
   if (inSide) $("#sideToggle").focus({ preventScroll: true });
 }
 $("#sideToggle").onclick = () => setSide(!document.body.classList.contains("side-collapsed"));
-/** 처음으로(ADR 0145): 열린 대화와 검색을 닫고 세션 칸을 펴 목록의 첫 단계로 간다. 고른 세션은 그대로 둔다. */
+/** 로고, 처음으로(ADR 0145, 0147): 열린 대화와 검색을 닫고 세션 칸을 펴 목록의 첫 단계로 간다. 고른 세션은 그대로 둔다. */
 $("#sideHome").onclick = () => {
   if (chatOpen) closeThread();
   setSearch(false, false); setSide(false);
@@ -5369,10 +5374,18 @@ $("#sideHome").onclick = () => {
 setSide(restSide(!!saved("session")), false);
 // 761~1000px 의 서랍(ADR 0141)은 바깥을 누르면 닫힌다.
 document.addEventListener("pointerdown", (e) => { if (sideDrawer() && !e.target.closest?.("aside, dialog")) setSide(true); });
-/** 대화 단계의 제목(ADR 0129): 카드 대화는 카드에 보이는 제목, 세션 전체 대화는 그 이름. 헤더 부제와 계단의 작업 띠가 같이 쓴다. */
-function chatTitle() { return state.focus ? state.focus.card?.querySelector(".event-open")?.textContent || state.focus.label : t("conv.all"); }
 /**
- * 모바일 헤더(ADR 0135): 닫힌 모습은 60px 한 줄로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 한 줄 부제(세션은 프로젝트, 작업은 세션 이름, 대화는 작업 이름), 아래 꺾쇠다.
+ * 단계마다 그 단계의 항목 이름 하나(ADR 0147). 헤더 부제와 계단의 띠가 같은 값을 쓰므로, 펼치거나 화면을 옮겨도 이름이 다른 단계로 옮겨 가 보이지 않는다.
+ * 프로젝트는 폴더, 세션은 세션 이름, 작업은 고른 카드의 제목(고르지 않았으면 카드 수), 대화는 무엇에 대한 대화인지.
+ */
+const LEVEL_TITLE = {
+  project: () => projectName(),
+  sessions: () => $("#flowSub").textContent,
+  work: () => state.focus ? state.focus.card?.querySelector(".event-open")?.textContent || state.focus.label : tn("web.work.count", $("#flow").querySelectorAll(".ev").length),
+  chat: () => t(state.focus ? "conv.card" : "conv.all"),
+};
+/**
+ * 모바일 헤더(ADR 0135, 0147): 닫힌 모습은 60px 한 줄로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 한 줄 부제(그 단계의 항목 이름), 아래 꺾쇠다. 부제는 펼쳐도 그대로 있다.
  * 제목을 누르면 앞 줄이 내려가며 뒤에 겹쳐 있던 윗단계 띠가 계단처럼 펼쳐진다(openStairs).
  */
 const projectName = () => { const label = current ? levelValueLabel("project", levelKey("project", current), UI) : ""; return String(label).split("/").filter(Boolean).at(-1) || label; };
@@ -5381,7 +5394,7 @@ function syncMobileHeader() {
   $("#mobileHomeBtn").hidden = mv !== "sessions";
   $("#mobileSearchBtn").hidden = mv !== "sessions";
   $("#mobileFavBtn").hidden = !(mv === "work" && !$("#favFilter").hidden);
-  const sub = mv === "sessions" ? projectName() : mv === "work" ? $("#flowSub").textContent : chatTitle();
+  const sub = current ? LEVEL_TITLE[mv]() : "";
   level.dataset.step = mv;
   $("#mobileTitle").textContent = t(`web.pane.${mv}`);
   $("#mobileSub").textContent = sub;
@@ -5394,13 +5407,13 @@ function syncMobileHeader() {
 /**
  * 모바일 계단(ADR 0135, 0145): 헤더 앞 줄 뒤에 윗단계 띠가 한 장씩(먼 단계가 위) 겹쳐 있다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀어질 때마다 16px 씩 오른쪽으로 밀린다.
  * 세션 화면은 프로젝트, 작업 화면은 프로젝트와 세션, 대화 화면은 프로젝트, 세션, 작업. 띠 버튼 셋은 한 번만 만들고 화면마다 보일 것만 고른다. 닫혀 있을 때는 --step 씩 가장자리만 보이고(inert),
- * 제목이나 띠를 누르면 앞 줄과 띠가 내려가며(transform) 이름이 드러난다. 본문도 앞 줄과 한 장처럼 같이 내려간다. 띠를 누르면 그 단계로 간다(프로젝트는 세션 화면의 프로젝트 고르기).
+ * 제목이나 띠를 누르면 앞 줄과 띠가 내려가며(transform) 이름이 드러난다. 본문도 앞 줄과 한 장처럼 같이 내려가고 입력창만 제자리에 있다(ADR 0147). 띠를 누르면 그 단계로 간다(프로젝트는 세션 화면의 프로젝트 고르기).
  * 제목을 다시 누르거나 바깥 누르기, Esc, 휴대폰 뒤로, 화면 이동으로 닫힌다. 초점은 제목으로 돌아온다(바깥 누르기와 화면 이동은 빼고).
  */
 const STAIRS = [
-  { step: "project", ic: "folder", label: t("session.level.project"), title: () => projectName(), go: () => showInList("project", levelKey("project", current)) },
-  { step: "sessions", ic: "square-terminal", label: t("web.pane.sessions"), title: () => $("#flowSub").textContent, go: () => mobileView("sessions") },
-  { step: "work", ic: "clipboard-list", label: t("web.pane.work"), title: () => chatTitle(), go: () => closeThread() },
+  { step: "project", ic: "folder", label: t("session.level.project"), go: () => showInList("project", levelKey("project", current)) },
+  { step: "sessions", ic: "square-terminal", label: t("web.pane.sessions"), go: () => mobileView("sessions") },
+  { step: "work", ic: "clipboard-list", label: t("web.pane.work"), go: () => closeThread() },
 ];
 for (const row of STAIRS) {
   row.button = button("", () => { closeStairs(false); row.go(); }, `stair ${row.step}`);
@@ -5411,10 +5424,10 @@ for (const row of STAIRS) {
 function syncStairs() {
   const n = current ? { sessions: 1, work: 2, chat: 3 }[document.body.dataset.mobileView] : 0;
   document.body.style.setProperty("--n", n);
-  STAIRS.forEach(({ button: b, label, title }, i) => {
+  STAIRS.forEach(({ button: b, label, step }, i) => {
     b.hidden = i >= n;
     if (b.hidden) return;
-    const value = title();
+    const value = LEVEL_TITLE[step]();
     b.style.setProperty("--i", i); b.style.setProperty("--d", n - i);
     b.lastElementChild.textContent = value; b.setAttribute("aria-label", t("web.labeled", { label, value }));
   });

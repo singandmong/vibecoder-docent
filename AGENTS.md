@@ -136,5 +136,6 @@
 - [0142 컴퓨터 화면의 맨 위 띠와 로고를 없앤다](docs/decisions/0142-no-top-band-no-desktop-logo.md)
 - [0143 배운 내용 다시보기를 색인 탭(단어, 내가 물은 주제, 폴더)과 카드, 앞 장 상세로](docs/decisions/0143-review-folder-tabs-topics-folders.md)
 - [0144 색 테마 3종(그레이, 보라, 파랑)과 어두운 화면의 대비](docs/decisions/0144-three-palettes-and-dark-contrast.md)
+- [0147 단계마다 이름 하나, 제자리에 있는 입력창, 세션 칸 아래 줄의 로고와 설정](docs/decisions/0147-one-title-per-level-fixed-composer-and-side-footer.md)
 - [0146 기본 색 테마 Docent-Purple, Tokyo Night 와 Gruvbox, 배치를 다시 하지 않는 접기, 화면째 내려오는 모바일 헤더](docs/decisions/0146-docent-purple-default-and-transform-only-fold.md)
 - [0145 겹친 드로어, 넓은 겹침 간격, 화면 움직임 끄기, 세션 칸 아래 버튼](docs/decisions/0145-stacked-drawers-wider-steps-and-motion-switch.md)

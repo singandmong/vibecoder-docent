@@ -109,7 +109,7 @@ const RULES = [
 	{ name: "글자 굵기", rule: "weights 에서 body, headline, cardTitle 이 400 이고 heading 이 550 이고 boldLead 가 600", pass: (m) => { const w = m.weights; return w.body === 400 && w.headline === 400 && w.cardTitle === 400 && w.heading === 550 && w.boldLead === 600; }, show: (m) => { const w = m.weights; return `본문 ${w.body}, 결론 ${w.headline}, 카드 제목 ${w.cardTitle}, 소제목 ${w.heading}, 굵은 글씨 ${w.boldLead}`; } },
 	{ name: "모바일 화면 너비", rule: "mobile.samples 의 모든 항목에서 overflowPx 가 0 이하", pass: (m) => m.mobile.samples.every((s) => s.overflowPx <= 0), show: (m) => m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view}: ${s.overflowPx}px`).join(", ") },
 	{ name: "모바일 터치와 입력 글자", rule: "mobile.path.composerPx 가 56 이고 mobile.path.inputFontPx 가 15", pass: (m) => m.mobile.path?.composerPx === 56 && m.mobile.path.inputFontPx === 15, show: (m) => `입력창 ${m.mobile.path?.composerPx}px, 입력 ${m.mobile.path?.inputFontPx}px` },
-	{ name: "모바일 헤더 경로", rule: "mobile.samples 의 모든 항목에서 noBottomBar, topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk 가 모두 true, paneBottom 이 height 와 같고 sessionSettingsVisible 이 false. mobile.path 에서 chat.steps 가 \"project sessions work\", work.steps 가 \"project sessions\", 둘 다 open, rowsOk, menuOk 가 true, overflowPx 가 0 이하, frontPx 가 60, peekOk, focusBack, escClosed, focusHome 이 true, views 가 \"chat > work > sessions\"", pass: (m) => { const p = m.mobile.path, stairOk = (s, steps) => s.steps === steps && s.open && s.rowsOk && s.menuOk && s.overflowPx <= 0 && s.frontPx === 60; return m.mobile.samples.every((s) => s.noBottomBar && s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.pathOk && s.hitOk && s.askOk && s.paneBottom === s.height && !s.sessionSettingsVisible) && !!p && stairOk(p.chat, "project sessions work") && stairOk(p.work, "project sessions") && p.peekOk && p.focusBack && p.escClosed && p.focusHome && p.views === "chat > work > sessions"; }, show: (m) => `${m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} path:${s.pathOk} hit:${s.hitOk} ask:${s.askOk} ${s.paneBottom}px`).join(", ")}; 계단 ${JSON.stringify(m.mobile.path)}` },
+	{ name: "모바일 헤더 경로", rule: "mobile.samples 의 모든 항목에서 noBottomBar, topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk 가 모두 true, paneBottom 이 height 와 같고 sessionSettingsVisible 이 false. mobile.path 에서 chat.steps 가 \"project sessions work\", work.steps 가 \"project sessions\", 둘 다 open, rowsOk, menuOk, titlesOk, composerFixed 가 true, overflowPx 가 0 이하, frontPx 가 60, peekOk, focusBack, escClosed, focusHome 이 true, views 가 \"chat > work > sessions\"", pass: (m) => { const p = m.mobile.path, stairOk = (s, steps) => s.steps === steps && s.open && s.rowsOk && s.menuOk && s.titlesOk && s.composerFixed && s.overflowPx <= 0 && s.frontPx === 60; return m.mobile.samples.every((s) => s.noBottomBar && s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.pathOk && s.hitOk && s.askOk && s.paneBottom === s.height && !s.sessionSettingsVisible) && !!p && stairOk(p.chat, "project sessions work") && stairOk(p.work, "project sessions") && p.peekOk && p.focusBack && p.escClosed && p.focusHome && p.views === "chat > work > sessions"; }, show: (m) => `${m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} path:${s.pathOk} hit:${s.hitOk} ask:${s.askOk} ${s.paneBottom}px`).join(", ")}; 계단 ${JSON.stringify(m.mobile.path)}` },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
 	{ name: "설정창 고정 높이와 아이콘", rule: "layout 의 모든 크기에서 settingsHeightSpreadPx 와 settingsTopSpreadPx 가 0.5 이하이고 settingsIconCount 가 12 이상", pass: (m) => m.layout.every((s) => s.settingsHeightSpreadPx <= 0.5 && s.settingsTopSpreadPx <= 0.5 && s.settingsIconCount >= 12), show: (m) => m.layout.map((s) => `${s.size} Δh:${s.settingsHeightSpreadPx}px Δy:${s.settingsTopSpreadPx}px icons:${s.settingsIconCount}`).join(", ") },
 	{ name: "드로어 겹침", rule: "drawers 가 5개이고 모두 right 와 bottom 이 0(화면 오른쪽과 아래 끝에 붙음). 너비 761 이상은 behindPx(대화 장 위 끝에서 드로어 위 끝까지)가 12 이고 left 가 64 이상(뒤 화면이 왼쪽에 보임), 760 이하는 behindPx(헤더 앞 줄 아래 끝에서 드로어 위 끝까지)가 -3 이고 left 가 0", pass: (m) => m.drawers.length === 5 && m.drawers.every((d) => d.right === 0 && d.bottom === 0 && (d.width > 760 ? d.behindPx === 12 && d.left >= 64 : d.behindPx === -3 && d.left === 0)), show: (m) => m.drawers.map((d) => `${d.width} ${d.id} 왼쪽 ${d.left}, 위 ${d.top}, 겹침 ${d.behindPx}px`).join("; ") },
@@ -282,6 +282,14 @@ async function layoutMeasure(side) {
 		if (!title.width || !tools.width) out.sidebar.push("영역 이름 줄의 이름이나 아이콘이 안 보임");
 		else if (title.right > tools.left + 0.5) out.sidebar.push("세션 이름과 오른쪽 아이콘 겹침");
 		for (const el of aside.querySelectorAll(".pane-label")) if (shown(el) && clipped(el)) out.sidebar.push(`잘림 ${name(el)}`);
+		// 아래 줄(ADR 0147): 로고는 왼쪽 16px 선에서 시작하고, 설정과 접기는 그 순서로 오른쪽 16px 선에서 끝난다.
+		const logo = $("#sideHome .logo"), gear = $("#settingsBtn"), fold = $("#sideToggle");
+		if (!mobile) {
+			const box = rect(aside), mid = (el) => rect(el).top + rect(el).height / 2;
+			if (![logo, gear, fold].every(shown)) out.sidebar.push("아래 줄의 로고, 설정, 접기 중 안 보이는 것이 있음");
+			else if (Math.abs(rect(logo).left - box.left - 16) > 1 || Math.abs(box.right - rect(fold).right - 16) > 1 || rect(gear).right > rect(fold).left || rect(gear).left < rect(logo).right + 40) out.sidebar.push(`아래 줄 자리 로고 ${rect(logo).left - box.left}, 설정 ${rect(gear).left - box.left}, 접기 오른쪽 ${box.right - rect(fold).right}`);
+			else if (Math.max(...[logo, gear, fold].map(mid)) - Math.min(...[logo, gear, fold].map(mid)) > 1) out.sidebar.push("아래 줄 세로 중심이 어긋남");
+		}
 	}
 	// 검색칸은 검색 버튼을 눌러야 보이고 목록 설정 버튼은 그 안에 있다(ADR 0128).
 	$(mobile ? "#mobileSearchBtn" : "#searchToggle").click();
@@ -666,28 +674,36 @@ async function main() {
 						const composerPx = Math.round(rect(form).height), inputFontPx = parseFloat(getComputedStyle(input).fontSize);
 						const stairs = $("#mobileStairs"), level = $("#mobileLevel"), front = $(".mobile-front");
 						// 띠마다 x(왼쪽 끝), 너비, 높이. 앞 줄에서 d 단계 먼 띠는 x 가 d*16px, 너비가 화면 너비, 높이 28px, 글자 12px, 아이콘 13px, 아래 띠와 3px 겹침, 왼쪽 위 14px 둥글기.
-						const look = () => {
+						// 단계마다 이름은 하나다(ADR 0147): 닫힌 헤더의 부제가 펼쳐도 그대로이고, 그 단계가 띠가 되어도 같은 이름이다. 입력창은 펼쳐도 제자리다.
+						const closed = {}, still = () => { closed[document.body.dataset.mobileView] = $("#mobileSub").textContent; return $("#askBar").offsetParent ? rect($("#askBar")).top : null; };
+						const look = (askTop) => {
 							const rows = [...stairs.querySelectorAll(".stair:not([hidden])")], n = rows.length;
 							const strips = rows.map((r) => ({ step: r.classList[1], x: Math.round(rect(r).left), width: Math.round(rect(r).width), height: Math.round(rect(r).height) }));
 							const rowsOk = rows.every((r, i) => { const s = strips[i], next = rows[i + 1] ?? front; return s.x === (n - i) * 16 && s.width === innerWidth && s.height === 36 && getComputedStyle(r).fontSize === "12px" && Math.round(rect(r.querySelector("svg")).width) === 13 && Math.round(rect(r).bottom - rect(next).top) === 3 && getComputedStyle(r).borderTopLeftRadius === "14px" && r.querySelector(".stair-title").textContent.trim() !== ""; })
-								&& getComputedStyle(front).borderTopLeftRadius === "18px" && !$("#mobileSub").getBoundingClientRect().width && rect(stairs).bottom <= rect(front).top + 3.5
-								&& Math.abs(rect([...document.querySelectorAll("body > aside, body > main")].find((pane) => pane.offsetParent)).top - rect(front).bottom) <= 1;
+								&& getComputedStyle(front).borderTopLeftRadius === "18px" && rect(stairs).bottom <= rect(front).top + 3.5
+								&& Math.abs(rect([...document.querySelectorAll("#logWrap, #flow")].find((pane) => pane.offsetParent)).top - rect(front).bottom) <= 1;
+							const titlesOk = rect($("#mobileSub")).width > 0 && $("#mobileSub").textContent === closed[document.body.dataset.mobileView] && rows.every((r) => !closed[r.classList[1]] || closed[r.classList[1]] === r.querySelector(".stair-title").textContent);
+							const bar = rect($("#askBar")), composerFixed = bar.top === askTop && $("#askBar").contains(document.elementFromPoint(bar.left + 2, bar.top + 2));
 							// 띠가 쌓인 채로 더보기 메뉴를 열어도 메뉴 항목이 헤더에 잘리지 않고 눌린다(1.9.5 에서 헤더의 overflow:hidden 이 메뉴를 가렸다).
 							const menu = $("#mobileMenu"); menu.open = true;
 							const menuOk = [...menu.querySelectorAll(".mobile-menu-item")].every((item) => { const r = rect(item), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 0 && item.contains(hit); });
 							menu.open = false;
-							return { open: !stairs.inert && level.getAttribute("aria-expanded") === "true", steps: strips.map((s) => s.step).join(" "), strips, rowsOk, menuOk, overflowPx: document.documentElement.scrollWidth - innerWidth, frontPx: Math.round(rect(front).height) };
+							return { open: !stairs.inert && level.getAttribute("aria-expanded") === "true", steps: strips.map((s) => s.step).join(" "), strips, rowsOk, menuOk, titlesOk, composerFixed, overflowPx: document.documentElement.scrollWidth - innerWidth, frontPx: Math.round(rect(front).height) };
 						};
-						// 닫힌 겹침(ADR 0137, 0145): 대화 화면은 띠 셋이 16px 씩 밀려 10px 씩 보이고 앞 줄이 35px 에서 시작한다. 닫힌 띠는 초점과 보조 기술에서 빠지고(inert), 이름이 비치지 않는다.
+						// 닫힌 겹침(ADR 0137, 0145): 대화 화면은 띠 셋이 16px 씩 밀려 10px 씩 보이고 앞 줄이 35px 에서 시작한다. 닫힌 띠는 초점과 보조 기술에서 빠지고(inert), 이름은 아래 장에 덮여 비치지 않는다.
 						const peeks = [...stairs.querySelectorAll(".stair:not([hidden])")];
-						const peekOk = peeks.length === 3 && peeks.every((p, i) => Math.round(rect(p).left) === (3 - i) * 16 && Math.round(rect(p).top) === 5 + i * 10 && getComputedStyle(p.lastElementChild).opacity === "0") && Math.round(rect(front).top) === 35 && Math.round(rect(front).width) === innerWidth && stairs.inert;
+						const peekOk = peeks.length === 3 && peeks.every((p, i) => Math.round(rect(p).left) === (3 - i) * 16 && Math.round(rect(p).top) === 5 + i * 10 && [...p.children].every((c) => rect(c).top >= rect(peeks[i + 1] ?? front).top - 1)) && Math.round(rect(front).top) === 35 && Math.round(rect(front).width) === innerWidth && stairs.inert;
+						goStep("sessions"); await wait(80); still(); tap("#currentOpen"); await wait(80);
+						if (document.body.dataset.mobileView === "work") { still(); tap("#flow .flow-all"); await wait(200); }
+						const chatAsk = still();
 						tap("#mobileLevel"); await wait(80);
-						const chat = look();
+						const chat = look(chatAsk);
 						tap("#mobileLevel"); await wait(40);
 						const focusBack = document.activeElement === level && level.getAttribute("aria-expanded") === "false" && stairs.inert;
 						goStep("work"); await wait(80);
+						const workAsk = still();
 						tap("#mobileLevel"); await wait(80);
-						const work = look();
+						const work = look(workAsk);
 						document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(40);
 						const escClosed = stairs.inert && document.activeElement === level;
 						goStep("sessions"); await wait(80);
