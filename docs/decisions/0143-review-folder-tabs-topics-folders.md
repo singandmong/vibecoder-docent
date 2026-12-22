@@ -1,7 +1,7 @@
 # 0143: 배운 내용 다시보기를 색인 탭(단어, 내가 물은 주제, 폴더)과 카드, 앞 장 상세로
 
 Date: 2026-12-22
-Status: Accepted, 구현됨(2026-12-22)
+Status: Accepted, 구현됨(2026-12-22). 화면을 바꾸던 복습은 [0145](0145-stacked-drawers-wider-steps-and-motion-switch.md)에서 드로어가 됐다(결정 5의 Esc, 결정 10의 헤더 뒤로 버튼).
 
 [0020](0020-review-as-keyword-wiki.md)의 단어 사전 화면(검색, 정렬, 누르면 아래로 펼쳐지는 줄 목록)과 [0021](0021-single-explanation-mode.md)의 "이해 상태 화면 제거" 를 대신한다. 서버 경로 `/api/wiki`, 용어 뜻 팝업(`#termDialog`, `/api/glossary`), 터미널 화면은 그대로다.
 

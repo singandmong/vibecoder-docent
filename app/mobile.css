@@ -6,34 +6,34 @@
   /* --stair-back 은 헤더 앞 줄 뒤에 깔린 면이다(라이트는 면에 틴트 42%, 다크는 테마 바탕 --bg. 검정을 섞지 않는다, ADR 0144). 닫혀 있을 때도 앞 줄의 둥근 왼쪽 위 모서리와 노치 자리에 보여서, 띠가 쌓일 때 면이 바뀌지 않는다. */
   body, body.side-collapsed { --stair-back:light-dark(color-mix(in srgb, var(--surface), var(--tint) 42%), var(--bg)); height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; background:var(--stair-back); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
 
-  /* 1. 상단 모바일 헤더(ADR 0135): 닫힌 모습은 60px 한 줄(.mobile-front)로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 부제, 아래 꺾쇠, 우측은 즐겨찾기, 검색, 메뉴.
-     제목을 누르면 앞 줄 위에 윗단계 띠(#mobileStairs)가 계단처럼 쌓인다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀수록 16px 씩 오른쪽으로 밀려 오른쪽 끝은 띠 묶음 밖에서 잘린다.
-     헤더는 넘침을 자르지 않는다(메뉴 팝오버가 헤더 아래로 내려간다). 오른쪽으로 나간 띠는 띠 묶음(.mobile-stairs)이 가로로만 자른다. */
-  #mobileTopBar { grid-row:1; grid-column:1; z-index:12; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:0; padding:0; border:0; background:var(--stair-back) }
+  /* 1. 상단 모바일 헤더(ADR 0135, 0145): 닫힌 모습은 60px 앞 줄(.mobile-front) 하나로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 부제, 아래 꺾쇠, 우측은 즐겨찾기, 검색, 메뉴.
+     앞 줄 뒤에는 윗단계 띠(#mobileStairs)가 --n 장 겹쳐 있고 한 장마다 --step(10px) 씩 보인다. 제목이나 띠를 누르면 앞 줄과 띠가 본문 위로 내려와 한 장마다 33px 씩 보이며 이름이 드러난다.
+     펴고 접는 것은 transform 뿐이라 본문을 다시 배치하지 않는다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀수록 16px 씩 오른쪽으로 밀려 오른쪽 끝은 띠 묶음 밖에서 잘린다.
+     헤더는 넘침을 자르지 않는다(메뉴 팝오버가 헤더 아래로 내려간다). 오른쪽으로 나간 띠는 띠 묶음(.mobile-stairs)이 가로로만 자른다.
+     --n 은 syncStairs 가 body 에 둔다. --stair-pad 는 띠가 있을 때만 맨 위에 비우는 5px, --stair-drop 은 펼 때 앞 줄이 내려오는 거리, --sheet-top 은 드로어가 앞 줄 아래 끝에 3px 겹쳐 시작하는 자리다. */
+  body { --n:0; --step:10px; --front-h:60px; --stair-pad:calc(min(var(--n), 1) * 5px); --stair-drop:calc(var(--n) * (33px - var(--step))); --sheet-top:calc(env(safe-area-inset-top, 0px) + var(--stair-pad) + var(--n) * var(--step) + var(--front-h) - 3px); --sheet-from:translateY(100%) }
+  #mobileTopBar { display:block; position:relative; grid-row:1; grid-column:1; z-index:12; box-sizing:border-box; padding:calc(var(--stair-pad) + var(--n) * var(--step)) 0 0; border:0; background:var(--stair-back) }
+  /* 펼 때 앞 줄과 함께 내려와 띠 왼쪽의 빈자리를 채우는 뒤 면. */
+  #mobileTopBar::before { content:""; position:absolute; inset:0; background:var(--stair-back) }
+  .mobile-front, #mobileTopBar::before { transition:transform var(--sheet) }
+  .stairs-open .mobile-front, #mobileTopBar.stairs-open::before { transform:translateY(var(--stair-drop)) }
   /* 앞 줄은 닫혀 있을 때도 왼쪽 위가 18px 둥글다. 띠가 쌓여도 모양이 그대로라 움직임이 이어진다.
      max-width 가 없으면 긴 부제가 앞 줄을 화면보다 넓혀 더보기 버튼이 밖으로 밀린다(헤더가 넘침을 자르지 않으므로). */
-  .mobile-front { position:relative; display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; box-sizing:border-box; max-width:100%; height:60px; min-height:60px; padding:0 12px 0 16px; border-top-left-radius:18px; background:var(--surface); border-bottom:1px solid var(--line) }
+  .mobile-front { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:8px; box-sizing:border-box; max-width:100%; height:var(--front-h); padding:0 12px 0 16px; border-top-left-radius:18px; background:var(--surface); border-bottom:1px solid var(--line) }
   /* 띠 면: 라이트는 면에 틴트를 먼 띠부터 30, 20, 10%, 뒤 배경 42%. 다크는 면(--surface)에서 바탕(--bg)으로 먼 띠부터 75, 50, 25% 내려가고 뒤 배경이 바탕이다. */
-  /* 윗단계가 있으면(제목 버튼이 눌리면) 앞 줄은 늘 띠 위에 3px 겹쳐 얹힌다. 닫혀 있을 때는 얇은 띠(.stair-peek), 열면 이름이 적힌 띠. */
-  #mobileTopBar:not(:has(.mobile-level:disabled)) .mobile-front { z-index:1; margin-top:-3px; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -4px -4px 10px -2px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .28)) }
+  /* 윗단계가 있으면(제목 버튼이 눌리면) 앞 줄은 띠 위에 얹힌 그림자를 드리운다. 펴면 본문 위로 뜬 그림자가 아래에도 진다. */
+  #mobileTopBar:not(:has(.mobile-level:disabled)) .mobile-front { box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -4px -4px 10px -2px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .34)) }
+  #mobileTopBar.stairs-open .mobile-front { box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -4px -4px 10px -2px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .34)), 0 14px 24px -10px light-dark(rgb(0 0 0 / .2), rgb(0 0 0 / .45)) }
   /* 다크에서는 면 색 차이가 작아 띠와 앞 줄 위 가장자리에 밝은 1px 선을 둔다(ADR 0139). */
-  /* 닫힌 겹침(ADR 0137): 윗단계 수만큼 얇은 띠가 4px 씩 보인다(세션 화면 1, 작업 2, 대화 3). 색과 16px 밀림은 열린 띠와 같고, 누르는 자리가 아닌 장식이다. */
-  .stair-peek { order:-2; display:flex; flex-direction:column; max-width:100%; padding-top:4px; overflow-x:clip; pointer-events:none }
-  .stairs-open .stair-peek, #mobileTopBar:has(.mobile-level:disabled) .stair-peek { display:none }
-  .stair-peek i { --d:1; flex:none; height:7px; margin:0 0 -3px calc(var(--d) * 16px); border-top-left-radius:10px; background:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface), var(--bg) calc(var(--d) * 25%))); box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -3px -3px 8px -2px light-dark(rgb(0 0 0 / .09), rgb(0 0 0 / .25)) }
-  .stair-peek i:nth-child(1) { --d:3 } .stair-peek i:nth-child(2) { --d:2 } .stair-peek i:last-child { margin-bottom:0 }
-  body:not([data-mobile-view="chat"]) .stair-peek i:nth-child(1), body[data-mobile-view="sessions"] .stair-peek i:nth-child(2) { display:none }
-  .mobile-stairs { order:-1; display:flex; flex-direction:column; padding-top:6px; overflow-x:clip }
-  .stair { --face:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface), var(--bg) calc(var(--d) * 25%))); position:relative; display:flex; align-items:center; gap:6px; box-sizing:border-box; flex:none; width:100%; height:36px; margin:0 calc(var(--d) * -16px) -3px calc(var(--d) * 16px); padding:0 16px 3px; border:0; border-top-left-radius:14px; background:var(--face); color:var(--ink); font:inherit; font-size:12px; line-height:1; text-align:left; cursor:pointer; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -4px -4px 10px -2px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .28)) }
-  .stair:last-child { margin-bottom:0 }
+  .mobile-stairs { position:absolute; top:var(--stair-pad); left:0; right:0; overflow-x:clip }
+  .stair { --face:light-dark(color-mix(in srgb, var(--surface), var(--tint) calc(var(--d) * 10%)), color-mix(in srgb, var(--surface), var(--bg) calc(var(--d) * 25%))); position:absolute; top:0; left:calc(var(--d) * 16px); display:flex; align-items:center; gap:6px; box-sizing:border-box; width:100%; height:36px; padding:0 calc(16px + var(--d) * 16px) 3px 16px; transform:translateY(calc(var(--i) * var(--step))); transition:transform var(--sheet); border:0; border-top-left-radius:14px; background:var(--face); color:var(--ink); font:inherit; font-size:12px; line-height:1; text-align:left; cursor:pointer; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), -4px -4px 10px -2px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .34)) }
+  .stairs-open .stair { transform:translateY(calc(var(--i) * 33px)) }
+  .stair > * { opacity:0; transition:opacity .18s ease } .stairs-open .stair > * { opacity:1 }
   .stair > svg { flex:none; width:13px; height:13px; color:var(--ink-soft) }
   .stair-step { flex:none; color:var(--ink-soft) }
   .stair-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   /* 띠는 36px 이고 띠 전체 너비가 누르는 자리다. 셋이 붙어 있어 위아래로 더 넓히지 않는다. */
   .stair:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px }
-  .mobile-stairs:not([hidden]) .stair { animation:stairIn .2s cubic-bezier(.16, 1, .3, 1) both }
-  @keyframes stairIn { from { opacity:0; transform:translateY(8px) } }
-  @media (prefers-reduced-motion:reduce) { .mobile-stairs:not([hidden]) .stair { animation:none } .mobile-down { transition:none } }
   /* 제목 버튼: 단계 아이콘 16px, 이름 15px, 부제 13px --mute 한 줄 말줄임, 꺾쇠 14px. 열면 부제가 숨고 꺾쇠가 뒤집힌다. 누르는 자리는 헤더 높이에 맞춰 48px 이다. */
   .mobile-level { position:relative; flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; height:48px; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer }
   .mobile-level:disabled { opacity:1; cursor:default } .mobile-level:disabled .mobile-down { display:none }
@@ -48,8 +48,6 @@
   .mobile-top-lead { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0 }
   #mobileHomeBtn { flex:none; display:inline-flex; align-items:center; justify-content:flex-start; width:28px; height:40px; margin-left:-4px; padding:0 4px; border:0; border-radius:8px; background:none; color:var(--ink); cursor:pointer }
   #mobileHomeBtn .logo { display:block; width:11.4px; height:14.4px; animation:none }
-  #mobileTopBar .mobile-back { width:32px; height:32px; background:transparent; box-shadow:none }
-  #mobileTopBar .mobile-back[hidden], #mobileFavBtn[hidden] { display:none }
   .mobile-top-title { flex:none; max-width:50%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:400; line-height:1.3; color:var(--ink) }
   .mobile-top-tools { flex:none; display:flex; align-items:center; gap:6px }
   #mobileTopBar .icon-btn svg { width:16px; height:16px }
@@ -69,10 +67,6 @@
   #mobileMenu[open] > summary::after { content:none }
   /* 보내기 버튼은 36px 이라 누르는 자리만 44px 로 넓힌다. */
   .composer .send { position:relative } .composer .send::before { content:""; position:absolute; inset:-4px }
-  .mobile-menu-item.on { background:var(--soft); color:var(--accent-ink) }
-  .mobile-menu-item.on svg { color:currentColor }
-
-  @media (prefers-reduced-motion:reduce) { .composer .explain-menu summary svg { transition:none } }
 
   /* 2. 화면 전환 레이아웃 및 2줄 중복 서브헤더 제거(#mobileTopBar 한 줄로 통합). 아래 버튼 바는 없고(ADR 0129) 세 화면은 화면 끝까지 닿는다. */
   body > aside, body > main { grid-row:2; grid-column:1; min-height:0; width:100% }
@@ -81,8 +75,8 @@
   body.side-collapsed aside { overflow:hidden }
   body.side-collapsed .search-row.open, body.side-collapsed #drillBar:not([hidden]) { display:flex }
   body.side-collapsed #sessions, body.side-collapsed #sessionNotice:not(:empty) { display:block }
-  #sideToggle, #settingsBtn, #reviewBtn, .resizer, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head, #reviewBack { display:none }
-  aside .side-foot :is(.foot-version, .foot-author, .foot-github), aside .side-foot:not(:has(button:not([hidden]))) { display:none }
+  .foot-btn, #settingsBtn, #reviewBtn, .resizer, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head { display:none }
+  aside .side-foot:not(:has(.control:not([hidden]))) { display:none }
 
   /* 3. 모바일 웹앱 여백, 터치 규격, 보조 글자 위계(작업 중만 보기 등 1~2pt 축소)
      아이콘 버튼은 데스크톱과 같은 --tool(32px) 원이고, 누르는 자리만 사방 6px 넓혀 44px 이다(ADR 0128). */
@@ -157,8 +151,11 @@
   .composer .steer-btn { position:absolute; right:4px; bottom:calc(100% + 8px); z-index:6; height:32px; min-height:32px; padding:0 12px; margin:0; border-radius:999px; font-size:12px; box-shadow:var(--shadow-sm) }
   input, textarea, #filter { font-size:14px }
 
-  /* 5. 모바일 설정창: 화면 전체 고정 높이 창 + 14px 정돈된 위계. 머리 줄은 #mobileTopBar 와 같은 기하(60px, 왼쪽 16px 로고, 제목, 오른쪽 12px 끝 36px 닫기)이고,
-     그 아래 알약 탭 줄은 .settings-body 밖이라 본문이 스크롤돼도 제자리에 있다. */
+  /* 5. 드로어(ADR 0145): 아래에서 올라와 헤더 앞 줄 아래 끝에 3px 겹쳐 선다. 헤더와 띠가 뒤에 어둡게 남아 어느 화면 위에 열렸는지 보인다. 머리 줄은 52px 이고 제목은 헤더와 같은 15px 이다.
+     설정창의 알약 탭 줄은 .settings-body 밖이라 본문이 스크롤돼도 제자리에 있다. */
+  .drawer, #settings, #review { width:100%; height:calc(var(--mobile-height, 100dvh) - var(--sheet-top)) }
+  .drawer { box-shadow:0 -12px 36px -8px light-dark(rgb(0 0 0 / .24), rgb(0 0 0 / .5)) }
+  .drawer-bar { padding:0 12px 0 16px } .drawer-bar h2 { font-size:15px; font-weight:400 }
   /* 컴퓨터 연결은 팝업이 아니라 화면 전체를 쓰는 첫 과정이다(ADR 0134). 머리 줄은 다른 화면의 로고와 제목 자리에 맞춘다. */
   #pairing { --fs-title:15px; width:100%; max-width:none; height:var(--mobile-height, 100dvh); max-height:none; margin:0; border:0; border-radius:0; box-shadow:none }
   #pairing > .pair-bar { gap:0; height:calc(60px + env(safe-area-inset-top, 0px)); padding:env(safe-area-inset-top, 0px) calc(12px + env(safe-area-inset-right, 0px)) 1px calc(16px + env(safe-area-inset-left, 0px)) }
@@ -170,17 +167,14 @@
   #welcome[open] { display:flex; flex-direction:column }
   #welcome > .settings-cards { flex:1 0 auto }
   #welcome .welcome-actions { padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px)) }
-  #settings { --fs-body:14px; --fs-title:15px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; width:100%; max-width:none; height:var(--mobile-height, 100dvh); max-height:none; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; scrollbar-gutter:auto }
-  #settings .settings-top { padding:env(safe-area-inset-top, 0px) 0 0; gap:0 }
-  /* 상단 바는 높이 60px 안에 아래선 1px 이 있어 내용 칸이 59px 이므로 머리 줄도 아래 1px 을 비워 세로 중심을 맞춘다. */
-  #settings .settings-bar { justify-content:flex-start; gap:0; height:60px; padding:0 calc(12px + env(safe-area-inset-right, 0px)) 1px calc(16px + env(safe-area-inset-left, 0px)) }
-  /* 로고에서 제목까지 30px = #mobileHomeBtn 폭 28px - 왼쪽 당김 4px + 앞줄 간격 6px. */
-  #settings .settings-bar > .logo { display:block; margin-right:calc(30px - 11.4px); animation:none }
+  #settings { --fs-body:14px; --fs-title:15px; --fs-h:14px; --fs-sub:13px; --fs-label:12px }
+  #settings .settings-top { padding:0; gap:0 }
+  #settings .settings-bar { justify-content:flex-start; gap:0; height:52px; padding:0 calc(12px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px)) }
   #settings .settings-bar h2 { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400 }
   #settings .settings-body { padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)) }
   #settings .profile-box { padding:14px 16px 0 }
   /* 탭 줄은 컴퓨터와 같은 모양이다(ADR 0140): 긴 알약 바탕(44px) 안에 탭 여섯, 고른 탭은 밝은 조각. 여섯이 한 줄에 들어가도록 아이콘은 뺀다. 누르는 자리는 바탕 높이 44px 전체다. */
-  #settings .tabs-wrap { margin:6px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px)) }
+  #settings .tabs-wrap { margin:2px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px)) }
   #settings .settings-tabs { gap:2px; height:44px; padding:4px }
   #settings .settings-tabs [role=tab] { position:relative; height:36px; padding:0 6px; font-size:13px }
   #settings .settings-tabs [role=tab]::before { content:""; position:absolute; inset:-4px 0 }
@@ -193,14 +187,13 @@
   .session-pop { left:12px; right:12px; width:auto; max-height:min(60dvh, calc(var(--mobile-height, 100dvh) - var(--pop-top, 0px) - 12px)); overflow:auto }
   #evidencePanel { left:0; right:0; top:0; bottom:0; width:100%; max-width:none; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px) }
 
-  /* 6. 배운 내용 다시보기(ADR 0143): 헤더는 뒤로 버튼과 제목, 그 아래 같은 탭 줄(넘치면 가로 스크롤), 찾기 한 줄, 정렬과 거르기는 가로 스크롤 한 줄, 한 줄 카드.
-     카드의 담기 버튼은 숨기고 상세에서만 담는다. 상세는 화면 전체로 넘어간다. 누르는 자리는 44px 이상이다. */
-  #review { --z2:var(--surface); --z3:var(--panel); --depth:light-dark(rgb(60 40 120 / .16), rgb(0 0 0 / .5)); min-height:0; background:var(--work-bed) }
+  /* 6. 배운 내용 다시보기(ADR 0143, 0145): 드로어 머리 줄 아래 같은 탭 줄(넘치면 가로 스크롤), 찾기 한 줄, 정렬과 거르기는 가로 스크롤 한 줄, 한 줄 카드.
+     카드의 담기 버튼은 숨기고 상세에서만 담는다. 상세는 드로어 머리 줄 아래를 덮고 "목록으로" 로 돌아온다. 누르는 자리는 44px 이상이다. */
+  #review { --z2:var(--surface); --z3:var(--panel); --depth:light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4)) }
   .rv-head { height:46px; padding:0 12px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none }
   .rv-head::-webkit-scrollbar { display:none }
   .rv-tabs { flex:none }
   .rv-tab { height:38px; padding:0 14px } .rv-tab[aria-selected="true"] { height:44px }
-  #reviewBody { background:var(--z2) }
   .rv-tools { flex-wrap:wrap; gap:10px; padding:12px 16px 4px }
   .rv-tools input[type=search] { flex:1 0 100%; height:44px; font-size:14px }
   .rv-filters { flex:1 0 100%; flex-wrap:nowrap; overflow-x:auto; margin:0 -16px; padding:2px 16px; scrollbar-width:none }
@@ -217,11 +210,7 @@
   .rv-pending { flex-wrap:wrap; margin:12px 16px 0 }
   .rv-card .rv-put { display:none } .rv-card:has(.rv-put) .rv-title { padding-right:0 }
   .rv-side::before { inset:-6px }
-  /* 상세는 #review 안에서 탭 줄까지 덮는다. 헤더(#mobileTopBar, z-index 12)와 더보기 메뉴보다 아래다. */
-  .rv-detail { position:absolute; z-index:7; inset:0; width:auto; border-radius:0; box-shadow:none; background:var(--surface) }
-  .rv-detail::after { content:none }
   .rv-dhead { padding:8px 12px 8px 16px }
-  .rv-dback, .rv-dnav:not(:has(.rv-dprev)) { display:none !important }
   .rv-dbody { padding:4px 16px calc(24px + env(safe-area-inset-bottom, 0px)) }
   .rv-ctx { min-height:44px; align-items:center }
   .rv-pop label { min-height:44px }
@@ -230,7 +219,7 @@
 
   /* 가상 키보드로 낮아진 화면(390x420 등)에서는 상하 크롬 여백을 줄여 여러 줄 입력창을 화면 안에 온전히 유지한다. */
   @media (max-height:480px) {
-    .mobile-front { height:52px; min-height:52px }
+    body { --front-h:52px; --step:5px }
     #askBar { padding:4px 10px calc(4px + env(safe-area-inset-bottom, 0px)) }
     .composer textarea { max-height:84px }
   }

@@ -16,6 +16,8 @@ const REQUIRED_ICONS = [
 	"sun-moon", "text-size", "user-round", "wifi", "zap",
 	// 배운 내용 다시보기의 탭과 폴더 담기(ADR 0143)
 	"book-a", "message-circle-question", "folder-check", "folder-minus", "folder-plus",
+	// 세션 칸의 처음으로 버튼과 화면 움직임 설정(ADR 0145)
+	"house", "layers",
 ];
 
 test("app/icons.mjs renders all required webapp and settings Lucide icons with 1.5px visual stroke", () => {

@@ -112,6 +112,7 @@ const RULES = [
 	{ name: "모바일 헤더 경로", rule: "mobile.samples 의 모든 항목에서 noBottomBar, topBarVisible, singleHeaderRow, topToolsOrdered, pathOk, hitOk, askOk 가 모두 true, paneBottom 이 height 와 같고 sessionSettingsVisible 이 false. mobile.path 에서 chat.steps 가 \"project sessions work\", work.steps 가 \"project sessions\", 둘 다 open, rowsOk, menuOk 가 true, overflowPx 가 0 이하, frontPx 가 60, peekOk, focusBack, escClosed, focusHome 이 true, views 가 \"chat > work > sessions\"", pass: (m) => { const p = m.mobile.path, stairOk = (s, steps) => s.steps === steps && s.open && s.rowsOk && s.menuOk && s.overflowPx <= 0 && s.frontPx === 60; return m.mobile.samples.every((s) => s.noBottomBar && s.topBarVisible && s.singleHeaderRow && s.topToolsOrdered && s.pathOk && s.hitOk && s.askOk && s.paneBottom === s.height && !s.sessionSettingsVisible) && !!p && stairOk(p.chat, "project sessions work") && stairOk(p.work, "project sessions") && p.peekOk && p.focusBack && p.escClosed && p.focusHome && p.views === "chat > work > sessions"; }, show: (m) => `${m.mobile.samples.map((s) => `${s.width}x${s.height} ${s.view} top:${s.topBarVisible} 1row:${s.singleHeaderRow} path:${s.pathOk} hit:${s.hitOk} ask:${s.askOk} ${s.paneBottom}px`).join(", ")}; 계단 ${JSON.stringify(m.mobile.path)}` },
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
 	{ name: "설정창 고정 높이와 아이콘", rule: "layout 의 모든 크기에서 settingsHeightSpreadPx 와 settingsTopSpreadPx 가 0.5 이하이고 settingsIconCount 가 12 이상", pass: (m) => m.layout.every((s) => s.settingsHeightSpreadPx <= 0.5 && s.settingsTopSpreadPx <= 0.5 && s.settingsIconCount >= 12), show: (m) => m.layout.map((s) => `${s.size} Δh:${s.settingsHeightSpreadPx}px Δy:${s.settingsTopSpreadPx}px icons:${s.settingsIconCount}`).join(", ") },
+	{ name: "드로어 겹침", rule: "drawers 가 5개이고 모두 right 와 bottom 이 0(화면 오른쪽과 아래 끝에 붙음). 너비 761 이상은 behindPx(대화 장 위 끝에서 드로어 위 끝까지)가 12 이고 left 가 64 이상(뒤 화면이 왼쪽에 보임), 760 이하는 behindPx(헤더 앞 줄 아래 끝에서 드로어 위 끝까지)가 -3 이고 left 가 0", pass: (m) => m.drawers.length === 5 && m.drawers.every((d) => d.right === 0 && d.bottom === 0 && (d.width > 760 ? d.behindPx === 12 && d.left >= 64 : d.behindPx === -3 && d.left === 0)), show: (m) => m.drawers.map((d) => `${d.width} ${d.id} 왼쪽 ${d.left}, 위 ${d.top}, 겹침 ${d.behindPx}px`).join("; ") },
 	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, singleColumn 이 true(카드 한 줄), detailFullWidth 가 true(상세가 화면 전체), cardPutHidden 이 true(카드의 담기 버튼이 1개 이상 있고 모두 숨김), termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.singleColumn && r.detailFullWidth && r.cardPutHidden && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
 	{ name: "배운 내용 카드 격자", rule: "review 의 1280x800, 390x844 모두 cards 가 2개 이상이고 heightSpreadPx(화면에 그린 모든 카드의 높이 최대-최소, 풀이 길이가 달라도 줄 수로 맞춘 높이)가 0, gapsPx(카드 사이 가로와 세로 간격)가 모두 12, overflowPx 가 0 이하, tabsCut(탭 셋 중 잘리거나 화면 밖인 탭)이 빈 목록", pass: (m) => m.review?.length === 2 && m.review.every((r) => r.cards >= 2 && r.heightSpreadPx === 0 && r.gapsPx.length > 0 && r.gapsPx.every((g) => g === 12) && r.overflowPx <= 0 && !r.tabsCut.length), show: (m) => (m.review ?? []).map((r) => `${r.size} 카드 ${r.cards}, 카드 높이 차 ${r.heightSpreadPx}px, 간격 ${r.gapsPx.join("/")}px, 넘침 ${r.overflowPx}px, 잘린 탭 ${r.tabsCut.join(",") || "없음"}`).join("; ") },
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
@@ -484,6 +485,7 @@ async function main() {
 			const hover = { samples: 0, min: Infinity, worse: [] };
 			await hoverMeasure(tab, "본문", hover);
 			await tab.evaluate(`document.querySelector("#settingsBtn").click()`);
+			await delay(450); // 드로어가 다 들어온 뒤 잰다.
 			await hoverMeasure(tab, "설정창", hover);
 			await tab.evaluate(`document.querySelector("#settings").close()`);
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -562,12 +564,14 @@ async function main() {
 			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
 			Object.assign(metrics, { steps, hover });
 			metrics.layout = [];
+			metrics.drawers = [];
 			for (const [width, height] of LAYOUT_SIZES) {
 				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 				await delay(200);
 				const sizeKey = `${width}x${height}`;
 				if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${sizeKey}.webp`);
 				metrics.layout.push({ size: sizeKey, ...(await tab.evaluate(`(${layoutMeasure.toString()})(${width > 760})`)) });
+				metrics.drawers.push(await tab.evaluate(`(${drawerMeasure.toString()})("settings")`)); // layoutMeasure 가 설정창을 연 채 끝난다.
 				if (process.env.DESIGN_SHOTS) {
 					await tab.evaluate(`document.querySelector(${JSON.stringify(width <= 760 ? "#mobileSettings" : "#settingsBtn")}).click()`);
 					await delay(200);
@@ -580,8 +584,9 @@ async function main() {
 				await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 				await delay(200);
 				metrics.review.push({ size: `${width}x${height}`, ...(await tab.evaluate(`(${reviewMeasure.toString()})()`)) });
+				metrics.drawers.push(await tab.evaluate(`(${drawerMeasure.toString()})("review")`));
 				if (process.env.DESIGN_SHOTS) await shot(tab, `${process.env.DESIGN_SHOTS}${LANGUAGE}-${width}x${height}-review.webp`);
-				await tab.evaluate(`document.querySelector(innerWidth > 760 ? "#reviewBack" : "#mobileBackBtn").click()`);
+				await tab.evaluate(`document.querySelector("#reviewClose").click()`);
 				await delay(100);
 			}
 			// 모바일 규칙은 예전처럼 표본 답 없이 잰다.
@@ -611,14 +616,14 @@ async function main() {
 						const shownIcon = [...level.querySelectorAll(":scope > svg.lv")].filter((s) => s.getBoundingClientRect().width).map((s) => s.dataset.icon).join(" ");
 						const pathOk = (view === "sessions" ? !!$("#mobileHomeBtn").offsetParent && shownIcon === "" : !$("#mobileHomeBtn").offsetParent && shownIcon === (view === "chat" ? "message-circle" : "clipboard-list"))
 							&& getComputedStyle($("#mobileTitle")).fontSize === "15px" && getComputedStyle(sub).fontSize === "13px" && sub.textContent.trim() !== "" && Math.round(rect(sub).height) <= 20
-							&& level.getAttribute("aria-expanded") === "false" && !!level.querySelector(".mobile-down")?.getBoundingClientRect().width && $("#mobileStairs").hidden && rect(level).right <= rect(menuBtn).left + 1;
+							&& level.getAttribute("aria-expanded") === "false" && !!level.querySelector(".mobile-down")?.getBoundingClientRect().width && $("#mobileStairs").inert && rect(level).right <= rect(menuBtn).left + 1;
 						// 헤더 버튼의 누르는 자리: 제목 버튼은 높이 44px 이상, 맨 오른쪽 더보기 버튼은 가운데에서 상하좌우 21.5px(44px 정사각) 안의 점이 모두 그 버튼에 닿는다(::before 로 넓힌 자리 포함).
 						// 검색 버튼은 6px 간격의 더보기와 넓힌 자리가 겹쳐(뒤에 그린 더보기가 받음) 정사각 검사에서 빠진다. 1.9.4 의 경로 버튼 검사도 이 둘은 재지 않았다.
 						const hit44 = (b) => { const r = rect(b), cx = r.left + r.width / 2, cy = r.top + r.height / 2; return [[0, 0], [-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5], [-21.5, -21.5], [21.5, 21.5]].every(([dx, dy]) => document.elementFromPoint(cx + dx, cy + dy)?.closest("button, summary") === b); };
 						const hitOk = rect(level).height >= 44 && hit44(menuBtn);
 						const topBarVisible = barH >= 52 && (innerHeight <= 480 || Math.round(barH) === 60) && leadShown && !!menuBtn.offsetParent;
-						const singleHeaderRow = !$("#flowPane > .pane-title")?.offsetParent && !$("#chatPane > .chat-head")?.offsetParent && !$("#reviewBack")?.offsetParent;
-						const topToolsOrdered = topBarVisible && lead.every((el, i) => !i || rect(lead[i - 1]).right <= rect(el).left + 1) && rect(lead.at(-1)).right <= rect(menuBtn).left + 1 && rect(menuBtn).right <= innerWidth && Math.round(rect(topBar).height - barH) <= 16;
+						const singleHeaderRow = !$("#flowPane > .pane-title")?.offsetParent && !$("#chatPane > .chat-head")?.offsetParent;
+						const topToolsOrdered = topBarVisible && lead.every((el, i) => !i || rect(lead[i - 1]).right <= rect(el).left + 1) && rect(lead.at(-1)).right <= rect(menuBtn).left + 1 && rect(menuBtn).right <= innerWidth && Math.round(rect(topBar).height - barH) <= 35;
 						// 작업 화면은 같은 입력창이 목록 아래에 붙고(세션 전체에 묻기) 카드 목록은 그 위에서 끝난다.
 						const bar = $("#askBar"), flow = $("#flow");
 						// 작업 목록 맨 끝에는 세션 전체 대화를 여는 보이는 알약 버튼(36px 이상)이 있다.
@@ -637,7 +642,7 @@ async function main() {
 						const stairs = $("#mobileStairs"), level = $("#mobileLevel"), front = $(".mobile-front");
 						// 띠마다 x(왼쪽 끝), 너비, 높이. 앞 줄에서 d 단계 먼 띠는 x 가 d*16px, 너비가 화면 너비, 높이 28px, 글자 12px, 아이콘 13px, 아래 띠와 3px 겹침, 왼쪽 위 14px 둥글기.
 						const look = () => {
-							const rows = [...stairs.querySelectorAll(".stair")], n = rows.length;
+							const rows = [...stairs.querySelectorAll(".stair:not([hidden])")], n = rows.length;
 							const strips = rows.map((r) => ({ step: r.classList[1], x: Math.round(rect(r).left), width: Math.round(rect(r).width), height: Math.round(rect(r).height) }));
 							const rowsOk = rows.every((r, i) => { const s = strips[i], next = rows[i + 1] ?? front; return s.x === (n - i) * 16 && s.width === innerWidth && s.height === 36 && getComputedStyle(r).fontSize === "12px" && Math.round(rect(r.querySelector("svg")).width) === 13 && Math.round(rect(r).bottom - rect(next).top) === 3 && getComputedStyle(r).borderTopLeftRadius === "14px" && r.querySelector(".stair-title").textContent.trim() !== ""; })
 								&& getComputedStyle(front).borderTopLeftRadius === "18px" && !$("#mobileSub").getBoundingClientRect().width && rect(stairs).bottom <= rect(front).top + 3.5;
@@ -645,22 +650,22 @@ async function main() {
 							const menu = $("#mobileMenu"); menu.open = true;
 							const menuOk = [...menu.querySelectorAll(".mobile-menu-item")].every((item) => { const r = rect(item), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 0 && item.contains(hit); });
 							menu.open = false;
-							return { open: !stairs.hidden && level.getAttribute("aria-expanded") === "true", steps: strips.map((s) => s.step).join(" "), strips, rowsOk, menuOk, overflowPx: document.documentElement.scrollWidth - innerWidth, frontPx: Math.round(rect(front).height) };
+							return { open: !stairs.inert && level.getAttribute("aria-expanded") === "true", steps: strips.map((s) => s.step).join(" "), strips, rowsOk, menuOk, overflowPx: document.documentElement.scrollWidth - innerWidth, frontPx: Math.round(rect(front).height) };
 						};
-						// 닫힌 겹침(ADR 0137): 대화 화면은 얇은 띠 셋이 16px 씩 밀려 4px 씩 보이고 앞 줄이 그 아래 16px 에서 시작한다. 띠는 누르는 자리가 아니다.
-						const peeks = [...document.querySelectorAll(".stair-peek i")].filter((p) => p.offsetParent).map((p) => rect(p));
-						const peekOk = peeks.length === 3 && peeks.every((p, i) => Math.round(p.left) === (3 - i) * 16 && Math.round(p.top) === 4 + i * 4 && Math.round(p.right) === innerWidth) && Math.round(rect(front).top) === 16 && Math.round(rect(front).width) === innerWidth && getComputedStyle($(".stair-peek")).pointerEvents === "none";
+						// 닫힌 겹침(ADR 0137, 0145): 대화 화면은 띠 셋이 16px 씩 밀려 10px 씩 보이고 앞 줄이 35px 에서 시작한다. 닫힌 띠는 초점과 보조 기술에서 빠지고(inert), 이름이 비치지 않는다.
+						const peeks = [...stairs.querySelectorAll(".stair:not([hidden])")];
+						const peekOk = peeks.length === 3 && peeks.every((p, i) => Math.round(rect(p).left) === (3 - i) * 16 && Math.round(rect(p).top) === 5 + i * 10 && getComputedStyle(p.lastElementChild).opacity === "0") && Math.round(rect(front).top) === 35 && Math.round(rect(front).width) === innerWidth && stairs.inert;
 						tap("#mobileLevel"); await wait(80);
 						const chat = look();
 						tap("#mobileLevel"); await wait(40);
-						const focusBack = document.activeElement === level && level.getAttribute("aria-expanded") === "false" && stairs.hidden;
+						const focusBack = document.activeElement === level && level.getAttribute("aria-expanded") === "false" && stairs.inert;
 						goStep("work"); await wait(80);
 						tap("#mobileLevel"); await wait(80);
 						const work = look();
 						document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(40);
-						const escClosed = stairs.hidden && document.activeElement === level;
+						const escClosed = stairs.inert && document.activeElement === level;
 						goStep("sessions"); await wait(80);
-						const focusHome = document.body.dataset.mobileView === "sessions" && stairs.hidden;
+						const focusHome = document.body.dataset.mobileView === "sessions" && stairs.inert;
 						await wait(200);
 						tap("#currentOpen"); await wait(80);
 						tap("#flow .flow-all"); await wait(200);
@@ -683,8 +688,8 @@ async function main() {
 						$("#reviewBody .rv-card .rv-open").click(); await wait(150);
 						const detail = $("#rvDetail").getBoundingClientRect(), detailFullWidth = !$("#rvDetail").hidden && Math.round(detail.width) === innerWidth;
 						const overflowPx = document.documentElement.scrollWidth - innerWidth;
-						$("#mobileBackBtn").click(); await wait(100);
-						$("#mobileBackBtn").click(); await wait(100);
+						$("#rvDetail .rv-dback").click(); await wait(100);
+						$("#reviewClose").click(); await wait(100);
 						const td = document.createElement("dialog"); td.id = "termDialog";
 						const th = document.createElement("h2"); th.textContent = "WebSocket";
 						td.append(th); document.body.append(td); td.showModal();
@@ -712,6 +717,12 @@ async function main() {
 		await Promise.all(children.map((child) => (child.exitCode === null && child.signalCode === null ? once(child, "exit") : null)));
 		await rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 	}
+}
+
+/** 페이지 안에서 실행된다. 열린 드로어(설정창, 배운 내용)가 화면 끝에 붙고 뒤의 장이 보이게 겹쳤는지 잰다(ADR 0145). */
+function drawerMeasure(id) {
+	const rect = (s) => document.querySelector(s).getBoundingClientRect(), r = rect(`#${id}`), round = (n) => Math.round(n * 10) / 10;
+	return { id, width: innerWidth, left: round(r.left), top: round(r.top), right: round(innerWidth - r.right), bottom: round(innerHeight - r.bottom), behindPx: round(r.top - (innerWidth > 760 ? rect("#chatPane").top : rect(".mobile-front").bottom)) };
 }
 
 /**

@@ -109,6 +109,10 @@
      밀도 설정은 줄 위아래 여백(--row-py), 카드 안 줄 사이(--row-gap), 줄 사이(--row-mb)를 함께 바꿔 넉넉과 촘촘이 한눈에 갈리게 한다. */
   /* --tool 은 아이콘 버튼 한 가지 크기(데스크톱 32px, 모바일도 32px 에 누르는 자리만 넓힘, ADR 0128). */
   :root { --side-pad:16px; --tool:32px; --pin:28px; --row-inset:6px; --side-fs:14px }
+  /* 겹친 장(ADR 0145): --step 은 장 하나가 뒤 장보다 내려오는 간격, --sheet 는 장이 펴지고 접히는 움직임 하나, --sheet-top 은 맨 앞 드로어의 위쪽 자리, --sheet-from 은 드로어가 나오는 쪽이다. 휴대폰 값은 mobile.css 가 덮는다. */
+  body { --step:12px; --sheet:.36s cubic-bezier(.22, 1, .36, 1); --sheet-top:calc(var(--step) * 3); --sheet-from:translateX(100%) }
+  /* 움직임 끄기(ADR 0145): 설정의 화면 움직임을 껐거나 기기의 동작 줄이기가 켜져 있으면 applyLook 이 html 에 data-motion="off" 를 둔다. */
+  html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after, html[data-motion="off"] *::backdrop { transition:none !important; animation:none !important }
   /* 알약 선택 상자 한 규칙(ADR 0128): 글자 --pick-fs, 왼쪽 안쪽 여백 --pick-pl, 꺾쇠는 오른쪽 끝에서 --pick-chev. 목록 설정 팝오버의 선택 상자와 구간 단추 높이는 --pick-h. */
   :root { --pick-fs:12px; --pick-pl:14px; --pick-chev:12px; --pick-h:32px }
   aside { --row-py:17px; --row-gap:8px; --row-mb:6px; --row-px:13px } html[data-density="compact"] aside { --row-py:8px; --row-gap:3px; --row-mb:2px }
@@ -124,7 +128,7 @@
   h1, h2, h3, h4, h5, h6, b, strong, th { font-weight:600 }
   aside { background:var(--surface); overflow:auto }
   :root { --bar-sub:56px }
-  /* 화면 로고(ADR 0117): 원(circle)만으로 된 점 글꼴 D 마크(14.4px). 휴대폰 헤더, 설정창, 연결 화면에 있다. 컴퓨터 화면에는 로고가 없다(ADR 0142). 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
+  /* 화면 로고(ADR 0117): 원(circle)만으로 된 점 글꼴 D 마크(14.4px). 휴대폰 헤더와 연결 화면에 있다. 컴퓨터 화면에는 로고가 없다(ADR 0142). 원본 파일은 docs/brand/. 다크는 노란 점, 라이트는 잉크색 점. */
   .logo { display:block; flex:none; width:11.4px; height:14.4px; color:light-dark(var(--ink), var(--accent)) }
   .brand { position:relative; display:flex; align-items:center; gap:10px; min-width:0; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:var(--ink) }
   /* 앱 이름 글자는 두지 않는다(창 제목과 탭 제목에 있고, 이름은 버튼 aria-label 에 있다). 288px 아래는 아이콘 버튼 28px. */
@@ -464,7 +468,7 @@
   .empty { margin:auto; color:var(--mute); text-align:center }
   /* 배운 내용 다시보기(ADR 0143): 색인 탭 셋(단어, 내가 물은 주제, 폴더) 아래 목록 장(#reviewBody)과 카드 격자, 카드를 누르면 오른쪽에서 겹쳐 나오는 앞 장 상세(#rvDetail).
      고른 탭은 목록 장과 같은 면으로 이어지고 6px 더 높다. 안 고른 탭은 한 단계 짙은 면이고 8px 씩 겹친다. 카드 높이는 px 가 아니라 줄 수(제목 1줄, 본문 2줄 자리, 메타 1줄)로 맞춘다. */
-  #review { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; container:review / inline-size }
+  #review { width:min(1080px, calc(100% - 120px)); container:review / inline-size }
   .rv-head { flex:none; display:flex; align-items:flex-end; gap:12px; height:48px; padding:0 20px 0 14px }
   .rv-tabs { position:relative; z-index:6; flex:0 1 auto; min-width:0; display:flex; align-items:flex-end; height:100% }
   .rv-tab { position:relative; flex:none; display:inline-flex; align-items:center; gap:6px; height:36px; margin-left:-8px; padding:0 16px; border:0; border-radius:12px 12px 0 0; background:color-mix(in oklab, var(--z2), var(--ink) 7%); color:var(--ink-soft); font:inherit; font-size:13px; font-weight:500; line-height:1; white-space:nowrap; cursor:pointer; box-shadow:-6px 0 10px -6px var(--depth), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .16)) }
@@ -473,8 +477,7 @@
   .rv-tab[aria-selected="true"] { z-index:2; height:42px; background:var(--z2); color:var(--ink); box-shadow:-6px 0 12px -6px var(--depth), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)) }
   .rv-tab:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px }
   .rv-count { color:var(--mute); font-size:12px; font-weight:400; font-variant-numeric:tabular-nums }
-  #reviewBack { flex:none; align-self:center; margin-left:auto; font:inherit; font-size:13px; border:0; background:none; color:var(--accent-ink); cursor:pointer; padding:4px 0 }
-  #reviewBody { flex:1; min-height:0; display:flex; flex-direction:column }
+  #reviewBody { position:relative; z-index:5; flex:1; min-height:0; display:flex; flex-direction:column; border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
   .rv-tools { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:18px 20px 4px }
   .rv-tools input[type=search] { flex:0 1 300px; min-width:0; height:36px; padding:0 14px; font-size:13px; box-shadow:var(--shadow-xs) }
   .rv-filters { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px }
@@ -519,7 +522,7 @@
   .rv-tag[data-state="review"] { background:var(--soft) }
   .rv-side { position:absolute; top:8px; right:8px; width:32px; height:32px; background:transparent; box-shadow:none; color:var(--mute) }
   .rv-put.in { color:var(--accent-ink) }
-  .rv-detail { position:absolute; z-index:7; top:56px; right:0; bottom:0; width:440px; max-width:100%; display:flex; flex-direction:column; background:var(--z3); border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
+  .rv-detail { position:absolute; z-index:7; top:calc(100px + var(--step)); right:0; bottom:0; animation:sheet-in var(--sheet); width:440px; max-width:100%; display:flex; flex-direction:column; background:var(--z3); border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
   .rv-detail[hidden] { display:none }
   .rv-detail::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)); pointer-events:none }
   .rv-dhead { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:12px 14px 8px 20px }
@@ -550,8 +553,8 @@
   @media (hover:hover) { .rv-pop label:hover { background:color-mix(in srgb, var(--pop-face), var(--ink) 7%) } }
   .rv-pop .rv-form { margin-top:6px; padding-top:10px; border-top:1px solid var(--line) }
   .rv-pop .notice { margin:4px 8px 0 } .rv-pop .notice:empty { display:none }
-  /* 복습 영역이 820px 보다 좁으면 상세가 목록을 덮고 머리 줄 왼쪽에 "목록으로" 가 생긴다. */
-  @container review (max-width:819px) { .rv-detail { width:100% } .rv-dback { display:inline-flex } .rv-dnav:not(:has(.rv-dprev)) { display:flex } }
+  /* 복습 영역이 820px 보다 좁으면 상세가 탭과 목록을 덮고(드로어 머리 줄은 남는다) 머리 줄 왼쪽에 "목록으로" 가 생긴다. */
+  @container review (max-width:819px) { .rv-detail { top:52px; width:100% } .rv-dhead > .icon-btn { display:none } .rv-dback { display:inline-flex } .rv-dnav:not(:has(.rv-dprev)) { display:flex } }
   select, textarea { font:inherit; color:var(--ink); background-color:var(--btn); border:1px solid var(--line); border-radius:999px; max-width:100% }
   textarea { padding:7px 9px }
   select { appearance:none; -webkit-appearance:none; height:36px; min-width:140px; font-size:var(--pick-fs); line-height:1.2; padding:0 calc(var(--pick-chev) + 20px) 0 var(--pick-pl); cursor:pointer; box-shadow:var(--shadow-xs); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8984' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right var(--pick-chev) center; background-size:14px 14px }
@@ -632,6 +635,7 @@
   @keyframes drawer-in { from { transform:translateX(-100%) } }
   #evidencePanel header { padding:14px 16px }
   #evidenceBody { overflow:auto; padding:16px; flex:1 }
+  #review > #evidencePanel { position:absolute; width:min(560px, 100%); padding:0 }
   .evidence-block { margin:12px 0; border:1px solid transparent; border-radius:8px; padding:12px; background:var(--bg) }
   .evidence-block p { overflow-wrap:anywhere }
   .evidence-block.selected { background:var(--sel-face) }
@@ -658,14 +662,15 @@
     .q { max-width:95% }
   }
   aside { display:flex; flex-direction:column; overflow:hidden }
-  /* 사이드바 하단 작은 정보 줄: 버전, 제작자, GitHub 링크 */
-  .side-foot { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px; padding:8px 16px; border-top:1px solid var(--line); font-size:11px; line-height:1.4; color:var(--mute) }
-  .side-foot a { color:inherit; text-decoration:none }
-  .side-foot a:hover { color:var(--accent-ink); text-decoration:underline }
-  .side-foot a:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px }
-  .side-foot .foot-github { margin-left:auto; display:inline-flex; align-items:center }
-  .side-foot svg { width:12px; height:12px; display:block }
-  body.side-collapsed .side-foot { display:none }
+  /* 세션 칸 맨 아래 줄(ADR 0145): 접기와 처음으로. 버전과 GitHub 는 설정창 일반 탭에 있다. 접힌 띠에서는 글 없이 아이콘 둘이 세로로 선다. */
+  .side-foot { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:10px 16px; border-top:1px solid var(--line) }
+  .foot-btn { position:relative; display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px 0 10px; border:1px solid transparent; border-radius:999px; background:var(--btn-face); color:var(--ink); font:inherit; font-size:12px; font-weight:500; line-height:1; white-space:nowrap; cursor:pointer }
+  .foot-btn svg { flex:none; width:15px; height:15px }
+  .side-foot .control { flex:1 0 100%; order:-1 }
+  body.side-collapsed .side-foot { flex-direction:column; flex-wrap:nowrap; margin-top:auto; padding:12px 0; border-top:0 }
+  body.side-collapsed .side-foot .control, body.side-collapsed .foot-btn > span { display:none }
+  body.side-collapsed .foot-btn { justify-content:center; width:var(--tool); padding:0 }
+  body.side-collapsed .foot-btn:is(:hover, :focus-visible)::after { content:attr(data-tip); position:absolute; z-index:10; top:50%; left:calc(100% + 8px); transform:translateY(-50%); padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); font-size:12px; font-weight:400; line-height:1.4; pointer-events:none }
   .filter-row, .search-row { flex:0 0 auto }
   /* 펼침 카드나 긴 설명으로 목록이 길어져 스크롤바가 생겨도 카드 폭이 변하지 않게 스크롤바 자리를 늘 잡아 둔다. 겹침형 스크롤바(macOS 기본, 모바일)에서는 자리를 차지하지 않는다.
      카드(현재 세션, 목록 줄)는 왼쪽 --card-l(사이드바 여백), 오른쪽 --inset-r(사이드바 여백에서 스크롤바 폭 --sbw 를 뺀 값, syncGutter 가 잰다)이라 고전형 스크롤바가 있어도
@@ -676,8 +681,21 @@
      내부는 iOS/Android 기본 설정과 같은 Inset Grouped List(섹션 헤더 + 둥근 패널 묶음 + 좌측 아이콘 행 + 우측 인라인 선택값/스위치)로 구성한다. */
   #mobileTopBar { display:none }
   #welcome, #pairing { --fs-body:var(--content-size, 14px); --fs-title:calc(var(--fs-body) + 4px); --fs-h:calc(var(--fs-body) + 2px); --fs-sub:calc(var(--fs-body) - 1px); --fs-label:var(--fs-sub); --fs-input:var(--fs-body); --control-h:calc(var(--fs-body) + 22px); font-size:var(--fs-body); width:min(520px, calc(100% - 32px)); max-height:90vh; margin-block:12vh auto; padding:0; border:1px solid transparent; border-radius:14px; background:var(--panel); color:var(--ink); overflow-y:auto; scrollbar-gutter:auto; box-shadow:0 10px 40px #0003 }
-  #settings { --fs-body:14px; --fs-title:17px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; --fs-input:14px; --control-h:34px; --row-h:46px; font-size:var(--fs-body); width:min(720px, calc(100% - 32px)); height:min(680px, calc(100dvh - 48px)); max-height:calc(100dvh - 48px); padding:0; border:1px solid transparent; border-radius:18px; background:var(--work-bed); color:var(--ink); overflow:hidden; box-shadow:0 16px 48px light-dark(#0002, #0008) }
-  #settings[open] { display:flex; flex-direction:column }
+  #settings { --fs-body:14px; --fs-title:17px; --fs-h:14px; --fs-sub:13px; --fs-label:12px; --fs-input:14px; --control-h:34px; --row-h:46px; font-size:var(--fs-body); width:min(680px, calc(100% - 64px)) }
+  /* 겹친 드로어(ADR 0145): 설정창과 배운 내용은 세 장 위에 한 장 더 얹히는 앞 장이다. 컴퓨터는 오른쪽에서, 휴대폰은 아래에서(mobile.css) 나오고, 대화 장보다 --step 만큼 더 내려와 뒤의 장이 계속 보인다.
+     닫을 때의 움직임은 display 와 overlay 의 allow-discrete 로 하고, overlay 가 없는 WebKit 은 slideOut 이 대신한다. allow-discrete 를 모르는 브라우저(Safari 18 미만)는 이 줄을 버려 바로 열린다. */
+  .drawer { position:fixed; inset:var(--sheet-top) 0 auto auto; height:calc(100dvh - var(--sheet-top)); max-width:none; max-height:none; margin:0; padding:0; border:0; border-top-left-radius:18px; background:var(--work-bed); color:var(--ink); overflow:hidden; flex-direction:column; box-shadow:-18px 0 44px -8px light-dark(rgb(0 0 0 / .22), rgb(0 0 0 / .5)); transform:var(--sheet-from); transition:transform var(--sheet), overlay var(--sheet) allow-discrete, display var(--sheet) allow-discrete }
+  .drawer[open] { display:flex; transform:none }
+  .drawer:not([open]) { pointer-events:none }
+  .drawer::backdrop { background:transparent; transition:background-color var(--sheet), overlay var(--sheet) allow-discrete, display var(--sheet) allow-discrete }
+  .drawer[open]::backdrop { background:light-dark(rgb(0 0 0 / .22), rgb(0 0 0 / .42)) }
+  .drawer.leaving[open]::backdrop { background:transparent; transition-duration:.22s }
+  @starting-style { .drawer[open] { transform:var(--sheet-from) } .drawer[open]::backdrop { background:transparent } }
+  /* 다크는 장의 위와 왼쪽 가장자리에 밝은 1px 선(다른 장과 같은 방식). */
+  .drawer::after { content:""; position:absolute; z-index:9; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .12)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .07)); pointer-events:none }
+  .drawer-bar { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; height:52px; padding:0 14px 0 20px }
+  .drawer-bar h2 { margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:17px; font-weight:600; line-height:1.3 }
+  @keyframes sheet-in { from { transform:translateX(100%) } }
   /* 태블릿과 모바일: 입력칸과 네이티브 선택창 글자(--fs-input)도 14px. iOS 초점 확대는 머리의 viewport 스크립트가 막는다. */
   @media (max-width:1024px), (pointer:coarse) { #settings, #welcome, #pairing { --fs-input:14px } #welcome, #pairing { --control-h:calc(var(--fs-input) + 24px) } #settings { --control-h:38px; --row-h:48px } #settings .settings-tabs { height:40px } }
   #settings .control, #settings form button, #settings label, #welcome .control, #welcome form button, #welcome label, #pairing .control { font-size:var(--fs-body) }
@@ -689,12 +707,11 @@
   #settings .seg label { display:grid; place-items:center; padding:0; font-size:var(--fs-sub) }
   #settings .seg input { height:auto; min-height:0; padding:0; box-shadow:none }
   :is(#settings, #welcome, #pairing) .notice .control { display:flex; width:max-content; margin-top:8px }
-  :is(#settings, #welcome, #pairing)::backdrop { background:#0006 }
+  :is(#welcome, #pairing)::backdrop { background:#0006 }
   :is(#welcome, #pairing) > header { position:sticky; top:0; z-index:1 }
   :is(#settings, #welcome, #pairing) h2 { margin:0; font-size:var(--fs-title); font-weight:600; line-height:1.3 }
   .settings-top { flex:none; display:flex; flex-direction:column; gap:10px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line) }
   .settings-bar { display:flex; align-items:center; justify-content:space-between; gap:12px }
-  .settings-bar > .logo { display:none }
   .settings-body { flex:1; min-height:0; overflow-y:scroll; scrollbar-gutter:stable; overscroll-behavior:contain }
   .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
   .welcome-count { margin-left:6px; font-size:var(--fs-sub); font-weight:400; color:var(--mute) }
@@ -711,7 +728,6 @@
   /* 둘러보기의 다음 버튼은 이미 강조색이라 호버는 한 단계 진한 강조색(대비는 --on-accent 그대로, check:palette 가 잰다). */
   #tourNext { background:var(--accent); color:var(--on-accent) }
   @media (hover:hover) { #tourNext:hover { background:var(--accent-strong) !important } }
-  @media (prefers-reduced-motion:reduce) { .tour-spot { transition:none } }
   #welcomeFind { margin-top:10px }
   .settings-cards { display:flex; flex-direction:column; gap:18px; padding:16px 20px 24px }
   /* 설정창 탭(ADR 0093, 0121): 아이콘 + 항목 이름 알약 탭. 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠(.tabs-more)가 뜬다. */
@@ -762,6 +778,7 @@
   .set-lead label, .set-lead > span:not(.set-ico) { font-size:var(--fs-body); font-weight:400; color:var(--ink); line-height:1.35 }
   .set-trail { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 1 auto; min-width:0; max-width:65% }
   #settings .set-trail .control { flex:none; white-space:nowrap }
+  .set-link { color:var(--accent-ink); text-align:right; text-decoration:none; overflow-wrap:anywhere } .set-link:is(:hover, :focus-visible) { text-decoration:underline; text-underline-offset:3px }
   .select-pick { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; max-width:100%; color:var(--ink-soft); font-size:var(--fs-body); line-height:1.35 }
   .select-pick.own-hit { position:relative; flex:1 1 130px; min-height:34px; padding:0 4px }
   .select-pick.boxed { flex:none; width:100%; box-sizing:border-box; justify-content:space-between; min-height:var(--control-h); padding:0 var(--pick-chev) 0 var(--pick-pl); border:1px solid var(--line); border-radius:999px; background:var(--btn); color:var(--ink) }
@@ -931,7 +948,7 @@
   #flow.fav-only .ev:not(.fav) { display:none }
   /* 세 공간의 깊이(ADR 0135, 0136, 0144): 세 장이 한 단계씩 밝아져 대화가 맨 위다. 세션 칸은 바탕 --z0, 작업 장 --z2, 대화 장 --z3 가 가장 밝다.
      세션 칸의 카드는 바탕보다 한 단계 밝은 --z2 이고, 현재 세션 카드는 진한 틴트(--side-pick)라 바탕과 갈린다.
-     761px 부터는 장이 겹친다: 작업 장(#workspace)은 맨 위 띠에서 8px 내려와 창 오른쪽 끝까지 깔리고, 대화 장은 그 위에서 8px 더 내려온다.
+     761px 부터는 장이 겹친다: 작업 장(#workspace)은 창 맨 위에서 --step(12px) 내려와 창 오른쪽 끝까지 깔리고, 대화 장은 그 위에서 --step 더 내려온다.
      두 장 모두 왼쪽 위가 14px 둥글고 왼쪽으로 옅은 그림자를 드리운다. 둥근 모서리 뒤로는 바로 아래 장의 면이 이어져 보인다. 쌓임은 세션 < 작업 < 대화.
      세 장은 테마 토큰 --bg, --surface, --panel 을 그대로 쓴다. 검정이나 틴트를 섞어 바탕을 더 어둡게 내리지 않는다(ADR 0144). 그림자는 무채색으로 옅게. */
   @media (min-width:761px) {
@@ -940,23 +957,22 @@
     aside .sess-row .sess, aside .choice { background:var(--z2) }
     body #flowPane { background:var(--z2) } body #flow { background:none } body #chatPane, body #chatPane footer { background:var(--z3) }
   }
-  /* 761px 부터는 늘 좌우 배치다(ADR 0141). 760px 이하는 모바일 화면이다. 맨 위 띠는 없고(ADR 0142) 세션 칸은 창 맨 위, 작업 장은 8px, 대화 장은 16px 에서 시작한다. */
+  /* 761px 부터는 늘 좌우 배치다(ADR 0141). 760px 이하는 모바일 화면이다. 맨 위 띠는 없고(ADR 0142) 세션 칸은 창 맨 위, 작업 장은 12px, 대화 장은 24px, 드로어는 36px 에서 시작한다(ADR 0145). */
   @media (min-width:761px) {
-    #workspace, main #reviewBody { position:relative; z-index:5; margin-top:8px; border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
-    main #reviewBody { margin-top:0 } main #review { margin-top:8px }
+    #workspace { position:relative; z-index:5; margin-top:var(--step); border-top-left-radius:14px; background:var(--z2); box-shadow:-14px 0 28px -6px var(--depth) }
     body #flowPane { background:none }
-    #chatPane { position:relative; z-index:6; margin-top:8px; border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
-    /* 세션을 고르기 전에는 작업 장이 없다. 대화 장 하나만 깔린다. 복습 화면은 색인 탭 아래 목록 장(#reviewBody) 하나다(ADR 0143). */
+    #chatPane { position:relative; z-index:6; margin-top:var(--step); border-top-left-radius:14px; box-shadow:-16px 0 32px -6px var(--depth) }
+    /* 세션을 고르기 전에는 작업 장이 없다. 대화 장 하나만 깔린다. */
     #workspace[data-stage="none"] { background:var(--z3) } #workspace[data-stage="none"] #chatPane { margin-top:0; box-shadow:none }
     /* 접힌 세션 칸은 바탕을 비워 작업 장의 왼쪽 그림자가 띠 위로 이어진다. 띠와 작업 장 사이에 세로선은 두지 않는다. */
     body.side-collapsed aside { background:none }
   }
   /* 다크 테마는 장의 위와 왼쪽 가장자리에 옅은 밝은 1px 선을 얹는다(모바일 계단과 같은 방식). 세 장의 밝기 차가 커서 선은 옅다(ADR 0144). 라이트는 투명. */
   @media (min-width:761px) {
-    #workspace::after, #chatPane::after, main #reviewBody::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)); pointer-events:none }
+    #workspace::after, #chatPane::after, #reviewBody::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)); pointer-events:none }
     #workspace[data-stage="none"] #chatPane::after { content:none }
   }
-  body { transition:grid-template-columns .32s cubic-bezier(.2, .8, .2, 1) }
+  body { transition:grid-template-columns var(--sheet) }
   aside { position:relative; z-index:4; border-right:0 }
   /* 접힌 사이드바: 도움말 말풍선이 오른쪽으로 나가므로 작업 칸 위로 올린다. */
   body.side-collapsed aside { z-index:7 }
@@ -966,15 +982,16 @@
   body.side-folding aside > :not(h1, .resizer) { width:var(--side-from); opacity:0; transition:opacity .16s ease }
   body.side-folding aside .resizer { display:none }
   body.side-unfolding aside > :not(h1, .resizer) { width:var(--side-from, auto) }
-  body.side-unfolding aside > :not(h1, .resizer), body.side-collapsed .filter-row { animation:side-in .32s ease both }
+  body.side-unfolding aside > :not(h1, .resizer), body.side-collapsed .filter-row { animation:side-in var(--sheet) both }
   @keyframes side-in { from, 40% { opacity:0 } }
   body.side-collapsed aside { overflow:visible }
   body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #drillBar, body.side-collapsed #sessions { display:none }
   body.side-collapsed .filter-row .pane-label { display:none }
   body.side-collapsed .filter-row { flex-direction:column; justify-content:center; height:auto; padding:12px 0; border-bottom:0 }
+  body.side-collapsed aside { justify-content:space-between }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
   body.side-collapsed aside .icon-btn[data-tip]:hover::after, body.side-collapsed aside .icon-btn[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
-  #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns .32s ease }
+  #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns var(--sheet) }
   #workspace.resizing { transition:none; cursor:col-resize; user-select:none }
   #workspace[data-stage="none"] { --work-w:0px }
   #workspace[data-stage="none"] #flowPane { box-shadow:none }
@@ -1015,9 +1032,9 @@
   .chat-intro { margin:auto; padding:24px; display:flex; flex-direction:column; align-items:center; gap:12px; color:var(--mute); text-align:center }
   .chat-intro p { margin:0 }
   .chat-body { flex:1; min-height:0; display:flex; flex-direction:column }
-  .chat-body.enter { animation:chatIn .32s ease both }
+  .chat-body.enter { animation:chatIn var(--sheet) both }
   @keyframes chatIn { from { opacity:0; transform:translateX(28px) } to { opacity:1; transform:none } }
-  @media (prefers-reduced-motion:reduce) { body, #workspace { transition:none } body.side-collapsed .filter-row { animation:none } .chat-body.enter, #evidencePanel, .typing-dots i { animation:none } .typing-dots i { opacity:.6 } }
+  html[data-motion="off"] .typing-dots i { opacity:.6 }
   @media (min-width:761px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
   /* 761~1000px: 대화 칸을 360px 이상 남기도록 작업 칸 너비를 줄인다(띠 64px + 대화 360px = 424px).
      세션을 고른 뒤 세션 칸을 펴면 배치는 그대로 두고 세션 칸이 작업 칸 위로 덮이는 서랍이 된다(ADR 0141). 세션을 고르기 전에는 제자리 칸이다. */
@@ -1026,8 +1043,11 @@
     #flowPane > :not(.resizer) { min-width:min(var(--work-size, 380px), calc(100vw - 424px)) }
     body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) { grid-template-columns:64px minmax(0, 1fr) }
     body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > main { grid-column:2 }
-    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > aside { position:fixed; z-index:9; top:0; left:0; bottom:0; width:var(--side-size, 300px); box-shadow:14px 0 28px -6px var(--depth) }
+    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > aside { position:fixed; z-index:9; top:0; left:0; bottom:0; width:var(--side-size, 300px); box-shadow:14px 0 28px -6px var(--depth); animation:band-in var(--sheet) }
+    body.side-closing:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > aside { animation:band-out .24s ease-in forwards }
   }
+  @keyframes band-in { from { transform:translateX(calc(64px - 100%)) } }
+  @keyframes band-out { to { transform:translateX(calc(64px - 100%)) } }
   /* 대화 칸이 넓으면 본문과 입력창을 760px 로 묶어 가운데에 둔다(ADR 0140). 스크롤바는 칸 끝에 그대로 있다. */
   @media (min-width:761px) { #log { padding-inline:max(22px, calc((100% - 760px) / 2)) } #chatPane footer { padding-inline:max(22px, calc((100% - 760px) / 2)) } }
   /* 글을 쓰기 전의 보내기 버튼은 회색이다. 답을 멈추는 버튼(type=button)은 그대로 노랗다. */
@@ -1044,6 +1064,7 @@
     .palette-swatch i { border:1px solid CanvasText }
     .tour-spot { outline:2px solid Highlight }
     .tour-tip { border:1px solid CanvasText }
+    .drawer { border:solid CanvasText; border-width:1px 0 0 1px }
     input[type=checkbox]:checked::after { forced-color-adjust:none; background:CanvasText }
     input[type=checkbox].switch:checked::before { forced-color-adjust:none; background:CanvasText }
   }
@@ -1056,7 +1077,6 @@
   <div class="mobile-front">
   <div class="mobile-top-lead">
     <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
-    <button id="mobileBackBtn" class="icon-btn mobile-back" type="button" aria-label="{{t:web.crumb.back}}" hidden><i data-icon="chevron-left" data-size="16"></i></button>
     <button id="mobileLevel" class="mobile-level" type="button" aria-expanded="false" aria-controls="mobileStairs" data-step="sessions" disabled><i class="lv lv-work" data-icon="clipboard-list" data-size="16"></i><i class="lv lv-chat" data-icon="message-circle" data-size="16"></i><span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span><span id="mobileSub" class="mobile-sub"></span><i class="mobile-down" data-icon="chevron-down" data-size="14"></i></button>
   </div>
   <div class="mobile-top-tools">
@@ -1066,14 +1086,13 @@
       <summary class="icon-btn" aria-label="{{t:web.menu}}" data-tip="{{t:web.menu}}"><i data-icon="more-horizontal" data-size="16"></i></summary>
       <div class="mobile-menu-pop" role="menu">
         <button id="mobileRefresh" class="mobile-menu-item" type="button" role="menuitem"><i data-icon="sync" data-size="16"></i><span>{{t:web.refresh}}</span></button>
-        <button id="mobileReview" class="mobile-menu-item" type="button" role="menuitem" aria-controls="review" aria-pressed="false"><i data-icon="book-open" data-size="16"></i><span>{{t:web.review}}</span></button>
+        <button id="mobileReview" class="mobile-menu-item" type="button" role="menuitem" aria-haspopup="dialog" aria-controls="review"><i data-icon="book-open" data-size="16"></i><span>{{t:web.review}}</span></button>
         <button id="mobileSettings" class="mobile-menu-item" type="button" role="menuitem" aria-haspopup="dialog" aria-controls="settings"><i data-icon="settings" data-size="16"></i><span>{{t:web.settings}}</span></button>
       </div>
     </details>
   </div>
   </div>
-  <div class="stair-peek" aria-hidden="true"><i></i><i></i><i></i></div>
-  <nav id="mobileStairs" class="mobile-stairs" aria-label="{{t:web.path.label}}" hidden></nav>
+  <nav id="mobileStairs" class="mobile-stairs" aria-label="{{t:web.path.label}}" inert></nav>
 </header>
 <aside>
   <h1 class="visually-hidden">{{t:app.name}}</h1>
@@ -1081,8 +1100,7 @@
     <h2 id="sessionsTitle" class="pane-label" title="{{t:web.sessions.list}}"><i data-icon="square-terminal" data-size="15"></i>{{t:web.pane.sessions}}</h2>
     <span class="aside-tools">
       <button id="searchToggle" class="icon-btn search-toggle" type="button" aria-expanded="false" aria-controls="searchBox" aria-keyshortcuts="/" aria-label="{{t:web.sessions.search}}" data-tip="{{t:web.sessions.search}}"><i data-icon="search" data-size="16"></i><span class="menu-dot" hidden></span></button>
-      <button id="sideToggle" class="icon-btn side-toggle" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="16"></i></button>
-      <button id="reviewBtn" class="icon-btn" type="button" aria-controls="review" aria-pressed="false" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-icon="book-open" data-size="16"></i></button>
+      <button id="reviewBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="review" aria-label="{{t:web.review}}" data-tip="{{t:web.review}}"><i data-icon="book-open" data-size="16"></i></button>
       <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="{{t:web.settings}}" data-tip="{{t:web.settings}}"><i data-icon="settings" data-size="16"></i></button>
     </span>
   </div>
@@ -1130,11 +1148,10 @@
     <div id="sessionBody"></div>
   </div>
   <footer class="side-foot">
-    <span class="foot-version">v__DOCENT_RELEASE__</span>
+    <button id="sideToggle" class="foot-btn" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="15"></i><span>{{t:web.side.fold}}</span></button>
+    <button id="sideHome" class="foot-btn" type="button" aria-label="{{t:web.side.home}}" data-tip="{{t:web.side.home}}"><i data-icon="house" data-size="15"></i><span>{{t:web.side.home}}</span></button>
     <button id="reloadNew" class="control" type="button" hidden>{{t:web.foot.reload_new}}</button>
     <button id="reloadLang" class="control" type="button" hidden>{{t:web.language.changed}}</button>
-    <a class="foot-author" href="https://singandmong.com" target="_blank" rel="noopener" title="{{t:web.foot.studio}}">foxion37, {{t:web.foot.studio}}</a>
-    <a class="foot-github" href="https://github.com/singandmong/vibecoder-docent" target="_blank" rel="noopener" aria-label="{{t:web.foot.github}}" title="{{t:web.foot.github}}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
   </footer>
   <div id="sideResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.side}}" aria-valuemin="220" aria-valuemax="480" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
 </aside>
@@ -1179,23 +1196,24 @@
       </div>
     </section>
   </div>
-  <section id="review" hidden aria-label="{{t:web.review}}">
+</main>
+<!-- 배운 내용 다시보기(ADR 0143, 0145): 설정창과 같은 겹친 드로어. -->
+<dialog id="review" class="drawer" aria-labelledby="reviewTitle">
+    <div class="drawer-bar"><h2 id="reviewTitle">{{t:web.review}}</h2><button id="reviewClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}"><i data-icon="x" data-size="16"></i></button></div>
     <div class="rv-head">
       <div class="rv-tabs" role="tablist" aria-label="{{t:web.review}}">
         <button id="rvTabTerms" class="rv-tab" type="button" role="tab" aria-selected="true" aria-controls="reviewBody" data-tab="terms"><i data-icon="book-a" data-size="15"></i><span>{{t:web.review.tab.terms}}</span><span class="rv-count"></span></button>
         <button id="rvTabTopics" class="rv-tab" type="button" role="tab" aria-selected="false" aria-controls="reviewBody" data-tab="topics" tabindex="-1"><i data-icon="message-circle-question" data-size="15"></i><span>{{t:web.review.tab.topics}}</span><span class="rv-count"></span></button>
         <button id="rvTabFolders" class="rv-tab" type="button" role="tab" aria-selected="false" aria-controls="reviewBody" data-tab="folders" tabindex="-1"><i data-icon="folder" data-size="15"></i><span>{{t:web.review.tab.folders}}</span><span class="rv-count"></span></button>
       </div>
-      <button id="reviewBack" type="button">{{t:web.review.back}}</button>
     </div>
     <div id="reviewBody" role="tabpanel"></div>
     <section id="rvDetail" class="rv-detail" hidden aria-labelledby="rvDetailTitle"></section>
-  </section>
-</main>
+</dialog>
 <p id="connectionNotice" role="status" hidden></p>
-<dialog id="settings" aria-labelledby="settingsTitle">
+<dialog id="settings" class="drawer" aria-labelledby="settingsTitle">
   <div class="settings-top">
-    <div class="settings-bar"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-icon="x" data-size="16"></i></button></div>
+    <div class="settings-bar"><h2 id="settingsTitle">{{t:web.settings}}</h2><button id="settingsClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}" autofocus><i data-icon="x" data-size="16"></i></button></div>
     <div class="tabs-wrap">
       <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-icon="chevron-left" data-size="16"></i></button>
       <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
@@ -1269,8 +1287,10 @@
           <span class="set-lead"><span class="set-ico"><i data-icon="palette" data-size="15"></i></span><label for="palette">{{t:settings.look.palette}}</label></span>
           <span class="set-trail"><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i></span><select id="palette"><option value="gray">{{t:settings.look.palette.gray}}</option><option value="violet">{{t:settings.look.palette.violet}}</option><option value="blue">{{t:settings.look.palette.blue}}</option></select></span>
         </div>
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="layers" data-size="15"></i></span><span>{{t:settings.look.motion}}</span></span><input type="checkbox" class="switch" id="motion"></label>
       </section>
       <p class="notice set-sec-foot">{{t:settings.look.notice}}</p>
+      <p class="notice set-sec-foot">{{t:settings.look.motion_notice}}</p>
     </div>
     <!-- 화면 둘러보기 다시 보기(ADR 0130): 일반 탭, 휴대폰 화면에서도 보인다. -->
     <div class="set-sec">
@@ -1302,6 +1322,15 @@
         </div>
       </section>
       <p id="updateStatus" class="notice set-sec-foot" role="status"></p>
+    </div>
+    <!-- 도슨트 정보(ADR 0145): 세션 칸 맨 아래에 있던 버전, 제작자, GitHub. -->
+    <div class="set-sec">
+      <div class="set-sec-head"><h3>{{t:settings.about.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-row"><span class="set-lead"><span class="set-ico"><i data-icon="info" data-size="15"></i></span><span>{{t:settings.about.version}}</span></span><span class="set-trail">v__DOCENT_RELEASE__</span></div>
+        <div class="set-row"><span class="set-lead"><span class="set-ico"><i data-icon="user-round" data-size="15"></i></span><span>{{t:settings.about.maker}}</span></span><a class="set-trail set-link" href="https://singandmong.com" target="_blank" rel="noopener">foxion37, {{t:web.foot.studio}}</a></div>
+        <div class="set-row"><span class="set-lead"><span class="set-ico"><i data-icon="git-branch" data-size="15"></i></span><span>{{t:web.foot.github}}</span></span><a class="set-trail set-link" href="https://github.com/singandmong/vibecoder-docent" target="_blank" rel="noopener">singandmong/vibecoder-docent</a></div>
+      </section>
     </div>
   </section>
   <section id="paneSession" class="settings-cards" role="tabpanel" aria-labelledby="tabSession" hidden>
@@ -1667,8 +1696,14 @@ const LOCALE = { ko: "ko-KR", en: "en-US", "zh-CN": "zh-CN" }[LANG] ?? "en-US";
 // 오프라인 화면(offline.html)이 고를 언어의 사본. 정본은 서버 config.json 이다.
 try { localStorage.setItem("docent.lang", LANG); } catch {}
 initMobile(t);
+/** 휴대폰에서 드로어를 열기 전에: 더보기 메뉴와 편 띠를 접고(드로어 자리는 접힌 헤더로 계산한다), 닫은 뒤 초점이 돌아올 곳을 더보기 버튼으로 둔다. */
+function leaveMenu() {
+  $("#mobileMenu").open = false;
+  if (!phoneWidth.matches) return;
+  closeStairs(false); $("#mobileMenu > summary").focus({ preventScroll: true });
+}
 $("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
-  if ($("#mobileMenu")) $("#mobileMenu").open = false;
+  leaveMenu();
   $("#settings").showModal(); revealSettingsTab();
   if (!modelCatalog && !modelCatalogError) loadModelCatalog();
   loadPrefetch();
@@ -1678,7 +1713,23 @@ $("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
   loadPeers();
   loadRelay();
 };
-$("#settingsClose").onclick = () => $("#settings").close();
+/** 드로어를 움직이며 닫는다. WebKit(맥 앱, 아이폰)은 dialog 가 닫힐 때 CSS 전환을 하지 않아(overlay 를 모름) 밀어낸 뒤 닫는다. 다른 브라우저는 CSS 가 맡는다. */
+function slideOut(drawer) {
+  if (!drawer.open || drawer.classList.contains("leaving")) return;
+  if (isStill() || CSS.supports("overlay", "auto")) { drawer.close(); return; }
+  const leave = drawer.animate([{ transform: "none" }, { transform: phoneWidth.matches ? "translateY(100%)" : "translateX(100%)" }], { duration: 220, easing: "ease-in", fill: "forwards" });
+  drawer.classList.add("leaving");
+  leave.onfinish = () => { drawer.close(); leave.cancel(); drawer.classList.remove("leaving"); };
+}
+const dismiss = (drawer) => (drawer.id === "review" ? closeReview() : slideOut(drawer));
+$("#settingsClose").onclick = () => dismiss($("#settings"));
+$("#reviewClose").onclick = () => dismiss($("#review"));
+// 드로어는 바깥(어두운 뒤 화면)을 누르면 닫힌다. 안에서 누른 채 밖으로 끌어 놓은 것은 닫기로 치지 않는다.
+for (const drawer of document.querySelectorAll(".drawer")) {
+  let outside = false;
+  drawer.addEventListener("pointerdown", (e) => { outside = e.target === drawer; });
+  drawer.addEventListener("click", (e) => { if (outside && e.target === drawer) dismiss(drawer); });
+}
 // 초점 테두리는 키보드로 옮길 때만 보인다: 탐색 키를 누르면 html.kbd-nav 를 켜고, 누르거나 클릭하면 끈다.
 {
   const NAV_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]), root = document.documentElement;
@@ -2382,28 +2433,27 @@ async function loadGlossary() {
   catch { /* A missing hint never replaces the conversation. */ }
 }
 
-
-function setReviewActive(active) {
-  for (const btn of [$("#reviewBtn"), $("#mobileReview")]) {
-    if (!btn) continue;
-    btn.classList.toggle("on", active);
-    btn.setAttribute("aria-pressed", String(active));
-  }
+/** 복습 드로어를 닫는다. 뒤 화면(세션, 작업, 대화)은 열기 전 그대로다. Esc, 바깥 누르기, 휴대폰 뒤로로 닫혀도 close 이벤트로 여기를 지난다. */
+function closeReview() {
+  if (view !== "review") return;
+  view = "chat"; reviewRequest++;
+  rvClosePop(false); // 상세는 드로어와 함께 밀려 나가고, 다음에 열 때 닫는다.
+  if (rvEvidence()) closeEvidence(false);
+  slideOut($("#review"));
 }
+$("#review").addEventListener("close", () => { if (!$("#review").open) closeReview(); });
+// 안드로이드 뒤로 버튼은 창 닫기 요청(cancel)으로 온다. 안에서 닫을 것이 있으면 그것부터 닫는다. Esc 는 아래 keydown 이 먼저 받는다.
+$("#review").addEventListener("cancel", (e) => { if (e.target === $("#review") && rvStepBack()) e.preventDefault(); });
 
 function showChat() {
-  view = "chat"; reviewRequest++;
-  rvClosePop(false); rvCloseDetail(false);
-  $("#workspace").hidden = $("#liveNotice").hidden = false;
-  $("#review").hidden = true;
-  setReviewActive(false);
+  closeReview();
   mobileView(chatOpen ? "chat" : current ? "work" : "sessions");
 }
 
 /**
  * 배운 내용 다시보기(ADR 0143): 색인 탭 셋(단어, 내가 물은 주제, 폴더)과 카드 격자, 카드를 누르면 오른쪽에서 겹쳐 나오는 앞 장 상세.
  * 목록은 처음 60장만 그리고 스크롤이 끝에 닿으면 60장씩 더 그린다. 찾기 글, 정렬, 거르기, 스크롤 위치는 탭(과 연 폴더)마다 남는다.
- * 상세와 담기 팝오버는 목록과 따로 그려 목록을 다시 그려도 열린 채다. Esc 와 휴대폰 뒤로는 팝오버, 상세, 연 폴더 순으로 닫는다.
+ * 상세와 담기 팝오버는 목록과 따로 그려 목록을 다시 그려도 열린 채다. 휴대폰 뒤로는 원문, 팝오버, 상세, 연 폴더, 드로어 순으로 닫고, Esc 는 연 폴더를 건너뛴다.
  */
 const RV_PAGE = 60, RV_STATES = ["unknown", "unresolved", "understood", "review"];
 const rv = {
@@ -2420,11 +2470,8 @@ const rvViewKey = () => rv.tab === "folders" && rv.folder ? `folder:${rv.folder}
 async function showReview(tab, { refresh = false } = {}) {
   if (tab && tab !== rv.tab) { rvClosePop(false); rvCloseDetail(false); rv.tab = tab; }
   view = "review";
-  mobileView("review");
   const request = ++reviewRequest, c = capture(), body = $("#reviewBody");
-  $("#workspace").hidden = $("#liveNotice").hidden = true;
-  $("#review").hidden = false;
-  setReviewActive(true);
+  if (!$("#review").open) { rvCloseDetail(false); $("#review").showModal(); }
   if (rv.profile !== c.profileId) { rvCloseDetail(false); rv.folder = null; rv.data = null; rv.scroll.clear(); rv.profile = c.profileId; }
   rvSyncTabs();
   const say = (node) => { rvUnwatch(); rv.grid = null; clearSurface(body); delete body.dataset.key; const box = el("div", "rv-tools"); box.append(node); body.append(box); };
@@ -2790,9 +2837,9 @@ function rvOpenPop(kind, key, opener) {
     form.querySelector("input").focus();
   }, notice);
   pop.append(el("h3", null, t("web.review.put")), list, form, notice);
-  // Tab 으로 초점이 팝오버 밖으로 나가면 닫는다. 팝오버는 문서 끝이라 마지막 칸에서 Tab 은 초점을 문서 밖으로 보내므로 relatedTarget 대신 Tab 뒤의 초점을 본다.
+  // Tab 으로 초점이 팝오버 밖으로 나가면 닫는다. 팝오버는 드로어 끝이라 마지막 칸에서 Tab 은 초점을 문서 밖으로 보내므로 relatedTarget 대신 Tab 뒤의 초점을 본다.
   pop.addEventListener("keydown", (e) => { if (e.key === "Tab") setTimeout(() => { if (rv.pop?.pop === pop && !pop.contains(document.activeElement)) rvClosePop(document.activeElement === document.body || !document.hasFocus()); }); });
-  document.body.append(pop);
+  $("#review").append(pop); // 모달 창 밖에 두면 눌리지 않는다.
   // popover 를 모르는 브라우저는 속성을 빼고 position:fixed 로만 띄운다(.rv-pop:not([popover]) 규칙이 보이게 한다).
   if (pop.showPopover) pop.showPopover(); else pop.removeAttribute("popover");
   const r = opener.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
@@ -2857,11 +2904,16 @@ function rvSyncCover() {
   for (const part of [$("#review .rv-head"), $("#reviewBody")]) part.inert = covered;
 }
 new ResizeObserver(() => { if (!$("#rvDetail").hidden) rvSyncCover(); }).observe($("#review"));
-/** Esc: 팝오버, 상세 순. 복습 화면 자체는 닫지 않는다. */
-const rvEscape = () => rvClosePop() || rvCloseDetail();
-/** 휴대폰 뒤로: 상세, 연 폴더 순. 더 닫을 것이 없으면 거짓(복습을 닫는다). */
-function rvBack() {
-  if (rvCloseDetail()) return true;
+/** 드로어 안에서 연 원문이 떠 있는지. 대화에서 연 원문은 드로어 뒤에 그대로 둔다. */
+const rvEvidence = () => !$("#evidencePanel").hidden && $("#review").contains($("#evidencePanel"));
+/** Esc: 원문, 팝오버, 상세 순. 더 닫을 것이 없으면 거짓(부른 쪽이 드로어를 닫는다). */
+function rvEscape() {
+  if (rvEvidence()) { closeEvidence(); return true; }
+  return rvClosePop() || rvCloseDetail();
+}
+/** 휴대폰 뒤로: Esc 순서 다음에 연 폴더. 더 닫을 것이 없으면 거짓(드로어를 닫는다). */
+function rvStepBack() {
+  if (rvEscape()) return true;
   if (!(rv.tab === "folders" && rv.folder)) return false;
   const was = rv.folder; rv.folder = null;
   if (rv.data) { rvDrawList(); document.querySelector(`#reviewBody .rv-card[data-folder="${CSS.escape(was)}"] .rv-open`)?.focus(); }
@@ -2970,6 +3022,9 @@ function fitEvidenceDrawer() {
 async function openEvidence(citation, c = capture(), opener = null) {
   if (!isCurrent(c)) return;
   const request = ++evidenceRequest;
+  // 복습 드로어(모달) 안에서 연 원문은 드로어 안에 띄운다. 밖에 두면 가려지고 눌리지 않는다.
+  const host = view === "review" ? $("#review") : document.body;
+  if ($("#evidencePanel").parentElement !== host) host.append($("#evidencePanel"));
   evidenceOpener = opener; fitEvidenceDrawer(); $("#evidencePanel").hidden = false;
   const body = $("#evidenceBody"); clearSurface(body);
   body.append(el("p", "notice", t("web.evidence.checking")), evidenceBlock(t("web.evidence.saved"), citation, false, c));
@@ -4622,7 +4677,7 @@ async function openTour() {
   if (document.querySelector("dialog[open]")) return;
   tourShown = TOUR_STEPS.filter(tourTarget);
   if (!tourShown.length) return;
-  // 연 곳(설정 다시 보기 버튼 등)이 닫히거나 숨으면 화면 머리의 첫 버튼(컴퓨터는 세션 칸 접기, 모바일은 더보기 메뉴)으로 돌아간다.
+  // 연 곳(설정 다시 보기 버튼 등)이 닫히거나 숨으면 컴퓨터는 세션 칸 접기, 모바일은 더보기 메뉴로 돌아간다.
   const opener = document.activeElement;
   tourOpener = opener?.offsetParent && !opener.closest("dialog") ? opener : null;
   tour.showModal();
@@ -4651,7 +4706,6 @@ phoneWidth.addEventListener("change", refreshTour);
 $("#tourAgain").onclick = () => { $("#settings").close(); void openTour(); };
 /** 업데이트 (ADR 0072): GitHub 릴리스의 새 버전을 확인하고, 서버가 설치한 뒤 다시 켜지면 이 화면도 새로고침한다. */
 const PAGE_VERSION = "__DOCENT_VERSION__";
-$("#updateStatus").textContent = t("settings.update.now", { version: "__DOCENT_RELEASE__" });
 if (RELAY) {
   const check = $("#webUpdateCheck"), apply = $("#webUpdateApply"), status = $("#webUpdateStatus");
   $("#webUpdate").hidden = false;
@@ -4863,7 +4917,10 @@ contentSizeSelect.addEventListener("change", () => {
   applyContentFont();
 });
 phoneSizeMedia.addEventListener("change", () => { if (!saved("contentSize")) applyContentFont(); });
-/** 화면 설정(ADR 0091, Rex 에서 가져옴): 세션 목록 밀도, 사이드바 글자. 이 기기에만 기억한다. */
+const stillMedia = matchMedia("(prefers-reduced-motion:reduce)");
+/** 화면 움직임을 껐거나 기기의 동작 줄이기가 켜져 있으면 참(ADR 0145). CSS 도 같은 표시(html[data-motion="off"])를 본다. */
+const isStill = () => document.documentElement.dataset.motion === "off";
+/** 화면 설정(ADR 0091, Rex 에서 가져옴): 세션 목록 밀도, 사이드바 글자, 화면 움직임. 이 기기에만 기억한다. */
 const LOOK = { density: ["comfortable", "compact"], sideFont: ["14", "15", "16"] };
 function applyLook() {
   const value = (key) => oneOf(saved(key), LOOK[key], LOOK[key][0]);
@@ -4871,10 +4928,15 @@ function applyLook() {
     const root = document.documentElement;
     root.dataset.density = value("density");
     root.style.setProperty("--side-fs", `${value("sideFont")}px`);
+    // 기기의 동작 줄이기가 켜져 있으면 스위치도 꺼진 채 잠근다. 저장한 선택은 그대로라 동작 줄이기를 끄면 돌아온다.
+    $("#motion").disabled = stillMedia.matches; $("#motion").checked = !stillMedia.matches && saved("motion") !== "0";
+    root.dataset.motion = $("#motion").checked ? "on" : "off";
   }
   for (const key of Object.keys(LOOK)) $(`#${key}`).value = value(key);
 }
 for (const key of Object.keys(LOOK)) $(`#${key}`).onchange = () => { remember(key, $(`#${key}`).value); applyLook(); };
+$("#motion").onchange = () => { remember("motion", $("#motion").checked ? "1" : "0"); applyLook(); };
+stillMedia.addEventListener("change", applyLook);
 
 
 function renderAnswer(r, c = capture(), compact = false) {
@@ -5187,22 +5249,24 @@ for (const input of document.querySelectorAll('#favFilter input')) input.onchang
 for (const b of document.querySelectorAll(".star")) b.innerHTML = STAR_SVG;
 /**
  * save 가 거짓이면(세션을 골라 저절로 접을 때) 기기에 기억한 펼침 선택을 바꾸지 않는다.
- * 컴퓨터 폭에서 상태가 바뀌면 움직임을 보인다(ADR 0133): 접을 때는 칸이 다 좁아진 뒤에 접힌 모양으로 바꾸고, 펼 때는 바로 편 모양으로 바꾼 뒤 목록이 나타나게 한다.
+ * 컴퓨터 폭에서 상태가 바뀌면 움직임을 보인다(ADR 0133, 0145): 접을 때는 칸이 다 좁아진 뒤에 접힌 모양으로 바꾸고, 펼 때는 바로 편 모양으로 바꾼 뒤 목록이 나타나게 한다.
+ * 761~1000px 의 서랍은 왼쪽으로 밀려 나간 뒤(side-closing) 접힌 모양이 된다. 360ms 는 CSS 의 --sheet, 240ms 는 band-out 과 같다.
  */
 let sideTimer = 0, sideLive = false;
 function setSide(collapsed, save = true) {
   if (bandWidth.matches) save = false; // 761~1000px 에서 펴고 접은 것은 넓은 창의 기억을 바꾸지 않는다(ADR 0140, 0141)
-  const cl = document.body.classList, was = cl.contains("side-collapsed") || cl.contains("side-folding");
-  const move = sideLive && was !== collapsed && !phoneWidth.matches && !bandWidth.matches && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const cl = document.body.classList, was = ["side-collapsed", "side-folding", "side-closing"].some((name) => cl.contains(name)), drawer = sideDrawer();
+  const move = sideLive && was !== collapsed && !phoneWidth.matches && (!bandWidth.matches || drawer) && !isStill();
   sideLive = true;
-  clearTimeout(sideTimer); cl.remove("side-folding", "side-unfolding");
+  clearTimeout(sideTimer); cl.remove("side-folding", "side-unfolding", "side-closing");
   if (move && collapsed) {
-    document.body.style.setProperty("--side-from", `${$("aside").offsetWidth}px`);
-    cl.add("side-folding");
-    sideTimer = setTimeout(() => { cl.remove("side-folding"); cl.add("side-collapsed"); }, 320);
+    const leaving = drawer ? "side-closing" : "side-folding";
+    if (!drawer) document.body.style.setProperty("--side-from", `${$("aside").offsetWidth}px`);
+    cl.add(leaving);
+    sideTimer = setTimeout(() => { cl.remove(leaving); cl.add("side-collapsed"); }, drawer ? 240 : 360);
   } else {
     cl.toggle("side-collapsed", collapsed);
-    if (move) { cl.add("side-unfolding"); sideTimer = setTimeout(() => cl.remove("side-unfolding"), 320); }
+    if (move) { cl.add("side-unfolding"); sideTimer = setTimeout(() => cl.remove("side-unfolding"), 360); }
   }
   setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
   const b = $("#sideToggle"), label = collapsed ? t("web.side.expand") : t("web.side.collapse");
@@ -5212,8 +5276,8 @@ function setSide(collapsed, save = true) {
 /** 작업 내용 너비는 경계를 끌어 조절하고 기기에 기억한다. */
 const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380;
 /** 761~1000px(ADR 0141): 세션을 고른 뒤 편 세션 칸은 작업 칸 위로 덮이는 서랍이다. 칸 자리는 늘 접힌 띠 64px 다. */
-const sideDrawer = () => bandWidth.matches && !document.body.classList.contains("side-collapsed") && !document.body.classList.contains("side-folding") && $("#workspace").dataset.stage !== "none";
-/** 끈 값은 `now` 로 받는다. 넓은 창은 너비가 .32초 동안 움직이므로 그 사이 잰 크기는 옛 값이다. 없으면 지금 크기를 잰다. */
+function sideDrawer() { return bandWidth.matches && !["side-collapsed", "side-folding", "side-closing"].some((name) => document.body.classList.contains(name)) && $("#workspace").dataset.stage !== "none"; }
+/** 끈 값은 `now` 로 받는다. 넓은 창은 너비가 .36초 동안 움직이므로 그 사이 잰 크기는 옛 값이다. 없으면 지금 크기를 잰다. */
 function syncWorkResizer(now) {
   $("#workResizer").setAttribute("aria-valuenow", String(Math.round(now ?? $("#flowPane").getBoundingClientRect().width)));
 }
@@ -5275,9 +5339,8 @@ $("#sideResizer").addEventListener("keydown", (event) => {
 });
 $("#sideResizer").addEventListener("dblclick", () => setSideWidth(SIDE_DEFAULT));
 setSideWidth(Number(saved("sideWidth")) || SIDE_DEFAULT, false);
-/** 로고: 다시보기와 열린 대화를 닫고 가장 최근에 활동한 사람 세션(지금 작업 중일 가능성이 가장 큰 것)으로 간다. */
+/** 휴대폰 로고: 열린 대화를 닫고 가장 최근에 활동한 사람 세션(지금 작업 중일 가능성이 가장 큰 것)으로 간다. */
 $("#mobileHomeBtn").onclick = () => {
-  if (view === "review") showChat();
   const latest = sessions.find((s) => !isAuto(s));
   if (latest && latest.id !== current?.id) { select(latest, { align: true }); return; }
   if (chatOpen) closeThread();
@@ -5295,6 +5358,13 @@ function foldSideAfterPick() {
   if (inSide) $("#sideToggle").focus({ preventScroll: true });
 }
 $("#sideToggle").onclick = () => setSide(!document.body.classList.contains("side-collapsed"));
+/** 처음으로(ADR 0145): 열린 대화와 검색을 닫고 세션 칸을 펴 목록의 첫 단계로 간다. 고른 세션은 그대로 둔다. */
+$("#sideHome").onclick = () => {
+  if (chatOpen) closeThread();
+  setSearch(false, false); setSide(false);
+  goTo(LEVELS[0], null);
+  $("#sessions").querySelector(".choice, .sess, .sess-auto")?.focus({ preventScroll: true });
+};
 // 처음에는 지난번 세션이 다시 열릴 것으로 보고 761~1000px 을 접어 둔다. 다시 열리지 않으면 initialize 가 편다.
 setSide(bandWidth.matches ? !!saved("session") : restSide(), false);
 // 761~1000px 의 서랍(ADR 0141)은 바깥을 누르면 닫힌다.
@@ -5303,24 +5373,62 @@ document.addEventListener("pointerdown", (e) => { if (sideDrawer() && !e.target.
 function chatTitle() { return state.focus ? state.focus.card?.querySelector(".event-open")?.textContent || state.focus.label : t("conv.all"); }
 /**
  * 모바일 헤더(ADR 0135): 닫힌 모습은 60px 한 줄로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 한 줄 부제(세션은 프로젝트, 작업은 세션 이름, 대화는 작업 이름), 아래 꺾쇠다.
- * 제목을 누르면 앞 줄 위에 윗단계 띠가 계단처럼 열린다(openStairs). 배운 내용은 뒤로 버튼과 제목.
+ * 제목을 누르면 앞 줄이 내려가며 뒤에 겹쳐 있던 윗단계 띠가 계단처럼 펼쳐진다(openStairs).
  */
 const projectName = () => { const label = current ? levelValueLabel("project", levelKey("project", current), UI) : ""; return String(label).split("/").filter(Boolean).at(-1) || label; };
 function syncMobileHeader() {
   const level = $("#mobileLevel"), mv = document.body.dataset.mobileView || "sessions";
-  const inReview = view === "review" || mv === "review", step = inReview ? "review" : mv;
-  $("#mobileHomeBtn").hidden = step === "work" || step === "chat";
-  $("#mobileBackBtn").hidden = !inReview;
-  $("#mobileSearchBtn").hidden = inReview || mv !== "sessions";
-  $("#mobileFavBtn").hidden = !(!inReview && mv === "work" && !$("#favFilter").hidden);
-  const sub = step === "sessions" ? projectName() : step === "work" ? $("#flowSub").textContent : step === "chat" ? chatTitle() : "";
-  level.dataset.step = step;
-  $("#mobileTitle").textContent = t(inReview ? "web.review" : `web.pane.${step}`);
+  $("#mobileHomeBtn").hidden = mv !== "sessions";
+  $("#mobileSearchBtn").hidden = mv !== "sessions";
+  $("#mobileFavBtn").hidden = !(mv === "work" && !$("#favFilter").hidden);
+  const sub = mv === "sessions" ? projectName() : mv === "work" ? $("#flowSub").textContent : chatTitle();
+  level.dataset.step = mv;
+  $("#mobileTitle").textContent = t(`web.pane.${mv}`);
   $("#mobileSub").textContent = sub;
-  level.disabled = inReview || !current;
+  level.disabled = !current;
   if (level.disabled) closeStairs(false);
+  syncStairs();
   level.setAttribute("aria-label", sub ? t("web.labeled", { label: $("#mobileTitle").textContent, value: sub }) : $("#mobileTitle").textContent);
   level.title = t("web.path.label");
+}
+/**
+ * 모바일 계단(ADR 0135, 0145): 헤더 앞 줄 뒤에 윗단계 띠가 한 장씩(먼 단계가 위) 겹쳐 있다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀어질 때마다 16px 씩 오른쪽으로 밀린다.
+ * 세션 화면은 프로젝트, 작업 화면은 프로젝트와 세션, 대화 화면은 프로젝트, 세션, 작업. 띠 버튼 셋은 한 번만 만들고 화면마다 보일 것만 고른다. 닫혀 있을 때는 --step 씩 가장자리만 보이고(inert),
+ * 제목이나 띠를 누르면 앞 줄과 띠가 내려가며(transform) 이름이 드러난다. 본문은 그대로 있고 그 위로 내려온다. 띠를 누르면 그 단계로 간다(프로젝트는 세션 화면의 프로젝트 고르기).
+ * 제목을 다시 누르거나 바깥 누르기, Esc, 휴대폰 뒤로, 화면 이동으로 닫힌다. 초점은 제목으로 돌아온다(바깥 누르기와 화면 이동은 빼고).
+ */
+const STAIRS = [
+  { step: "project", ic: "folder", label: t("session.level.project"), title: () => projectName(), go: () => showInList("project", levelKey("project", current)) },
+  { step: "sessions", ic: "square-terminal", label: t("web.pane.sessions"), title: () => $("#flowSub").textContent, go: () => mobileView("sessions") },
+  { step: "work", ic: "clipboard-list", label: t("web.pane.work"), title: () => chatTitle(), go: () => closeThread() },
+];
+for (const row of STAIRS) {
+  row.button = button("", () => { closeStairs(false); row.go(); }, `stair ${row.step}`);
+  row.button.innerHTML = icon(row.ic, 13);
+  row.button.append(el("span", "stair-step", row.label), el("span", "stair-title"));
+  $("#mobileStairs").append(row.button);
+}
+function syncStairs() {
+  const n = current ? { sessions: 1, work: 2, chat: 3 }[document.body.dataset.mobileView] : 0;
+  document.body.style.setProperty("--n", n);
+  STAIRS.forEach(({ button: b, label, title }, i) => {
+    b.hidden = i >= n;
+    if (b.hidden) return;
+    const value = title();
+    b.style.setProperty("--i", i); b.style.setProperty("--d", n - i);
+    b.lastElementChild.textContent = value; b.setAttribute("aria-label", t("web.labeled", { label, value }));
+  });
+}
+const stairsOpen = () => $("#mobileTopBar").classList.contains("stairs-open");
+function setStairs(open) {
+  $("#mobileTopBar").classList.toggle("stairs-open", open); $("#mobileStairs").inert = !open; $("#mobileLevel").setAttribute("aria-expanded", String(open));
+  syncHistory();
+}
+function closeStairs(focus = true) {
+  if (!stairsOpen()) return false;
+  setStairs(false);
+  if (focus && $("#mobileLevel").offsetParent) $("#mobileLevel").focus({ preventScroll: true });
+  return true;
 }
 /** 모바일 작업 화면 카드 목록 맨 끝의 세션 전체 대화 열기(ADR 0129). 목록을 비우면 같이 빠지고 placeHeaderTools 가 다시 붙인다. */
 const flowAllBtn = button(t("conv.all"), () => { if (current) openThread(null); }, "pill flow-all");
@@ -5344,17 +5452,11 @@ function mobileView(nextView) {
   placeHeaderTools();
   syncHistory();
 }
-/** 세션 화면으로(배운 내용이 열려 있으면 닫고). 헤더 계단의 세션 띠가 쓴다. */
-function showSessions() {
-  if (view === "review") showChat();
-  mobileView("sessions");
-}
-/** 한 단계 위로: 배운 내용은 닫고, 대화는 작업으로, 작업은 세션으로, 세션 화면은 목록의 고른 단계(기기, 구동환경, 프로젝트)를 하나 위로. */
+/** 한 단계 위로: 대화는 작업으로, 작업은 세션으로, 세션 화면은 목록의 고른 단계(기기, 구동환경, 프로젝트)를 하나 위로. */
 function goUp() {
   const mv = document.body.dataset.mobileView;
-  if (view === "review") { if (!rvBack()) showChat(); }
-  else if (mv === "chat") closeThread();
-  else if (mv === "work") showSessions();
+  if (mv === "chat") closeThread();
+  else if (mv === "work") mobileView("sessions");
   else if (!$("#crumbBack").disabled) $("#crumbBack").click();
 }
 /**
@@ -5365,18 +5467,18 @@ function goUp() {
  */
 function openDialogs() { return [...document.querySelectorAll("dialog[open]:not(#pairing)")]; }
 function openMenu() { return document.querySelector("#mobileMenu[open], #explainMenu[open], #listMenu[open], .session-info[open]"); }
-/** 열린 것 하나를 닫는다(창과 시트, 원문 서랍, 메뉴 순). 닫은 것이 없으면 거짓. */
+/** 열린 것 하나를 닫는다(창과 시트, 원문 서랍, 메뉴 순). 복습 드로어는 안에서 연 것부터 한 단계씩 닫는다. 닫은 것이 없으면 거짓. */
 function closeOverlay() {
   const dialog = openDialogs().at(-1), menu = openMenu();
-  if (dialog) dialog.close();
+  if (dialog?.classList.contains("drawer")) { if (dialog.id !== "review" || !rvStepBack()) dismiss(dialog); }
+  else if (dialog) dialog.close();
   else if (closeStairs()) { /* 계단을 닫았다. */ }
-  else if (rvClosePop()) { /* 담기 팝오버를 닫았다. */ }
   else if (!$("#evidencePanel").hidden) closeEvidence();
   else if (menu) menu.open = false;
   else return false;
   return true;
 }
-function canGoUp() { return view === "review" || Boolean(rv.pop) || document.body.dataset.mobileView !== "sessions" || !$("#crumbBack").disabled || openDialogs().length > 0 || !$("#evidencePanel").hidden || Boolean(openMenu()) || !$("#mobileStairs").hidden; }
+function canGoUp() { return document.body.dataset.mobileView !== "sessions" || !$("#crumbBack").disabled || openDialogs().length > 0 || !$("#evidencePanel").hidden || Boolean(openMenu()) || stairsOpen(); }
 let historyHandling = false;
 function syncHistory() {
   if (historyMoving || historyHandling) return;
@@ -5403,45 +5505,15 @@ window.addEventListener("popstate", (event) => {
   watch.observe($("#evidencePanel"), { attributes: true, attributeFilter: ["hidden"] });
 }
 phoneWidth.addEventListener("change", () => { placeHeaderTools(); syncHistory(); }); placeHeaderTools(); syncHistory();
-$("#mobileBackBtn").onclick = () => { if (view === "review") goUp(); };
 $("#mobileFavBtn").onclick = () => setFavOnly(!$("#flow").classList.contains("fav-only"));
 $("#mobileRefresh").onclick = () => { $("#mobileMenu").open = false; $("#refreshBtn").click(); };
 // 현재 세션 카드(카드 전체가 버튼)를 누르면 그 세션의 지금 단계(작업, 열린 대화)로 간다. 데스크톱은 목록에서 세션을 고를 때처럼 세션 칸을 접는다. 카드 안 버튼과 팝업은 그 위에 있어 제 일을 한다.
 $("#currentOpen").onclick = () => { if (!current) return; showChat(); foldSideAfterPick(); };
 $("#foldBack").onclick = () => setSide(false);
-
-/**
- * 모바일 계단(ADR 0135): 헤더 안 앞 줄 위에 윗단계 띠를 한 장씩(먼 단계가 위) 쌓는다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀어질 때마다 16px 씩 오른쪽으로 밀린다.
- * 세션 화면은 프로젝트, 작업 화면은 프로젝트와 세션, 대화 화면은 프로젝트, 세션, 작업. 띠를 누르면 그 단계로 간다(프로젝트는 세션 화면의 프로젝트 고르기).
- * 제목을 다시 누르거나 Esc, 휴대폰 뒤로, 화면 이동으로 닫히고, 닫으면 초점은 제목으로 돌아온다.
- */
-const STAIR_ICON = { project: "folder", sessions: "square-terminal", work: "clipboard-list" };
-function openStairs() {
-  const mv = document.body.dataset.mobileView, box = $("#mobileStairs");
-  const rows = [{ step: "project", title: projectName(), go: () => showInList("project", levelKey("project", current)) }];
-  if (mv === "work" || mv === "chat") rows.push({ step: "sessions", title: $("#flowSub").textContent, go: showSessions });
-  if (mv === "chat") rows.push({ step: "work", title: chatTitle(), go: closeThread });
-  box.replaceChildren();
-  rows.forEach((row, i) => {
-    const b = button("", () => { closeStairs(false); row.go(); }, `stair ${row.step}`);
-    b.style.setProperty("--d", rows.length - i);
-    b.innerHTML = icon(STAIR_ICON[row.step], 13);
-    b.append(el("span", "stair-step", t(row.step === "project" ? "session.level.project" : `web.pane.${row.step}`)), el("span", "stair-title", row.title));
-    b.setAttribute("aria-label", t("web.labeled", { label: t(row.step === "project" ? "session.level.project" : `web.pane.${row.step}`), value: row.title }));
-    box.append(b);
-  });
-  box.hidden = false; $("#mobileTopBar").classList.add("stairs-open"); $("#mobileLevel").setAttribute("aria-expanded", "true");
-  syncHistory();
-}
-function closeStairs(focus = true) {
-  const box = $("#mobileStairs");
-  if (box.hidden) return false;
-  box.hidden = true; box.replaceChildren(); $("#mobileTopBar").classList.remove("stairs-open"); $("#mobileLevel").setAttribute("aria-expanded", "false");
-  if (focus && $("#mobileLevel").offsetParent) $("#mobileLevel").focus({ preventScroll: true });
-  syncHistory();
-  return true;
-}
+function openStairs() { if (current) { syncStairs(); setStairs(true); } }
 $("#mobileLevel").onclick = () => { if (!closeStairs()) openStairs(); };
+// 닫힌 띠는 inert 라 그 자리를 누르면 헤더가 받는다. 보이는 가장자리를 눌러도 펼쳐진다.
+$("#mobileTopBar").addEventListener("click", (e) => { if (e.target === e.currentTarget && !stairsOpen()) openStairs(); });
 $("#form").onsubmit = (e) => { e.preventDefault(); submitDraft(); };
 $("#profile").onchange = () => switchProfile($("#profile").value);
 $("#profileNew").onclick = () => {
@@ -5516,17 +5588,16 @@ $("#preferencesForm").onsubmit = async (e) => {
   finally { preferencesPending.delete(c.profileId); if (profileId === c.profileId) { $("#preferencesSave").disabled = false; renderModelSelection(); } }
 };
 $("#reviewBtn").onclick = $("#mobileReview").onclick = () => {
-  if ($("#mobileMenu")) $("#mobileMenu").open = false;
-  if (view === "review") showChat(); else void showReview();
+  leaveMenu();
+  void showReview();
 };
-$("#reviewBack").onclick = showChat;
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#filter").onkeydown = (e) => { if (e.key === "Escape" && !$("#listMenu").open) { e.stopPropagation(); setSearch(false, false); $("#searchToggle").offsetParent ? $("#searchToggle").focus() : $("#mobileSearchBtn").focus(); } };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
 $("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "gray"; applyTheme(); remember("palette", palette); };
 // 다른 탭에서 바꾼 테마, 색 테마, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
 window.addEventListener("storage", (event) => {
-  if (event.key && !["docent.theme", "docent.palette", "docent.density", "docent.sideFont"].includes(event.key)) return;
+  if (event.key && !["docent.theme", "docent.palette", "docent.density", "docent.sideFont", "docent.motion"].includes(event.key)) return;
   theme = THEMES.includes(saved("theme")) ? saved("theme") : "auto";
   palette = savedPalette();
   applyTheme(); applyLook();
@@ -5565,6 +5636,12 @@ $("#evidenceClose").onclick = () => closeEvidence();
 window.addEventListener("resize", () => { if (!$("#evidencePanel").hidden) fitEvidenceDrawer(); });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  // 드로어: 복습은 안에서 연 것부터 닫는다. 그 밖의 창(용어 뜻, 둘러보기 등)의 Esc 는 브라우저가 받는다.
+  const dialog = openDialogs().at(-1);
+  if (dialog) {
+    if (dialog.classList.contains("drawer") && !e.isComposing) { e.preventDefault(); if (dialog.id !== "review" || !rvEscape()) dismiss(dialog); }
+    return;
+  }
   if (closeStairs()) return;
   if ($("#mobileMenu")?.open) { $("#mobileMenu").open = false; $("#mobileMenu > summary").focus(); return; }
   if ($("#explainMenu")?.open) { $("#explainMenu").open = false; $("#explainMenu > summary").focus(); return; }
@@ -5572,14 +5649,13 @@ document.addEventListener("keydown", (e) => {
   const info = $("#sessionInfo details[open]");
   if (info) { info.open = false; info.querySelector("summary").focus(); return; }
   if (!$("#evidencePanel").hidden) { closeEvidence(); return; }
-  if (document.querySelector("dialog[open]")) return;
-  // 761~1000px 의 세션 서랍은 복습 상세보다 위에 덮이므로 먼저 닫는다.
+  if (document.querySelector("dialog[open]")) return; // 휴대폰 연결 화면(#pairing)
   if (sideDrawer()) { setSide(true); $("#sideToggle").focus({ preventScroll: true }); return; }
-  if (view === "review" && rvEscape()) return;
   if (busy()) { e.preventDefault(); cancelActiveAsk(); }
 });
 // 목록 설정, 모바일 메뉴, 바로 질문 팝오버와 세션 정보 팝업은 바깥을 누르면 닫힌다.
 document.addEventListener("pointerdown", (e) => {
+  if (stairsOpen() && !$("#mobileTopBar").contains(e.target)) closeStairs(false);
   if ($("#mobileMenu")?.open && !$("#mobileMenu").contains(e.target)) $("#mobileMenu").open = false;
   if ($("#explainMenu")?.open && !$("#explainMenu").contains(e.target)) $("#explainMenu").open = false;
   if ($("#listMenu").open && !$("#listMenu").contains(e.target)) $("#listMenu").open = false;

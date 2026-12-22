@@ -1,7 +1,7 @@
 # 0137: 모바일 헤더의 닫힌 겹침
 
 Date: 2026-12-21
-Status: Accepted, 구현됨(2026-12-21)
+Status: Accepted, 구현됨(2026-12-21). 결정 1과 2의 4px 장식 띠는 [0145](0145-stacked-drawers-wider-steps-and-motion-switch.md)가 대신한다.
 
 [0135](0135-pane-icons-tinted-depth-one-row-filter-and-header-stairs.md) 결정 7의 "닫힌 모습이 60px 한 줄"과 [0136](0136-stacked-sheets-side-face-and-single-relay-owner.md) 결정 3을 보탠다.
 

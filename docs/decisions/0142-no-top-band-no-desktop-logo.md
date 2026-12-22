@@ -1,7 +1,7 @@
 # 0142: 컴퓨터 화면의 맨 위 띠와 로고를 없앤다
 
 Date: 2026-12-21
-Status: Accepted, 구현됨(2026-12-21)
+Status: Accepted, 구현됨(2026-12-21). 장의 시작 자리와 처음으로 버튼은 [0145](0145-stacked-drawers-wider-steps-and-motion-switch.md)가 대신한다.
 
 [0110](0110-ink-default-one-top-band-and-card-buttons.md)의 맨 위 띠와 [0117](0117-dot-logo-intro-animation.md)의 로고 움직임 가운데 컴퓨터 화면(761px 이상) 부분을 대신한다. 휴대폰 화면은 그대로다.
 
