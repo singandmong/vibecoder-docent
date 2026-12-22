@@ -718,7 +718,7 @@
   :is(#settings, #welcome, #pairing) h2 { margin:0; font-size:var(--fs-title); font-weight:600; line-height:1.3 }
   .settings-top { flex:none; display:flex; flex-direction:column; gap:10px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line) }
   .settings-bar { display:flex; align-items:center; justify-content:space-between; gap:12px }
-  .settings-body { flex:1; min-height:0; overflow-y:scroll; scrollbar-gutter:stable; overscroll-behavior:contain }
+  .settings-body { flex:1; min-height:0; overflow-y:auto; scrollbar-gutter:stable; overscroll-behavior:contain }
   .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
   .welcome-count { margin-left:6px; font-size:var(--fs-sub); font-weight:400; color:var(--mute) }
   /* 화면 둘러보기(ADR 0130): 투명한 화면 전체 창 위에 강조색 테두리 구멍(.tour-spot, 나머지는 어둡게)과 말풍선(.tour-tip). 자리는 placeTour 가 정한다. */
@@ -887,12 +887,10 @@
   #workspace { flex:1; min-height:0; display:grid }
   #flowPane, #chatPane { display:flex; flex-direction:column; min-height:0; min-width:0 }
   .pane-title { flex:none; box-sizing:border-box; height:var(--bar-sub); display:flex; align-items:center; margin:0; padding:0 16px; font-size:13px; font-weight:500; color:var(--mute); border-bottom:1px solid var(--line) }
-  /* 작업 내용 칸의 카드는 창 좌우 여백 12px(오른쪽 --sbw 만큼 스크롤바 자리)이고 즐겨찾기 버튼은 카드 별과 같은 세로줄이다. */
-  #flowPane > .pane-title { padding-right:calc(max(12px, var(--sbw, 0px) + 2px) + 4px) }
   .pane-notice { padding:8px 16px 0 } .pane-notice:empty { display:none }
-  /* 카드를 펼쳐 스크롤이 생겨도 카드 폭이 변하지 않게 세로 스크롤 자리를 항상 잡는다. scrollbar-gutter 는 구형 WebKit(macOS 15.2 미만)에 없어 overflow-y:scroll 로 둔다. 겹침형 스크롤바에서는 자리를 차지하지 않는다. */
-  /* 카드는 창 좌우 여백 12px 로 가운데에 선다(겹침형 스크롤바). 고전형 스크롤바(--sbw, syncGutter 가 #flowPane 에 잰다)는 오른쪽 여백 자리를 쓰되, 왼쪽을 스크롤바 폭만큼 늘려 좌우를 맞춘다(스크롤바 2px 옆에 카드). */
-  #flow { flex:1; overflow:auto; overflow-y:scroll; padding:12px max(2px, calc(12px - var(--sbw, 0px))) 12px max(12px, calc(var(--sbw, 0px) + 2px)); display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
+  /* 스크롤할 것이 없으면 스크롤바도 그 자리도 없다. overflow-y:scroll 은 macOS 의 "스크롤 막대 항상 표시"에서 빈 트랙을 하얗게 그린다.
+     고전형 스크롤바가 생기면(--sbw, syncGutter 가 #flowPane 에 잰다) 오른쪽 여백 12px 안에 들어가 카드 폭과 좌우 여백이 그대로다. */
+  #flow { flex:1; overflow:auto; padding:12px max(0px, calc(12px - var(--sbw, 0px))) 12px 12px; display:flex; flex-direction:column; gap:10px; background:var(--work-bed) }
   /* 세션 목록, 작업 내용, 대화, 설정창 스크롤바는 얇고 옅게(8px): 트랙은 바탕색 그대로, 손잡이만 글자색을 옅게 섞는다(ADR 0110). scrollbar-color 를 아는 브라우저는 그것을, 구형 WebKit 은 ::-webkit-scrollbar 를 쓴다.
      세션 목록이 빠져 있으면 고전형 스크롤바에서 혼자 약 15px 로 굵게 보인다. 폭은 syncGutter 가 --sbw 로 다시 잰다. */
   :is(#sessions, #projectList, #flow, #log, .settings-body, #welcome, #pairing, #modelScopeList) { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--ink) 16%, transparent) transparent }
@@ -3687,12 +3685,12 @@ window.addEventListener("resize", replaceOpenPop);
 new ResizeObserver(replaceOpenPop).observe($("aside"));
 $("#sessions").addEventListener("scroll", replaceOpenPop, { passive: true });
 $("aside").addEventListener("scroll", replaceOpenPop, { passive: true });
-/** 목록의 스크롤바 자리 폭을 --sbw 로 둔다(겹침형 0px, 고전형 약 15px). 자리는 scrollbar-gutter 로 늘 잡혀 있어 목록 길이와 상관없다. */
+/** 목록의 스크롤바 자리 폭을 --sbw 로 둔다(겹침형 0px, 고전형 약 8~15px). 작업 목록(#flow)은 스크롤할 것이 있을 때만 자리가 생기므로 내용 폭이 바뀔 때마다 다시 잰다. */
 const gutter = (box, host = box) => host.style.setProperty("--sbw", `${box.offsetWidth - box.clientWidth}px`);
 const syncGutter = () => { gutter($("#sessions")); gutter($("#projectList")); gutter($("#flow"), $("#flowPane")); gutter($("#settings .settings-body")); };
 new ResizeObserver(syncGutter).observe($("#settings .settings-body"));
 new ResizeObserver(syncGutter).observe($("#sessions")); new ResizeObserver(syncGutter).observe($("#projectList"));
-new ResizeObserver(syncGutter).observe($("#flow"), { box: "border-box" });
+new ResizeObserver(syncGutter).observe($("#flow"));
 
 /** align 은 사용자가 목록이나 사전에서 직접 연 경우만 참이다. */
 async function select(s, { align = false } = {}) {

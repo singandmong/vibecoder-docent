@@ -103,7 +103,7 @@
   body[data-mobile-view="chat"] #flowPane { display:none }
   body[data-mobile-view="work"] #workspace[data-stage="none"] #flowPane { display:flex }
   #flowPane { border:0; box-shadow:none; z-index:auto }
-  #flow { padding:12px 16px 16px; gap:10px }
+  #flow { padding:12px max(0px, calc(16px - var(--sbw, 0px))) 16px 16px; gap:10px }
   #flow .ev { border-radius:12px; padding:14px 16px }
   .event-title { font-size:var(--content-size, 15px); font-weight:500; line-height:1.45 }
   .event-lead { font-size:13px; line-height:1.55 }
@@ -126,7 +126,7 @@
   /* 4. 대화 화면 및 1행 프롬프트 창(좌측 꺾쇠 아이콘형 바로 질문 + 1줄 입력창 + 우측 전송). 입력창은 높이 56px, 글자 15px, 버튼 36px 이고(ADR 0129)
      작업 화면에서는 같은 입력창이 작업 목록 아래에 붙어 세션 전체에 묻는다(placeHeaderTools). 목록은 입력창 위에서 끝나 가리지 않는다. */
   /* 대화(#log)와 바이브코딩 사전(.rv-scroll)은 칸을 펼치거나 접어 세로 스크롤바가 생기고 없어져도 칸 폭이 그대로이도록 데스크톱처럼 스크롤바 자리를 늘 잡는다(ADR 0130).
-     작업 목록(#flow)은 원래 overflow-y:scroll 이다. 휴대폰의 겹침형 스크롤바에서는 자리가 0 이다. */
+     작업 목록(#flow)은 스크롤바가 생기면 오른쪽 여백 안에 들어간다. 휴대폰의 겹침형 스크롤바에서는 자리가 0 이다. */
   #log { padding:0 16px 18px; gap:20px }
   #log > :first-child { margin-top:12px }
   .chat-toolbar { margin-bottom:-8px }
