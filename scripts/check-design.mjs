@@ -266,7 +266,7 @@ async function layoutMeasure(side) {
 	const tap = (s) => { const el = $(s); if (!el?.offsetParent) throw new Error(`보이지 않는 버튼을 누르려 함: ${s}`); el.click(); };
 	// 세션 화면은 헤더 제목을 눌러 연 계단의 세션 띠로 간다(ADR 0135).
 	if (mobile && document.body.dataset.mobileView !== "sessions") { tap("#mobileLevel"); tap("#mobileStairs .stair.sessions"); }
-	// 761~1000px 은 세션을 고른 뒤 세션 칸이 접힌 띠이고 펴면 서랍이다(ADR 0141). 사이드바와 팝오버는 편 뒤에 잰다.
+	// 761~1000px 은 세션을 고른 뒤 세션 칸이 접힌 띠이고 펴면 두 장이 오른쪽으로 밀린다(ADR 0148). 사이드바와 팝오버는 편 뒤에 잰다.
 	if (!mobile && document.body.classList.contains("side-collapsed")) { $("#sideToggle").click(); await wait(450); }
 	if (side) {
 		out.sidebar = [];
@@ -282,6 +282,9 @@ async function layoutMeasure(side) {
 		if (!title.width || !tools.width) out.sidebar.push("영역 이름 줄의 이름이나 아이콘이 안 보임");
 		else if (title.right > tools.left + 0.5) out.sidebar.push("세션 이름과 오른쪽 아이콘 겹침");
 		for (const el of aside.querySelectorAll(".pane-label")) if (shown(el) && clipped(el)) out.sidebar.push(`잘림 ${name(el)}`);
+		// 쌓임(ADR 0148): 편 세션 칸은 어느 너비에서도 작업 장보다 아래층이고, 작업 장은 세션 칸 오른쪽 끝에서 14px 둥근 모서리로 시작한다.
+		const sheet = $("#workspace"), z = (el) => Number(getComputedStyle(el).zIndex) || 0;
+		if (Math.abs(rect(sheet).left - rect(aside).right) > 1 || z(sheet) <= z(aside) || getComputedStyle(sheet).borderTopLeftRadius !== "14px") out.sidebar.push(`작업 장이 세션 칸 위에 쌓이지 않음: 세션 끝 ${rect(aside).right}, 작업 시작 ${rect(sheet).left}, 층 ${z(aside)}/${z(sheet)}`);
 		// 아래 줄(ADR 0147): 로고는 왼쪽 16px 선에서 시작하고, 설정과 접기는 그 순서로 오른쪽 16px 선에서 끝난다.
 		const logo = $("#sideHome .logo"), gear = $("#settingsBtn"), fold = $("#sideToggle");
 		if (!mobile) {
@@ -370,7 +373,8 @@ function hoverTargets() {
 		for (let n = el; n?.nodeType === 1; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) chain.push(c); if (c[3] >= 1) break; }
 		let bg = chain.at(-1)?.[3] >= 1 ? [0, 0, 0, 1] : rgba(getComputedStyle(document.body).backgroundColor);
 		for (const c of chain.reverse()) bg = over(c, bg);
-		return Math.round(ratio(over(rgba(getComputedStyle(el).color), bg), bg) * 100) / 100;
+		// 로고 버튼은 글이 없고 점(.logo)이 버튼과 다른 제 색이라 그 색을 잰다(ADR 0148).
+		return Math.round(ratio(over(rgba(getComputedStyle(el.querySelector(":scope > .logo") ?? el).color), bg), bg) * 100) / 100;
 	};
 	let style = document.getElementById("hover-probe");
 	if (!style) { style = document.createElement("style"); style.id = "hover-probe"; style.textContent = "*, *::before, *::after { transition:none !important; animation:none !important }"; document.head.append(style); }
@@ -642,13 +646,11 @@ async function main() {
 						const view = document.body.dataset.mobileView, $ = (s) => document.querySelector(s), rect = (el) => el.getBoundingClientRect();
 						const pane = rect($(view === "sessions" ? "aside" : "main"));
 						const topBar = $("#mobileTopBar"), menuBtn = $("#mobileMenu > summary"), barH = rect($(".mobile-front")).height;
-						// 닫힌 헤더(ADR 0135): 세션 화면은 로고와 제목 버튼, 작업과 대화는 제목 버튼(지금 단계 아이콘 16px, 이름 15px, 부제 13px 한 줄, 아래 꺾쇠)이 더보기 왼쪽에 있다.
+						// 닫힌 헤더(ADR 0135, 0148): 세 화면 모두 로고와 제목 버튼(이름 15px, 부제 13px 한 줄, 아래 꺾쇠)이 더보기 왼쪽에 있다.
 						const level = $("#mobileLevel"), sub = $("#mobileSub");
-						const lead = view === "sessions" ? [$("#mobileHomeBtn"), level] : [level];
+						const lead = [$("#mobileHomeBtn"), level];
 						const leadShown = lead.every((el) => !!el.offsetParent) && $("#mobileTitle").textContent.trim() !== "";
-						const shownIcon = [...level.querySelectorAll(":scope > svg.lv")].filter((s) => s.getBoundingClientRect().width).map((s) => s.dataset.icon).join(" ");
-						const pathOk = (view === "sessions" ? !!$("#mobileHomeBtn").offsetParent && shownIcon === "" : !$("#mobileHomeBtn").offsetParent && shownIcon === (view === "chat" ? "message-circle" : "clipboard-list"))
-							&& getComputedStyle($("#mobileTitle")).fontSize === "15px" && getComputedStyle(sub).fontSize === "13px" && sub.textContent.trim() !== "" && Math.round(rect(sub).height) <= 20
+						const pathOk = getComputedStyle($("#mobileTitle")).fontSize === "15px" && getComputedStyle(sub).fontSize === "13px" && sub.textContent.trim() !== "" && Math.round(rect(sub).height) <= 20
 							&& level.getAttribute("aria-expanded") === "false" && !!level.querySelector(".mobile-down")?.getBoundingClientRect().width && $("#mobileStairs").inert && rect(level).right <= rect(menuBtn).left + 1;
 						// 헤더 버튼의 누르는 자리: 제목 버튼은 높이 44px 이상, 맨 오른쪽 더보기 버튼은 가운데에서 상하좌우 21.5px(44px 정사각) 안의 점이 모두 그 버튼에 닿는다(::before 로 넓힌 자리 포함).
 						// 검색 버튼은 6px 간격의 더보기와 넓힌 자리가 겹쳐(뒤에 그린 더보기가 받음) 정사각 검사에서 빠진다. 1.9.4 의 경로 버튼 검사도 이 둘은 재지 않았다.

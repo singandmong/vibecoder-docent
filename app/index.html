@@ -578,6 +578,8 @@
   @media (hover:hover) {
     :is(button, .icon-btn, .explain-menu summary, .session-info > summary, .seg label:not(:has(:checked)), .settings-tabs [role=tab]:not([aria-selected="true"])):not(:disabled, .sess, .choice, .sess-auto, .event-open, .brand, .rv-tab, .rv-open, .rv-chip, .rv-ctx, .rv-link, .current-open, .tabs-more, .mobile-level, .stair):hover { background:var(--accent) !important; border-color:var(--hover-line, var(--accent)) !important; color:var(--on-accent) !important }
     :is(.icon-btn.on, .thread-pin[aria-pressed="true"], .control.term-find, form button, .composer .send):not(:disabled):hover { background:var(--accent-strong) !important; border-color:var(--accent-strong) !important; color:var(--on-accent) !important }
+    /* 로고는 제 색이 있어(다크는 강조색) 노란 호버 면에 묻힌다. 면과 점의 색을 서로 뒤집는다: 라이트는 어두운 면에 밝은 점, 다크는 밝은 면에 어두운 점(ADR 0148). */
+    #sideHome:hover { background:light-dark(var(--ink), var(--accent)) !important; border-color:light-dark(var(--ink), var(--accent)) !important } #sideHome:hover .logo { color:light-dark(var(--accent), var(--on-accent)) }
     /* 채운 별(강조색)은 노란 호버 면에 묻히므로 호버 동안 글자색으로 채운다. */
     .star[aria-pressed="true"]:not(:disabled):hover svg path { fill:currentColor }
   }
@@ -1055,17 +1057,14 @@
   html[data-motion="off"] .typing-dots i { opacity:.6 }
   @media (min-width:761px) { #flowPane > :not(.resizer) { min-width:var(--work-size, 380px) } }
   /* 761~1000px: 대화 칸을 360px 이상 남기도록 작업 칸 너비를 줄인다(띠 64px + 대화 360px = 424px).
-     세션을 고른 뒤 세션 칸을 펴면 배치는 그대로 두고 세션 칸이 작업 칸 위로 덮이는 서랍이 된다(ADR 0141). 세션을 고르기 전에는 제자리 칸이다. */
+     세션을 고른 뒤 세션 칸을 펴면 작업과 대화 장이 접혔을 때 너비 그대로 오른쪽으로 밀리고 넘친 만큼은 창 밖으로 나간다(ADR 0148). 쌓임은 넓은 창과 같이 늘 세션 < 작업 < 대화다. */
   @media (min-width:761px) and (max-width:1000px) {
     #workspace:not([data-stage="none"]) { --work-w:min(var(--work-size, 380px), calc(100vw - 424px)) }
     #flowPane > :not(.resizer) { min-width:min(var(--work-size, 380px), calc(100vw - 424px)) }
-    body:not(.side-collapsed):has(#workspace:not([data-stage="none"])) { grid-template-columns:64px minmax(0, 1fr) }
-    body:not(.side-collapsed):has(#workspace:not([data-stage="none"])) > main { grid-column:2 }
-    body:not(.side-collapsed):has(#workspace:not([data-stage="none"])) > aside { position:fixed; z-index:9; top:0; left:0; bottom:0; width:var(--side-size, 300px); box-shadow:14px 0 28px -6px var(--depth); animation:band-in var(--sheet) }
-    body.side-closing:not(.side-collapsed):has(#workspace:not([data-stage="none"])) > aside { animation:band-out .24s ease-in forwards }
+    /* html 이 hidden 이어야 body 의 clip 이 창으로 넘어가지 않고 body 에서 잘려, 초점 이동 같은 스크립트 스크롤로도 화면이 옆으로 밀리지 않는다. */
+    html { overflow:hidden }
+    body:not(.side-collapsed):has(#workspace:not([data-stage="none"])) { grid-template-columns:var(--side-size, 300px) calc(100vw - 64px); overflow:clip }
   }
-  @keyframes band-in { from { transform:translateX(calc(64px - 100%)) } }
-  @keyframes band-out { to { transform:translateX(calc(64px - 100%)) } }
   /* 대화 칸이 넓으면 본문과 입력창을 760px 로 묶어 가운데에 둔다(ADR 0140). 스크롤바는 칸 끝에 그대로 있다. */
   @media (min-width:761px) { #log { padding-inline:max(22px, calc((100% - 760px) / 2)) } #chatPane footer { padding-inline:max(22px, calc((100% - 760px) / 2)) } }
   /* 글을 쓰기 전의 보내기 버튼은 회색이다. 답을 멈추는 버튼(type=button)은 그대로 노랗다. */
@@ -1094,8 +1093,8 @@
 <header id="mobileTopBar">
   <div class="mobile-front">
   <div class="mobile-top-lead">
-    <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.home.label}}" data-tip="{{t:web.home.tip}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
-    <button id="mobileLevel" class="mobile-level" type="button" aria-expanded="false" aria-controls="mobileStairs" data-step="sessions" disabled><i class="lv lv-work" data-icon="clipboard-list" data-size="16"></i><i class="lv lv-chat" data-icon="message-circle" data-size="16"></i><span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span><span id="mobileSub" class="mobile-sub"></span><i class="mobile-down" data-icon="chevron-down" data-size="14"></i></button>
+    <button id="mobileHomeBtn" class="brand" type="button" aria-label="{{t:web.side.home}}" data-tip="{{t:web.side.home}}"><svg class="logo" viewBox="0 0 11.4 14.4" fill="currentColor" aria-hidden="true"><circle cx="1.2" cy="1.2" r="1.2"/><circle cx="4.2" cy="1.2" r="1.2"/><circle cx="7.2" cy="1.2" r="1.2"/><circle cx="1.2" cy="4.2" r="1.2"/><circle cx="10.2" cy="4.2" r="1.2"/><circle cx="1.2" cy="7.2" r="1.2"/><circle cx="10.2" cy="7.2" r="1.2"/><circle cx="1.2" cy="10.2" r="1.2"/><circle cx="10.2" cy="10.2" r="1.2"/><circle cx="1.2" cy="13.2" r="1.2"/><circle cx="4.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="13.2" r="1.2"/><circle cx="7.2" cy="4.2" r="0.9"/><circle cx="5.7" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/></svg></button>
+    <button id="mobileLevel" class="mobile-level" type="button" aria-expanded="false" aria-controls="mobileStairs" disabled><span id="mobileTitle" class="mobile-top-title">{{t:web.pane.sessions}}</span><span id="mobileSub" class="mobile-sub"></span><i class="mobile-down" data-icon="chevron-down" data-size="14"></i></button>
   </div>
   <div class="mobile-top-tools">
     <button id="mobileFavBtn" class="mobile-pill-btn star" type="button" aria-pressed="false" aria-label="{{t:web.fav.only}}" hidden><i data-icon="star" data-size="13"></i><span id="mobileFavCount"></span></button>
@@ -3853,7 +3852,7 @@ function setStage() {
   const stage = !current ? "none" : chatOpen ? "chat" : "work", was = $("#workspace").dataset.stage;
   $("#workspace").dataset.stage = stage;
   // 761~1000px 은 세션을 고르기 전에만 세션 칸이 제자리에 펴 있다. 세션이 열리면 접는다(ADR 0141).
-  if (bandWidth.matches && stage !== "none" && (!was || was === "none")) setSide(true, false);
+  if (bandWidth.matches && stage !== "none" && (!was || was === "none") && !document.body.classList.contains("side-collapsed")) setSide(true, false);
   // 칸 머리 상태(ADR 0130): 지금 골라야 하는 칸은 now, 이미 고른 칸은 done, 아직인 칸은 표시 없음.
   const marks = { none: ["now", "", ""], work: ["done", "now", ""], chat: ["done", "done", "now"] }[stage];
   ["#sessionsTitle", "#flowTitle", "#chatTitle"].forEach((id, i) => { if (marks[i]) $(id).dataset.state = marks[i]; else delete $(id).dataset.state; });
@@ -4193,6 +4192,7 @@ function attachCardAnswer(card, answer) {
   card.displayTitle = cardDisplay(answer, card.focus.label).title;
   showCardText(card);
   eventState(card, "", "ready");
+  if (state.focus?.card === card) syncMobileHeader();
 }
 
 /** 카드 첫 줄(ADR 0092, 0093): 작업 내용 탭이 요약이면 답의 요약, 없거나 출력 첫 문장이면 출력의 첫 문장. 본문 카드와 작은 창 카드가 같이 쓴다. */
@@ -5242,7 +5242,7 @@ for (const b of document.querySelectorAll(".star")) b.innerHTML = STAR_SVG;
 /**
  * save 가 거짓이면(세션을 골라 저절로 접을 때) 기기에 기억한 펼침 선택을 바꾸지 않는다.
  * 컴퓨터 폭에서 상태가 바뀌면 움직임을 보인다(ADR 0146): 접힌 모양과 편 모양은 처음에 한 번만 바꾸고, 작업과 대화 장은 CSS 가 transform 으로 밀고 버튼은 moveTools 가 옮긴다.
- * 761~1000px 의 서랍은 왼쪽으로 밀려 나간 뒤(side-closing) 접힌 모양이 된다. 360ms 는 CSS 의 --sheet, 240ms 는 band-out 과 같다.
+ * 761~1000px 도 같다(ADR 0148). 360ms 는 CSS 의 --sheet 와 같다.
  */
 let sideTimer = 0, sideLive = false;
 /** 세션 칸의 버튼들이 가로줄과 세로줄 사이를 건너뛰지 않고 옮겨 가게 한다: 바꾸기 전 자리를 재고, 바꾼 뒤 그 차이에서 제자리로 온다. */
@@ -5258,15 +5258,11 @@ function moveTools(change) {
 function setSide(collapsed, save = true) {
   if (phoneWidth.matches) collapsed = save = false; // 휴대폰은 세션 칸이 화면 전체라 접지 않는다. 접으면 목록이 숨는다.
   if (bandWidth.matches) save = false; // 761~1000px 에서 펴고 접은 것은 넓은 창의 기억을 바꾸지 않는다(ADR 0140, 0141)
-  const cl = document.body.classList, was = ["side-collapsed", "side-closing"].some((name) => cl.contains(name)), drawer = sideDrawer();
-  const move = sideLive && was !== collapsed && !phoneWidth.matches && (!bandWidth.matches || drawer) && !isStill();
+  const cl = document.body.classList, move = sideLive && cl.contains("side-collapsed") !== collapsed && !phoneWidth.matches && !isStill();
   sideLive = true;
-  clearTimeout(sideTimer); cl.remove("side-folding", "side-unfolding", "side-closing");
+  clearTimeout(sideTimer); cl.remove("side-folding", "side-unfolding");
   if (!move) cl.toggle("side-collapsed", collapsed);
-  else if (drawer) {
-    cl.add("side-closing");
-    sideTimer = setTimeout(() => moveTools(() => { cl.remove("side-closing"); cl.add("side-collapsed"); }), 240);
-  } else {
+  else {
     const moving = collapsed ? "side-folding" : "side-unfolding", style = document.body.style;
     if (collapsed) { style.setProperty("--side-from", `${$("aside").offsetWidth}px`); style.setProperty("--list-top", `${$("#sessions").offsetTop}px`); }
     moveTools(() => { cl.toggle("side-collapsed", collapsed); cl.add(moving); });
@@ -5280,14 +5276,14 @@ function setSide(collapsed, save = true) {
 }
 /** 작업 내용 너비는 경계를 끌어 조절하고 기기에 기억한다. */
 const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380;
-/** 761~1000px(ADR 0141): 세션을 고른 뒤 편 세션 칸은 작업 칸 위로 덮이는 서랍이다. 칸 자리는 늘 접힌 띠 64px 다. */
-function sideDrawer() { return bandWidth.matches && !["side-collapsed", "side-closing"].some((name) => document.body.classList.contains(name)) && $("#workspace").dataset.stage !== "none"; }
+/** 761~1000px(ADR 0148): 세션을 고른 뒤 세션 칸을 펴서 작업과 대화 장이 오른쪽으로 밀려나 있는지. */
+function sidePushed() { return bandWidth.matches && !document.body.classList.contains("side-collapsed") && $("#workspace").dataset.stage !== "none"; }
 /** 끈 값은 `now` 로 받는다. 넓은 창은 너비가 .36초 동안 움직이므로 그 사이 잰 크기는 옛 값이다. 없으면 지금 크기를 잰다. */
 function syncWorkResizer(now) {
   $("#workResizer").setAttribute("aria-valuenow", String(Math.round(now ?? $("#flowPane").getBoundingClientRect().width)));
 }
 function setWorkWidth(px, save = true) {
-  // 접히면 띠 64px, 펴면 --side-size 다. 761~1000px 은 서랍이라 늘 64px 다.
+  // 접히면 띠 64px, 펴면 --side-size 다. 761~1000px 은 펴도 두 장이 접혔을 때 너비 그대로 밀리므로 늘 64px 다.
   const side = bandWidth.matches || document.body.classList.contains("side-collapsed") ? 64 : parseFloat(getComputedStyle(document.body).getPropertyValue("--side-size")) || 300;
   const max = Math.min(WORK_MAX, Math.max(WORK_MIN, innerWidth - side - 360));
   const width = Math.round(Math.min(max, Math.max(WORK_MIN, px)));
@@ -5344,13 +5340,6 @@ $("#sideResizer").addEventListener("keydown", (event) => {
 });
 $("#sideResizer").addEventListener("dblclick", () => setSideWidth(SIDE_DEFAULT));
 setSideWidth(Number(saved("sideWidth")) || SIDE_DEFAULT, false);
-/** 휴대폰 로고: 열린 대화를 닫고 가장 최근에 활동한 사람 세션(지금 작업 중일 가능성이 가장 큰 것)으로 간다. */
-$("#mobileHomeBtn").onclick = () => {
-  const latest = sessions.find((s) => !isAuto(s));
-  if (latest && latest.id !== current?.id) { select(latest, { align: true }); return; }
-  if (chatOpen) closeThread();
-  else if (current && phoneWidth.matches) mobileView("work");
-};
 /**
  * 데스크톱(761px 이상)에서 세션 목록의 세션을 누르면 세션 칸을 접어 작업 칸이 왼쪽으로 밀려 들어온다(ADR 0130, 0133). 접힌 칸은 #sideToggle 로 다시 편다.
  * 직접 편 뒤에도 세션을 고르면 다시 접는다. 고르면 접힌다는 규칙이 늘 같아야 좌에서 우로 가는 순서가 읽힌다.
@@ -5363,39 +5352,37 @@ function foldSideAfterPick() {
   if (inSide) $("#sideToggle").focus({ preventScroll: true });
 }
 $("#sideToggle").onclick = () => setSide(!document.body.classList.contains("side-collapsed"));
-/** 로고, 처음으로(ADR 0145, 0147): 열린 대화와 검색을 닫고 세션 칸을 펴 목록의 첫 단계로 간다. 고른 세션은 그대로 둔다. */
-$("#sideHome").onclick = () => {
+/** 로고, 처음으로(ADR 0145, 0147, 0148): 열린 대화와 검색을 닫고 세션 칸을 펴(휴대폰은 세션 화면으로) 목록의 첫 단계로 간다. 고른 세션은 그대로 둔다. */
+$("#sideHome").onclick = $("#mobileHomeBtn").onclick = () => {
   if (chatOpen) closeThread();
   setSearch(false, false); setSide(false);
-  goTo(LEVELS[0], null);
+  goTo(LEVELS[0], null); mobileView("sessions");
   $("#sessions").querySelector(".choice, .sess, .sess-auto")?.focus({ preventScroll: true });
 };
 // 처음에는 지난번 세션이 다시 열릴 것으로 본다. 다시 열리지 않으면 initialize 가 편다.
 setSide(restSide(!!saved("session")), false);
-// 761~1000px 의 서랍(ADR 0141)은 바깥을 누르면 닫힌다.
-document.addEventListener("pointerdown", (e) => { if (sideDrawer() && !e.target.closest?.("aside, dialog")) setSide(true); });
+// 761~1000px 에서 밀려난 장(ADR 0148)을 누르거나 키보드로 들어가면 제자리로 돌아온다. 누른 카드도 그대로 열리도록 pointerdown 이 아니라 click 에서 접는다.
+for (const type of ["click", "focusin"]) document.addEventListener(type, (e) => { if (sidePushed() && e.target.closest?.("main") && (type === "click" || e.target.matches(":focus-visible"))) setSide(true); });
 /**
  * 단계마다 그 단계의 항목 이름 하나(ADR 0147). 헤더 부제와 계단의 띠가 같은 값을 쓰므로, 펼치거나 화면을 옮겨도 이름이 다른 단계로 옮겨 가 보이지 않는다.
- * 프로젝트는 폴더, 세션은 세션 이름, 작업은 고른 카드의 제목(고르지 않았으면 카드 수), 대화는 무엇에 대한 대화인지.
+ * 프로젝트는 폴더, 세션은 세션 이름, 작업은 카드 수, 대화는 고른 작업 출력의 한 문장 정리(답의 요약, 없으면 출력의 첫 문장)다(ADR 0148).
  */
 const LEVEL_TITLE = {
   project: () => projectName(),
   sessions: () => $("#flowSub").textContent,
-  work: () => state.focus ? state.focus.card?.querySelector(".event-open")?.textContent || state.focus.label : tn("web.work.count", $("#flow").querySelectorAll(".ev").length),
-  chat: () => t(state.focus ? "conv.card" : "conv.all"),
+  work: () => tn("web.work.count", $("#flow").querySelectorAll(".ev").length),
+  chat: () => !state.focus ? t("conv.all") : state.focus.card?.source ? cardHeadline(state.focus.card, "summary").title : state.focus.label,
 };
 /**
- * 모바일 헤더(ADR 0135, 0147): 닫힌 모습은 60px 한 줄로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 한 줄 부제(그 단계의 항목 이름), 아래 꺾쇠다. 부제는 펼쳐도 그대로 있다.
+ * 모바일 헤더(ADR 0135, 0147, 0148): 닫힌 모습은 60px 한 줄로 로고(처음으로), 단계 이름, 흐린 한 줄 부제(그 단계의 항목 이름), 아래 꺾쇠다. 세 화면이 같은 모양이고 부제는 펼쳐도 그대로 있다.
  * 제목을 누르면 앞 줄이 내려가며 뒤에 겹쳐 있던 윗단계 띠가 계단처럼 펼쳐진다(openStairs).
  */
 const projectName = () => { const label = current ? levelValueLabel("project", levelKey("project", current), UI) : ""; return String(label).split("/").filter(Boolean).at(-1) || label; };
 function syncMobileHeader() {
   const level = $("#mobileLevel"), mv = document.body.dataset.mobileView || "sessions";
-  $("#mobileHomeBtn").hidden = mv !== "sessions";
   $("#mobileSearchBtn").hidden = mv !== "sessions";
   $("#mobileFavBtn").hidden = !(mv === "work" && !$("#favFilter").hidden);
   const sub = current ? LEVEL_TITLE[mv]() : "";
-  level.dataset.step = mv;
   $("#mobileTitle").textContent = t(`web.pane.${mv}`);
   $("#mobileSub").textContent = sub;
   level.disabled = !current;
@@ -5663,7 +5650,7 @@ document.addEventListener("keydown", (e) => {
   if (info) { info.open = false; info.querySelector("summary").focus(); return; }
   if (!$("#evidencePanel").hidden) { closeEvidence(); return; }
   if (document.querySelector("dialog[open]")) return; // 휴대폰 연결 화면(#pairing)
-  if (sideDrawer()) { setSide(true); $("#sideToggle").focus({ preventScroll: true }); return; }
+  if (sidePushed()) { setSide(true); $("#sideToggle").focus({ preventScroll: true }); return; }
   if (busy()) { e.preventDefault(); cancelActiveAsk(); }
 });
 // 목록 설정, 모바일 메뉴, 바로 질문 팝오버와 세션 정보 팝업은 바깥을 누르면 닫힌다.

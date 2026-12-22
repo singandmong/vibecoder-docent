@@ -37,11 +37,9 @@
   .stair-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   /* 띠는 36px 이고 띠 전체 너비가 누르는 자리다. 셋이 붙어 있어 위아래로 더 넓히지 않는다. */
   .stair:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px }
-  /* 제목 버튼: 단계 아이콘 16px, 이름 15px, 부제 13px --mute 한 줄 말줄임, 꺾쇠 14px. 열어도 부제는 그대로이고 꺾쇠만 뒤집힌다. 누르는 자리는 헤더 높이에 맞춰 48px 이다. */
+  /* 제목 버튼: 이름 15px, 부제 13px --mute 한 줄 말줄임, 꺾쇠 14px. 열어도 부제는 그대로이고 꺾쇠만 뒤집힌다. 누르는 자리는 헤더 높이에 맞춰 48px 이다. */
   .mobile-level { position:relative; flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; height:48px; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer }
   .mobile-level:disabled { opacity:1; cursor:default } .mobile-level:disabled .mobile-down { display:none }
-  .mobile-level > .lv { flex:none; width:16px; height:16px; color:var(--ink-soft); display:none }
-  .mobile-level[data-step="work"] > .lv-work, .mobile-level[data-step="chat"] > .lv-chat { display:block }
   .mobile-sub { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--mute) }
   .mobile-sub:empty { display:none }
   .mobile-down { flex:none; width:14px; height:14px; color:var(--mute); transition:transform .2s ease-out }
