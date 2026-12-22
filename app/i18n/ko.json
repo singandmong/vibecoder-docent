@@ -1459,6 +1459,8 @@
   "web.sessions.found": "전체에서 찾음, {count}",
   "web.sessions.in_scope": "이 범위의 세션",
   "web.sessions.list": "세션 목록",
+  "web.sessions.load_failed": "세션을 불러오지 못했어요. 잠시 뒤 다시 불러올게요.",
+  "web.sessions.loading": "세션을 불러오는 중이에요.",
   "web.sessions.none": "아직 세션이 없어요.",
   "web.sessions.none_match": "조건에 맞는 세션이 없어요. 기간을 넓히거나 끝난 세션이나 자동 실행을 보이게 해 보세요.",
   "web.sessions.none_working": "작업 중인 세션이 없어요.",

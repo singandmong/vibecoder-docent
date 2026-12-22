@@ -33,7 +33,9 @@ const NAME_MAX: usize = 32;
 const DEFAULT_PORT: &str = "4747";
 
 /// peers 의 HTTP 클라이언트(계획 §3.7). 다른 주소로 돌려도 따라가지 않고(우리 서버가 다른 곳을 부르는 통로가 되면 안 된다), 환경 프록시를 쓰지 않는다.
-static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).no_proxy().build().expect("http client"));
+// 꺼진 컴퓨터는 연결부터 답이 없다. 세션 목록이 그 컴퓨터를 기다리느라 늦게 뜨지 않게 연결은 짧게만 기다린다.
+const CONNECT_TIMEOUT: Duration = Duration::from_millis(1500);
+static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).no_proxy().connect_timeout(CONNECT_TIMEOUT).build().expect("http client"));
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)

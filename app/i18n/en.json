@@ -1459,6 +1459,8 @@
   "web.sessions.found": "Found in all sessions, {count}",
   "web.sessions.in_scope": "Sessions here",
   "web.sessions.list": "Session list",
+  "web.sessions.load_failed": "Couldn't load sessions. Trying again shortly.",
+  "web.sessions.loading": "Loading sessions.",
   "web.sessions.none": "No sessions yet.",
   "web.sessions.none_match": "No sessions match. Try a longer period, or show ended sessions or automated runs.",
   "web.sessions.none_working": "No sessions are working.",

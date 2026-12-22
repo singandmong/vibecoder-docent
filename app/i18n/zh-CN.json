@@ -1459,6 +1459,8 @@
   "web.sessions.found": "在全部会话中找到，{count}",
   "web.sessions.in_scope": "此范围的会话",
   "web.sessions.list": "会话列表",
+  "web.sessions.load_failed": "无法加载会话，稍后会重试。",
+  "web.sessions.loading": "正在加载会话。",
   "web.sessions.none": "还没有会话。",
   "web.sessions.none_match": "没有符合条件的会话。请扩大时间范围，或显示已结束的会话或自动运行。",
   "web.sessions.none_working": "没有工作中的会话。",

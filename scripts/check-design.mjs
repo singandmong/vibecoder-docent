@@ -115,6 +115,7 @@ const RULES = [
 	{ name: "드로어 겹침", rule: "drawers 가 5개이고 모두 right 와 bottom 이 0(화면 오른쪽과 아래 끝에 붙음). 너비 761 이상은 behindPx(대화 장 위 끝에서 드로어 위 끝까지)가 12 이고 left 가 64 이상(뒤 화면이 왼쪽에 보임), 760 이하는 behindPx(헤더 앞 줄 아래 끝에서 드로어 위 끝까지)가 -3 이고 left 가 0", pass: (m) => m.drawers.length === 5 && m.drawers.every((d) => d.right === 0 && d.bottom === 0 && (d.width > 760 ? d.behindPx === 12 && d.left >= 64 : d.behindPx === -3 && d.left === 0)), show: (m) => m.drawers.map((d) => `${d.width} ${d.id} 왼쪽 ${d.left}, 위 ${d.top}, 겹침 ${d.behindPx}px`).join("; ") },
 	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, singleColumn 이 true(카드 한 줄), detailFullWidth 가 true(상세가 화면 전체), cardPutHidden 이 true(카드의 담기 버튼이 1개 이상 있고 모두 숨김), termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.singleColumn && r.detailFullWidth && r.cardPutHidden && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
 	{ name: "배운 내용 카드 격자", rule: "review 의 1280x800, 390x844 모두 cards 가 2개 이상이고 heightSpreadPx(화면에 그린 모든 카드의 높이 최대-최소, 풀이 길이가 달라도 줄 수로 맞춘 높이)가 0, gapsPx(카드 사이 가로와 세로 간격)가 모두 12, overflowPx 가 0 이하, tabsCut(탭 셋 중 잘리거나 화면 밖인 탭)이 빈 목록", pass: (m) => m.review?.length === 2 && m.review.every((r) => r.cards >= 2 && r.heightSpreadPx === 0 && r.gapsPx.length > 0 && r.gapsPx.every((g) => g === 12) && r.overflowPx <= 0 && !r.tabsCut.length), show: (m) => (m.review ?? []).map((r) => `${r.size} 카드 ${r.cards}, 카드 높이 차 ${r.heightSpreadPx}px, 간격 ${r.gapsPx.join("/")}px, 넘침 ${r.overflowPx}px, 잘린 탭 ${r.tabsCut.join(",") || "없음"}`).join("; ") },
+	{ name: "설정창 좌우 여백", rule: "layout 의 모든 크기에서 settingsInsets.rows 가 20 이상이고 settingsInsets.bad 가 빈 목록(카드 바깥 좌우 여백 차이 1px 이내, 줄 안 아이콘과 오른쪽 버튼, 선택창, 스위치의 그림 끝에서 카드까지 좌우 여백 차이 1.5px 이내)", pass: (m) => m.layout.every((s) => s.settingsInsets.rows >= 20 && !s.settingsInsets.bad.length), show: (m) => m.layout.map((s) => `${s.size} ${s.settingsInsets.rows}줄 ${issues(s.settingsInsets.bad)}`).join(", ") },
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
 	{ name: "220px 사이드바", rule: "layout 의 각 항목에서 sidebar 가 null(390x844 처럼 한 화면 배치라 재지 않음) 이거나 빈 배열 [] 일 것", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
@@ -209,7 +210,26 @@ async function layoutMeasure(side) {
 		return el.innerText.trim() !== "" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
 	};
 	const outside = (el, box) => { const r = rect(el), b = rect(box); return r.left < b.left - 0.5 || r.right > b.right + 0.5; };
-	const out = { settingsTabs: [], listPopover: [], buttons: [] };
+	const out = { settingsTabs: [], listPopover: [], buttons: [], settingsInsets: { rows: 0, bad: [] } };
+	/** 눈에 보이는 끝. 아이콘은 그림 상자 안쪽 빈칸을 빼고 선 두께의 절반(약 0.6px)을 더한다. */
+	const ink = (el, side) => {
+		const svg = el.tagName === "svg", ends = (svg ? [...el.querySelectorAll("path, circle, rect, line, polyline")] : [el]).map((part) => rect(part)[side]);
+		return side === "left" ? Math.min(...ends) - (svg ? 0.6 : 0) : Math.max(...ends) + (svg ? 0.6 : 0);
+	};
+	const settingsInsets = (dialog, tab) => {
+		const body = rect(dialog.querySelector(".settings-body")), gap = (label, left, right, max) => { if (Math.abs(left - right) > max) out.settingsInsets.bad.push(`${name(tab)}: ${label} ${left.toFixed(1)}/${right.toFixed(1)}`); };
+		for (const card of dialog.querySelectorAll(".set-card")) {
+			if (!shown(card)) continue;
+			const c = rect(card);
+			gap(`카드 ${name(card)}`, c.left - body.left, body.right - c.right, 1);
+			for (const row of card.querySelectorAll(".set-row")) {
+				const lead = row.querySelector(".set-ico svg"), ends = [...row.querySelectorAll(".select-chev svg, button, input.switch, .seg, .set-link")].filter(shown);
+				if (!shown(row) || !lead || !ends.length) continue;
+				out.settingsInsets.rows++;
+				gap(name(row), ink(lead, "left") - c.left, c.right - Math.max(...ends.map((el) => ink(el, "right"))), 1.5);
+			}
+		}
+	};
 	const overflow = () => document.documentElement.scrollWidth - innerWidth;
 
 	// 머리줄, 입력창, 답 행동 버튼(본문 화면)
@@ -294,6 +314,7 @@ async function layoutMeasure(side) {
 			const prefs = $("#preferences");
 			if (prefs) { prefs.open = !prefs.open; await wait(60); heights.push(Math.round(rect(dialog).height * 10) / 10); tops.push(Math.round(rect(dialog).top * 10) / 10); prefs.open = false; }
 		}
+		settingsInsets(dialog, tab);
 		if (clipped(tab)) out.settingsTabs.push(`잘림 ${name(tab)}`);
 		if (outside(tab, bar)) out.settingsTabs.push(`탭 줄 밖 ${name(tab)}`);
 		const pane = document.getElementById(tab.getAttribute("aria-controls"));
@@ -489,7 +510,11 @@ async function main() {
 			await hoverMeasure(tab, "설정창", hover);
 			await tab.evaluate(`document.querySelector("#settings").close()`);
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+			// 넓은 창에서 세션 칸을 접어 둔 기기도 휴대폰 크기에서는 목록이 보여야 한다.
+			await tab.evaluate(`localStorage.setItem("docent.side", "0")`);
 			await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+			await tab.evaluate(`new Promise((r) => setTimeout(r, 100))`);
+			if (await tab.evaluate(`localStorage.removeItem("docent.side"), getComputedStyle(document.querySelector("#sessions")).display === "none"`)) throw new Error("세션 칸을 접어 둔 기기의 모바일 화면에서 세션 목록이 숨어요.");
 			// 모바일 화면 이동은 보이는 버튼만 누른다(ADR 0129).
 			// 윗단계로는 헤더 제목을 눌러 연 계단의 띠로 간다(ADR 0135).
 			await tab.evaluate(`window.tap = (s) => { const el = document.querySelector(s); if (!el?.offsetParent) throw new Error("보이지 않는 버튼을 누르려 함: " + s + " (화면 " + document.body.dataset.mobileView + ", " + innerWidth + "x" + innerHeight + ")"); el.click(); };

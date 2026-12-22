@@ -4,7 +4,7 @@
 @media (max-width:760px) {
   html { height:100%; overflow:hidden }
   /* --stair-back 은 헤더 앞 줄 뒤에 깔린 면이다(라이트는 면에 틴트 42%, 다크는 테마 바탕 --bg. 검정을 섞지 않는다, ADR 0144). 닫혀 있을 때도 앞 줄의 둥근 왼쪽 위 모서리와 노치 자리에 보여서, 띠가 쌓일 때 면이 바뀌지 않는다. */
-  body, body.side-collapsed { --stair-back:light-dark(color-mix(in srgb, var(--surface), var(--tint) 42%), var(--bg)); height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; background:var(--stair-back); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
+  body { --stair-back:light-dark(color-mix(in srgb, var(--surface), var(--tint) 42%), var(--bg)); height:var(--mobile-height, 100dvh); width:100%; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr) auto; background:var(--stair-back); transition:none; padding-top:env(safe-area-inset-top, 0px); padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px) }
 
   /* 1. 상단 모바일 헤더(ADR 0135, 0145): 닫힌 모습은 60px 앞 줄(.mobile-front) 하나로 지금 단계 아이콘(세션 화면은 로고), 단계 이름, 흐린 부제, 아래 꺾쇠, 우측은 즐겨찾기, 검색, 메뉴.
      앞 줄 뒤에는 윗단계 띠(#mobileStairs)가 --n 장 겹쳐 있고 한 장마다 --step(10px) 씩 보인다. 제목이나 띠를 누르면 앞 줄과 띠와 본문이 한 장처럼 같이 내려와 한 장마다 33px 씩 보이며 이름이 드러난다(본문 아래쪽은 그만큼 화면 밖으로 나간다).
@@ -73,9 +73,6 @@
   body > aside, body > main { grid-row:2; grid-column:1; min-height:0; width:100% }
   body:not([data-mobile-view="sessions"]) > aside { display:none }
   body[data-mobile-view="sessions"] > main { display:none }
-  body.side-collapsed aside { overflow:hidden }
-  body.side-collapsed .search-row.open, body.side-collapsed #drillBar:not([hidden]) { display:flex }
-  body.side-collapsed #sessions, body.side-collapsed #sessionNotice:not(:empty) { display:block }
   .foot-btn, #settingsBtn, #reviewBtn, .resizer, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head { display:none }
   aside .side-foot:not(:has(.control:not([hidden]))) { display:none }
 
@@ -120,7 +117,7 @@
   .chat-intro p, .empty { font-size:13px }
   .chat-intro .pill { font-size:13px }
   aside { --row-py:15px } html[data-density="compact"] aside { --row-py:11px }
-  body > aside, body.side-collapsed aside { overflow-y:auto; overflow-x:hidden }
+  body > aside { overflow-y:auto; overflow-x:hidden }
   #sessions { min-height:200px }
 
   /* 4. 대화 화면 및 1행 프롬프트 창(좌측 꺾쇠 아이콘형 바로 질문 + 1줄 입력창 + 우측 전송). 입력창은 높이 56px, 글자 15px, 버튼 36px 이고(ADR 0129)
@@ -173,14 +170,14 @@
   #settings .settings-bar { justify-content:flex-start; gap:0; height:52px; padding:0 calc(12px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px)) }
   #settings .settings-bar h2 { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400 }
   #settings .settings-body { padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)) }
-  #settings .profile-box { padding:14px 16px 0 }
+  #settings .profile-box { padding:14px max(0px, calc(16px - var(--sbw, 0px))) 0 16px }
   /* 탭 줄은 컴퓨터와 같은 모양이다(ADR 0140): 긴 알약 바탕(44px) 안에 탭 여섯, 고른 탭은 밝은 조각. 여섯이 한 줄에 들어가도록 아이콘은 뺀다. 누르는 자리는 바탕 높이 44px 전체다. */
   #settings .tabs-wrap { margin:2px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px)) }
   #settings .settings-tabs { gap:2px; height:44px; padding:4px }
   #settings .settings-tabs [role=tab] { position:relative; height:36px; padding:0 6px; font-size:13px }
   #settings .settings-tabs [role=tab]::before { content:""; position:absolute; inset:-4px 0 }
   #settings .settings-tabs [role=tab] svg { display:none }
-  #settings .settings-cards { gap:16px; padding:14px 16px 20px }
+  #settings .settings-cards { gap:16px; padding:14px max(0px, calc(16px - var(--sbw, 0px))) 20px 16px }
   .peer-form input { flex-basis:100% }
   #settings .profile-row { flex-wrap:nowrap }
   #settings .profile-row select { min-width:0 }
@@ -207,8 +204,8 @@
   .rv-link, #reviewBody .rv-tools > .control, .rv-acts .control { position:relative; min-height:36px }
   .rv-link::before { content:""; position:absolute; inset:-4px 0 }
   .rv-crumbs { flex-wrap:wrap } .rv-acts { flex-wrap:wrap; margin-left:0 }
-  .rv-grid { grid-template-columns:minmax(0, 1fr); gap:12px; padding:12px 16px 20px }
-  .rv-pending { flex-wrap:wrap; margin:12px 16px 0 }
+  .rv-grid { grid-template-columns:minmax(0, 1fr); gap:12px; padding:12px max(0px, calc(16px - var(--sbw, 0px))) 20px 16px }
+  .rv-pending { flex-wrap:wrap; margin:12px max(0px, calc(16px - var(--sbw, 0px))) 0 16px }
   .rv-card .rv-put { display:none } .rv-card:has(.rv-put) .rv-title { padding-right:0 }
   .rv-side::before { inset:-6px }
   .rv-dhead { padding:8px 12px 8px 16px }

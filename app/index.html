@@ -500,9 +500,9 @@
   .rv-form .control { flex:none; white-space:nowrap }
   .rv-slash { color:var(--mute) }
   .rv-scroll { flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable }
-  .rv-pending { display:flex; align-items:center; gap:10px; margin:12px 20px 0; padding:10px 14px; border-radius:10px; background:var(--soft) }
+  .rv-pending { display:flex; align-items:center; gap:10px; margin:12px max(0px, calc(20px - var(--sbw, 0px))) 0 20px; padding:10px 14px; border-radius:10px; background:var(--soft) }
   .rv-pending .notice { flex:1; color:var(--ink); font-size:13px }
-  .rv-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(232px, 1fr)); gap:12px; padding:16px 20px 20px }
+  .rv-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(232px, 1fr)); gap:12px; padding:16px max(0px, calc(20px - var(--sbw, 0px))) 20px 20px }
   .rv-empty { grid-column:1 / -1; margin:4px 0; color:var(--mute); font-size:13px }
   .rv-card { position:relative; min-width:0; border-radius:12px; background:var(--z3) }
   .rv-card.on { background:var(--pick-face) }
@@ -581,7 +581,7 @@
     /* 채운 별(강조색)은 노란 호버 면에 묻히므로 호버 동안 글자색으로 채운다. */
     .star[aria-pressed="true"]:not(:disabled):hover svg path { fill:currentColor }
   }
-  .profile-box { padding:14px 20px 0 }
+  .profile-box { padding:14px max(0px, calc(20px - var(--sbw, 0px))) 0 20px }
   .profile-row, .depth-row, .card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
   .profile-row select { flex:1; min-width:0 }
   #profileCreate { flex-direction:column; gap:8px; padding:12px 14px; border-top:1px solid color-mix(in srgb, var(--line) 75%, transparent) }
@@ -589,10 +589,10 @@
   #profileCreate input { min-width:0; width:100%; box-sizing:border-box }
   /* 입력칸 위에 따로 선 라벨(shadcn Label): 본문보다 한 단계 작고 굵게 */
   #settings :is(#profileCreate, #modelForm) > label { margin-top:4px; font-size:var(--fs-label); font-weight:500 }
-  #preferences > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:var(--row-h); padding:6px 14px; cursor:pointer }
+  #preferences > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:var(--row-h); padding:6px 18px; cursor:pointer }
   #preferences > summary::-webkit-details-marker { display:none }
-  #preferences > summary::after { content:""; flex:none; width:7px; height:7px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg); margin:0 4px 3px auto; transition:transform .15s }
-  #preferences[open] > summary::after { transform:rotate(-135deg); margin:3px 4px 0 auto }
+  #preferences > summary::after { content:""; flex:none; width:7px; height:7px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg); margin:0 2px 3px auto; transition:transform .15s }
+  #preferences[open] > summary::after { transform:rotate(-135deg); margin:3px 2px 0 auto }
   #preferences > summary h3 { margin:0; font-size:var(--fs-body); font-weight:500 }
   .a details summary { cursor:pointer; color:var(--accent-ink-bubble) }
   .mode-table { width:100%; border-collapse:collapse; font-size:var(--fs-sub); margin:0 }
@@ -725,7 +725,8 @@
   #tourNext { background:var(--accent); color:var(--on-accent) }
   @media (hover:hover) { #tourNext:hover { background:var(--accent-strong) !important } }
   #welcomeFind { margin-top:10px }
-  .settings-cards { display:flex; flex-direction:column; gap:18px; padding:16px 20px 24px }
+  /* 스크롤바가 자리를 차지하면(고전형, --sbw) 그만큼 오른쪽 여백에서 빼 카드가 창 가운데에 선다. */
+  .settings-cards { display:flex; flex-direction:column; gap:18px; padding:16px max(0px, calc(20px - var(--sbw, 0px))) 24px 20px }
   /* 설정창 탭(ADR 0093, 0121): 아이콘 + 항목 이름 알약 탭. 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠(.tabs-more)가 뜬다. */
   .tabs-wrap { flex:none; position:relative; z-index:0; margin:0 }
   .tabs-more { position:absolute; z-index:1; top:0; bottom:0; width:38px; display:flex; align-items:center; padding:0 7px; border:0; color:var(--ink); cursor:pointer }
@@ -771,6 +772,9 @@
   .set-lead { display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto }
   .set-ico { flex:none; display:grid; place-items:center; color:var(--ink-soft) }
   .set-ico svg { width:15px; height:15px; display:block }
+  /* 아이콘 그림 안쪽 빈칸(왼쪽 아이콘 약 1px, 꺾쇠 약 3px)만큼 밖으로 당겨 줄의 왼쪽과 오른쪽 여백이 같아 보이게 한다. */
+  .set-lead > .set-ico { margin-left:-1px }
+  :is(.set-trail, .preference) > .select-pick:last-child > .select-chev, .preference > .select-chev { margin-right:-3px }
   .set-lead label, .set-lead > span:not(.set-ico) { font-size:var(--fs-body); font-weight:400; color:var(--ink); line-height:1.35 }
   .set-trail { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 1 auto; min-width:0; max-width:65% }
   #settings .set-trail .control { flex:none; white-space:nowrap }
@@ -2669,7 +2673,7 @@ function rvDrawList() {
   filters.append(rv.result);
   tools.append(notice);
   const end = el("div", "rv-end");
-  scroll.append(grid, end); body.append(tools, scroll);
+  scroll.append(grid, end); body.append(tools, scroll); gutter(scroll);
   const kept = rv.scroll.get(key);
   rvFill(true, kept?.shown);
   if (kept) scroll.scrollTop = kept.top;
@@ -3068,16 +3072,16 @@ async function loadSessions() {
     // 열린 세션은 새로 받은 값(이름, 브랜치 등)으로 바꿔 둔다. current 를 === 로 견주는 곳은 없고 모두 id 로 본다.
     const fresh = current && sessions.find((s) => s.id === current.id);
     if (fresh) current = fresh;
+    refreshedAt = new Date().toISOString(); refreshFailed = false;
     renderSessions();
     if (fresh) { syncHeaderTitle(); renderSessionInfo(fresh, { keepOpen: true }); }
-    refreshedAt = new Date().toISOString(); refreshFailed = false;
     // 시작할 때 PC 가 꺼져 있어 프로필을 못 읽었으면, 세션이 다시 읽힐 때 자동으로 프로필도 복구한다.
     if (!profilesReady && !profilesLoading) {
       void loadProfiles().then(() => {
         if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) void select(s); }
       });
     }
-  } catch { if (request === sessionsRequest) refreshFailed = true; }
+  } catch { if (request === sessionsRequest) { refreshFailed = true; if (!refreshedAt) renderSessions(); } }
   renderRefreshed();
 }
 
@@ -3609,7 +3613,8 @@ function renderSessionList() {
   const allChips = { agent: true, host: multiHost };
   const countText = (n) => { const den = Math.max(all.length, n); return n === den ? tn("web.sessions.count", n) : t("web.sessions.of_total", { count: tn("web.sessions.count", n), total: den }); };
   const empty = (text) => box.append(el("p", "side-empty", text));
-  const emptyAll = sessions.length ? t("web.sessions.none_match") : t("web.sessions.none");
+  // 첫 목록을 받기 전에는 세션이 없다고 말하지 않는다.
+  const emptyAll = sessions.length ? t("web.sessions.none_match") : refreshedAt ? t("web.sessions.none") : refreshFailed ? t("web.sessions.load_failed") : t("web.sessions.loading");
   if (query) {
     // 검색은 단계를 건너뛰고 전체에서 찾는다. 고정했거나 열린 자동 실행 세션도 찾는다.
     const matches = sessions.filter((s) => (poolSet.has(s) || kept(s)) && [sessionName(s), s.title, s.repo, s.project, s.worktree, s.branch, s.recent, s.cwd, s.first, s.host, agentLabel(s.provider), isAuto(s) ? autoLabel(s) : "", s.herdr?.label].some((value) => String(value ?? "").toLowerCase().includes(query))).sort(sessionOrder);
@@ -3736,7 +3741,9 @@ new ResizeObserver(replaceOpenPop).observe($("aside"));
 $("#sessions").addEventListener("scroll", replaceOpenPop, { passive: true });
 $("aside").addEventListener("scroll", replaceOpenPop, { passive: true });
 /** #sessions 의 스크롤바 자리 폭을 --sbw 로 둔다(겹침형 0px, 고전형 약 15px). 자리는 scrollbar-gutter 로 늘 잡혀 있어 목록 길이와 상관없다. */
-const syncGutter = () => { for (const [box, host] of [[$("#sessions"), $("aside")], [$("#flow"), $("#flowPane")]]) host.style.setProperty("--sbw", `${box.offsetWidth - box.clientWidth}px`); };
+const gutter = (box, host = box) => host.style.setProperty("--sbw", `${box.offsetWidth - box.clientWidth}px`);
+const syncGutter = () => { gutter($("#sessions"), $("aside")); gutter($("#flow"), $("#flowPane")); gutter($("#settings .settings-body")); };
+new ResizeObserver(syncGutter).observe($("#settings .settings-body"));
 new ResizeObserver(syncGutter).observe($("#sessions"));
 new ResizeObserver(syncGutter).observe($("#flow"), { box: "border-box" });
 
@@ -5244,6 +5251,7 @@ function moveTools(change) {
   });
 }
 function setSide(collapsed, save = true) {
+  if (phoneWidth.matches) collapsed = save = false; // 휴대폰은 세션 칸이 화면 전체라 접지 않는다. 접으면 목록이 숨는다.
   if (bandWidth.matches) save = false; // 761~1000px 에서 펴고 접은 것은 넓은 창의 기억을 바꾸지 않는다(ADR 0140, 0141)
   const cl = document.body.classList, was = ["side-collapsed", "side-closing"].some((name) => cl.contains(name)), drawer = sideDrawer();
   const move = sideLive && was !== collapsed && !phoneWidth.matches && (!bandWidth.matches || drawer) && !isStill();
@@ -5300,8 +5308,8 @@ $("#workResizer").addEventListener("keydown", (event) => {
 });
 $("#workResizer").addEventListener("dblclick", () => setWorkWidth(WORK_DEFAULT));
 setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
-/** 기기에 기억한 펼침: 761~1000px 은 세션을 고른 뒤면 접고, 고르기 전이면 편다. 그 밖은 기억한 대로다. */
-const restSide = () => bandWidth.matches ? !!current : saved("side") === "0";
+/** 세션을 고르기 전이면 늘 편다(접으면 고를 목록이 없다). 고른 뒤에는 761~1000px 은 접고, 그 밖은 기기에 기억한 대로다. */
+const restSide = (picked = !!current) => picked && (bandWidth.matches || saved("side") === "0");
 for (const media of [bandWidth, phoneWidth]) media.addEventListener("change", () => setSide(restSide(), false));
 window.addEventListener("resize", () => syncWorkResizer());
 /** 세션 목록 너비도 끌어서 조절하고 기기에 기억한다. 접힌 상태에서는 숨긴다. */
@@ -5357,8 +5365,8 @@ $("#sideHome").onclick = () => {
   goTo(LEVELS[0], null);
   $("#sessions").querySelector(".choice, .sess, .sess-auto")?.focus({ preventScroll: true });
 };
-// 처음에는 지난번 세션이 다시 열릴 것으로 보고 761~1000px 을 접어 둔다. 다시 열리지 않으면 initialize 가 편다.
-setSide(bandWidth.matches ? !!saved("session") : restSide(), false);
+// 처음에는 지난번 세션이 다시 열릴 것으로 본다. 다시 열리지 않으면 initialize 가 편다.
+setSide(restSide(!!saved("session")), false);
 // 761~1000px 의 서랍(ADR 0141)은 바깥을 누르면 닫힌다.
 document.addEventListener("pointerdown", (e) => { if (sideDrawer() && !e.target.closest?.("aside, dialog")) setSide(true); });
 /** 대화 단계의 제목(ADR 0129): 카드 대화는 카드에 보이는 제목, 세션 전체 대화는 그 이름. 헤더 부제와 계단의 작업 띠가 같이 쓴다. */
@@ -5669,7 +5677,7 @@ async function initialize() {
     await Promise.all([loadProfiles(), loadSessions()]);
     renderSessions();
     if (!current && profilesReady) { const s = sessions.find((entry) => entry.id === saved("session")); if (s) await select(s); }
-    if (bandWidth.matches && !current) setSide(false, false);
+    if (!current) setSide(false, false);
     void maybeWelcome();
   })().finally(() => { initPromise = null; });
   return initPromise;
