@@ -192,23 +192,23 @@
     "cases": [
       {
         "id": "case-00",
-        "result": "설명 모드 EASY (바로 질문), 요청 모델: fixture/other (세션 모델), 2초 걸림"
+        "result": "도슨트 모드 EASY (바로 질문), 요청 모델: fixture/other (세션 모델), 2초 걸림"
       },
       {
         "id": "case-01",
-        "result": "설명 모드 EASY (영역별 설정), 요청 모델: fixture/a, 1초 걸림"
+        "result": "도슨트 모드 EASY (영역별 설정), 요청 모델: fixture/a, 1초 걸림"
       },
       {
         "id": "case-02",
-        "result": "설명 모드 MEDIUM (기본값), 요청 모델: omp 기본 모델, 0초 걸림"
+        "result": "도슨트 모드 MEDIUM (기본값), 요청 모델: omp 기본 모델, 0초 걸림"
       },
       {
         "id": "case-03",
-        "result": "설명 모드 HARD, 요청 모델: m"
+        "result": "도슨트 모드 HARD, 요청 모델: m"
       },
       {
         "id": "case-04",
-        "result": "설명 모드 EASY"
+        "result": "도슨트 모드 EASY"
       },
       {
         "id": "case-05",

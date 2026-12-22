@@ -12,7 +12,7 @@ ko	en	zh-CN	memo
 맥락	context	上下文	zh 는 前后背景 대신 上下文 로 확정. 일상 중국어에서도 통하고 짧다
 깊이	depth	深度	EASY, NORMAL, HARD 는 그대로
 설명	explanation	讲解	zh 는 解释 가 아니라 讲解 로 확정(역할어 讲解员 과 한 뿌리, 웹 설정 제목과 같은 말). 낱말 뜻풀이만 释义
-설명 모드	explanation mode	讲解模式
+도슨트 모드	Docent mode	讲解员模式	1.9.15 에서 "설명 모드"를 바꿨다
 미리 설명, 자동 설명	Auto explain	自动讲解	en 은 Pre-explanation 을 버리고 Auto explain 으로 확정(사전에 없는 말, 웹 설정 제목과 서버가 이미 Auto explain). 동사 auto-explain, 진행 auto-explaining, 완료 auto-explained. zh 는 预先解释, 预先讲解, 提前讲解, 自动解释 를 모두 自动讲解 로. ko 원문은 두 말이 섞였으나 ko 는 바꾸지 않았다
 바로잡기	correction	纠正
 즐겨찾기	favorites	收藏

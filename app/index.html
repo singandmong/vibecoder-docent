@@ -605,11 +605,7 @@
   #modelForm { display:flex; flex-direction:column; gap:8px }
   #modelForm input, #modelForm select { width:100%; min-width:0 }
   #modelForm .notice { margin:0 }
-  #modelCurrent { overflow-wrap:anywhere }
-  #modelPrices { display:flex; flex-wrap:wrap; gap:8px 24px; margin:0; font-size:var(--fs-sub) }
-  #modelPrices div { display:flex; gap:8px }
-  #modelPrices dt { color:var(--mute) }
-  #modelPrices dd { margin:0; font-variant-numeric:tabular-nums }
+  #modelCurrent { overflow-wrap:anywhere } #modelCurrent strong { color:var(--ink); font-weight:600 }
   #modelScopeBox > summary { cursor:pointer; color:var(--ink); padding:4px 0 }
   /* 범위 상태(전체, 저장됨 n개)는 제목 글자와 다른 색의 작은 칩이다(ADR 0111). */
   #modelScopeCount { display:inline-block; margin-left:4px; padding:0 7px; border-radius:999px; background:var(--cat-question); color:var(--cq-ink); font-size:var(--fs-sub); line-height:1.6 }
@@ -788,12 +784,15 @@
   .select-val { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .select-chev { flex:none; display:grid; place-items:center; color:var(--mute) }
   .select-chev svg { width:14px; height:14px; display:block }
-  .set-row:has(> .set-trail > .select-pick:not(.own-hit) > select:focus-visible), .preference:has(select:focus-visible), .select-pick.own-hit:has(select:focus-visible) { outline:2px solid var(--accent-ink); outline-offset:-2px; border-radius:999px }
+  /* 초점 테두리는 고른 값에만 두른다. 줄(.set-row)에 둥글림을 주면 누른 뒤에도 초점이 남아 줄 사이 구분선이 둥글게 휜다. */
+  .select-pick:has(select:focus-visible) { outline:2px solid var(--accent-ink); outline-offset:4px; border-radius:8px }
+  .select-pick.own-hit:has(select:focus-visible) { outline-offset:-2px; border-radius:999px }
   .look-rows { display:grid; gap:0; margin:0 }
   /* 설정창 버튼은 기본 버튼 면이고, 마우스를 올렸을 때만 강조색(ADR 0112). */
   #settings form button:not(.control) { background:var(--btn-in); color:var(--ink); min-height:var(--control-h); padding:0 14px; font-weight:500 }
   :is(#settings, #welcome, #pairing) :is(.control, .icon-btn), .tour-tip .control, .session-pop .control, .list-pop :is(.control, .icon-btn), .explain-menu .chips button { background:var(--btn-in) }
   #settings .control.term-find, #settings .icon-btn.on { background:var(--accent) }
+  #settings #updateBtn.ready { background:var(--accent); color:var(--on-accent) }
   /* 색 테마 견본: 고른 테마의 브랜드 노랑, 옅은 대비색(--tint), 진한 대비색(질문 칩 글자 --cq-ink) 세 점(ADR 0144). 글자 없는 장식이라 보조 기술에는 숨긴다. */
   .palette-swatch { flex:none; display:inline-flex; gap:4px } .palette-swatch i { width:12px; height:12px; border-radius:50% }
   .palette-swatch i:nth-child(1) { background:var(--accent) } .palette-swatch i:nth-child(2) { background:var(--tint) } .palette-swatch i:nth-child(3) { background:var(--cq-ink) }
@@ -801,8 +800,11 @@
   .peer-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px }
   .peer-list:empty { display:none }
   .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:var(--bg) }
-  /* 연결된 컴퓨터는 한 대씩 따로 카드: 옅은 선과 옅게 밝은 면(ADR 0111). */
-  #peerList .peer-row { padding:12px 14px; border-color:transparent; background:var(--panel); background:light-dark(var(--panel), color-mix(in srgb, var(--ink) 4%, var(--card-in))) }
+  /* 설정 연결 탭의 목록은 한 대씩 가로선으로 나눈다. 다른 컴퓨터 연결은 목록, 찾은 컴퓨터, 입력칸 사이에도 같은 선을 둔다. */
+  #settings .peer-list { gap:0; margin:0 }
+  #settings .peer-row { padding:12px 0; border:0; border-radius:0; background:none }
+  #settings .peer-row + .peer-row, #peerList:not(:empty) ~ :is(#peerFound:not(:empty), #peerForm) { border-top:1px solid var(--line) }
+  #settings #peerForm { padding-top:14px }
   /* 카드 제목 줄 오른쪽 끝 버튼(다른 컴퓨터 연결의 Tailscale 에서 찾기) */
   .set-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px } #settings .set-head h3 { margin:0 } .set-head .control { flex:none }
   .peer-main { flex:1; min-width:0; display:grid; gap:2px }
@@ -1150,7 +1152,7 @@
   <footer class="side-foot">
     <button id="sideToggle" class="foot-btn" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="15"></i><span>{{t:web.side.fold}}</span></button>
     <button id="sideHome" class="foot-btn" type="button" aria-label="{{t:web.side.home}}" data-tip="{{t:web.side.home}}"><i data-icon="house" data-size="15"></i><span>{{t:web.side.home}}</span></button>
-    <button id="reloadNew" class="control" type="button" hidden>{{t:web.foot.reload_new}}</button>
+    <button id="reloadNew" class="control" type="button" hidden>{{t:settings.update.apply}}</button>
     <button id="reloadLang" class="control" type="button" hidden>{{t:web.language.changed}}</button>
   </footer>
   <div id="sideResizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="{{t:web.resize.side}}" aria-valuemin="220" aria-valuemax="480" tabindex="0" title="{{t:web.resize.width_tip}}"></div>
@@ -1303,22 +1305,12 @@
       </section>
       <p class="notice set-sec-foot">{{t:web.tour.again_notice}}</p>
     </div>
-    <div id="webUpdate" class="set-sec" hidden>
-      <div class="set-sec-head"><h3>{{t:settings.update.web_title}}</h3></div>
-      <section class="set-card">
-        <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-icon="sync" data-size="15"></i></span><span>{{t:settings.update.web_title}}</span></span>
-          <span class="set-trail"><button id="webUpdateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="webUpdateApply" class="control" type="button" hidden></button></span>
-        </div>
-      </section>
-      <p id="webUpdateStatus" class="notice set-sec-foot" role="status"></p>
-    </div>
-    <div class="set-sec" data-pc-only>
+    <div class="set-sec">
       <div class="set-sec-head"><h3>{{t:settings.update.title}}</h3></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="sync" data-size="15"></i></span><span>{{t:settings.update.title}}</span></span>
-          <span class="set-trail"><button id="updateCheck" class="control" type="button">{{t:settings.update.check}}</button><button id="updateApply" class="control" type="button" hidden>{{t:settings.update.apply}}</button></span>
+          <span class="set-trail"><button id="updateBtn" class="control" type="button">{{t:settings.update.check}}</button></span>
         </div>
       </section>
       <p id="updateStatus" class="notice set-sec-foot" role="status"></p>
@@ -1487,8 +1479,6 @@
             <input id="modelSearch" type="search" placeholder="{{t:settings.model.search_placeholder}}" autocomplete="off" disabled />
             <label for="docentModel">{{t:settings.model.pick}}</label>
             <select id="docentModel" data-own-hit data-boxed disabled><option value="">{{t:settings.model.session_default}}</option></select>
-            <dl id="modelPrices"><div><dt>{{t:settings.model.input_price}}</dt><dd id="modelInputPrice">{{t:settings.model.unknown_price}}</dd></div><div><dt>{{t:settings.model.output_price}}</dt><dd id="modelOutputPrice">{{t:settings.model.unknown_price}}</dd></div></dl>
-            <p class="notice">{{t:settings.model.price_notice}}</p>
             <details id="modelScopeBox">
               <summary>{{t:settings.model.scope}} <small id="modelScopeCount"></small></summary>
               <p class="notice">{{t:settings.model.scope_notice}}</p>
@@ -2260,25 +2250,21 @@ function renderProfiles() {
   renderModelSettings(); renderAutoStatus();
 }
 
-function modelPrice(value) {
-  return Number.isFinite(value) && value >= 0 ? `$${value.toLocaleString("en-US", { maximumFractionDigits: 8 })}` : t("settings.model.unknown_price");
-}
-
-/** 모델을 고르지 않았을 때(기본) 설명에 쓰이는 이 세션의 모델을 한 줄로 (ADR 0069). */
-function sessionModelLabel() {
-  if (!current) return t("web.model.pick_session");
-  if (!sessionModelInfo) return t("web.model.checking");
-  const model = sessionModelInfo.model;
-  if (model) return `${model.name} (${model.selector})`;
-  return sessionModelInfo.raw ? t("web.model.not_in_catalog", { model: sessionModelInfo.raw }) : t("web.model.none_recorded");
+/** 지금 설명에 쓰는 모델 한 줄(이름은 굵게). 고르지 않았으면(기본) 이 세션의 모델이고, 알 수 없으면 까닭을 적는다 (ADR 0069). */
+function renderCurrentModel(p) {
+  const box = $("#modelCurrent"), sessionModel = current && sessionModelInfo?.model, name = p?.model || sessionModel?.name;
+  if (name) {
+    const [before, after] = t(p?.model ? "web.model.current" : "web.model.current_session", { model: "\u0000" }).split("\u0000");
+    box.replaceChildren(before, el("strong", null, name), after);
+  } else if (!current) box.textContent = t("web.model.pick_session");
+  else if (!sessionModelInfo) box.textContent = t("web.model.checking");
+  else box.textContent = sessionModelInfo.raw ? t("web.model.not_in_catalog", { model: sessionModelInfo.raw }) : t("web.model.none_recorded");
 }
 
 function renderModelSelection() {
   const p = profiles.find((entry) => entry.id === profileId), pending = preferencesPending.has(profileId);
   const selected = modelCatalog?.find((entry) => entry.selector === modelDraft);
-  $("#modelCurrent").textContent = p?.model ? t("web.model.current", { model: p.model }) : t("web.model.current_session", { detail: sessionModelLabel() });
-  $("#modelInputPrice").textContent = modelPrice(selected?.cost?.input);
-  $("#modelOutputPrice").textContent = modelPrice(selected?.cost?.output);
+  renderCurrentModel(p);
   $("#docentModel").disabled = !p || pending;
   $("#modelSearch").disabled = !p || pending || !modelCatalog?.length;
   $("#modelSave").disabled = !p || pending || modelDraft === (p.model ?? "") || (modelDraft !== "" && !selected);
@@ -2325,7 +2311,7 @@ function renderModelSettings() {
     if (!keep && query && !`${model.provider} ${model.name} ${model.selector}`.toLocaleLowerCase().includes(query)) continue;
     let group = groups.get(model.provider);
     if (!group) { group = el("optgroup"); group.label = model.provider; groups.set(model.provider, group); select.append(group); }
-    const option = el("option", null, t("web.model.option", { name: model.name, input: modelPrice(model.cost?.input), output: modelPrice(model.cost?.output), selector: model.selector }));
+    const option = el("option", null, `${model.name} (${model.selector})`);
     option.value = model.selector; group.append(option);
   }
   if (modelDraft && !modelCatalog?.some((entry) => entry.selector === modelDraft)) {
@@ -3062,13 +3048,16 @@ function renderRefreshed() {
 // 웹 글꼴에는 이 글자가 없어 빈 네모로 보이므로 웹에서만 빼고 "RECORD: 제목" 처럼 보여 준다 (ADR 0047). 말머리를 가르는 splitTitle 은 글리프가 있었는지 봐야 해서 원래 제목을 rawTitle 로 남긴다.
 const NERD_TITLE_ICON = /^[\u{E000}-\u{F8FF}\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]\uFE0F?\s+/u;
 const webTitle = (title) => (typeof title === "string" ? title.replace(NERD_TITLE_ICON, "") : title);
+// Hermes 예약 작업은 알릴 것이 없으면 이 표식만 답으로 남긴다. 옛 버전 도슨트를 켠 다른 컴퓨터에서도 그대로 오므로 화면이 받을 때 풀어 쓴다.
+const SILENT_REPLY = /^\s*(?:\[SILENT\]|NO_REPLY)\s*$/;
+const readableReply = (text) => (SILENT_REPLY.test(text) ? t("web.silent_reply") : text);
 
 async function loadSessions() {
   const request = ++sessionsRequest;
   try {
     const entries = await server.json("/api/sessions");
     if (request !== sessionsRequest) return;
-    sessions = entries.map((s) => ({ ...s, rawTitle: s.title, title: webTitle(s.title) }));
+    sessions = entries.map((s) => ({ ...s, rawTitle: s.title, title: webTitle(s.title), recent: readableReply(s.recent) }));
     // 열린 세션은 새로 받은 값(이름, 브랜치 등)으로 바꿔 둔다. current 를 === 로 견주는 곳은 없고 모두 id 로 본다.
     const fresh = current && sessions.find((s) => s.id === current.id);
     if (fresh) current = fresh;
@@ -4303,7 +4292,7 @@ function renderEvent(ev) {
   const card = el("article", `ev ${ev.kind}`); card.dataset.eventType = ev.sub;
   const focus = { label: ev.focus.label || EVENT_LABEL[ev.sub], text: ev.focus.text, card, thread };
   card.focus = focus; card.thread = thread;
-  card.source = { text: ev.text, options: Array.isArray(ev.options) ? ev.options : [] };
+  card.source = { text: readableReply(ev.text), options: Array.isArray(ev.options) ? ev.options : [] };
   const heading = el("div", "event-heading"); heading.append(catChip(ev.sub));
   if (!ev.past) {
     document.querySelectorAll(".event-new").forEach((tag) => tag.remove());
@@ -4704,40 +4693,18 @@ function refreshTour() {
 window.addEventListener("resize", refreshTour);
 phoneWidth.addEventListener("change", refreshTour);
 $("#tourAgain").onclick = () => { $("#settings").close(); void openTour(); };
-/** 업데이트 (ADR 0072): GitHub 릴리스의 새 버전을 확인하고, 서버가 설치한 뒤 다시 켜지면 이 화면도 새로고침한다. */
+/**
+ * 업데이트 (ADR 0072): 버튼 하나가 확인하고, 새 버전이 있으면 "새 버전 업데이트"로 바뀐다. 무엇을 올릴지는 화면이 안다.
+ * 모바일 웹앱(RELAY)은 새 화면을 다시 읽고, 그 밖에는 서버가 GitHub 릴리스를 설치한 뒤 다시 켜지면 이 화면도 새로고침한다.
+ */
 const PAGE_VERSION = "__DOCENT_VERSION__";
-if (RELAY) {
-  const check = $("#webUpdateCheck"), apply = $("#webUpdateApply"), status = $("#webUpdateStatus");
-  $("#webUpdate").hidden = false;
-  status.textContent = t("settings.update.now", { version: PAGE_VERSION });
-  apply.onclick = () => {
-    if (state.draft.trim() || draftNotice || client.queue.length || busy()) {
-      status.textContent = t("settings.update.pending_questions");
-      return;
-    }
-    location.reload();
-  };
-  check.onclick = async () => {
-    check.disabled = true; apply.hidden = true;
-    status.textContent = t("web.update.checking");
-    try {
-      const response = await fetch("/version.json", { cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const { version } = await response.json();
-      if (typeof version !== "string" || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) throw new Error(t("settings.update.bad_version"));
-      if (version === PAGE_VERSION) {
-        status.textContent = t("web.update.latest", { version });
-        return;
-      }
-      status.textContent = t("settings.update.now", { version: PAGE_VERSION });
-      apply.textContent = t("web.update.reload_new", { version });
-      apply.hidden = false;
-    } catch (error) {
-      status.textContent = t("web.update.check_failed", { message: error.message });
-    } finally {
-      check.disabled = false;
-    }
-  };
+async function findUpdate() {
+  if (!RELAY) return server.updateInfo(true);
+  const response = await fetch("/version.json", { cache: "no-store" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const { version } = await response.json();
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) throw new Error(t("settings.update.bad_version"));
+  return { available: version !== PAGE_VERSION, canInstall: true, latest: version, current: PAGE_VERSION };
 }
 const sleepMs = (ms) => new Promise((done) => setTimeout(done, ms));
 async function waitForVersion(version, status) {
@@ -4747,37 +4714,44 @@ async function waitForVersion(version, status) {
   }
   return false;
 }
-$("#updateCheck").onclick = async () => {
-  const check = $("#updateCheck"), apply = $("#updateApply"), status = $("#updateStatus");
-  check.disabled = true; apply.hidden = true;
+function setUpdateReady(ready) {
+  $("#updateBtn").classList.toggle("ready", ready);
+  $("#updateBtn").textContent = t(ready ? "settings.update.apply" : "settings.update.check");
+}
+async function checkUpdate(status) {
   status.textContent = t("web.update.checking");
   try {
-    const info = await server.updateInfo(true);
+    const info = await findUpdate();
     if (!info.available) { status.textContent = t("web.update.latest", { version: info.current }); return; }
     status.textContent = info.canInstall ? t("web.update.can_install", { latest: info.latest, current: info.current }) : t("web.update.available", { latest: info.latest, current: info.current, reason: info.reason ?? "" });
-    apply.hidden = !info.canInstall;
-    apply.dataset.version = info.latest;
+    setUpdateReady(Boolean(info.canInstall));
   } catch (e) {
     status.textContent = t("web.update.check_failed", { message: e.message });
-  } finally {
-    check.disabled = false;
   }
-};
-$("#updateApply").onclick = async () => {
-  const check = $("#updateCheck"), apply = $("#updateApply"), status = $("#updateStatus");
-  check.disabled = apply.disabled = true;
+}
+async function applyUpdate(status) {
+  if (RELAY) {
+    if (state.draft.trim() || draftNotice || client.queue.length || busy()) status.textContent = t("settings.update.pending_questions");
+    else location.reload();
+    return;
+  }
   status.textContent = t("web.update.installing");
   try {
     const result = await server.updateApply();
+    setUpdateReady(false);
     if (!result.updated) { status.textContent = t("web.update.already", { version: result.current }); return; }
     status.textContent = t("web.update.installed", { version: result.to });
     if (await waitForVersion(result.to, status)) location.reload();
     else status.textContent = result.restart === "supervisor" ? t("web.update.supervisor") : t("web.update.no_restart");
   } catch (e) {
     status.textContent = t("web.update.failed", { message: e.message });
-  } finally {
-    check.disabled = apply.disabled = false;
   }
+}
+$("#updateBtn").onclick = async () => {
+  const button = $("#updateBtn"), status = $("#updateStatus");
+  button.disabled = true;
+  try { await (button.classList.contains("ready") ? applyUpdate(status) : checkUpdate(status)); }
+  finally { button.disabled = false; }
 };
 $("#reloadNew").onclick = () => location.reload();
 /** 서버가 이 화면보다 새 버전이면 새로고침 버튼을 보인다. 다른 기기에서 서버가 업데이트됐을 때도 알아챈다. */
@@ -4788,7 +4762,6 @@ async function checkServerVersion() {
     const { version } = await server.health();
     const stale = typeof version === "string" && version !== PAGE_VERSION;
     $("#reloadNew").hidden = !stale;
-    if (stale) $("#reloadNew").textContent = t("web.update.reload_new", { version });
   } catch { /* 서버가 꺼진 동안은 표시를 바꾸지 않는다. */ }
 }
 /** 언어(ADR 0095 1절): 정본은 서버의 config.json 하나. 고르면 저장하고 페이지를 다시 읽는다(서버가 새 언어로 그려 준다). */
