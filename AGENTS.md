@@ -139,5 +139,6 @@
 - [0147 단계마다 이름 하나, 제자리에 있는 입력창, 세션 칸 아래 줄의 로고와 설정](docs/decisions/0147-one-title-per-level-fixed-composer-and-side-footer.md)
 - [0148 좁은 창에서도 장을 밀어 쌓임을 지키고, 모바일 헤더는 모두 같게](docs/decisions/0148-push-sheets-in-band-and-same-mobile-header.md)
 - [0149 프로젝트 목록 위로 올라오는 세션 장, 함께 좁아지는 세 칸, 바이브코딩 사전](docs/decisions/0149-project-list-and-rising-session-sheet.md)
+- [0150 묻히지 않는 버튼 면, 호버 글자색 하나, 칸 머리 설명](docs/decisions/0150-visible-button-faces-one-hover-ink-and-pane-tips.md)
 - [0146 기본 색 테마 Docent-Purple, Tokyo Night 와 Gruvbox, 배치를 다시 하지 않는 접기, 화면째 내려오는 모바일 헤더](docs/decisions/0146-docent-purple-default-and-transform-only-fold.md)
 - [0145 겹친 드로어, 넓은 겹침 간격, 화면 움직임 끄기, 세션 칸 아래 버튼](docs/decisions/0145-stacked-drawers-wider-steps-and-motion-switch.md)

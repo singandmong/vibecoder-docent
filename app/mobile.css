@@ -142,9 +142,9 @@
   .composer .explain-menu { order:0; margin:0; flex:none }
   .composer .explain-menu .quick-label { display:none }
   .composer .explain-menu .quick-icon { display:grid; place-items:center }
-  .composer .explain-menu summary { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; background:var(--btn-face); color:var(--ink-soft) }
+  .composer .explain-menu summary { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; color:var(--ink-soft) }
   .composer .explain-menu summary svg { width:16px; height:16px; display:block; transition:transform .18s var(--spring) }
-  .composer .explain-menu[open] summary { background:var(--soft); color:var(--accent-ink) }
+  .composer .explain-menu[open] summary { color:var(--accent-ink) }
   .composer .explain-menu[open] summary svg { transform:rotate(45deg) }
   .explain-menu .chips { left:0; right:auto; bottom:calc(100% + 10px); max-width:calc(100vw - 32px) }
   .composer textarea { order:1; flex:1 1 0; min-width:0; font-size:15px; height:36px; padding:7px 6px; line-height:22px; max-height:104px }

@@ -115,11 +115,11 @@ const RULES = [
 	{ name: "드로어 겹침", rule: "drawers 가 5개이고 모두 right 와 bottom 이 0(화면 오른쪽과 아래 끝에 붙음). 너비 761 이상은 behindPx(대화 장 위 끝에서 드로어 위 끝까지)가 12 이고 left 가 64 이상(뒤 화면이 왼쪽에 보임), 760 이하는 behindPx(헤더 앞 줄 아래 끝에서 드로어 위 끝까지)가 -3 이고 left 가 0", pass: (m) => m.drawers.length === 5 && m.drawers.every((d) => d.right === 0 && d.bottom === 0 && (d.width > 760 ? d.behindPx === 12 && d.left >= 64 : d.behindPx === -3 && d.left === 0)), show: (m) => m.drawers.map((d) => `${d.width} ${d.id} 왼쪽 ${d.left}, 위 ${d.top}, 겹침 ${d.behindPx}px`).join("; ") },
 	{ name: "바이브코딩 사전 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, singleColumn 이 true(카드 한 줄), detailFullWidth 가 true(상세가 화면 전체), cardPutHidden 이 true(카드의 담기 버튼이 1개 이상 있고 모두 숨김), termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.singleColumn && r.detailFullWidth && r.cardPutHidden && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
 	{ name: "바이브코딩 사전 카드 격자", rule: "review 의 1280x800, 390x844 모두 cards 가 2개 이상이고 heightSpreadPx(화면에 그린 모든 카드의 높이 최대-최소, 풀이 길이가 달라도 줄 수로 맞춘 높이)가 0, gapsPx(카드 사이 가로와 세로 간격)가 모두 12, overflowPx 가 0 이하, tabsCut(탭 셋 중 잘리거나 화면 밖인 탭)이 빈 목록", pass: (m) => m.review?.length === 2 && m.review.every((r) => r.cards >= 2 && r.heightSpreadPx === 0 && r.gapsPx.length > 0 && r.gapsPx.every((g) => g === 12) && r.overflowPx <= 0 && !r.tabsCut.length), show: (m) => (m.review ?? []).map((r) => `${r.size} 카드 ${r.cards}, 카드 높이 차 ${r.heightSpreadPx}px, 간격 ${r.gapsPx.join("/")}px, 넘침 ${r.overflowPx}px, 잘린 탭 ${r.tabsCut.join(",") || "없음"}`).join("; ") },
-	{ name: "설정창 좌우 여백", rule: "layout 의 모든 크기에서 settingsInsets.rows 가 20 이상이고 settingsInsets.bad 가 빈 목록(카드 바깥 좌우 여백 차이 1px 이내, 줄 안 아이콘과 오른쪽 버튼, 선택창, 스위치의 그림 끝에서 카드까지 좌우 여백 차이 1.5px 이내)", pass: (m) => m.layout.every((s) => s.settingsInsets.rows >= 20 && !s.settingsInsets.bad.length), show: (m) => m.layout.map((s) => `${s.size} ${s.settingsInsets.rows}줄 ${issues(s.settingsInsets.bad)}`).join(", ") },
+	{ name: "설정창 좌우 여백", rule: "layout 의 모든 크기에서 settingsInsets.rows 가 20 이상이고 settingsInsets.bad 가 빈 목록(카드 바깥 좌우 여백 차이 1px 이내, 줄 안 아이콘과 오른쪽 버튼, 선택창, 스위치의 그림 끝에서 카드까지 좌우 여백 차이 1.5px 이내, 줄 끝이 알약 버튼이면 오른쪽 여백이 6px 작음)", pass: (m) => m.layout.every((s) => s.settingsInsets.rows >= 20 && !s.settingsInsets.bad.length), show: (m) => m.layout.map((s) => `${s.size} ${s.settingsInsets.rows}줄 ${issues(s.settingsInsets.bad)}`).join(", ") },
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
 	{ name: "220px 사이드바", rule: "layout 의 각 항목에서 sidebar 가 null(390x844 처럼 한 화면 배치라 재지 않음) 이거나 빈 배열 [] 일 것", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
-	{ name: "호버 대비", rule: "hover.samples 가 100개 이상이고 hover.worse 가 빈 목록(모든 색 테마 x 라이트와 다크에서 마우스를 올린 버튼, 배지, 칩의 글자와 바탕 대비가 기본 상태 대비와 4.5 가운데 작은 값보다 0.05 넘게 떨어지지 않음)", pass: (m) => m.hover.samples >= 100 && !m.hover.worse.length, show: (m) => `${m.hover.samples}개, 호버 최소 대비 ${m.hover.min}${m.hover.worse.length ? `, 떨어짐: ${m.hover.worse.slice(0, 6).join("; ")}` : ""}` },
+	{ name: "호버 대비", rule: "hover.samples 가 100개 이상이고 hover.worse 가 빈 목록(모든 색 테마 x 라이트와 다크에서 마우스를 올린 버튼, 배지, 칩의 글자와 바탕 대비가 기본 상태 대비와 4.5 가운데 작은 값보다 0.05 넘게 떨어지지 않고, 강조색 호버 면 위의 아이콘과 글이 모두 버튼 글자색이며, 버튼 면이 둘러싼 면과 색 차이 2 이상)", pass: (m) => m.hover.samples >= 100 && !m.hover.worse.length, show: (m) => `${m.hover.samples}개, 호버 최소 대비 ${m.hover.min}${m.hover.worse.length ? `, 떨어짐: ${m.hover.worse.slice(0, 6).join("; ")}` : ""}` },
 	{ name: "칸 이름 아이콘과 칸 머리", rule: "steps.icons 가 3개이고 sessionsTitle 은 folder, flowTitle 은 clipboard-list, chatTitle 은 message-circle 아이콘이며 모두 size 15, noNumber 와 doneOk 가 true. steps.states 가 세션 미선택 \"now - -\", 세션 선택 뒤 \"done now -\", 카드 선택 뒤 \"done done now\"", pass: (m) => { const s = m.steps, want = { sessionsTitle: "folder", flowTitle: "clipboard-list", chatTitle: "message-circle" }; return s.icons.length === 3 && s.icons.every((b) => b.icon === want[b.id] && b.size === 15 && b.noNumber && b.doneOk) && s.states.join("|") === "now - -|done now -|done done now"; }, show: (m) => `${m.steps.icons.map((b) => `${b.id} ${b.icon} ${b.size}px${b.doneOk ? "" : " 흐림"}`).join(", ")}, 상태 ${m.steps.states.join(" / ")}` },
 	{ name: "버튼 줄", rule: "layout 의 모든 크기에서 buttons 가 빈 목록(머리줄, 입력창, 답 행동 버튼, 설정창 버튼의 글이 잘리지 않고 줄 밖으로 넘치지 않음)", pass: (m) => m.layout.every((s) => !s.buttons.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.buttons)}`).join(", ") },
 ];
@@ -226,7 +226,9 @@ async function layoutMeasure(side) {
 				const lead = row.querySelector(".set-ico svg"), ends = [...row.querySelectorAll(".select-chev svg, button, input.switch, .seg, .set-link")].filter(shown);
 				if (!shown(row) || !lead || !ends.length) continue;
 				out.settingsInsets.rows++;
-				gap(name(row), ink(lead, "left") - c.left, c.right - Math.max(...ends.map((el) => ink(el, "right"))), 1.5);
+				// 줄 끝의 알약 버튼은 면이 옅어 안으로 들어가 보이므로 6px 더 오른쪽에 선다(ADR 0150).
+				const pill = row.querySelector(".set-trail > .control:last-child");
+				gap(name(row), ink(lead, "left") - c.left - (pill && shown(pill) ? 6 : 0), c.right - Math.max(...ends.map((el) => ink(el, "right"))), 1.5);
 			}
 		}
 	};
@@ -392,6 +394,22 @@ function hoverTargets() {
 		// 로고 버튼은 글이 없고 점(.logo)이 버튼과 다른 제 색이라 그 색을 잰다(ADR 0148).
 		return Math.round(ratio(over(rgba(getComputedStyle(el.querySelector(":scope > .logo") ?? el).color), bg), bg) * 100) / 100;
 	};
+	const lab = (c) => { const [r, g, b] = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), f = (t) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+	const apart = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
+	const faceOf = (el) => { const chain = []; for (let n = el; n?.nodeType === 1; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) chain.push(c); if (c[3] >= 1) break; } return chain.reverse().reduce((b, c) => over(c, b), [0, 0, 0, 1]); };
+	/** 강조색 호버 면 위에서 제 색을 고집하는 아이콘과 글(ADR 0150). 로고는 따로 뒤집는다. */
+	window.__hoverStray = (el) => {
+		if (!el.matches("button, summary") || el.id === "sideHome" || el.disabled) return "";
+		const cs = getComputedStyle(el), root = getComputedStyle(document.documentElement), on = rgba(cs.backgroundColor);
+		if (![root.getPropertyValue("--accent"), root.getPropertyValue("--accent-strong")].some((v) => { const probe = document.createElement("i"); probe.style.color = v; document.body.append(probe); const c = rgba(getComputedStyle(probe).color); probe.remove(); return apart(c, on) < 1; })) return "";
+		return [...el.querySelectorAll("svg, span")].some((n) => n.getBoundingClientRect().width && getComputedStyle(n).color !== cs.color) ? "아이콘이나 글이 호버 글자색과 다름" : "";
+	};
+	/** 버튼 면이 둘러싼 면에 묻혀 안 보이는 버튼(ADR 0150). 면이 없는 버튼과 테두리가 있는 버튼은 빼고 잰다. */
+	const buried = (el) => {
+		if (!el.matches(".icon-btn, .control, .pill, .send, .host-chip, .explain-menu summary")) return "";
+		const cs = getComputedStyle(el); if (!rgba(cs.backgroundColor)[3] || rgba(cs.borderTopColor)[3] && parseFloat(cs.borderTopWidth)) return "";
+		const d = apart(faceOf(el), faceOf(el.parentElement)); return d < 2 ? `면이 묻힘(색 차이 ${d.toFixed(1)})` : "";
+	};
 	let style = document.getElementById("hover-probe");
 	if (!style) { style = document.createElement("style"); style.id = "hover-probe"; style.textContent = "*, *::before, *::after { transition:none !important; animation:none !important }"; document.head.append(style); }
 	document.querySelectorAll("[data-hover-probe]").forEach((n) => delete n.dataset.hoverProbe);
@@ -402,7 +420,7 @@ function hoverTargets() {
 		const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
 		if (!hit || !(el === hit || el.contains(hit))) continue;
 		el.dataset.hoverProbe = String(out.length);
-		out.push({ x, y, base: window.__hoverRatio(el), name: (el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`).slice(0, 40) });
+		out.push({ x, y, base: window.__hoverRatio(el), buried: buried(el), name: (el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`).slice(0, 40) });
 	}
 	return out;
 }
@@ -416,10 +434,13 @@ async function hoverMeasure(tab, where, into) {
 			await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: target.x, y: target.y, button: "none" });
 			const hover = await tab.evaluate(`(() => { const el = document.querySelector('[data-hover-probe="${i}"]'); return el ? window.__hoverRatio(el) : null; })()`);
 			if (hover === null) continue;
+			const stray = await tab.evaluate(`window.__hoverStray(document.querySelector('[data-hover-probe="${i}"]'))`);
+			for (const bad of [stray, target.buried]) if (bad) into.worse.push(`${where} ${palette}/${theme} ${target.name} ${bad}`);
 			into.samples++; into.min = Math.min(into.min, hover);
 			if (hover < Math.min(target.base, 4.5) - 0.05) into.worse.push(`${where} ${palette}/${theme} ${target.name} ${target.base} > ${hover}`);
 		}
-		await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1, button: "none" });
+		// 마우스를 칸 머리에 두면 설명 말풍선(ADR 0150)이 떠서 다음 측정의 글 너비에 섞인다. 왼쪽 아래 끝으로 치운다.
+		await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 899, button: "none" });
 	}
 	await tab.evaluate(`(() => { const d = document.documentElement; delete d.dataset.palette; delete d.dataset.theme; document.getElementById("hover-probe")?.remove(); })()`);
 }
@@ -539,6 +560,17 @@ async function main() {
 			await delay(450); // 드로어가 다 들어온 뒤 잰다.
 			await hoverMeasure(tab, "설정창", hover);
 			await tab.evaluate(`document.querySelector("#settings").close()`);
+			// 휴대폰 크기의 입력창 버튼, 더보기 메뉴, 바로 질문 메뉴(ADR 0150)
+			await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+			await delay(400);
+			for (const menu of ["#mobileMenu", "#explainMenu"]) {
+				await tab.evaluate(`document.querySelector("${menu}").open = true`);
+				await delay(100);
+				await hoverMeasure(tab, `휴대폰 ${menu}`, hover);
+				await tab.evaluate(`document.querySelector("${menu}").open = false`);
+			}
+			await tab.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
+			await delay(300);
 			await tab.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 			// 넓은 창에서 세션 칸을 접어 둔 기기도 휴대폰 크기에서는 목록이 보여야 한다.
 			await tab.evaluate(`localStorage.setItem("docent.side", "0")`);
