@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 팔레트 대비 검사(ADR 0106, 0144): app/index.html 의 색 토큰(:root, html[data-palette])을 읽어 색 테마 3종(gray 기본, violet, blue) x 라이트와 다크 6조합의 대비를 WCAG 식으로 계산한다.
+// 팔레트 대비 검사(ADR 0106, 0144): app/index.html 의 색 토큰(:root, html[data-palette])을 읽어 색 테마 3종(docent-purple 기본, tokyo-night, gruvbox) x 라이트와 다크 6조합의 대비를 WCAG 식으로 계산한다.
 // 브라우저 없이 돈다. light-dark(), color-mix(in srgb), var(), linear-gradient(), rgb(r g b / 알파), 16진 색만 푼다.
 // 글자는 4.5 이상(칩 안 글자와 오류 칩 글자는 7 이상), 아이콘과 점은 3 이상, 칩 면과 둘러싼 면의 색 차이(deltaE)는 5.5 이상이어야 한다.
 // 컴퓨터 화면의 세 장(--z0 세션 칸, --z2 작업 장, --z3 대화 장)은 이웃한 장끼리 밝기비 1.08 이상, 다크의 --z0 은 상대 휘도 0.015 이상(검게 보이지 않게)이어야 한다. 하나라도 모자라면 1로 끝난다.
@@ -12,8 +12,8 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const html = readFileSync(join(root, "app/index.html"), "utf8").split("</style>")[0];
 // light-dark() 를 모르는 브라우저용 16진 폴백 블록은 건너뛰고 본 토큰 블록부터 읽는다.
 const css = html.slice(html.indexOf("@supports (color:light-dark("));
-// gray 는 기본이라 :root 블록만 쓴다(html[data-palette="gray"] 블록이 없다).
-const PALETTES = ["gray", "violet", "blue"];
+// docent-purple 은 기본이라 :root 블록만 쓴다(html[data-palette="docent-purple"] 블록이 없다).
+const PALETTES = ["docent-purple", "tokyo-night", "gruvbox"];
 // 세 장의 깊이 토큰은 761px 이상 미디어 쿼리의 body 규칙에 있다(body { --z0:…; --z2:…; --z3:…; … }).
 const depthRule = html.match(/body \{ (--z0:[^}]*)\}/);
 if (!depthRule) throw new Error("깊이 토큰(body { --z0:… }) 규칙을 찾지 못했다");

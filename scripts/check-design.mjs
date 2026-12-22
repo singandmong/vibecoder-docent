@@ -360,7 +360,7 @@ function hoverTargets() {
 
 /** 색 테마 x 라이트와 다크마다 지금 화면의 버튼, 배지, 칩에 실제 마우스를 올려 호버 대비가 기본보다 떨어지는지 잰다(ADR 0130). */
 async function hoverMeasure(tab, where, into) {
-	for (const palette of ["gray", "violet", "blue"]) for (const theme of ["light", "dark"]) {
+	for (const palette of ["docent-purple", "tokyo-night", "gruvbox"]) for (const theme of ["light", "dark"]) {
 		await tab.evaluate(`(() => { const d = document.documentElement; d.dataset.palette = ${JSON.stringify(palette)}; d.dataset.theme = ${JSON.stringify(theme)}; })()`);
 		const targets = await tab.evaluate(`(${hoverTargets.toString()})()`);
 		for (const [i, target] of targets.entries()) {
@@ -645,7 +645,8 @@ async function main() {
 							const rows = [...stairs.querySelectorAll(".stair:not([hidden])")], n = rows.length;
 							const strips = rows.map((r) => ({ step: r.classList[1], x: Math.round(rect(r).left), width: Math.round(rect(r).width), height: Math.round(rect(r).height) }));
 							const rowsOk = rows.every((r, i) => { const s = strips[i], next = rows[i + 1] ?? front; return s.x === (n - i) * 16 && s.width === innerWidth && s.height === 36 && getComputedStyle(r).fontSize === "12px" && Math.round(rect(r.querySelector("svg")).width) === 13 && Math.round(rect(r).bottom - rect(next).top) === 3 && getComputedStyle(r).borderTopLeftRadius === "14px" && r.querySelector(".stair-title").textContent.trim() !== ""; })
-								&& getComputedStyle(front).borderTopLeftRadius === "18px" && !$("#mobileSub").getBoundingClientRect().width && rect(stairs).bottom <= rect(front).top + 3.5;
+								&& getComputedStyle(front).borderTopLeftRadius === "18px" && !$("#mobileSub").getBoundingClientRect().width && rect(stairs).bottom <= rect(front).top + 3.5
+								&& Math.abs(rect([...document.querySelectorAll("body > aside, body > main")].find((pane) => pane.offsetParent)).top - rect(front).bottom) <= 1;
 							// 띠가 쌓인 채로 더보기 메뉴를 열어도 메뉴 항목이 헤더에 잘리지 않고 눌린다(1.9.5 에서 헤더의 overflow:hidden 이 메뉴를 가렸다).
 							const menu = $("#mobileMenu"); menu.open = true;
 							const menuOk = [...menu.querySelectorAll(".mobile-menu-item")].every((item) => { const r = rect(item), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 0 && item.contains(hit); });

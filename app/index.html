@@ -6,83 +6,85 @@
 <script>/* iOS 는 16px 미만 입력칸에 초점이 가면 화면을 키운다. iOS 만 maximum-scale=1 로 막는다(iOS 는 손가락 확대를 계속 허용). */ if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.querySelector('meta[name=viewport]').content += ", maximum-scale=1";</script>
 <title>{{t:app.name}}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<meta name="theme-color" content="#ededed" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#262626" media="(prefers-color-scheme: dark)" />
-<!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마를 스타일보다 먼저 속성으로 둔다(ADR 0106, 0144). 옛 테마 이름은 가까운 새 테마로 읽고(밝은 바탕 계열은 gray 라 속성 없음), 모듈의 savedPalette 가 같은 대응표로 다시 저장한다. 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
-<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={ink:"violet","duo-violet":"violet",catppuccin:"violet",neon:"violet","rose-pine":"violet","duo-teal":"blue",tokyo:"blue"},p=m[s("palette")]||s("palette"),t=s("theme"),rf=s("contentSize"),f=rf===null||rf===""?NaN:Math.round(Number(rf));if(p==="violet"||p==="blue")d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(Number.isFinite(f)&&f>=12)d.style.setProperty("--content-size",Math.min(20,f)+"px");else if(matchMedia("(max-width:760px)").matches)d.style.setProperty("--content-size","15px");}catch{}</script>
+<meta name="theme-color" content="#ece7f5" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#262231" media="(prefers-color-scheme: dark)" />
+<!-- 첫 화면 깜박임 방지: 저장된 색 테마, 테마를 스타일보다 먼저 속성으로 둔다(ADR 0106, 0144). 옛 테마 이름은 가까운 새 테마로 읽고(기본인 docent-purple 은 속성 없음), 모듈의 savedPalette 가 같은 대응표로 다시 저장한다. 모듈 끝의 applyTheme, applyLook 이 같은 값을 다시 맞춘다. -->
+<script>try{const d=document.documentElement,s=(k)=>localStorage.getItem("docent."+k),m={"duo-teal":"tokyo-night",tokyo:"tokyo-night",blue:"tokyo-night",warm:"gruvbox",amber:"gruvbox"},p=m[s("palette")]||s("palette"),t=s("theme"),rf=s("contentSize"),f=rf===null||rf===""?NaN:Math.round(Number(rf));if(p==="tokyo-night"||p==="gruvbox")d.dataset.palette=p;if(t==="light"||t==="dark")d.dataset.theme=t;if(Number.isFinite(f)&&f>=12)d.style.setProperty("--content-size",Math.min(20,f)+"px");else if(matchMedia("(max-width:760px)").matches)d.style.setProperty("--content-size","15px");}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/app-icon-192.png" />
 <script type="application/json" id="i18n">__DOCENT_I18N__</script>
 <style>
   @font-face { font-family:"Pretendard Variable"; font-weight:45 920; font-style:normal; font-display:swap; src:url("/assets/PretendardVariable.woff2") format("woff2-variations") }
-  /* 색 토큰(ADR 0144). 색 테마는 gray(기본, 속성 없음, 아래 :root), violet, blue 셋이고 라이트와 다크는 light-dark() 한 쌍이다. violet 과 blue 는 html[data-palette] 가 바뀌는 토큰만 덮는다.
-     세 테마 모두 브랜드 노랑과 대비색(보라, 파랑, 그레이는 무채색) 두 계열이다. 테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 대비색.
+  /* 색 토큰(ADR 0144). 색 테마는 docent-purple(기본, 아래 :root), tokyo-night, gruvbox 셋이고(ADR 0146) 라이트와 다크는 light-dark() 한 쌍이다. 뒤의 둘은 html[data-palette] 가 토큰을 덮는다.
+     Docent-Purple 은 브랜드 노랑과 보라, Tokyo Night 와 Gruvbox 는 공식 색값을 바탕으로 대비 기준에 맞춘 값이다. 테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 대비색.
      칩 4종(--cat-*)은 면과 깊은 글자색(--c?-ink) 쌍이다: 계획과 현재는 노랑, 결과는 무채색, 질문은 대비색. */
   :root { color-scheme:light }
   html[data-theme="dark"] { color-scheme:dark }
   @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { color-scheme:dark } }
-  /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: gray 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마는 gray 로 보인다(ADR 0106, 0144). */
+  /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: docent-purple 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마도 docent-purple 로 보인다(ADR 0106, 0144). */
   @supports not (color:light-dark(#000000, #ffffff)) {
     :root {
-      --bg:#ededed; --panel:#ffffff; --surface:#f6f6f6; --line:#d8d8d8; --ink:#262626; --mute:#626262; --ink-soft:#484848;
-      --accent:#ffc93c; --tint:#b2b2b2; --accent-ink:#654600; --accent-ink-bubble:#654600; --accent-strong:#f5b400; --on-accent:#2a1d00;
-      --hover:#ffffff; --soft:#e7e7e7; --btn:#ffffff; --muted:#e8e8e8; --pane-work:#f6f6f6; --work-bed:#ededed; --bubble-face:#f1f1f1; --pop-face:#ffffff;
-      --btn-face:#e6e6e6; --card-in:#f4f4f4; --btn-in:#e6e6e6;
-      --cat-plan:#ffecad; --cp-ink:#493500; --cat-result:#d6d6d6; --cr-ink:#262626; --cat-question:#b8b8b8; --cq-ink:#1c1c1c; --cat-current:#fff3cd; --cc-ink:#493500;
-      --done:#484848; --run:#654600; --activity:#654600;
+      --bg:#ece7f5; --panel:#ffffff; --surface:#f5f2fa; --line:#d8d0e6; --ink:#292530; --mute:#625b6e; --ink-soft:#4d4657;
+      --accent:#ffc93c; --tint:#b29ad8; --accent-ink:#654600; --accent-ink-bubble:#654600; --accent-strong:#f5b400; --on-accent:#2a1d00;
+      --hover:#f0eaf8; --soft:#e6dcf4; --btn:#ffffff; --muted:#e8e2f0; --pane-work:#f5f2fa; --work-bed:#ece7f5; --bubble-face:#efeaf6; --pop-face:#ffffff;
+      --btn-face:#e5ddf0; --card-in:#f3eff9; --btn-in:#e5ddf0;
+      --cat-plan:#ffecad; --cp-ink:#493500; --cat-result:#d6d6d6; --cr-ink:#262626; --cat-question:#e0d4f1; --cq-ink:#39265b; --cat-current:#fff3cd; --cc-ink:#493500;
+      --done:#4d4657; --run:#654600; --activity:#654600;
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
-      --agent-claude:#b24724; --agent-codex:#262626; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
+      --agent-claude:#b24724; --agent-codex:#292530; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
       --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00;
-      --veil:rgb(38 38 38 / .09); --sel-face:#f3f3f3; --pick-face:#e8e8e8; --side-pick:#e0e0e0; --hover-face:#f6f6f6; --err-face:#f1d8d7;
+      --veil:rgb(41 37 48 / .09); --sel-face:#f3f0f9; --pick-face:#e8e1f3; --side-pick:#e0d7ef; --hover-face:#f6f6f7; --err-face:#f1d8d7;
     }
     html[data-theme="dark"] {
-      --bg:#262626; --panel:#3a3a3a; --surface:#303030; --line:#515151; --ink:#f2f2f2; --mute:#b9b9b9; --ink-soft:#d2d2d2;
-      --accent:#ffd23f; --tint:#b0b0b0; --accent-ink:#ffd866; --accent-ink-bubble:#ffd866; --accent-strong:#ffe38a; --on-accent:#241a00;
-      --hover:#404040; --soft:#484848; --btn:#444444; --muted:#404040; --pane-work:#303030; --work-bed:#262626; --bubble-face:#414141; --pop-face:#444444;
-      --btn-face:#444444; --card-in:#3e3e3e; --btn-in:#494949;
-      --cat-plan:#5a481b; --cp-ink:#fff0b7; --cat-result:#2a2a2a; --cr-ink:#f6f6f6; --cat-question:#161616; --cq-ink:#f2f2f2; --cat-current:#423614; --cc-ink:#fff0b7;
-      --done:#d2d2d2; --run:#ffd866; --activity:#ffd866;
+      --bg:#262231; --panel:#393347; --surface:#2f2a3c; --line:#524a62; --ink:#f0edf4; --mute:#b8b4c3; --ink-soft:#d3cfdc;
+      --accent:#ffd23f; --tint:#a894d0; --accent-ink:#ffd866; --accent-ink-bubble:#ffd866; --accent-strong:#ffe38a; --on-accent:#241a00;
+      --hover:#3f3850; --soft:#4a4160; --btn:#423b52; --muted:#3f3850; --pane-work:#2f2a3c; --work-bed:#262231; --bubble-face:#403a4f; --pop-face:#423b52;
+      --btn-face:#423b52; --card-in:#3d374c; --btn-in:#4a425c;
+      --cat-plan:#5a481b; --cp-ink:#fff0b7; --cat-result:#4a4a4a; --cr-ink:#f6f6f6; --cat-question:#4e3e67; --cq-ink:#f3e9ff; --cat-current:#423614; --cc-ink:#fff0b7;
+      --done:#d3cfdc; --run:#ffd866; --activity:#ffd866;
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
-      --agent-claude:#f09375; --agent-codex:#f2f2f2; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
+      --agent-claude:#f09375; --agent-codex:#f0edf4; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
       --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
-      --veil:rgb(242 242 242 / .09); --sel-face:#434343; --pick-face:#545454; --side-pick:#545454; --hover-face:#404040; --err-face:#524443;
+      --veil:rgb(240 237 244 / .09); --sel-face:#423b52; --pick-face:#514865; --side-pick:#514865; --hover-face:#3f3a4d; --err-face:#513e4f;
     }
   }
   @supports (color:light-dark(#000000, #ffffff)) {
-  /* 1 gray (기본, ADR 0144): 무채색 면에 브랜드 노랑. 다크 바탕은 OKLCH L 27 쯤이라 검게 보이지 않고, 세 장은 한 단계씩 밝아진다. 질문 칩도 무채색이다. */
+  /* 1 Docent-Purple (기본, ADR 0144, 0146): 옅은 보랏빛 면(큰 면 C .01~.02)에 브랜드 노랑. 다크 바탕은 OKLCH L 27 쯤이라 검게 보이지 않고, 세 장은 한 단계씩 밝아진다. 질문 칩은 보라. */
   :root {
-    --bg:light-dark(#ededed, #262626); --panel:light-dark(#ffffff, #3a3a3a); --surface:light-dark(#f6f6f6, #303030); --line:light-dark(#d8d8d8, #515151);
-    --ink:light-dark(#262626, #f2f2f2); --mute:light-dark(#626262, #b9b9b9); --ink-soft:light-dark(#484848, #d2d2d2);
-    --accent:light-dark(#ffc93c, #ffd23f); --tint:light-dark(#b2b2b2, #b0b0b0); --accent-ink:light-dark(#654600, #ffd866); --accent-ink-bubble:light-dark(#654600, #ffd866); --accent-strong:light-dark(#f5b400, #ffe38a); --on-accent:light-dark(#2a1d00, #241a00);
-    --hover:light-dark(#ffffff, #404040); --soft:light-dark(#e7e7e7, #484848); --btn:light-dark(#ffffff, #444444); --muted:light-dark(#e8e8e8, #404040);
-    --pane-work:light-dark(#f6f6f6, #303030); --work-bed:light-dark(#ededed, #262626); --bubble-face:light-dark(#f1f1f1, #414141); --pop-face:light-dark(#ffffff, #444444);
-    --btn-face:light-dark(#e6e6e6, #444444); --card-in:light-dark(#f4f4f4, #3e3e3e); --btn-in:light-dark(#e6e6e6, #494949);
-    --cat-plan:light-dark(#ffecad, #5a481b); --cp-ink:light-dark(#493500, #fff0b7); --cat-result:light-dark(#d6d6d6, #2a2a2a); --cr-ink:light-dark(#262626, #f6f6f6);
-    --cat-question:light-dark(#b8b8b8, #161616); --cq-ink:light-dark(#1c1c1c, #f2f2f2); --cat-current:light-dark(#fff3cd, #423614); --cc-ink:light-dark(#493500, #fff0b7);
-    --done:light-dark(#484848, #d2d2d2); --run:light-dark(#654600, #ffd866); --activity:light-dark(#654600, #ffd866);
-  }
-  /* 2 violet: 옅은 보랏빛 면(큰 면 C .01~.02)에 노랑. 질문 칩은 보라. */
-  html[data-palette="violet"] {
     --bg:light-dark(#ece7f5, #262231); --panel:light-dark(#ffffff, #393347); --surface:light-dark(#f5f2fa, #2f2a3c); --line:light-dark(#d8d0e6, #524a62);
     --ink:light-dark(#292530, #f0edf4); --mute:light-dark(#625b6e, #b8b4c3); --ink-soft:light-dark(#4d4657, #d3cfdc);
-    --tint:light-dark(#b29ad8, #a894d0);
+    --accent:light-dark(#ffc93c, #ffd23f); --tint:light-dark(#b29ad8, #a894d0); --accent-ink:light-dark(#654600, #ffd866); --accent-ink-bubble:light-dark(#654600, #ffd866); --accent-strong:light-dark(#f5b400, #ffe38a); --on-accent:light-dark(#2a1d00, #241a00);
     --hover:light-dark(#f0eaf8, #3f3850); --soft:light-dark(#e6dcf4, #4a4160); --btn:light-dark(#ffffff, #423b52); --muted:light-dark(#e8e2f0, #3f3850);
     --pane-work:light-dark(#f5f2fa, #2f2a3c); --work-bed:light-dark(#ece7f5, #262231); --bubble-face:light-dark(#efeaf6, #403a4f); --pop-face:light-dark(#ffffff, #423b52);
     --btn-face:light-dark(#e5ddf0, #423b52); --card-in:light-dark(#f3eff9, #3d374c); --btn-in:light-dark(#e5ddf0, #4a425c);
-    --cat-result:light-dark(#d6d6d6, #4a4a4a); --cat-question:light-dark(#e0d4f1, #4e3e67); --cq-ink:light-dark(#39265b, #f3e9ff);
-    --done:light-dark(#4d4657, #d3cfdc);
+    --cat-plan:light-dark(#ffecad, #5a481b); --cp-ink:light-dark(#493500, #fff0b7); --cat-result:light-dark(#d6d6d6, #4a4a4a); --cr-ink:light-dark(#262626, #f6f6f6);
+    --cat-question:light-dark(#e0d4f1, #4e3e67); --cq-ink:light-dark(#39265b, #f3e9ff); --cat-current:light-dark(#fff3cd, #423614); --cc-ink:light-dark(#493500, #fff0b7);
+    --done:light-dark(#4d4657, #d3cfdc); --run:light-dark(#654600, #ffd866); --activity:light-dark(#654600, #ffd866);
   }
-  /* 3 blue: 옅은 남회색 면에 노랑. 질문 칩은 파랑. */
-  html[data-palette="blue"] {
-    --bg:light-dark(#e9edf1, #222a32); --panel:light-dark(#ffffff, #34404e); --surface:light-dark(#f3f6f8, #2b3440); --line:light-dark(#d2dae2, #4b596b);
-    --ink:light-dark(#222a32, #f0f3f6); --mute:light-dark(#596675, #b7c3d1); --ink-soft:light-dark(#424f5d, #d1dae5);
-    --tint:light-dark(#99b2d0, #99b2d0);
-    --hover:light-dark(#eaf0f6, #36424f); --soft:light-dark(#dce7f2, #394960); --btn:light-dark(#ffffff, #3d4a5a); --muted:light-dark(#e4ebf1, #3a4757);
-    --pane-work:light-dark(#f3f6f8, #2b3440); --work-bed:light-dark(#e9edf1, #222a32); --bubble-face:light-dark(#ecf1f5, #394654); --pop-face:light-dark(#ffffff, #3d4a5a);
-    --btn-face:light-dark(#e1e8ef, #3d4a5a); --card-in:light-dark(#f1f5f8, #384553); --btn-in:light-dark(#e1e8ef, #445366);
-    --cat-result:light-dark(#d6d6d6, #4a4a4a); --cat-question:light-dark(#c8dcf3, #344e6a); --cq-ink:light-dark(#193d67, #e7f1ff);
-    --done:light-dark(#424f5d, #d1dae5);
+  /* 2 Tokyo Night (folke/tokyonight.nvim 의 Day 와 Storm): 남색 면에 파랑 강조(라이트 #7aa2f7, 다크 #8db0ff). 질문 칩은 자홍 계열, 계획 칩은 노랑 계열. */
+  html[data-palette="tokyo-night"] {
+    --bg:light-dark(#d3d8e6, #1f2335); --panel:light-dark(#f4f5f9, #343a52); --surface:light-dark(#e1e2e7, #292e42); --line:light-dark(#bcc2d6, #4a5276);
+    --ink:light-dark(#273056, #d5dcfb); --mute:light-dark(#4c5680, #a9b1d6); --ink-soft:light-dark(#3a446f, #c0caf5);
+    --accent:light-dark(#7aa2f7, #8db0ff); --tint:light-dark(#7890dd, #7aa2f7); --accent-ink:light-dark(#23489c, #a9c3ff); --accent-ink-bubble:light-dark(#23489c, #a9c3ff); --accent-strong:light-dark(#6a96f3, #a4c0ff); --on-accent:light-dark(#121830, #121830);
+    --hover:light-dark(#eceef4, #394060); --soft:light-dark(#cdd5ee, #36446e); --btn:light-dark(#f4f5f9, #3f4664); --muted:light-dark(#d8dce8, #394060);
+    --pane-work:light-dark(#e1e2e7, #292e42); --work-bed:light-dark(#d3d8e6, #1f2335); --bubble-face:light-dark(#e9ebf2, #3a415c); --pop-face:light-dark(#fbfbfd, #3c4360);
+    --btn-face:light-dark(#d5dae9, #3f4664); --card-in:light-dark(#ebedf4, #383f59); --btn-in:light-dark(#d5dae9, #454d6e);
+    --cat-plan:light-dark(#f0dcb4, #574625); --cp-ink:light-dark(#4a3208, #ffe3b0); --cat-result:light-dark(#c9cbd3, #23273a); --cr-ink:light-dark(#273056, #e6eaff);
+    --cat-question:light-dark(#dccdf8, #54407c); --cq-ink:light-dark(#3d1c7a, #f0e6ff); --cat-current:light-dark(#d3e0ff, #2c4170); --cc-ink:light-dark(#17366f, #dbe6ff);
+    --done:light-dark(#3a446f, #c0caf5); --run:light-dark(#23489c, #a9c3ff); --activity:light-dark(#23489c, #a9c3ff);
+  }
+  /* 3 Gruvbox (morhetz/gruvbox 의 light 와 dark): 따뜻한 크림색과 갈회색 면에 노랑 강조(#fabd2f). 질문 칩은 청록 계열. */
+  html[data-palette="gruvbox"] {
+    --bg:light-dark(#f2e5bc, #282828); --panel:light-dark(#fffbe8, #3c3836); --surface:light-dark(#fbf1c7, #32302f); --line:light-dark(#d5c4a1, #5a524c);
+    --ink:light-dark(#32302f, #fbf1c7); --mute:light-dark(#665c54, #c5b69b); --ink-soft:light-dark(#504945, #ebdbb2);
+    --accent:light-dark(#fabd2f, #fabd2f); --tint:light-dark(#d6b35f, #a89984); --accent-ink:light-dark(#744700, #fbc94f); --accent-ink-bubble:light-dark(#744700, #fbc94f); --accent-strong:light-dark(#eaa818, #fdd166); --on-accent:light-dark(#282010, #282010);
+    --hover:light-dark(#fff8dc, #45403d); --soft:light-dark(#efe0b4, #4b4440); --btn:light-dark(#fffbe8, #4a4441); --muted:light-dark(#ebdfb8, #45403d);
+    --pane-work:light-dark(#fbf1c7, #32302f); --work-bed:light-dark(#f2e5bc, #282828); --bubble-face:light-dark(#f7edc8, #433e3b); --pop-face:light-dark(#fffdf2, #4a4441);
+    --btn-face:light-dark(#ebdbb2, #4a4441); --card-in:light-dark(#faf3d5, #403b38); --btn-in:light-dark(#ebdbb2, #504945);
+    --cat-plan:light-dark(#ffd978, #5e4514); --cp-ink:light-dark(#4a3000, #ffeab0); --cat-result:light-dark(#d5ccb4, #242120); --cr-ink:light-dark(#32302f, #fbf1c7);
+    --cat-question:light-dark(#b9d6c4, #34524e); --cq-ink:light-dark(#0c3b35, #e0f4e6); --cat-current:light-dark(#ffe7a3, #4a3a16); --cc-ink:light-dark(#4a3000, #ffeab0);
+    --done:light-dark(#504945, #ebdbb2); --run:light-dark(#744700, #fbc94f); --activity:light-dark(#744700, #fbc94f);
   }
   /* 테마와 무관한 색: 오류(어느 테마에서나 빨강 350~8도, 옅은 면 + 깊은 글자 + 경고 기호), 연결 상태 점, 구동환경 정체성 색(라이트는 어둡게, 다크는 밝게 보정해 칩 면과 선택 행 위 3:1 이상). OMP 와 pi 마크의 세 색은 라이트에서만 어둡게 보정한다. 선택 면은 틴트를 옅게(라이트 15%, 다크 8%) 섞어 칩과 흐린 글자가 묻히지 않게 한다. 고른 카드는 테두리 없이 틴트 면으로 구분한다. 호버 면은 선택 면보다 옅다. */
   :root {
@@ -660,13 +662,11 @@
   aside { display:flex; flex-direction:column; overflow:hidden }
   /* 세션 칸 맨 아래 줄(ADR 0145): 접기와 처음으로. 버전과 GitHub 는 설정창 일반 탭에 있다. 접힌 띠에서는 글 없이 아이콘 둘이 세로로 선다. */
   .side-foot { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:10px 16px; border-top:1px solid var(--line) }
-  .foot-btn { position:relative; display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px 0 10px; border:1px solid transparent; border-radius:999px; background:var(--btn-face); color:var(--ink); font:inherit; font-size:12px; font-weight:500; line-height:1; white-space:nowrap; cursor:pointer }
-  .foot-btn svg { flex:none; width:15px; height:15px }
+  /* 접기와 처음으로는 아이콘만 있는 버튼이고 이름은 도움말 말풍선이 위로 보인다. */
+  .side-foot .icon-btn[data-tip]:is(:hover, :focus-visible)::after { top:auto; right:auto; bottom:calc(100% + 6px); left:0 }
   .side-foot .control { flex:1 0 100%; order:-1 }
   body.side-collapsed .side-foot { flex-direction:column; flex-wrap:nowrap; margin-top:auto; padding:12px 0; border-top:0 }
-  body.side-collapsed .side-foot .control, body.side-collapsed .foot-btn > span { display:none }
-  body.side-collapsed .foot-btn { justify-content:center; width:var(--tool); padding:0 }
-  body.side-collapsed .foot-btn:is(:hover, :focus-visible)::after { content:attr(data-tip); position:absolute; z-index:10; top:50%; left:calc(100% + 8px); transform:translateY(-50%); padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); font-size:12px; font-weight:400; line-height:1.4; pointer-events:none }
+  body.side-collapsed .side-foot .control { display:none }
   .filter-row, .search-row { flex:0 0 auto }
   /* 펼침 카드나 긴 설명으로 목록이 길어져 스크롤바가 생겨도 카드 폭이 변하지 않게 스크롤바 자리를 늘 잡아 둔다. 겹침형 스크롤바(macOS 기본, 모바일)에서는 자리를 차지하지 않는다.
      카드(현재 세션, 목록 줄)는 왼쪽 --card-l(사이드바 여백), 오른쪽 --inset-r(사이드바 여백에서 스크롤바 폭 --sbw 를 뺀 값, syncGutter 가 잰다)이라 고전형 스크롤바가 있어도
@@ -974,25 +974,32 @@
     #workspace::after, #chatPane::after, #reviewBody::after { content:""; position:absolute; z-index:8; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)), inset 1px 0 0 light-dark(transparent, rgb(255 255 255 / .05)); pointer-events:none }
     #workspace[data-stage="none"] #chatPane::after { content:none }
   }
-  body { transition:grid-template-columns var(--sheet) }
   aside { position:relative; z-index:4; border-right:0 }
   /* 접힌 사이드바: 도움말 말풍선이 오른쪽으로 나가므로 작업 칸 위로 올린다. */
   body.side-collapsed aside { z-index:7 }
   body.side-collapsed { grid-template-columns:64px minmax(0, 1fr) }
-  /* 세션 칸을 접고 펴는 움직임(ADR 0133). 접는 동안(side-folding)은 목록을 제 너비로 둔 채 흐리게 하고 칸만 좁혀, 작업 칸이 왼쪽으로 밀려 들어오게 한다. 다 좁아진 뒤 접힌 모양(side-collapsed)이 된다. 펼 때는 칸이 넓어진 뒤 목록이 나타난다. */
-  body.side-folding { grid-template-columns:64px minmax(0, 1fr) }
-  body.side-folding aside > :not(h1, .resizer) { width:var(--side-from); opacity:0; transition:opacity .16s ease }
-  body.side-folding aside .resizer { display:none }
-  body.side-unfolding aside > :not(h1, .resizer) { width:var(--side-from, auto) }
-  body.side-unfolding aside > :not(h1, .resizer), body.side-collapsed .filter-row { animation:side-in var(--sheet) both }
-  @keyframes side-in { from, 40% { opacity:0 } }
+  /* 세션 칸을 접고 펴는 움직임(ADR 0146). 배치는 처음에 한 번만 바꾸고 작업과 대화 장(main)은 transform 으로만 미끄러져, 본문을 프레임마다 다시 배치하지 않는다.
+     장이 목록 위를 덮으며 들어오고(side-folding) 비켜나며 목록을 드러낸다(side-unfolding). 버튼이 가로줄과 세로줄 사이를 옮겨 가는 것은 moveTools 가 한다. --side-shift 는 두 너비의 차이다. */
+  body:is(.side-folding, .side-unfolding) { overflow:hidden }
+  body:is(.side-folding, .side-unfolding) > main { z-index:8 }
+  body.side-folding > main { animation:side-fold var(--sheet) }
+  body.side-unfolding > main { animation:side-unfold var(--sheet) }
+  @keyframes side-fold { from { transform:translateX(var(--side-shift)) } }
+  @keyframes side-unfold { from { transform:translateX(calc(-1 * var(--side-shift))) } }
+  /* 펼 때 장이 왼쪽에서 출발해 비는 오른쪽 끝은 대화 장의 면으로 채운다. */
+  body.side-unfolding:has(#workspace[data-stage="none"]) { --chat-top:var(--step) }
+  body.side-unfolding { background:linear-gradient(var(--z0) var(--chat-top, calc(var(--step) * 2)), transparent 0), linear-gradient(90deg, var(--z0) 50%, var(--z3) 0) }
+  body.side-unfolding aside :is(#sessions, #drillBar, .search-row, .pane-label) { animation:side-in var(--sheet) both }
+  @keyframes side-in { from { opacity:0 } }
   body.side-collapsed aside { overflow:visible }
-  body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #drillBar, body.side-collapsed #sessions { display:none }
+  body.side-collapsed .search-row, body.side-collapsed #sessionNotice, body.side-collapsed #drillBar, body.side-collapsed:not(.side-folding) #sessions { display:none }
+  body.side-folding #sessions { position:absolute; top:var(--list-top); bottom:52px; left:0; width:var(--side-from); animation:list-out .2s ease both }
+  @keyframes list-out { to { opacity:0 } }
   body.side-collapsed .filter-row .pane-label { display:none }
   body.side-collapsed .filter-row { flex-direction:column; justify-content:center; height:auto; padding:12px 0; border-bottom:0 }
   body.side-collapsed aside { justify-content:space-between }
   body.side-collapsed .aside-tools { flex-direction:column; margin:0 }
-  body.side-collapsed aside .icon-btn[data-tip]:hover::after, body.side-collapsed aside .icon-btn[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); transform:translateY(-50%) }
+  body.side-collapsed aside .icon-btn[data-tip]:hover::after, body.side-collapsed aside .icon-btn[data-tip]:focus-visible::after { top:50%; right:auto; left:calc(100% + 8px); bottom:auto; transform:translateY(-50%) }
   #workspace { --work-w:var(--work-size, 380px); grid-template-columns:var(--work-w) minmax(0, 1fr); transition:grid-template-columns var(--sheet) }
   #workspace.resizing { transition:none; cursor:col-resize; user-select:none }
   #workspace[data-stage="none"] { --work-w:0px }
@@ -1043,10 +1050,10 @@
   @media (min-width:761px) and (max-width:1000px) {
     #workspace:not([data-stage="none"]) { --work-w:min(var(--work-size, 380px), calc(100vw - 424px)) }
     #flowPane > :not(.resizer) { min-width:min(var(--work-size, 380px), calc(100vw - 424px)) }
-    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) { grid-template-columns:64px minmax(0, 1fr) }
-    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > main { grid-column:2 }
-    body:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > aside { position:fixed; z-index:9; top:0; left:0; bottom:0; width:var(--side-size, 300px); box-shadow:14px 0 28px -6px var(--depth); animation:band-in var(--sheet) }
-    body.side-closing:not(.side-collapsed, .side-folding):has(#workspace:not([data-stage="none"])) > aside { animation:band-out .24s ease-in forwards }
+    body:not(.side-collapsed):has(#workspace:not([data-stage="none"])) { grid-template-columns:64px minmax(0, 1fr) }
+    body:not(.side-collapsed):has(#workspace:not([data-stage="none"])) > main { grid-column:2 }
+    body:not(.side-collapsed):has(#workspace:not([data-stage="none"])) > aside { position:fixed; z-index:9; top:0; left:0; bottom:0; width:var(--side-size, 300px); box-shadow:14px 0 28px -6px var(--depth); animation:band-in var(--sheet) }
+    body.side-closing:not(.side-collapsed):has(#workspace:not([data-stage="none"])) > aside { animation:band-out .24s ease-in forwards }
   }
   @keyframes band-in { from { transform:translateX(calc(64px - 100%)) } }
   @keyframes band-out { to { transform:translateX(calc(64px - 100%)) } }
@@ -1150,8 +1157,8 @@
     <div id="sessionBody"></div>
   </div>
   <footer class="side-foot">
-    <button id="sideToggle" class="foot-btn" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="15"></i><span>{{t:web.side.fold}}</span></button>
-    <button id="sideHome" class="foot-btn" type="button" aria-label="{{t:web.side.home}}" data-tip="{{t:web.side.home}}"><i data-icon="house" data-size="15"></i><span>{{t:web.side.home}}</span></button>
+    <button id="sideToggle" class="icon-btn foot-btn" type="button" aria-expanded="true" aria-controls="sessions" aria-label="{{t:web.side.collapse}}" data-tip="{{t:web.side.collapse}}"><i data-icon="sidebar" data-size="15"></i></button>
+    <button id="sideHome" class="icon-btn foot-btn" type="button" aria-label="{{t:web.side.home}}" data-tip="{{t:web.side.home}}"><i data-icon="house" data-size="15"></i></button>
     <button id="reloadNew" class="control" type="button" hidden>{{t:settings.update.apply}}</button>
     <button id="reloadLang" class="control" type="button" hidden>{{t:web.language.changed}}</button>
   </footer>
@@ -1287,7 +1294,7 @@
         </div>
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="palette" data-size="15"></i></span><label for="palette">{{t:settings.look.palette}}</label></span>
-          <span class="set-trail"><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i></span><select id="palette"><option value="gray">{{t:settings.look.palette.gray}}</option><option value="violet">{{t:settings.look.palette.violet}}</option><option value="blue">{{t:settings.look.palette.blue}}</option></select></span>
+          <span class="set-trail"><span class="palette-swatch" aria-hidden="true"><i></i><i></i><i></i></span><select id="palette"><option value="docent-purple">Docent-Purple</option><option value="tokyo-night">Tokyo Night</option><option value="gruvbox">Gruvbox</option></select></span>
         </div>
         <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="layers" data-size="15"></i></span><span>{{t:settings.look.motion}}</span></span><input type="checkbox" class="switch" id="motion"></label>
       </section>
@@ -1726,10 +1733,10 @@ for (const drawer of document.querySelectorAll(".drawer")) {
   document.addEventListener("keydown", (e) => { if (NAV_KEYS.has(e.key)) root.classList.add("kbd-nav"); }, true);
   document.addEventListener("pointerdown", () => root.classList.remove("kbd-nav"), true);
 }
-const THEMES = ["auto", "dark", "light"], PALETTES = ["gray", "violet", "blue"];
-// 예전 색 테마 이름(ADR 0106 의 8종과 그 초안 이름)은 가까운 새 테마로 옮겨 읽는다(ADR 0144). 머리 인라인 스크립트의 대응표와 같다.
-const PALETTE_LEGACY = { ink: "violet", "duo-violet": "violet", catppuccin: "violet", neon: "violet", "rose-pine": "violet", "duo-teal": "blue", tokyo: "blue", warm: "gray", amber: "gray", mono: "gray" };
-const savedPalette = () => { const v = saved("palette"), p = PALETTE_LEGACY[v] ?? v; return PALETTES.includes(p) ? p : "gray"; };
+const THEMES = ["auto", "dark", "light"], PALETTES = ["docent-purple", "tokyo-night", "gruvbox"];
+// 예전 색 테마 이름은 가까운 새 테마로 옮겨 읽고, 나머지(그레이, 보라 계열)는 기본인 docent-purple 이다(ADR 0146). 머리 인라인 스크립트의 대응표와 같다.
+const PALETTE_LEGACY = { "duo-teal": "tokyo-night", tokyo: "tokyo-night", blue: "tokyo-night", warm: "gruvbox", amber: "gruvbox" };
+const savedPalette = () => { const v = saved("palette"), p = PALETTE_LEGACY[v] ?? v; return PALETTES.includes(p) ? p : PALETTES[0]; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (text, action, cls = "control") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
 /*
@@ -5222,24 +5229,36 @@ for (const input of document.querySelectorAll('#favFilter input')) input.onchang
 for (const b of document.querySelectorAll(".star")) b.innerHTML = STAR_SVG;
 /**
  * save 가 거짓이면(세션을 골라 저절로 접을 때) 기기에 기억한 펼침 선택을 바꾸지 않는다.
- * 컴퓨터 폭에서 상태가 바뀌면 움직임을 보인다(ADR 0133, 0145): 접을 때는 칸이 다 좁아진 뒤에 접힌 모양으로 바꾸고, 펼 때는 바로 편 모양으로 바꾼 뒤 목록이 나타나게 한다.
+ * 컴퓨터 폭에서 상태가 바뀌면 움직임을 보인다(ADR 0146): 접힌 모양과 편 모양은 처음에 한 번만 바꾸고, 작업과 대화 장은 CSS 가 transform 으로 밀고 버튼은 moveTools 가 옮긴다.
  * 761~1000px 의 서랍은 왼쪽으로 밀려 나간 뒤(side-closing) 접힌 모양이 된다. 360ms 는 CSS 의 --sheet, 240ms 는 band-out 과 같다.
  */
 let sideTimer = 0, sideLive = false;
+/** 세션 칸의 버튼들이 가로줄과 세로줄 사이를 건너뛰지 않고 옮겨 가게 한다: 바꾸기 전 자리를 재고, 바꾼 뒤 그 차이에서 제자리로 온다. */
+function moveTools(change) {
+  const tools = document.querySelectorAll("aside :is(.aside-tools, .side-foot) > .icon-btn"), from = [...tools].map((b) => b.getBoundingClientRect());
+  for (const b of tools) for (const a of b.getAnimations()) a.cancel();
+  change();
+  const to = [...tools].map((b) => b.getBoundingClientRect());
+  tools.forEach((b, i) => {
+    if (from[i].width && to[i].width) b.animate([{ transform: `translate(${from[i].x - to[i].x}px, ${from[i].y - to[i].y}px)` }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  });
+}
 function setSide(collapsed, save = true) {
   if (bandWidth.matches) save = false; // 761~1000px 에서 펴고 접은 것은 넓은 창의 기억을 바꾸지 않는다(ADR 0140, 0141)
-  const cl = document.body.classList, was = ["side-collapsed", "side-folding", "side-closing"].some((name) => cl.contains(name)), drawer = sideDrawer();
+  const cl = document.body.classList, was = ["side-collapsed", "side-closing"].some((name) => cl.contains(name)), drawer = sideDrawer();
   const move = sideLive && was !== collapsed && !phoneWidth.matches && (!bandWidth.matches || drawer) && !isStill();
   sideLive = true;
   clearTimeout(sideTimer); cl.remove("side-folding", "side-unfolding", "side-closing");
-  if (move && collapsed) {
-    const leaving = drawer ? "side-closing" : "side-folding";
-    if (!drawer) document.body.style.setProperty("--side-from", `${$("aside").offsetWidth}px`);
-    cl.add(leaving);
-    sideTimer = setTimeout(() => { cl.remove(leaving); cl.add("side-collapsed"); }, drawer ? 240 : 360);
+  if (!move) cl.toggle("side-collapsed", collapsed);
+  else if (drawer) {
+    cl.add("side-closing");
+    sideTimer = setTimeout(() => moveTools(() => { cl.remove("side-closing"); cl.add("side-collapsed"); }), 240);
   } else {
-    cl.toggle("side-collapsed", collapsed);
-    if (move) { cl.add("side-unfolding"); sideTimer = setTimeout(() => cl.remove("side-unfolding"), 360); }
+    const moving = collapsed ? "side-folding" : "side-unfolding", style = document.body.style;
+    if (collapsed) { style.setProperty("--side-from", `${$("aside").offsetWidth}px`); style.setProperty("--list-top", `${$("#sessions").offsetTop}px`); }
+    moveTools(() => { cl.toggle("side-collapsed", collapsed); cl.add(moving); });
+    style.setProperty("--side-shift", `${(parseFloat(getComputedStyle(document.body).getPropertyValue("--side-size")) || 300) - 64}px`);
+    sideTimer = setTimeout(() => cl.remove(moving), 360);
   }
   setWorkWidth(Number(saved("workWidth")) || WORK_DEFAULT, false);
   const b = $("#sideToggle"), label = collapsed ? t("web.side.expand") : t("web.side.collapse");
@@ -5249,14 +5268,14 @@ function setSide(collapsed, save = true) {
 /** 작업 내용 너비는 경계를 끌어 조절하고 기기에 기억한다. */
 const WORK_MIN = 280, WORK_MAX = 720, WORK_DEFAULT = 380;
 /** 761~1000px(ADR 0141): 세션을 고른 뒤 편 세션 칸은 작업 칸 위로 덮이는 서랍이다. 칸 자리는 늘 접힌 띠 64px 다. */
-function sideDrawer() { return bandWidth.matches && !["side-collapsed", "side-folding", "side-closing"].some((name) => document.body.classList.contains(name)) && $("#workspace").dataset.stage !== "none"; }
+function sideDrawer() { return bandWidth.matches && !["side-collapsed", "side-closing"].some((name) => document.body.classList.contains(name)) && $("#workspace").dataset.stage !== "none"; }
 /** 끈 값은 `now` 로 받는다. 넓은 창은 너비가 .36초 동안 움직이므로 그 사이 잰 크기는 옛 값이다. 없으면 지금 크기를 잰다. */
 function syncWorkResizer(now) {
   $("#workResizer").setAttribute("aria-valuenow", String(Math.round(now ?? $("#flowPane").getBoundingClientRect().width)));
 }
 function setWorkWidth(px, save = true) {
-  // 세션 칸이 접히거나 펴지는 중에는 칸 너비가 아직 옛 값이라, 다 움직인 뒤의 너비(접히면 띠 64px, 펴면 --side-size)로 센다. 761~1000px 은 서랍이라 늘 64px 다.
-  const cl = document.body.classList, side = bandWidth.matches || cl.contains("side-collapsed") || cl.contains("side-folding") ? 64 : parseFloat(getComputedStyle(document.body).getPropertyValue("--side-size")) || 300;
+  // 접히면 띠 64px, 펴면 --side-size 다. 761~1000px 은 서랍이라 늘 64px 다.
+  const side = bandWidth.matches || document.body.classList.contains("side-collapsed") ? 64 : parseFloat(getComputedStyle(document.body).getPropertyValue("--side-size")) || 300;
   const max = Math.min(WORK_MAX, Math.max(WORK_MIN, innerWidth - side - 360));
   const width = Math.round(Math.min(max, Math.max(WORK_MIN, px)));
   $("#workspace").style.setProperty("--work-size", `${width}px`);
@@ -5367,7 +5386,7 @@ function syncMobileHeader() {
 /**
  * 모바일 계단(ADR 0135, 0145): 헤더 앞 줄 뒤에 윗단계 띠가 한 장씩(먼 단계가 위) 겹쳐 있다. 띠는 화면과 같은 너비이고 앞 줄에서 한 단계 멀어질 때마다 16px 씩 오른쪽으로 밀린다.
  * 세션 화면은 프로젝트, 작업 화면은 프로젝트와 세션, 대화 화면은 프로젝트, 세션, 작업. 띠 버튼 셋은 한 번만 만들고 화면마다 보일 것만 고른다. 닫혀 있을 때는 --step 씩 가장자리만 보이고(inert),
- * 제목이나 띠를 누르면 앞 줄과 띠가 내려가며(transform) 이름이 드러난다. 본문은 그대로 있고 그 위로 내려온다. 띠를 누르면 그 단계로 간다(프로젝트는 세션 화면의 프로젝트 고르기).
+ * 제목이나 띠를 누르면 앞 줄과 띠가 내려가며(transform) 이름이 드러난다. 본문도 앞 줄과 한 장처럼 같이 내려간다. 띠를 누르면 그 단계로 간다(프로젝트는 세션 화면의 프로젝트 고르기).
  * 제목을 다시 누르거나 바깥 누르기, Esc, 휴대폰 뒤로, 화면 이동으로 닫힌다. 초점은 제목으로 돌아온다(바깥 누르기와 화면 이동은 빼고).
  */
 const STAIRS = [
@@ -5567,7 +5586,7 @@ $("#reviewBtn").onclick = $("#mobileReview").onclick = () => {
 $("#filter").oninput = () => { pageLimits.clear(); renderSessions(); };
 $("#filter").onkeydown = (e) => { if (e.key === "Escape" && !$("#listMenu").open) { e.stopPropagation(); setSearch(false, false); $("#searchToggle").offsetParent ? $("#searchToggle").focus() : $("#mobileSearchBtn").focus(); } };
 $("#theme").onchange = () => { theme = THEMES.includes($("#theme").value) ? $("#theme").value : "auto"; applyTheme(); remember("theme", theme); };
-$("#palette").onchange = () => { palette = PALETTES.includes($("#palette").value) ? $("#palette").value : "gray"; applyTheme(); remember("palette", palette); };
+$("#palette").onchange = () => { palette = $("#palette").value; applyTheme(); remember("palette", palette); };
 // 다른 탭에서 바꾼 테마, 색 테마, 밀도, 사이드바 글자는 새로 고치지 않아도 따라온다(storage 이벤트는 값을 바꾼 문서가 아닌 다른 문서에만 온다).
 window.addEventListener("storage", (event) => {
   if (event.key && !["docent.theme", "docent.palette", "docent.density", "docent.sideFont", "docent.motion"].includes(event.key)) return;

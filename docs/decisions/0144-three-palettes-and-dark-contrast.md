@@ -1,7 +1,7 @@
 # 0144: 색 테마 3종(그레이, 보라, 파랑)과 어두운 화면의 대비
 
 Date: 2026-12-21
-Status: Accepted, 구현됨(2026-12-21). [0106](0106-borderless-palettes-and-agent-colors.md)의 색 테마 8종과 [0110](0110-ink-default-one-top-band-and-card-buttons.md)의 기본 색 테마 ink 를 대신한다. [0135](0135-pane-icons-tinted-depth-one-row-filter-and-header-stairs.md), [0136](0136-stacked-sheets-side-face-and-single-relay-owner.md)의 깊이 식(바탕에 검정이나 틴트를 섞는 식)을 대신한다.
+Status: Accepted, 구현됨(2026-12-21). 결정 1과 6(테마 셋의 이름과 기본값, 옛 이름 대응)은 [0146](0146-docent-purple-default-and-transform-only-fold.md)이 대신한다. [0106](0106-borderless-palettes-and-agent-colors.md)의 색 테마 8종과 [0110](0110-ink-default-one-top-band-and-card-buttons.md)의 기본 색 테마 ink 를 대신한다. [0135](0135-pane-icons-tinted-depth-one-row-filter-and-header-stairs.md), [0136](0136-stacked-sheets-side-face-and-single-relay-owner.md)의 깊이 식(바탕에 검정이나 틴트를 섞는 식)을 대신한다.
 
 ## 문제
 
