@@ -211,8 +211,8 @@ crates/docent-tui/src/app/items.rs	답변
 crates/docent-tui/src/app/items.rs	자세히
 crates/docent-tui/src/app/items.rs	근거
 crates/docent-tui/src/app/items.rs	source citation 원문
-crates/docent-tui/src/app/items.rs	복습
-crates/docent-tui/src/app/items.rs	glossary terms 배운 내용 용어
+crates/docent-tui/src/app/items.rs	사전
+crates/docent-tui/src/app/items.rs	glossary terms 복습 배운 내용 용어
 crates/docent-tui/src/app/items.rs	즐겨찾기
 crates/docent-tui/src/app/items.rs	설정
 crates/docent-tui/src/app/items.rs	새로고침

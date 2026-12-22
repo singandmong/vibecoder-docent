@@ -73,7 +73,11 @@
   body > aside, body > main { grid-row:2; grid-column:1; min-height:0; width:100% }
   body:not([data-mobile-view="sessions"]) > aside { display:none }
   body[data-mobile-view="sessions"] > main { display:none }
-  .foot-btn, #reviewBtn, .resizer, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head { display:none }
+  .foot-btn, .resizer, aside .filter-row, .search-box kbd, #flowPane > .pane-title, #chatPane > .chat-head { display:none }
+  /* 프로젝트와 세션은 저마다 화면 전체다(ADR 0149). 세션 장이 목록을 통째로 덮고, 고른 프로젝트는 헤더 뒤의 띠에 있다. */
+  #pickedProject, .sheet-head { display:none }
+  #sessionSheet { margin-left:0; border-radius:0; box-shadow:none; background:var(--surface) }
+  .host-chip { position:relative; height:32px; font-size:13px } .host-chip::before { content:""; position:absolute; inset:-6px 0 }
   aside .side-foot:not(:has(.control:not([hidden]))) { display:none }
 
   /* 3. 모바일 웹앱 여백, 터치 규격, 보조 글자 위계(작업 중만 보기 등 1~2pt 축소)
@@ -106,8 +110,7 @@
 
   .sess-pin { right:0 } .sess-pin svg { width:18px; height:18px }
   .choice { min-height:54px }
-  .crumb, .session-info > summary { position:relative; min-height:28px }
-  .crumb::before { content:""; position:absolute; inset:-8px 0 }
+  .session-info > summary { position:relative; min-height:28px }
   .sess-auto { min-height:42px; font-size:13px }
   .search-box { --search-h:40px; --kbd-w:0px }
   .seg label { font-size:14px }
@@ -122,7 +125,7 @@
 
   /* 4. 대화 화면 및 1행 프롬프트 창(좌측 꺾쇠 아이콘형 바로 질문 + 1줄 입력창 + 우측 전송). 입력창은 높이 56px, 글자 15px, 버튼 36px 이고(ADR 0129)
      작업 화면에서는 같은 입력창이 작업 목록 아래에 붙어 세션 전체에 묻는다(placeHeaderTools). 목록은 입력창 위에서 끝나 가리지 않는다. */
-  /* 대화(#log)와 배운 내용(.rv-scroll)은 칸을 펼치거나 접어 세로 스크롤바가 생기고 없어져도 칸 폭이 그대로이도록 데스크톱처럼 스크롤바 자리를 늘 잡는다(ADR 0130).
+  /* 대화(#log)와 바이브코딩 사전(.rv-scroll)은 칸을 펼치거나 접어 세로 스크롤바가 생기고 없어져도 칸 폭이 그대로이도록 데스크톱처럼 스크롤바 자리를 늘 잡는다(ADR 0130).
      작업 목록(#flow)은 원래 overflow-y:scroll 이다. 휴대폰의 겹침형 스크롤바에서는 자리가 0 이다. */
   #log { padding:0 16px 18px; gap:20px }
   #log > :first-child { margin-top:12px }
@@ -185,7 +188,7 @@
   .session-pop { left:12px; right:12px; width:auto; max-height:min(60dvh, calc(var(--mobile-height, 100dvh) - var(--pop-top, 0px) - 12px)); overflow:auto }
   #evidencePanel { left:0; right:0; top:0; bottom:0; width:100%; max-width:none; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px) }
 
-  /* 6. 배운 내용 다시보기(ADR 0143, 0145): 드로어 머리 줄 아래 같은 탭 줄(넘치면 가로 스크롤), 찾기 한 줄, 정렬과 거르기는 가로 스크롤 한 줄, 한 줄 카드.
+  /* 6. 바이브코딩 사전(ADR 0143, 0145): 드로어 머리 줄 아래 같은 탭 줄(넘치면 가로 스크롤), 찾기 한 줄, 정렬과 거르기는 가로 스크롤 한 줄, 한 줄 카드.
      카드의 담기 버튼은 숨기고 상세에서만 담는다. 상세는 드로어 머리 줄 아래를 덮고 "목록으로" 로 돌아온다. 누르는 자리는 44px 이상이다. */
   #review { --z2:var(--surface); --z3:var(--panel); --depth:light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4)) }
   .rv-head { height:46px; padding:0 12px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none }

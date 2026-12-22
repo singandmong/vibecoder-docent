@@ -1,4 +1,4 @@
-//! 배운 내용 다시보기의 가벼운 목록과 누를 때 받는 상세. 목록은 문맥과 답을 싣지 않는다. 고르기와 정렬은 `wiki::wiki`, `learning::learning_items` 와 같다.
+//! 바이브코딩 사전의 가벼운 목록과 누를 때 받는 상세. 목록은 문맥과 답을 싣지 않는다. 고르기와 정렬은 `wiki::wiki`, `learning::learning_items` 와 같다.
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap};
 

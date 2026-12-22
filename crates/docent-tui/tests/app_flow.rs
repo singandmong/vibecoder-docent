@@ -336,9 +336,9 @@ async fn the_review_command_opens_the_searchable_glossary_selector_without_calli
     let f = Fixture::new().await;
     let ui = Term::open(&f.url, Stage::Thread).await;
     ui.key("/review").await;
-    assert!(ui.screen().contains("/복습 (review)"), "{}", ui.screen());
+    assert!(ui.screen().contains("/사전 (review)"), "{}", ui.screen());
     ui.key("\r").await;
-    until("복습 선택창", || ui.screen().contains("배운 내용 다시보기")).await;
+    until("복습 선택창", || ui.screen().contains("바이브코딩 사전")).await;
     until("용어 사전 응답", || ui.screen().contains("아직 모인 용어가 없어요")).await;
     assert_eq!(f.explanations(), 0);
 }

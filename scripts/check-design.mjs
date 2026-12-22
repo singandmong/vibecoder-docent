@@ -113,14 +113,14 @@ const RULES = [
 	{ name: "모바일 키보드 높이", rule: "mobile.keyboard 에서 composerTop 이 0 이상, composerBottom 이 viewportHeight 이하, composerLeft 가 0 이상, composerRight 가 viewportWidth 이하", pass: (m) => { const k = m.mobile.keyboard; return k.composerTop >= 0 && k.composerBottom <= k.viewportHeight && k.composerLeft >= 0 && k.composerRight <= k.viewportWidth; }, show: (m) => JSON.stringify(m.mobile.keyboard) },
 	{ name: "설정창 고정 높이와 아이콘", rule: "layout 의 모든 크기에서 settingsHeightSpreadPx 와 settingsTopSpreadPx 가 0.5 이하이고 settingsIconCount 가 12 이상", pass: (m) => m.layout.every((s) => s.settingsHeightSpreadPx <= 0.5 && s.settingsTopSpreadPx <= 0.5 && s.settingsIconCount >= 12), show: (m) => m.layout.map((s) => `${s.size} Δh:${s.settingsHeightSpreadPx}px Δy:${s.settingsTopSpreadPx}px icons:${s.settingsIconCount}`).join(", ") },
 	{ name: "드로어 겹침", rule: "drawers 가 5개이고 모두 right 와 bottom 이 0(화면 오른쪽과 아래 끝에 붙음). 너비 761 이상은 behindPx(대화 장 위 끝에서 드로어 위 끝까지)가 12 이고 left 가 64 이상(뒤 화면이 왼쪽에 보임), 760 이하는 behindPx(헤더 앞 줄 아래 끝에서 드로어 위 끝까지)가 -3 이고 left 가 0", pass: (m) => m.drawers.length === 5 && m.drawers.every((d) => d.right === 0 && d.bottom === 0 && (d.width > 760 ? d.behindPx === 12 && d.left >= 64 : d.behindPx === -3 && d.left === 0)), show: (m) => m.drawers.map((d) => `${d.width} ${d.id} 왼쪽 ${d.left}, 위 ${d.top}, 겹침 ${d.behindPx}px`).join("; ") },
-	{ name: "배운 내용 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, singleColumn 이 true(카드 한 줄), detailFullWidth 가 true(상세가 화면 전체), cardPutHidden 이 true(카드의 담기 버튼이 1개 이상 있고 모두 숨김), termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.singleColumn && r.detailFullWidth && r.cardPutHidden && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
-	{ name: "배운 내용 카드 격자", rule: "review 의 1280x800, 390x844 모두 cards 가 2개 이상이고 heightSpreadPx(화면에 그린 모든 카드의 높이 최대-최소, 풀이 길이가 달라도 줄 수로 맞춘 높이)가 0, gapsPx(카드 사이 가로와 세로 간격)가 모두 12, overflowPx 가 0 이하, tabsCut(탭 셋 중 잘리거나 화면 밖인 탭)이 빈 목록", pass: (m) => m.review?.length === 2 && m.review.every((r) => r.cards >= 2 && r.heightSpreadPx === 0 && r.gapsPx.length > 0 && r.gapsPx.every((g) => g === 12) && r.overflowPx <= 0 && !r.tabsCut.length), show: (m) => (m.review ?? []).map((r) => `${r.size} 카드 ${r.cards}, 카드 높이 차 ${r.heightSpreadPx}px, 간격 ${r.gapsPx.join("/")}px, 넘침 ${r.overflowPx}px, 잘린 탭 ${r.tabsCut.join(",") || "없음"}`).join("; ") },
+	{ name: "바이브코딩 사전 모바일 장폭", rule: "mobile.review 에서 overflowPx 가 0 이하, singleColumn 이 true(카드 한 줄), detailFullWidth 가 true(상세가 화면 전체), cardPutHidden 이 true(카드의 담기 버튼이 1개 이상 있고 모두 숨김), termSheetFullWidth 가 true, termTitleFontPx 가 16", pass: (m) => { const r = m.mobile.review; return r && r.overflowPx <= 0 && r.singleColumn && r.detailFullWidth && r.cardPutHidden && r.termSheetFullWidth && r.termTitleFontPx === 16; }, show: (m) => JSON.stringify(m.mobile.review) },
+	{ name: "바이브코딩 사전 카드 격자", rule: "review 의 1280x800, 390x844 모두 cards 가 2개 이상이고 heightSpreadPx(화면에 그린 모든 카드의 높이 최대-최소, 풀이 길이가 달라도 줄 수로 맞춘 높이)가 0, gapsPx(카드 사이 가로와 세로 간격)가 모두 12, overflowPx 가 0 이하, tabsCut(탭 셋 중 잘리거나 화면 밖인 탭)이 빈 목록", pass: (m) => m.review?.length === 2 && m.review.every((r) => r.cards >= 2 && r.heightSpreadPx === 0 && r.gapsPx.length > 0 && r.gapsPx.every((g) => g === 12) && r.overflowPx <= 0 && !r.tabsCut.length), show: (m) => (m.review ?? []).map((r) => `${r.size} 카드 ${r.cards}, 카드 높이 차 ${r.heightSpreadPx}px, 간격 ${r.gapsPx.join("/")}px, 넘침 ${r.overflowPx}px, 잘린 탭 ${r.tabsCut.join(",") || "없음"}`).join("; ") },
 	{ name: "설정창 좌우 여백", rule: "layout 의 모든 크기에서 settingsInsets.rows 가 20 이상이고 settingsInsets.bad 가 빈 목록(카드 바깥 좌우 여백 차이 1px 이내, 줄 안 아이콘과 오른쪽 버튼, 선택창, 스위치의 그림 끝에서 카드까지 좌우 여백 차이 1.5px 이내)", pass: (m) => m.layout.every((s) => s.settingsInsets.rows >= 20 && !s.settingsInsets.bad.length), show: (m) => m.layout.map((s) => `${s.size} ${s.settingsInsets.rows}줄 ${issues(s.settingsInsets.bad)}`).join(", ") },
 	{ name: "설정창 탭 줄", rule: "layout 의 모든 크기에서 settingsTabs 가 빈 목록(탭 이름 잘림, 고른 탭이 탭 줄 밖, 설정창이나 문서 가로 넘침이 없음)", pass: (m) => m.layout.every((s) => !s.settingsTabs.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.settingsTabs)}`).join(", ") },
 	{ name: "220px 사이드바", rule: "layout 의 각 항목에서 sidebar 가 null(390x844 처럼 한 화면 배치라 재지 않음) 이거나 빈 배열 [] 일 것", pass: (m) => m.layout.every((s) => !s.sidebar?.length), show: (m) => m.layout.map((s) => `${s.size} ${s.sidebar ? issues(s.sidebar) : "잼 없음(한 화면 배치)"}`).join(", ") },
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
 	{ name: "호버 대비", rule: "hover.samples 가 100개 이상이고 hover.worse 가 빈 목록(모든 색 테마 x 라이트와 다크에서 마우스를 올린 버튼, 배지, 칩의 글자와 바탕 대비가 기본 상태 대비와 4.5 가운데 작은 값보다 0.05 넘게 떨어지지 않음)", pass: (m) => m.hover.samples >= 100 && !m.hover.worse.length, show: (m) => `${m.hover.samples}개, 호버 최소 대비 ${m.hover.min}${m.hover.worse.length ? `, 떨어짐: ${m.hover.worse.slice(0, 6).join("; ")}` : ""}` },
-	{ name: "칸 이름 아이콘과 칸 머리", rule: "steps.icons 가 3개이고 sessionsTitle 은 square-terminal, flowTitle 은 clipboard-list, chatTitle 은 message-circle 아이콘이며 모두 size 15, noNumber 와 doneOk 가 true. steps.states 가 세션 미선택 \"now - -\", 세션 선택 뒤 \"done now -\", 카드 선택 뒤 \"done done now\"", pass: (m) => { const s = m.steps, want = { sessionsTitle: "square-terminal", flowTitle: "clipboard-list", chatTitle: "message-circle" }; return s.icons.length === 3 && s.icons.every((b) => b.icon === want[b.id] && b.size === 15 && b.noNumber && b.doneOk) && s.states.join("|") === "now - -|done now -|done done now"; }, show: (m) => `${m.steps.icons.map((b) => `${b.id} ${b.icon} ${b.size}px${b.doneOk ? "" : " 흐림"}`).join(", ")}, 상태 ${m.steps.states.join(" / ")}` },
+	{ name: "칸 이름 아이콘과 칸 머리", rule: "steps.icons 가 3개이고 sessionsTitle 은 folder, flowTitle 은 clipboard-list, chatTitle 은 message-circle 아이콘이며 모두 size 15, noNumber 와 doneOk 가 true. steps.states 가 세션 미선택 \"now - -\", 세션 선택 뒤 \"done now -\", 카드 선택 뒤 \"done done now\"", pass: (m) => { const s = m.steps, want = { sessionsTitle: "folder", flowTitle: "clipboard-list", chatTitle: "message-circle" }; return s.icons.length === 3 && s.icons.every((b) => b.icon === want[b.id] && b.size === 15 && b.noNumber && b.doneOk) && s.states.join("|") === "now - -|done now -|done done now"; }, show: (m) => `${m.steps.icons.map((b) => `${b.id} ${b.icon} ${b.size}px${b.doneOk ? "" : " 흐림"}`).join(", ")}, 상태 ${m.steps.states.join(" / ")}` },
 	{ name: "버튼 줄", rule: "layout 의 모든 크기에서 buttons 가 빈 목록(머리줄, 입력창, 답 행동 버튼, 설정창 버튼의 글이 잘리지 않고 줄 밖으로 넘치지 않음)", pass: (m) => m.layout.every((s) => !s.buttons.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.buttons)}`).join(", ") },
 ];
 
@@ -273,25 +273,41 @@ async function layoutMeasure(side) {
 		document.body.style.setProperty("--side-size", "220px");
 		await wait(150);
 		const aside = $("aside");
-		for (const el of aside.querySelectorAll(".filter-row .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn, #drillBar > *, #drillBar .drill-meta > *, .current-head > *")) {
+		for (const el of aside.querySelectorAll(".filter-row .icon-btn, .filter-row > *, .search-row > *, .search-row .icon-btn, .sheet-head > *, #pickedProject .choice-name > *, .side-foot > .icon-btn, .current-head > *")) {
 			if (!shown(el)) continue;
 			if (outside(el, aside)) out.sidebar.push(`넘침 ${name(el)}`);
 		}
-		// 영역 이름 줄에서 「세션」 이름과 오른쪽 아이콘 버튼이 겹치지 않아야 한다(이름은 줄지 않고 버튼은 오른쪽 끝).
-		const title = rect($(".filter-row .pane-label")), tools = rect($(".filter-row .aside-tools"));
-		if (!title.width || !tools.width) out.sidebar.push("영역 이름 줄의 이름이나 아이콘이 안 보임");
-		else if (title.right > tools.left + 0.5) out.sidebar.push("세션 이름과 오른쪽 아이콘 겹침");
+		// 세션 장(ADR 0149): 고른 프로젝트 카드 바로 아래에서 시작해 왼쪽 12px 만 띄우고 목록을 끝까지 가린다. 내리면 목록이 다시 보이고 다시 고르면 올라온다.
+		if (!mobile) {
+			const stack = $("#sideStack"), layer = $("#sessionLayer"), sheet = $("#sessionSheet"), picked = $("#pickedProject");
+			const near = (a, b) => Math.abs(a - b) <= 1;
+			const covers = () => {
+				const s = rect(sheet), k = rect(stack), p = rect(picked);
+				if (!near(s.top, p.bottom) || !near(s.left, k.left + 12) || !near(s.right, k.right) || !near(s.bottom, k.bottom)) return `자리 위 ${s.top - p.bottom}, 왼쪽 ${s.left - k.left}, 오른쪽 ${k.right - s.right}, 아래 ${k.bottom - s.bottom}`;
+				for (let y = k.top + 4; y < k.bottom - 4; y += 24) if (!layer.contains(document.elementFromPoint(k.left + k.width / 2, y))) return `목록이 y ${Math.round(y - k.top)} 에서 비침`;
+				return "";
+			};
+			if (covers()) out.sidebar.push(`세션 장이 목록을 다 가리지 않음: ${covers()}`);
+			$("#sheetBack").click(); await wait(450);
+			const first = $("#projectList .choice");
+			if (getComputedStyle(sheet).visibility !== "hidden" || !first || !$("#projectPane").contains(document.elementFromPoint(rect(first).left + 20, rect(first).top + 20))) out.sidebar.push("세션 장을 내려도 프로젝트 목록이 안 보임");
+			first?.click(); await wait(450);
+			if (covers()) out.sidebar.push(`다시 고른 뒤 세션 장이 목록을 다 가리지 않음: ${covers()}`);
+			// 세 칸이 모두 창 안에 있고 대화 칸이 290px 이상이다(좁은 창은 함께 좁아진다).
+			const chat = rect($("#chatPane"));
+			if (chat.right > innerWidth + 0.5 || chat.width < 290) out.sidebar.push(`대화 칸이 잘림: 오른쪽 ${chat.right - innerWidth}, 너비 ${chat.width}`);
+		}
 		for (const el of aside.querySelectorAll(".pane-label")) if (shown(el) && clipped(el)) out.sidebar.push(`잘림 ${name(el)}`);
 		// 쌓임(ADR 0148): 편 세션 칸은 어느 너비에서도 작업 장보다 아래층이고, 작업 장은 세션 칸 오른쪽 끝에서 14px 둥근 모서리로 시작한다.
 		const sheet = $("#workspace"), z = (el) => Number(getComputedStyle(el).zIndex) || 0;
 		if (Math.abs(rect(sheet).left - rect(aside).right) > 1 || z(sheet) <= z(aside) || getComputedStyle(sheet).borderTopLeftRadius !== "14px") out.sidebar.push(`작업 장이 세션 칸 위에 쌓이지 않음: 세션 끝 ${rect(aside).right}, 작업 시작 ${rect(sheet).left}, 층 ${z(aside)}/${z(sheet)}`);
-		// 아래 줄(ADR 0147): 로고는 왼쪽 16px 선에서 시작하고, 설정과 접기는 그 순서로 오른쪽 16px 선에서 끝난다.
-		const logo = $("#sideHome .logo"), gear = $("#settingsBtn"), fold = $("#sideToggle");
+		// 아래 줄(ADR 0147, 0149): 로고는 왼쪽 16px 선에서 시작하고, 검색, 사전, 설정, 접기는 그 순서로 오른쪽 16px 선에서 끝난다.
+		const foot = ["#sideHome .logo", "#searchToggle", "#reviewBtn", "#settingsBtn", "#sideToggle"].map($);
 		if (!mobile) {
 			const box = rect(aside), mid = (el) => rect(el).top + rect(el).height / 2;
-			if (![logo, gear, fold].every(shown)) out.sidebar.push("아래 줄의 로고, 설정, 접기 중 안 보이는 것이 있음");
-			else if (Math.abs(rect(logo).left - box.left - 16) > 1 || Math.abs(box.right - rect(fold).right - 16) > 1 || rect(gear).right > rect(fold).left || rect(gear).left < rect(logo).right + 40) out.sidebar.push(`아래 줄 자리 로고 ${rect(logo).left - box.left}, 설정 ${rect(gear).left - box.left}, 접기 오른쪽 ${box.right - rect(fold).right}`);
-			else if (Math.max(...[logo, gear, fold].map(mid)) - Math.min(...[logo, gear, fold].map(mid)) > 1) out.sidebar.push("아래 줄 세로 중심이 어긋남");
+			if (!foot.every(shown)) out.sidebar.push("아래 줄의 로고, 검색, 사전, 설정, 접기 중 안 보이는 것이 있음");
+			else if (Math.abs(rect(foot[0]).left - box.left - 16) > 1 || Math.abs(box.right - rect(foot[4]).right - 16) > 1 || foot.some((el, i) => i && rect(foot[i - 1]).right > rect(el).left)) out.sidebar.push(`아래 줄 자리 ${foot.map((el) => Math.round(rect(el).left - box.left)).join(", ")}, 접기 오른쪽 ${box.right - rect(foot[4]).right}`);
+			else if (Math.max(...foot.map(mid)) - Math.min(...foot.map(mid)) > 1) out.sidebar.push("아래 줄 세로 중심이 어긋남");
 		}
 	}
 	// 검색칸은 검색 버튼을 눌러야 보이고 목록 설정 버튼은 그 안에 있다(ADR 0128).
@@ -475,7 +491,7 @@ async function main() {
 				focus: { label: `${label} ${i + 1}`, text: `${label} ${i + 1}` }, answer: { headline: SAMPLE.headline, explain: SAMPLE.explain },
 			};
 		});
-		// 배운 내용 다시보기의 단어 카드(ADR 0143): 핵심 단어가 저장된 문답 몇 개. 풀이 길이를 섞어 줄 수로 맞춘 카드 높이를 잰다.
+		// 바이브코딩 사전의 단어 카드(ADR 0143): 핵심 단어가 저장된 문답 몇 개. 풀이 길이를 섞어 줄 수로 맞춘 카드 높이를 잰다.
 		// 검사하는 세션의 대화 문답 수(4개, 스크롤 뒤 6개)가 바뀌지 않도록 목록에 없는 세션 id 로 둔다.
 		const keywordRows = ["WebSocket", "Docker", "CI", "push", "Rust", "API"].map((term, i) => ({
 			sessionId: "design-review-sample", ts: `2026-01-03T00:00:0${i}Z`, question: `${term} 이 뭐예요?`, answer: { headline: SAMPLE.headline, explain: SAMPLE.explain, raw: SAMPLE.explain },
@@ -500,10 +516,12 @@ async function main() {
 			const lang = await tab.evaluate("document.documentElement.lang");
 			if (lang !== LANGUAGE) throw new Error(`화면 언어가 ${LANGUAGE} 가 아니라 ${lang} 예요.`);
 			await tab.evaluate(`try { localStorage.setItem("docent.sessionHideEnded", "0"); localStorage.setItem("docent.sessionPeriod", "all"); localStorage.setItem("docent.welcomeDone", "1"); localStorage.setItem("docent.stepsGuideDone", "1"); location.reload(); } catch {}`);
-			await until(() => tab.evaluate(`!!document.querySelector(".sess")`), "세션 목록");
+			await until(() => tab.evaluate(`!!document.querySelector("#projectList .choice")`), "프로젝트 목록");
 			// 칸 이름 아이콘과 칸 머리 상태(ADR 0130, 0135): 세션 미선택, 세션 선택 뒤, 대화 연 뒤.
 			const steps = { icons: await tab.evaluate(`(${paneIcons.toString()})()`), states: [await tab.evaluate(paneStates)] };
-			await tab.evaluate(`document.querySelector(".sess").click()`);
+			await tab.evaluate(`document.querySelector("#projectList .choice").click()`);
+			await until(() => tab.evaluate(`!!document.querySelector("#sessions .sess")`), "세션 장");
+			await tab.evaluate(`document.querySelector("#sessions .sess").click()`);
 			await until(() => tab.evaluate(`!!document.querySelector("#sessionThreadBtn") && !document.querySelector("#sessionThreadBtn").closest("[hidden]")`), "세션 열기");
 			steps.states.push(await tab.evaluate(paneStates));
 			// 세션을 고르기 전에는 작업 칸이 닫혀 있어 그 아이콘은 지금 잰다. 고른 칸은 상태가 done 이라 글자색도 함께 잰다.
@@ -526,7 +544,7 @@ async function main() {
 			await tab.evaluate(`localStorage.setItem("docent.side", "0")`);
 			await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
 			await tab.evaluate(`new Promise((r) => setTimeout(r, 100))`);
-			if (await tab.evaluate(`localStorage.removeItem("docent.side"), getComputedStyle(document.querySelector("#sessions")).display === "none"`)) throw new Error("세션 칸을 접어 둔 기기의 모바일 화면에서 세션 목록이 숨어요.");
+			if (await tab.evaluate(`localStorage.removeItem("docent.side"), getComputedStyle(document.querySelector("#sideStack")).display === "none"`)) throw new Error("세션 칸을 접어 둔 기기의 모바일 화면에서 세션 목록이 숨어요.");
 			// 모바일 화면 이동은 보이는 버튼만 누른다(ADR 0129).
 			// 윗단계로는 헤더 제목을 눌러 연 계단의 띠로 간다(ADR 0135).
 			await tab.evaluate(`window.tap = (s) => { const el = document.querySelector(s); if (!el?.offsetParent) throw new Error("보이지 않는 버튼을 누르려 함: " + s + " (화면 " + document.body.dataset.mobileView + ", " + innerWidth + "x" + innerHeight + ")"); el.click(); };
@@ -721,7 +739,7 @@ async function main() {
 					})()`);
 				}
 				if (width === 390 && height === 844) {
-					// 배운 내용 휴대폰 화면(ADR 0143): 카드는 한 줄, 카드의 담기 버튼은 숨기고, 카드를 누르면 상세가 화면 전체로 넘어간다.
+					// 바이브코딩 사전 휴대폰 화면(ADR 0143): 카드는 한 줄, 카드의 담기 버튼은 숨기고, 카드를 누르면 상세가 화면 전체로 넘어간다.
 					metrics.mobile.review = await tab.evaluate(`(async () => {
 						const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s);
 						$("#mobileReview").click();
@@ -763,14 +781,14 @@ async function main() {
 	}
 }
 
-/** 페이지 안에서 실행된다. 열린 드로어(설정창, 배운 내용)가 화면 끝에 붙고 뒤의 장이 보이게 겹쳤는지 잰다(ADR 0145). */
+/** 페이지 안에서 실행된다. 열린 드로어(설정창, 바이브코딩 사전)가 화면 끝에 붙고 뒤의 장이 보이게 겹쳤는지 잰다(ADR 0145). */
 function drawerMeasure(id) {
 	const rect = (s) => document.querySelector(s).getBoundingClientRect(), r = rect(`#${id}`), round = (n) => Math.round(n * 10) / 10;
 	return { id, width: innerWidth, left: round(r.left), top: round(r.top), right: round(innerWidth - r.right), bottom: round(innerHeight - r.bottom), behindPx: round(r.top - (innerWidth > 760 ? rect("#chatPane").top : rect(".mobile-front").bottom)) };
 }
 
 /**
- * 페이지 안에서 실행된다. 배운 내용 다시보기 단어 탭을 열어 그린 모든 카드의 높이 차(격자가 같은 줄을 늘려 주므로 줄 안이 아니라 전체로 잰다),
+ * 페이지 안에서 실행된다. 바이브코딩 사전 단어 탭을 열어 그린 모든 카드의 높이 차(격자가 같은 줄을 늘려 주므로 줄 안이 아니라 전체로 잰다),
  * 카드 사이 가로와 세로 간격(소수 첫째 자리), 문서 가로 넘침, 잘리거나 화면 밖으로 나간 탭을 잰다(ADR 0143). 표본 풀이는 길이가 다르다.
  */
 async function reviewMeasure() {

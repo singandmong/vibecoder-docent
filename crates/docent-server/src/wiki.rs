@@ -1,4 +1,4 @@
-//! 배운 내용 다시보기의 용어 사전(`app/wiki.mjs`). 문답마다 뽑은 핵심 단어(keywords)를 모아 단어 중심으로 보여 준다.
+//! 바이브코딩 사전의 용어 목록(`app/wiki.mjs`). 문답마다 뽑은 핵심 단어(keywords)를 모아 단어 중심으로 보여 준다.
 //! 새 문답의 단어는 학습 분류가, 옛 문답의 단어는 사용자가 요청할 때 한 번에 뽑는다(`extract_input`, `parse_extract`, 호출은 `ask`).
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};

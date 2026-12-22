@@ -557,7 +557,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 			scheduleRender();
 		}).catch((error) => {
 			state.wiki = { entries: [], pending: 0, error: reason(error) };
-			failNotice(`배운 내용을 불러오지 못했어요: ${reason(error)}`);
+			failNotice(`사전을 불러오지 못했어요: ${reason(error)}`);
 		});
 	}
 
@@ -859,7 +859,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 		conversations: { title: "대화 선택", placeholder: "제목, 요약으로 찾기", empty: "맞는 대화가 없어요. 글자를 지워 보세요.", keys: "Enter 열기  Ctrl+F 즐겨찾기" },
 		answers: { title: "저장된 답변", placeholder: "질문, 답으로 찾기", empty: "이 대화에는 맞는 저장된 답변이 없어요.", keys: "Enter 이 답변으로" },
 		evidence: { title: "원문 근거", placeholder: "출처, 발췌로 찾기", empty: "현재 답변에 저장된 원문 인용이 없어요.", keys: "Enter 원문 확인" },
-		review: { title: "배운 내용 다시보기", placeholder: "용어, 뜻으로 찾기", empty: "아직 모인 용어가 없어요.", keys: "Enter 보기  Esc 닫기" },
+		review: { title: "바이브코딩 사전", placeholder: "용어, 뜻으로 찾기", empty: "아직 모인 용어가 없어요.", keys: "Enter 보기  Esc 닫기" },
 		profiles: { title: "프로필 선택", placeholder: "프로필 이름으로 찾기", empty: "맞는 프로필이 없어요.", keys: "Enter 선택" },
 		settings: { title: "설정", placeholder: "깊이, 모델, 미리 설명, 프로필로 찾기", empty: "맞는 설정이 없어요. 글자를 지워 보세요.", keys: "Enter 바꾸기" },
 		modelScope: { title: "모델 범위", placeholder: "제공자, 모델 이름으로 찾기", empty: "맞는 모델이 없어요. 글자를 지워 보세요.", keys: "Enter 담기·빼기, 맨 위 항목으로 저장" },
@@ -1076,7 +1076,7 @@ export async function runTerminal({ baseUrl, stdin = process.stdin, stdout = pro
 			command("답변", "answers", "history", "이 대화에서 저장된 답변 다시 보기", () => { if (needSession()) openPicker("answers"); }),
 			command("자세히", "details", "expand more", "현재 답변의 자세한 내용을 펼치거나 접기", () => { if (needSession()) toggleDetails(); }),
 			command("근거", "evidence", "source citation 원문", "현재 답변이 인용한 원문과 앞뒤 기록 확인", () => { if (needSession()) openEvidencePicker(); }),
-			command("복습", "review", "glossary terms 배운 내용 용어", "배운 용어를 검색하고 관련 문답 다시 보기", openReview),
+			command("사전", "review", "glossary terms 복습 배운 내용 용어", "바이브코딩 사전에서 용어와 관련 문답 찾기", openReview),
 			command("즐겨찾기", "favorite", "star bookmark", "지금 보는 대화를 즐겨찾기에 넣거나 빼기", () => { if (needSession()) void toggleFavorite(state.thread, state.focus); }),
 			command("설정", "settings", "config model depth profile", "설명 깊이, 모델, 미리 설명, 프로필", () => openPicker("settings")),
 			command("새로고침", "refresh", "reload", "목록과 대화를 다시 불러오고 끊긴 설명에 다시 연결", rejoinOrRefresh),

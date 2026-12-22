@@ -834,7 +834,7 @@ impl Ui {
             Self::command("답변", "answers", "history", tr("tui.cmd.answers"), Cmd::SessionPicker(PickerKind::Answers)),
             Self::command("자세히", "details", "expand more", tr("tui.cmd.details"), Cmd::Details),
             Self::command("근거", "evidence", "source citation 원문", tr("tui.cmd.evidence"), Cmd::Evidence),
-            Self::command("복습", "review", "glossary terms 배운 내용 용어", tr("tui.cmd.review"), Cmd::Review),
+            Self::command("사전", "review", "glossary terms 복습 배운 내용 용어", tr("tui.cmd.review"), Cmd::Review),
             Self::command("즐겨찾기", "favorite", "star bookmark", tr("tui.cmd.favorite"), Cmd::Favorite),
             Self::command("설정", "settings", "config model depth profile language", tr("tui.cmd.settings"), Cmd::Picker(PickerKind::Settings)),
             Self::command("새로고침", "refresh", "reload", tr("tui.cmd.refresh"), Cmd::Refresh),

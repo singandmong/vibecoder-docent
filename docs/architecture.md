@@ -25,17 +25,17 @@ app/transport.mjs         서버와 주고받는 transport adapter(웹·터미�
 app/models.mjs            omp 채팅 모델 카탈로그·단가·정확한 selector 검증 (ADR 0016)
 app/evidence.mjs          소스 검증·근거 추출·원문 위치와 주변 맥락 해석 (ADR 0014)
 app/review.mjs            답 속 용어 링크용 용어집: 저장된 핵심 단어 + `용어(풀이)` 규칙 추출
-app/wiki.mjs              배운 내용 다시보기 용어 사전: 핵심 단어 검증·집계·옛 문답 일괄 추출 (ADR 0020)
+app/wiki.mjs              바이브코딩 사전의 용어: 핵심 단어 검증·집계·옛 문답 일괄 추출 (ADR 0020)
 app/trim.mjs              긴 전사 줄이기: 120,000자 넘으면 앞 턴은 사용자 발화만, 최근 턴은 그대로 (ADR 0009)
 app/peers.mjs             다른 컴퓨터의 제공자: 원격 세션 목록·전사·라이브, 문답은 가져오지 않음. `peerHealth` 로 peer 의 `/api/health` 버전만 읽음(봇 `/status` 표시용). 목록 항목에 이 컴퓨터의 ssh 별칭(`ssh`)을 붙이고 그쪽이 보낸 값은 버림. interface 는 catalog.mjs (ADR 0011·0014·0056·0067)
 app/ssh-aliases.mjs       `~/.ssh/config` 의 Host 별칭(Include 포함)을 `ssh -G` 로 풀어 peer URL 과 같은 컴퓨터의 별칭을 고름. 10분 캐시, 목록은 최대 1초만 기다림 (ADR 0067)
 app/dialogue.mjs          질문 대상 검증, 사건 카드의 질문 대상·스레드·미리 설명 요청문, 분류용 최근 대화 (ADR 0022·0028)
 app/slots.mjs             답 → {status, headline, explain, details[]}, Markdown 블록 보존 (ADR 0017)
-app/index.html            세션·작업 내용·카드별 대화·즐겨찾기·설정·배운 내용 다시보기·PiP. Streamdown 로컬 자산으로 Markdown 표시. 대화 목록과 스레드 소속은 /conversations.mjs, 서버와 주고받기는 /transport.mjs, 설명 요청 상태는 /session-client.mjs (ADR 0015·0017·0053·0055)
+app/index.html            세션·작업 내용·카드별 대화·즐겨찾기·설정·바이브코딩 사전·PiP. Streamdown 로컬 자산으로 Markdown 표시. 대화 목록과 스레드 소속은 /conversations.mjs, 서버와 주고받기는 /transport.mjs, 설명 요청 상태는 /session-client.mjs (ADR 0015·0017·0053·0055)
 app/mobile.css           760px 이하 단일 화면 탐색, 터치와 화면 키보드 레이아웃
 app/mobile.mjs           PWA 설치, 연결 안내, 모바일 표시 상태
 app/sw.js                개인 기록 없는 오프라인 안내만 캐시
-app/terminal-ui.mjs       터미널 클라이언트 화면: 대화, 결론·핵심 설명·접힌 세부 내용, 답변 메타데이터, 근거 선택, 배운 내용 다시보기, 입력창(자리별 초안), 대기 질문, `/` 명령 목록, 선택창(세션·대화·저장된 답변·프로필·설정), 진짜 커서 위치. 대화 목록과 스레드 소속은 conversations.mjs, 답변 메타데이터와 출처 라벨도 conversations.mjs, 설명 요청 상태는 session-client.mjs (ADR 0038·0039·0053·0055·0068·0071)
+app/terminal-ui.mjs       터미널 클라이언트 화면: 대화, 결론·핵심 설명·접힌 세부 내용, 답변 메타데이터, 근거 선택, 바이브코딩 사전, 입력창(자리별 초안), 대기 질문, `/` 명령 목록, 선택창(세션·대화·저장된 답변·프로필·설정), 진짜 커서 위치. 대화 목록과 스레드 소속은 conversations.mjs, 답변 메타데이터와 출처 라벨도 conversations.mjs, 설명 요청 상태는 session-client.mjs (ADR 0038·0039·0053·0055·0068·0071)
 app/session-model.mjs     설명 대상 세션의 모델: 정규화 전사의 마지막 `(모델: X)` 표식, omp 카탈로그(60초 캐시)와 맞춰 정확한 모델 하나로. 프로필에 고른 모델이 없을 때의 설명·분류 모델 (ADR 0069)
 app/terminal-select.mjs   터미널 선택창의 상태 없는 부분: 낱말 거르기, 줄 수가 다른 항목의 스크롤 시작점, 한 화면 그리기(검색창, 목록, 미리 보기, 도움말), 입력 위치 커서 칸 (ADR 0068)
 app/terminal-status.mjs   터미널 상태줄 규칙 표와 그리기, 좁은 화면 항목 빼기 (ADR 0040)
@@ -122,9 +122,9 @@ docs/                     개념·범위·결정
 4. 작업 내용 카드는 한 줄 요약 제목, 3문장 이내 요약, 상태로 이루어지고 원문은 접어 둔다. 요약은 준비된 설명의 결론과 핵심 설명 앞부분에서 만든다. 카드를 누르면 그 카드의 스레드가 열리고, 첫 메시지로 사건 원문(AI 출력 내용과 선택지)이 전체 너비로 보인다(ADR 0033). 카드에는 원문 아코디언이 없다. 모델 호출은 없다. 새 사건은 질문 대상·입력·읽던 위치를 바꾸지 않는다. 설명 생성과 근거 검증은 수동 질문과 같은 `/api/ask` 경로다.
 5. `/api/ask`는 의미 분류의 질문 종류·개념·이해 대상·분야와 답·검증된 근거·용어·바로잡기를 현재 프로필에 저장한다. 미리 설명은 수동 반복 횟수나 이해 상태를 바꾸지 않는다. `GET /api/history?id=&profileId=`로 해당 로컬 프로필의 이전 문답을 읽는다(`thread`·`display` 포함).
 
-## 배운 내용 다시보기 (ADR 0008·0017)
+## 바이브코딩 사전 (ADR 0008·0017)
 
-왼쪽 상단 책 아이콘 "배운 내용 다시보기"는 색인 탭 셋(단어, 내가 물은 주제, 폴더)과 카드 격자, 카드를 누르면 겹쳐 나오는 상세 장이다 (ADR 0020, 0143). 화면은 가벼운 목록 `GET /api/review/terms`, `GET /api/review/topics` 를 받고, 카드를 누를 때 `GET /api/review/term?key=`, `GET /api/review/topic?id=` 로 문맥과 답을 받는다. 폴더는 `GET|POST /api/folders`, `PATCH|DELETE /api/folders/:id`, `POST /api/folders/:id/items` 이고, 즐겨찾기한 작업 모음은 `GET /api/favorites`(세션 id 없이), 주제 상태 바꾸기는 `PATCH /api/learning/:id` 다. 옛 `GET /api/wiki?profileId=`는 문답마다 저장한 핵심 단어(`keywords`)를 모아 단어·한 줄 뜻·등장 횟수·관련 대화(답의 결론 한 줄)·첫 코드 블록을 돌려주며 서버 경로로 남아 있다. 새 문답의 단어는 학습 분류 호출이 함께 뽑으므로 모델 호출이 늘지 않는다. 단어가 없는 옛 문답은 사용자가 "단어 뽑기"를 누를 때 `POST /api/wiki/extract`로 최대 30개를 모델 호출 한 번에 정리한다. 옛 `questions.jsonl` 줄의 단어는 원본을 고치지 않고 `learning.json`의 `legacyKeywords`에 둔다. 개념별 이해 상태는 설명 전략을 고르는 기억이고, 내가 물은 주제의 상세에서 상태 칩 넷으로 바꾼다(ADR 0021 을 ADR 0143 이 대신함). 자주 묻는 질문 순위와 질문 종류 통계는 없앴다.
+세션 칸 아래 책 아이콘 "바이브코딩 사전"은 색인 탭 셋(단어, 내가 물은 주제, 폴더)과 카드 격자, 카드를 누르면 겹쳐 나오는 상세 장이다 (ADR 0020, 0143). 화면은 가벼운 목록 `GET /api/review/terms`, `GET /api/review/topics` 를 받고, 카드를 누를 때 `GET /api/review/term?key=`, `GET /api/review/topic?id=` 로 문맥과 답을 받는다. 폴더는 `GET|POST /api/folders`, `PATCH|DELETE /api/folders/:id`, `POST /api/folders/:id/items` 이고, 즐겨찾기한 작업 모음은 `GET /api/favorites`(세션 id 없이), 주제 상태 바꾸기는 `PATCH /api/learning/:id` 다. 옛 `GET /api/wiki?profileId=`는 문답마다 저장한 핵심 단어(`keywords`)를 모아 단어·한 줄 뜻·등장 횟수·관련 대화(답의 결론 한 줄)·첫 코드 블록을 돌려주며 서버 경로로 남아 있다. 새 문답의 단어는 학습 분류 호출이 함께 뽑으므로 모델 호출이 늘지 않는다. 단어가 없는 옛 문답은 사용자가 "단어 뽑기"를 누를 때 `POST /api/wiki/extract`로 최대 30개를 모델 호출 한 번에 정리한다. 옛 `questions.jsonl` 줄의 단어는 원본을 고치지 않고 `learning.json`의 `legacyKeywords`에 둔다. 개념별 이해 상태는 설명 전략을 고르는 기억이고, 내가 물은 주제의 상세에서 상태 칩 넷으로 바꾼다(ADR 0021 을 ADR 0143 이 대신함). 자주 묻는 질문 순위와 질문 종류 통계는 없앴다.
 
 ## 미리 설명 (ADR 0031)
 
