@@ -101,6 +101,10 @@
   #workspace > section { grid-row:1; grid-column:1 }
   body[data-mobile-view="work"] #chatPane { display:none }
   body[data-mobile-view="chat"] #flowPane { display:none }
+  /* 단계를 옮기면 아래 단계는 오른쪽에서, 위 단계는 왼쪽에서 살짝 밀려 들어온다. 대화의 chatIn 과 같은 거리와 시간이다(ADR 0151). */
+  body[data-mobile-dir] :is(#sideStack, #flow) { animation:step-in var(--sheet) }
+  body[data-mobile-dir="back"] { --step-from:-28px }
+  @keyframes step-in { from { opacity:0; transform:translateX(var(--step-from, 28px)) } }
   body[data-mobile-view="work"] #workspace[data-stage="none"] #flowPane { display:flex }
   #flowPane { border:0; box-shadow:none; z-index:auto }
   #flow { padding:12px max(0px, calc(16px - var(--sbw, 0px))) 16px 16px; gap:10px }

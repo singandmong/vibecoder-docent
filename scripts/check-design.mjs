@@ -121,8 +121,32 @@ const RULES = [
 	{ name: "목록 설정 팝오버", rule: "layout 의 모든 크기에서 listPopover 가 빈 목록(팝오버가 사이드바 안에 있고 라벨, 선택창, 단추 글이 잘리지 않음)", pass: (m) => m.layout.every((s) => !s.listPopover.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.listPopover)}`).join(", ") },
 	{ name: "호버 대비", rule: "hover.samples 가 100개 이상이고 hover.worse 가 빈 목록(모든 색 테마 x 라이트와 다크에서 마우스를 올린 버튼, 배지, 칩의 글자와 바탕 대비가 기본 상태 대비와 4.5 가운데 작은 값보다 0.05 넘게 떨어지지 않고, 강조색 호버 면 위의 아이콘과 글이 모두 버튼 글자색이며, 버튼 면이 둘러싼 면과 색 차이 2 이상)", pass: (m) => m.hover.samples >= 100 && !m.hover.worse.length, show: (m) => `${m.hover.samples}개, 호버 최소 대비 ${m.hover.min}${m.hover.worse.length ? `, 떨어짐: ${m.hover.worse.slice(0, 6).join("; ")}` : ""}` },
 	{ name: "칸 이름 아이콘과 칸 머리", rule: "steps.icons 가 3개이고 sessionsTitle 은 folder, flowTitle 은 clipboard-list, chatTitle 은 message-circle 아이콘이며 모두 size 15, noNumber 와 doneOk 가 true. steps.states 가 세션 미선택 \"now - -\", 세션 선택 뒤 \"done now -\", 카드 선택 뒤 \"done done now\"", pass: (m) => { const s = m.steps, want = { sessionsTitle: "folder", flowTitle: "clipboard-list", chatTitle: "message-circle" }; return s.icons.length === 3 && s.icons.every((b) => b.icon === want[b.id] && b.size === 15 && b.noNumber && b.doneOk) && s.states.join("|") === "now - -|done now -|done done now"; }, show: (m) => `${m.steps.icons.map((b) => `${b.id} ${b.icon} ${b.size}px${b.doneOk ? "" : " 흐림"}`).join(", ")}, 상태 ${m.steps.states.join(" / ")}` },
+	{ name: "세션 장 움직임", rule: "motion.startPx 와 motion.splitPx 가 1 이하(고른 카드가 누른 자리에서 출발해 목록 속 제 카드와 함께 움직임), motion.travelPx 가 1 보다 큼, motion.sheetOverlapPx 가 0 이하(장이 고른 카드를 덮지 않음), motion.listHidden 이 true, motion.leftover 가 0", pass: (m) => { const v = m.motion; return v.startPx <= 1 && v.splitPx <= 1 && v.travelPx > 1 && v.sheetOverlapPx <= 0 && v.listHidden && v.leftover === 0; }, show: (m) => `출발 ${m.motion.startPx.toFixed(1)}px, 갈라짐 ${m.motion.splitPx.toFixed(1)}px, 이동 ${m.motion.travelPx.toFixed(0)}px, 덮음 ${m.motion.sheetOverlapPx.toFixed(1)}px, 남은 움직임 ${m.motion.leftover}` },
 	{ name: "버튼 줄", rule: "layout 의 모든 크기에서 buttons 가 빈 목록(머리줄, 입력창, 답 행동 버튼, 설정창 버튼의 글이 잘리지 않고 줄 밖으로 넘치지 않음)", pass: (m) => m.layout.every((s) => !s.buttons.length), show: (m) => m.layout.map((s) => `${s.size} ${issues(s.buttons)}`).join(", ") },
 ];
+
+/** 페이지 안에서 실행된다. 세션 장이 올라오는 움직임(ADR 0151)을 세 때에 멈춰, 고른 카드와 목록 속 제 카드가 한 몸으로 움직이는지 잰다. 재고 나면 장이 올라온 상태다. */
+async function motionMeasure() {
+	const $ = (s) => document.querySelector(s), top = (e) => e.getBoundingClientRect().top, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+	$("#sheetBack").click(); await wait(500);
+	const start = top($("#projectList .choice"));
+	$("#projectList .choice").click();
+	const running = document.getAnimations(), at = (ms) => { for (const a of running) { a.pause(); a.currentTime = ms; } };
+	const card = $("#projectList .choice"), picked = $("#pickedProject .choice"), sheet = $("#sessionSheet");
+	at(0);
+	const out = { startPx: Math.abs(top(picked) - start), travelPx: 0, splitPx: 0, sheetOverlapPx: 0 };
+	for (const ms of [0, 90, 200]) {
+		at(ms);
+		out.splitPx = Math.max(out.splitPx, Math.abs(top(card) - top(picked)));
+		out.sheetOverlapPx = Math.max(out.sheetOverlapPx, picked.getBoundingClientRect().bottom - top(sheet));
+	}
+	for (const a of running) a.finish();
+	await wait(50);
+	out.travelPx = Math.abs(top(picked) - start);
+	out.listHidden = getComputedStyle($("#projectPane")).visibility === "hidden";
+	out.leftover = $("aside").getAnimations({ subtree: true }).length; // 대화 칸의 진행 표시처럼 끝없이 도는 것은 세지 않는다
+	return out;
+}
 
 /** 페이지 안에서 실행된다. renderAnswer 와 같은 구조의 표본 답을 그려 재고, 입력창 버튼 정렬도 잰다. */
 async function pageMeasure(sample) {
@@ -554,6 +578,7 @@ async function main() {
 			await until(() => tab.evaluate(`!document.body.classList.contains("side-folding")`), "세션 칸 접힘");
 			await tab.evaluate(`if (document.body.classList.contains("side-collapsed")) document.querySelector("#sideToggle").click()`);
 			await delay(400);
+			const motion = await tab.evaluate(`(${motionMeasure.toString()})()`);
 			const hover = { samples: 0, min: Infinity, worse: [] };
 			await hoverMeasure(tab, "본문", hover);
 			await tab.evaluate(`document.querySelector("#settingsBtn").click()`);
@@ -650,6 +675,7 @@ async function main() {
 			await delay(400);
 			const metrics = await tab.evaluate(`(${pageMeasure.toString()})(${JSON.stringify(SAMPLE)})`);
 			Object.assign(metrics, { steps, hover });
+			metrics.motion = motion;
 			metrics.layout = [];
 			metrics.drawers = [];
 			for (const [width, height] of LAYOUT_SIZES) {

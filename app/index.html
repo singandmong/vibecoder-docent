@@ -273,8 +273,10 @@
   #projectPane, #sessionLayer { position:absolute; inset:0; display:flex; flex-direction:column }
   #projectList { padding-top:4px }
   #sessionLayer { pointer-events:none } aside[data-list="sessions"] #sessionLayer { pointer-events:auto }
-  #pickedProject { flex:none; padding:12px 0 6px; background:var(--z0, var(--surface)); --card-l:var(--side-pad); --inset-r:var(--side-pad) }
+  #pickedProject { flex:none; padding:12px 0 6px; --card-l:var(--side-pad); --inset-r:var(--side-pad) }
   aside:not([data-list="sessions"]) #pickedProject { visibility:hidden }
+  /* 목록은 고른 카드와 한 몸으로 위로 밀려 나가고(slideProjects), 장이 다 올라온 뒤에 숨는다. 카드만 따로 움직이면 같은 프로젝트가 둘로 보이고 나머지가 잘리듯 사라진다(ADR 0151). */
+  @media (min-width:761px) { aside[data-list="sessions"] #projectPane { visibility:hidden; transition:visibility 0s .36s } }
   #sessionSheet { flex:1; min-height:0; display:flex; flex-direction:column; margin-left:var(--step); border-top-left-radius:14px; background:color-mix(in srgb, var(--bg), var(--surface) 60%); box-shadow:-6px -4px 20px -6px light-dark(rgb(0 0 0 / .16), rgb(0 0 0 / .45)), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .1)); transform:translateY(calc(100% + 12px)); visibility:hidden; transition:transform var(--sheet), visibility 0s .36s }
   aside[data-list="sessions"] #sessionSheet { transform:none; visibility:visible; transition:transform var(--sheet) }
   .sheet-head { flex:none; display:flex; align-items:center; gap:6px; height:48px; padding:0 var(--side-pad); border-bottom:1px solid var(--line) }
@@ -3472,18 +3474,28 @@ const setPick = (next) => { pick = { ...pick, ...next }; remember("sessionPick",
 const firstItem = () => shownProject
   ? (!$("#currentSession").hidden && $("#currentOpen")) || $("#sessions").querySelector(".sess, .sess-auto") || $("#sheetBack")
   : $("#projectList").querySelector(".choice, .sess, .sess-auto");
-/** 프로젝트를 고르거나(세션 장이 올라온다) 고르기로 돌아간다(null, 장이 내려가 목록이 보인다). card 는 누른 목록 카드이고, 그 자리에서 맨 위로 올라간다. */
-function goProject(key, card = null) {
-  const from = card?.getBoundingClientRect().top, was = shownProject?.key, focused = $("aside").contains(document.activeElement);
+const paneShift = () => new DOMMatrixReadOnly(getComputedStyle($("#projectPane")).transform).m42;
+/** 고른 카드가 맨 위 자리에 닿을 만큼 목록 전체를 밀어 올리거나(open) 되돌린다. 맨 위 카드(#pickedProject)는 목록 속 제 카드 위에 겹쳐 함께 움직인다. at 은 앞선 움직임이 멈춘 자리다. */
+function slideProjects(card, open, at) {
+  const pane = $("#projectPane"), top = $("#pickedProject"), seen = getComputedStyle(pane).opacity;
+  for (const box of [pane, top]) for (const a of box.getAnimations()) if (a.id === "slide") a.cancel();
+  if (!card || !top.offsetHeight || isStill()) return;
+  const rest = top.getBoundingClientRect().top + parseFloat(getComputedStyle(top).paddingTop) - card.getBoundingClientRect().top;
+  const move = (box, from, to) => box.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${to}px)` }], { id: "slide", duration: 360, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  if (open) { move(pane, at, rest); move(top, at - rest, 0); } else move(pane, at || rest, 0);
+  // 위로 밀려난 항목은 장이 자리를 잡는 동안 옅어진다. 숨는 순간이 튀지 않는다.
+  pane.animate({ opacity: open ? [seen, seen, 0] : [at ? seen : 0, 1] }, { id: "slide", duration: open ? 360 : 140 });
+}
+/** 프로젝트를 고르거나(세션 장이 올라온다) 고르기로 돌아간다(null, 장이 내려가 목록이 보인다). */
+function goProject(key) {
+  const was = shownProject?.key, focused = $("aside").contains(document.activeElement), at = paneShift();
   if ($("#filter").value) setSearch(false, false);
   workingOnly = false; setPick({ project: key }); renderSessions();
-  const top = $("#pickedProject");
-  if (shownProject) {
-    $("#sessions").scrollTop = 0;
-    if (card && top.offsetHeight && !isStill()) top.animate([{ transform: `translateY(${from - top.firstElementChild.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.22, 1, .36, 1)" });
-  }
-  const back = key === null && $("#projectList").querySelector(`[data-focus="${CSS.escape(`c:${was}`)}"]`);
+  const cardOf = (project) => $("#projectList").querySelector(`[data-focus="${CSS.escape(`c:${project}`)}"]`);
+  if (shownProject) $("#sessions").scrollTop = 0;
+  const back = key === null && was !== undefined && cardOf(was);
   if (back) back.scrollIntoView({ block: "nearest" });
+  slideProjects(shownProject ? cardOf(shownProject.key) : back, Boolean(shownProject), at);
   if (focused) (back || firstItem())?.focus({ preventScroll: true });
 }
 /** 세션의 프로젝트로 맞춘다. 거른 기기가 아니면 기기 거르기를 푼다. */
@@ -3513,7 +3525,7 @@ function drillMeta(pool, shown, total, sentence) {
 
 /** 프로젝트 카드. open 은 세션 장 위에 남는 고른 카드이고, 누르면 장이 내려가 목록으로 돌아간다. */
 function projectCard(choice, open = false) {
-  const b = button("", () => goProject(open ? null : choice.key, open ? null : b), `choice${open ? " on" : ""}`);
+  const b = button("", () => goProject(open ? null : choice.key), `choice${open ? " on" : ""}`);
   b.dataset.focus = `${open ? "o" : "c"}:${choice.key}`; b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "sessionSheet");
   const name = el("span", "choice-name"); name.innerHTML = FOLDER_ICON;
   const label = el("span", "choice-label", choice.label); label.title = choice.label; name.append(label);
@@ -5363,6 +5375,8 @@ function placeHeaderTools() {
 }
 function mobileView(nextView) {
   $("#mobileMenu").open = false; closeStairs(false);
+  const was = document.body.dataset.mobileView, order = ["sessions", "work", "chat"];
+  if (was && was !== nextView) document.body.dataset.mobileDir = order.indexOf(nextView) > order.indexOf(was) ? "next" : "back";
   document.body.dataset.mobileView = nextView;
   placeHeaderTools();
   syncHistory();
