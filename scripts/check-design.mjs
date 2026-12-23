@@ -542,6 +542,9 @@ async function main() {
 			sessionId: "design-review-sample", ts: `2026-01-03T00:00:0${i}Z`, question: `${term} 이 뭐예요?`, answer: { headline: SAMPLE.headline, explain: SAMPLE.explain, raw: SAMPLE.explain },
 			keywords: [{ term, gloss: i % 2 ? "짧은 풀이예요." : "브라우저와 서버가 연결을 끊지 않고 양방향으로 실시간 메시지를 주고받는 통신 방식이에요." }],
 		}));
+		// 단어의 쉬운 풀이(ADR 0152). 검사에서는 모델을 부르지 않아, 뜻이 둘인 풀이를 저장해 두고 상세 화면을 잰다.
+		const sense = (name) => ({ name, easy: SAMPLE.headline, heard: SAMPLE.cardTitle, means: SAMPLE.headline.repeat(2), mixup: SAMPLE.headline });
+		await writeFile(join(home, "state/glossary.json"), JSON.stringify(Object.fromEntries(["websocket", "docker", "ci", "push", "rust", "api"].map((key) => [`${LANGUAGE}:default:${key}`, { term: key, senses: [sense(SAMPLE.cardTitle), sense(SAMPLE.headline)], known: 1, ts: "2026-01-03T00:00:00Z" }]))));
 		await writeFile(join(home, "state/questions.jsonl"), [...savedRows, ...keywordRows].map((row) => JSON.stringify(row)).join("\n") + "\n");
 
 		const profile = join(home, "chrome");

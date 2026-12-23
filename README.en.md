@@ -4,9 +4,30 @@
 
 # Vibecoder Docent
 
-A **Docent** (a guide who explains the work without touching it) for **vibecoders**, people who ask AI agents to do the work instead of reading the code themselves. It reads your work records and explains the AI's questions, results, and plans in plain language. The web app, the mobile PWA, the terminal, and the macOS app all use the same local explanation server. The product Docent never edits or runs your code.
+Did you ask an AI to code for you, and now its messages are hard to follow?
+**Docent** (a guide who explains things beside you) tells you in plain words.
 
-Your session files stay on your computers. The app runs locally and uses your installed omp to answer.
+Docent tells you four things.
+
+- Is it really done? Can people visiting the real site see the change too?
+- What changes for you?
+- What do you need to decide or do?
+- What has not been checked yet?
+
+Docent never edits your code. It only reads the **work record**, the log of what the AI did, and explains it.
+
+A **vibecoder** is someone who builds things by asking an AI in words instead of writing the code.
+
+### Can't I just ask the AI?
+
+You can. For one quick question, that is faster. Docent is different in these ways.
+
+- It shows the AI's questions, results, and plans as cards before you ask. You don't need to know what to ask.
+- When the AI says "all done", Docent checks that against the work record. If they don't match, it tells you.
+- You can see the work of several AIs in one place.
+- Hard words are kept in the **Vibe coding dictionary**, so you can look them up again.
+
+Docent runs on your own computer. It writes explanations with omp, a program on your computer that talks to AI models.
 
 [Screens](#screens) | [Install](#install) | [Other computers](#viewing-sessions-on-other-computers) | [Data and privacy](#data-and-privacy) | [Development](#development)
 
@@ -14,7 +35,7 @@ Your session files stay on your computers. The app runs locally and uses your in
 
 ![Docent screen built from a made-up to-do app session](docs/assets/screenshot-workspace.png)
 
-It picks only the AI's questions, work results, and plans out of a session. Click a card to open a chat about it, and keep asking things like "Why did you do it this way?" or "What does this option mean?". The confirmed original text can be opened separately. The screenshots use a **made-up work record**, not a real user session.
+It picks only the AI's questions, work results, and plans out of a session (the record of one stretch of work with an AI). Click a card to open a chat about it, and keep asking things like "Why did you do it this way?" or "What does this option mean?". The confirmed original text can be opened separately. The screenshots use a **made-up work record**, not a real user session.
 
 ## Requirements
 
@@ -322,7 +343,8 @@ Plain text you send is a question about the followed session, and replying to a 
 
 ## Data and privacy
 
-- Original sessions are read from `~/.omp` and `~/.claude` on each computer. New Q&A, learning memory, and favorites are saved by default in `~/.docent/learning.json` on your computer. The older `questions.jsonl` is read only, as the default profile's past Q&A. A profile is not a login.
+- Original sessions are read from `~/.omp` and `~/.claude` on each computer. New Q&A, learning memory, and favorites are saved by default in `~/.docent/learning.json` on your computer. Dictionary explanations are kept in `glossary.json` in the same folder. The older `questions.jsonl` is read only, as the default profile's past Q&A. A profile is not a login.
+- To write an explanation, Docent sends the model the record of the session you ask about, plus matching passages from up to 6 recent sessions of the same project on this computer. The model is the one chosen in settings, or the model of that session.
 - Card summaries, questions, and answers go to Telegram servers only when you turn on the Telegram bot (`DOCENT_TELEGRAM_TOKEN`). The token is taken only from an environment variable and is never written to a file.
 - The computer opens an outbound connection to the relay server only when you turn on Phone connection. The relay forwards encrypted content without reading or storing it, and sees only connection metadata such as addresses and times.
 - The app listens only on `127.0.0.1` by default. **There is no authentication**, so use `--host tailscale` only on a trusted private network and never expose it with Tailscale Funnel or similar. Viewing a remote session passes the transcript contents between the two computers.

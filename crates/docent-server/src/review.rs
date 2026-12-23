@@ -1,11 +1,13 @@
 //! 바이브코딩 사전의 가벼운 목록과 누를 때 받는 상세. 목록은 문맥과 답을 싣지 않는다. 고르기와 정렬은 `wiki::wiki`, `learning::learning_items` 와 같다.
+//! 단어의 한 줄 뜻은 쉬운 풀이(`glossary`)가 있으면 그 첫 뜻, 없으면 처음 나온 풀이다. 새 문답이 뜻을 바꾸지 않는다(ADR 0152).
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap};
 
-use docent_core::i18n::t;
+use docent_core::i18n::{Lang, t};
 use docent_core::js::{JsObject, JsValue, cmp_utf16, locale_compare_root, slice16, to_js_string};
 
 use crate::error::{Error, Result};
+use crate::glossary;
 use crate::jv::{self, arr, map_key, object, s, string_of};
 use crate::learning::{Records, learning_view, record_index};
 use crate::store::{Store, profile_from, row_key};
@@ -62,8 +64,6 @@ fn collect(rows: &[JsValue]) -> Result<Terms> {
             let entry = &mut list[i];
             entry.count += 1;
             if cmp_utf16(&ts, &string_of(&entry.last_seen)) != Ordering::Less {
-                entry.term = term.clone();
-                entry.gloss = gloss.clone();
                 entry.last_seen = row.get("ts").clone();
             }
             if entry.rows.last() != Some(&index) {
@@ -100,12 +100,13 @@ impl Terms {
         arr(with.into_iter().take(MAX_RELATED).map(|(b, _)| object([("key", s(&l[b].key)), ("term", l[b].term.clone())])).collect())
     }
 
-    fn summary(&self, i: usize) -> JsObject {
+    fn summary(&self, i: usize, book: &Book) -> JsObject {
         let e = &self.list[i];
+        let easy = book.entry(&e.key).get("senses").as_array().and_then(|list| list.first()).map(|sense| sense.get("easy")).filter(|easy| easy.truthy());
         let mut out = JsObject::new();
         out.set("key", s(&e.key));
         out.set("term", e.term.clone());
-        out.set("gloss", e.gloss.clone());
+        out.set("gloss", easy.unwrap_or(&e.gloss).clone());
         out.set("count", JsValue::Number(e.count as f64));
         out.set("lastSeen", e.last_seen.clone());
         out.set("related", self.related(i));
@@ -113,15 +114,48 @@ impl Terms {
     }
 }
 
-/// `{terms:[{key, term, gloss, count, lastSeen, related}], pending}`
-pub fn terms(rows: &[JsValue]) -> Result<JsValue> {
+/// 한 프로필, 한 언어의 쉬운 풀이.
+pub struct Book {
+    pub file: JsValue,
+    pub lang: Lang,
+    pub profile_id: String,
+}
+
+impl Book {
+    fn entry(&self, key: &str) -> &JsValue {
+        glossary::entry(&self.file, self.lang, &self.profile_id, key)
+    }
+}
+
+/// 단어를 풀이할 재료. 없는 단어는 404.
+pub fn material(rows: &[JsValue], key: &str, lang: Lang) -> Result<glossary::Material> {
     let all = collect(rows)?;
-    let list = all.order().into_iter().map(|i| JsValue::Object(all.summary(i))).collect();
+    let entry = all.list.iter().find(|e| e.key == key).ok_or_else(|| Error::new(404, t(lang, "server.review.term_missing")))?;
+    let (mut glosses, mut seen) = (Vec::new(), Vec::new());
+    for &r in entry.rows.iter().rev() {
+        for keyword in rows[r].get("keywords").as_array().into_iter().flatten() {
+            let gloss = string_of(keyword.get("gloss"));
+            if string_of(keyword.get("term")).to_lowercase() == key && !glosses.contains(&gloss) {
+                glosses.push(gloss);
+            }
+        }
+        if seen.len() < 3 {
+            seen.push(string_of(context_of(&rows[r], &JsValue::Null).get("headline")));
+        }
+    }
+    Ok(glossary::Material { term: string_of(&entry.term), glosses, seen })
+}
+
+/// `{terms:[{key, term, gloss, count, lastSeen, related}], pending}`
+pub fn terms(rows: &[JsValue], book: &Book) -> Result<JsValue> {
+    let all = collect(rows)?;
+    let list = all.order().into_iter().map(|i| JsValue::Object(all.summary(i, book))).collect();
     Ok(object([("terms", arr(list)), ("pending", JsValue::Number(all.pending))]))
 }
 
-/// 단어 하나와 그 단어가 나온 문답 최신순 60개, 그 답들. 없는 단어는 404.
-pub fn term(rows: &[JsValue], key: &str, lang: docent_core::i18n::Lang) -> Result<JsValue> {
+/// 단어 하나와 쉬운 풀이(`senses`, 아직 없으면 null), 그 단어가 나온 문답 최신순 60개, 그 답들. 없는 단어는 404.
+pub fn term(rows: &[JsValue], key: &str, book: &Book) -> Result<JsValue> {
+    let lang = book.lang;
     let all = collect(rows)?;
     let Some(i) = all.list.iter().position(|e| e.key == key) else {
         return Err(Error::new(404, t(lang, "server.review.term_missing")));
@@ -138,7 +172,8 @@ pub fn term(rows: &[JsValue], key: &str, lang: docent_core::i18n::Lang) -> Resul
             context_of(row, &id)
         })
         .collect();
-    let mut out = all.summary(i);
+    let mut out = all.summary(i, book);
+    out.set("senses", book.entry(key).get("senses").or(&JsValue::Null).clone());
     out.set("contexts", arr(contexts));
     out.set("answers", JsValue::Object(answers));
     Ok(JsValue::Object(out))
@@ -197,6 +232,30 @@ pub async fn topic(store: &Store, profile_id: &JsValue, id: &str) -> Result<JsVa
 mod tests {
     use super::*;
 
+    fn no_book() -> Book {
+        Book { file: object([]), lang: Lang::Ko, profile_id: "default".into() }
+    }
+
+    #[test]
+    fn a_newer_answer_does_not_replace_the_meaning() {
+        let said = |ts: &str, gloss: &str| {
+            let mut r = row(1, &[], ts);
+            jv::set(&mut r, "keywords", arr(vec![object([("term", s("토큰")), ("gloss", s(gloss))])]));
+            r
+        };
+        let rows = [said("2026-01-01T00:00:00Z", "출입증"), said("2026-01-02T00:00:00Z", "색 이름표"), said("2026-01-03T00:00:00Z", "출입증")];
+        let gloss = |book: &Book| string_of(terms(&rows, book).unwrap().get("terms").as_array().unwrap()[0].get("gloss"));
+        assert_eq!(gloss(&no_book()), "출입증");
+        let found = material(&rows, "토큰", Lang::Ko).unwrap();
+        assert_eq!(found.glosses, ["출입증", "색 이름표"]);
+        let file = object([]);
+        let mut book = Book { file, ..no_book() };
+        jv::set(&mut book.file, "ko:default:토큰", object([("senses", arr(vec![object([("easy", s("디지털 출입증이에요."))])]))]));
+        assert_eq!(gloss(&book), "디지털 출입증이에요.");
+        assert_eq!(term(&rows, "토큰", &book).unwrap().get("senses").as_array().unwrap().len(), 1);
+        assert_eq!(term(&rows, "토큰", &no_book()).unwrap().get("senses"), &JsValue::Null);
+    }
+
     fn row(id: usize, terms: &[&str], ts: &str) -> JsValue {
         let keywords = terms.iter().map(|t| object([("term", s(t)), ("gloss", s("g"))])).collect();
         object([
@@ -216,7 +275,7 @@ mod tests {
             rows.push(row(100 + i, &["Rust", "Tokio", "줄"], "2025-01-01T00:00:00Z"));
         }
         rows.push(row(200, &["Serde"], "2026-03-01T00:00:00Z"));
-        let list = terms(&rows).unwrap();
+        let list = terms(&rows, &no_book()).unwrap();
         let first = &list.get("terms").as_array().unwrap()[0];
         assert_eq!(first.get("key"), &s("rust"));
         assert_eq!(first.get("count"), &JsValue::Number(77.0));
@@ -224,10 +283,10 @@ mod tests {
         assert_eq!(first.get("related"), &arr(vec![rel("cargo", "Cargo"), rel("tokio", "Tokio")]));
         assert!(first.get("contexts").is_nullish());
 
-        let detail = term(&rows, "rust", docent_core::i18n::Lang::Ko).unwrap();
+        let detail = term(&rows, "rust", &no_book()).unwrap();
         assert_eq!(detail.get("contexts").as_array().unwrap().len(), 60);
         assert_eq!(detail.get("answers").as_object().unwrap().len(), 60);
-        assert_eq!(term(&rows, "tokio", docent_core::i18n::Lang::Ko).unwrap().get("related"), &arr(vec![rel("rust", "Rust")]));
-        assert_eq!(term(&rows, "없음", docent_core::i18n::Lang::Ko).unwrap_err().status, 404);
+        assert_eq!(term(&rows, "tokio", &no_book()).unwrap().get("related"), &arr(vec![rel("rust", "Rust")]));
+        assert_eq!(term(&rows, "없음", &no_book()).unwrap_err().status, 404);
     }
 }

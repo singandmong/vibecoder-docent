@@ -572,8 +572,14 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             return ok(store.set_session_pref(&input_profile(&input), input.get("id"), &JsValue::Object(patch)).await?);
         }
         "/api/wiki" if get => return ok(wiki::wiki(&store.history(None, &ctx.profile_id()).await?)?),
-        "/api/review/terms" if get => return ok(review::terms(&store.history(None, &ctx.profile_id()).await?)?),
-        "/api/review/term" if get => return ok(review::term(&store.history(None, &ctx.profile_id()).await?, &ctx.param("key").unwrap_or_default(), lang)?),
+        "/api/review/terms" if get => return ok(review::terms(&store.history(None, &ctx.profile_id()).await?, &app.ask.book(&ctx.profile_id()).await)?),
+        "/api/review/term" if get => {
+            return ok(review::term(&store.history(None, &ctx.profile_id()).await?, &ctx.param("key").unwrap_or_default(), &app.ask.book(&ctx.profile_id()).await)?);
+        }
+        "/api/review/define" if post => {
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            return ok(app.ask.define_term(&input_profile(&input), &jv::string_or_empty(input.get("key"))).await?);
+        }
         "/api/review/topics" if get => return ok(review::topics(store, &ctx.profile_id()).await?),
         "/api/review/topic" if get => return ok(review::topic(store, &ctx.profile_id(), &ctx.param("id").unwrap_or_default()).await?),
         "/api/folders" if get => return ok(object([("folders", arr(store.folders(&ctx.profile_id()).await?))])),

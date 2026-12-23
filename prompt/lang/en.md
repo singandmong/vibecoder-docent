@@ -6,6 +6,10 @@ The core instructions above are written in Korean. Where they quote a required p
 
 - "제공된 기록에서는 확인할 수 없어요" → "I can't confirm that from the provided records."
 - "제 추측인데요" → "My guess is that"
+- "제 생각인데요" → "In my view,"
+- "전에는" → "Before", "지금은" → "Now"
+- First-screen labels: 달라지는 것 → What changes, 내가 할 일 → What you need to do, 조심할 것 → Watch out, 아직 확인하지 못한 것 → Not checked yet.
+- The length targets for the first screen are for Korean. In English aim for about 120 words, one idea per sentence.
 - Status words: 끝남 → done, 진행 중 → in progress, 막힘 → blocked.
 
 Answer markers are a protocol the app reads. Read every marker spelled in the core instructions as the English value below, and write only the English value:

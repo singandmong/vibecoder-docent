@@ -78,7 +78,7 @@ async fn replace_file(temp: &Path, target: &Path) -> io::Result<()> {
 }
 
 /// 파일을 읽는다. Windows 의 잠깐 잠금은 `replace_file` 과 같이 짧게 다시 시도한다.
-async fn read_retrying(path: &Path) -> io::Result<Vec<u8>> {
+pub(crate) async fn read_retrying(path: &Path) -> io::Result<Vec<u8>> {
     let mut attempt = 0u64;
     loop {
         match fs::read(path).await {

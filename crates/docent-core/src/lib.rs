@@ -16,6 +16,7 @@ pub mod i18n;
 pub mod js;
 pub mod live;
 pub mod questions;
+pub mod related;
 pub mod review;
 pub mod session_place;
 pub mod session_recent;

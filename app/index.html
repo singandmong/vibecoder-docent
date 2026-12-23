@@ -540,6 +540,12 @@
   .rv-sec > h3, .rv-sec > summary { margin:0 0 8px; font-size:12px; font-weight:500; color:var(--mute) }
   .rv-sec > summary { cursor:pointer }
   .rv-gloss { margin:0; font-size:var(--content-size, 14px); line-height:1.6; overflow-wrap:anywhere }
+  .rv-senses { display:grid; gap:18px } .rv-senses > .notice:empty { display:none }
+  .rv-sense { display:grid; gap:10px }
+  .rv-sense > h3 { margin:0; font-size:12px; font-weight:500; color:var(--mute) }
+  .rv-sense dl { display:grid; gap:4px; margin:0; padding:12px 14px; border-radius:12px; background:color-mix(in srgb, var(--ink) 5%, transparent) }
+  .rv-sense dt { font-size:12px; color:var(--mute) }
+  .rv-sense dd { margin:0 0 8px; font-size:14px; line-height:1.6; overflow-wrap:anywhere } .rv-sense dd:last-child { margin-bottom:0 }
   .rv-related, .rv-states { display:flex; flex-wrap:wrap; gap:6px }
   .rv-code pre { margin:0 0 8px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb, var(--ink) 7%, transparent); font:13px/1.6 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere }
   .rv-ctxs { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px }
@@ -2944,8 +2950,38 @@ function rvOpenSession(sessionId) {
   const session = sessionId && sessions.find((s) => s.id === sessionId);
   return session ? button(t("web.review.open_session"), () => select(session, { align: true })) : null;
 }
+/** 단어의 쉬운 풀이. 뜻마다 쉬운 뜻, AI가 쓰는 문장, 나에게 주는 뜻, 헷갈리는 점을 보여 준다. */
+function rvSense(sense) {
+  const box = el("div", "rv-sense");
+  if (sense.name) box.append(el("h3", null, sense.name));
+  box.append(el("p", "rv-gloss", sense.easy));
+  const rows = el("dl");
+  for (const part of ["heard", "means", "mixup"]) if (sense[part]) rows.append(el("dt", null, t(`web.review.term.${part}`)), el("dd", null, sense[part]));
+  if (rows.childElementCount) box.append(rows);
+  return box;
+}
+/** 풀이가 없으면 처음 열 때 한 번 만든다. 만드는 동안과 실패했을 때는 있던 한 줄 뜻을 그대로 둔다. */
+function rvTermSenses(d, c) {
+  const box = el("div", "rv-senses rv-sec"), notice = el("p", "notice");
+  notice.setAttribute("role", "status");
+  const show = (senses) => box.replaceChildren(...(senses?.length ? senses.map(rvSense) : [el("p", "rv-gloss", d.gloss ?? "")]), notice);
+  const define = async () => {
+    notice.textContent = d.senses?.length ? "" : t("web.review.term.making");
+    try {
+      const made = await server.json("/api/review/define", { method: "POST", body: { profileId: c.profileId, key: d.key } });
+      if (rv.profile === c.profileId && made.senses?.length) { const listed = rv.data?.termByKey.get(d.key); if (listed) listed.gloss = made.senses[0].easy; }
+      if (!box.isConnected) return;
+      notice.textContent = ""; d.senses = made.senses; show(d.senses);
+    } catch (e) {
+      if (!box.isConnected || d.senses?.length) return;
+      notice.replaceChildren(t("web.review.term.make_failed", { message: e.message }), " ", rvLink(t("web.review.term.retry"), define));
+    }
+  };
+  show(d.senses); define();
+  return box;
+}
 function rvTermBody(body, d, c) {
-  body.append(el("p", "rv-gloss rv-sec", d.gloss ?? ""));
+  body.append(rvTermSenses(d, c));
   if (d.related?.length) {
     const chips = el("div", "rv-related");
     for (const r of d.related) chips.append(button(r.term, () => { rv.detail.trail.push({ kind: "term", key: d.key, name: d.term }); rvOpenDetail("term", r.key, null, true); }, "rv-chip"));

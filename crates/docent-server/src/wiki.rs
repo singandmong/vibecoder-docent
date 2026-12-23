@@ -123,9 +123,8 @@ pub fn wiki(rows: &[JsValue]) -> Result<JsValue> {
                 Entry { term: term.clone(), gloss: gloss.clone(), count: 0, last_seen: row.get("ts").clone(), contexts: vec![] }
             });
             entry.count += 1;
+            // 뜻은 처음 나온 풀이를 그대로 둔다. 새 문답이 옛 뜻을 바꾸지 않는다(ADR 0152).
             if cmp_utf16(&ts, &string_of(&entry.last_seen)) != Ordering::Less {
-                entry.term = term.clone();
-                entry.gloss = gloss.clone();
                 entry.last_seen = row.get("ts").clone();
             }
             entry.contexts.push(Context { id: id.clone(), ts: ts.clone(), value: context.clone() });

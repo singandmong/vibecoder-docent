@@ -27,7 +27,7 @@ const LIST_MAX: usize = 200;
 const AUTO_LIST_MAX: usize = 30;
 const PLACES_MAX: usize = 2000;
 const MAX_SESSION_BYTES: u64 = 80 * 1024 * 1024;
-const TRANSCRIPT_CACHE: usize = 8;
+const TRANSCRIPT_CACHE: usize = 16;
 // 최근 작업 한 줄은 꼬리부터 읽는다. 끝부분이 도구 결과뿐이면 한 번 더 넓게 읽는다.
 const RECENT_TAIL_BYTES: [u64; 2] = [256 * 1024, 2 * 1024 * 1024];
 const HERDR_CACHE: Duration = Duration::from_millis(3000);
@@ -243,6 +243,14 @@ fn git_location(cwd: &str) -> Option<Place> {
         dir = paths::dirname(&dir);
     }
     None
+}
+
+/// 작업 폴더가 속한 저장소의 실제 경로(워크트리는 원래 저장소). 이름이 같은 다른 저장소를 구분한다.
+pub(crate) fn repo_root(cwd: &str) -> Option<PathBuf> {
+    let place = git_location(cwd)?;
+    let gitdir = place.gitdir?;
+    let common = if place.worktree.is_some() { PathBuf::from(worktree_common(&lossy(&gitdir))?) } else { gitdir };
+    fs::canonicalize(common).ok()
 }
 
 /// `/^(.+)[\\/]worktrees[\\/][^\\/]+[\\/]?$/` 의 앞부분.
@@ -976,6 +984,20 @@ fn path_of(kind: &FileKind, root: &Path, sid: &str) -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repo_root_tells_same_named_repos_apart_and_joins_worktrees() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = |p: &str| dir.path().join(p);
+        for p in ["a/web/.git/worktrees/fix", "a/web/src", "b/web/.git", "trees/fix"] {
+            fs::create_dir_all(at(p)).unwrap();
+        }
+        fs::write(at("trees/fix/.git"), format!("gitdir: {}\n", at("a/web/.git/worktrees/fix").display())).unwrap();
+        let root = |p: &str| repo_root(at(p).to_str().unwrap());
+        assert!(root("a/web/src").is_some());
+        assert_eq!(root("a/web/src"), root("trees/fix"));
+        assert_ne!(root("a/web"), root("b/web"));
+    }
 
     #[test]
     fn paths_and_git_rules() {

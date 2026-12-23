@@ -9,6 +9,7 @@ pub mod catalog;
 mod code_context;
 pub mod conversation;
 pub mod error;
+pub mod glossary;
 mod http;
 pub mod jev;
 pub mod jobs;

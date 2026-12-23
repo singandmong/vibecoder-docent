@@ -131,7 +131,7 @@ fn terms_of(r: &JsValue) -> Vec<(JsValue, JsValue)> {
 }
 
 /// 프로필 문답 기록 → `[{term, gloss, count, lastSeen}]`. 같은 용어(소문자)는 한 줄에 한 번만 센다. count 내림차순, 같으면 최근순.
-/// 마지막으로 본 풀이를 쓴다. 0.x 비교 함수는 같은 값에도 -1 을 돌려 V8 정렬이 동률을 뒤집는다. 뒤집은 목록의 안정 정렬로 같게 한다.
+/// 처음 나온 풀이를 쓴다(새 문답이 옛 뜻을 바꾸지 않는다, ADR 0152). 0.x 비교 함수는 같은 값에도 -1 을 돌려 V8 정렬이 동률을 뒤집는다. 뒤집은 목록의 안정 정렬로 같게 한다.
 // ponytail: 0.x 는 문자열이 아닌 term, null 용어 항목에서 TypeError(500) 를 낸다. 여기서는 그 항목만 건너뛴다.
 pub fn glossary(rows: &[JsValue]) -> Vec<JsValue> {
     struct Entry {
@@ -160,7 +160,6 @@ pub fn glossary(rows: &[JsValue]) -> Vec<JsValue> {
                     g.count += 1;
                     if js_lt(&g.last_seen, ts) {
                         g.last_seen = ts.clone();
-                        g.gloss = gloss;
                     }
                 }
             }

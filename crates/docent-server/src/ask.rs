@@ -10,8 +10,9 @@ use docent_core::ask_request::{AskRequest, parse_ask, request_key};
 use docent_core::conversations::thread_rows;
 use docent_core::depth::{parse_domains, resolve, thinking};
 use docent_core::dialogue::{Card, action_of, parse_cards, question_context, recent_dialogue, steer_message, style_instruction};
-use docent_core::evidence::{Prepared, extract_citations_indexed, prepare_evidence};
-use docent_core::session_view::split_title;
+use docent_core::evidence::{Prepared, extract_citations_indexed, prepare_evidence, retain_evidence};
+use docent_core::related;
+use docent_core::session_view::{is_auto, split_title};
 use docent_core::js::{JsObject, JsValue, stringify};
 use docent_core::i18n::{Lang, docent_prompt, t};
 use docent_core::review::extract_term_spans;
@@ -23,21 +24,27 @@ use tokio::sync::{oneshot, watch};
 
 use crate::about;
 use crate::capacity::Capacity;
-use crate::catalog::Catalog;
+use crate::catalog::{Catalog, repo_root};
 use crate::code_context;
-use crate::conversation::{CodeContext, Pool, Question};
+use crate::conversation::{CodeContext, Pool, Question, Related, fit_transcript};
 use crate::error::{Error, Result};
+use crate::glossary;
 use crate::jev::{Jev, filter_terms};
 use crate::jobs::{Job, Jobs, Meta};
 use crate::jv::{self, arr, is_str, object, s, string_of};
 use crate::learning;
 use crate::models;
+use crate::review;
 use crate::runner::{Explainer, Once, Signal, TurnHooks};
 use crate::store::{Begun, Settled, Store};
 use crate::wiki;
 
 const MANUAL_GRACE: Duration = Duration::from_millis(1500);
 const SOURCE_CACHE: usize = 8;
+/// 함께 보는 지난 세션 수, 읽을 세션 파일 크기, 지난 세션을 찾고 읽는 데 쓰는 시간(ADR 0152). 넘으면 지난 세션 없이 답한다.
+const PAST_SESSIONS: usize = 6;
+const PAST_BYTES: f64 = 40.0 * 1024.0 * 1024.0;
+const PAST_WAIT: Duration = Duration::from_secs(6);
 /// 동시에 돌리는 설명 작업 수 상한 (ADR 0075). 몰려든 요청은 전사 읽기와 분야 판정 전에 순서를 기다린다.
 const MAX_JOBS: usize = 8;
 
@@ -51,6 +58,7 @@ pub struct Prompts {
     pub domains: String,
     pub keywords: [String; 3],
     pub about: [String; 3],
+    pub glossary: [String; 3],
 }
 
 impl Prompts {
@@ -70,6 +78,7 @@ impl Prompts {
             planner: per_lang("learning-planner", "txt", learning::planning_prompt)?,
             keywords: per_lang("keyword-extractor", "txt", wiki::keyword_prompt)?,
             about: per_lang("session-about", "txt", about::prompt)?,
+            glossary: per_lang("glossary-entry", "txt", glossary::prompt)?,
             domains: file("domain-classifier.txt", docent_core::depth::DOMAINS_PROMPT)?,
         })
     }
@@ -273,6 +282,8 @@ pub struct Ask<E: Explainer> {
     extracting: Mutex<HashMap<String, Extracting>>,
     /// `session-about.json` 쓰기를 한 줄로 세운다.
     about_file: tokio::sync::Mutex<()>,
+    /// `glossary.json` 쓰기를 한 줄로 세운다.
+    glossary_file: tokio::sync::Mutex<()>,
     notify: Notify,
     jev: Arc<Jev>,
 }
@@ -307,6 +318,7 @@ impl<E: Explainer> Ask<E> {
             sources: Mutex::default(),
             extracting: Mutex::default(),
             about_file: tokio::sync::Mutex::default(),
+            glossary_file: tokio::sync::Mutex::default(),
             notify,
             jev,
         })
@@ -344,6 +356,72 @@ impl<E: Explainer> Ask<E> {
             cache.pop_front();
         }
         Ok(entry)
+    }
+
+    /// 같은 프로젝트의 지난 세션 `(제목, 전사)`. 이 컴퓨터의 사람 세션만, 최근 순. 저장소가 없고 홈 폴더에서 연 세션은 서로 상관없는 일이라 묶지 않는다.
+    /// 묻는 세션보다 나중에 움직인 세션은 "지난" 일이 아니라 뺀다.
+    async fn past_sessions(&self, id: &str) -> Vec<(String, Arc<String>)> {
+        let Ok(list) = self.catalog.list(true).await else { return vec![] };
+        let Some(own) = list.iter().find(|entry| is_str(entry.get("id"), id)) else { return vec![] };
+        let place = if own.get("repo").truthy() { "repo" } else { "cwd" };
+        let project = own.get(place);
+        if !project.truthy() || (place == "cwd" && jv::strict_eq(project, own.get("home"))) {
+            return vec![];
+        }
+        let small = |entry: &JsValue| !matches!(entry.get("bytes"), JsValue::Number(n) if *n > PAST_BYTES);
+        let until = string_of(own.get("updated"));
+        let mut past: Vec<&JsValue> = list
+            .iter()
+            .filter(|entry| !is_str(entry.get("id"), id) && !is_auto(entry) && small(entry) && jv::strict_eq(entry.get(place), project) && string_of(entry.get("updated")) <= until)
+            .collect();
+        past.sort_by_key(|entry| std::cmp::Reverse(string_of(entry.get("updated"))));
+        if place == "repo" {
+            // `repo` 는 폴더 이름뿐이라 이름이 같은 다른 저장소가 섞일 수 있다. 실제 경로로 한 번 더 거른다.
+            let (home, cwds) = (string_of(own.get("cwd")), past.iter().map(|entry| string_of(entry.get("cwd"))).collect::<Vec<_>>());
+            let same = tokio::task::spawn_blocking(move || {
+                let root = repo_root(&home);
+                cwds.iter().map(|cwd| root.is_some() && repo_root(cwd) == root).collect::<Vec<bool>>()
+            })
+            .await
+            .unwrap_or_default();
+            let mut same = same.into_iter();
+            past.retain(|_| same.next().unwrap_or(false));
+        }
+        let mut out = Vec::new();
+        for entry in past.into_iter().take(PAST_SESSIONS) {
+            if let Ok(md) = self.catalog.transcript(&string_of(entry.get("id"))).await {
+                out.push((split_title(&jv::string_or_empty(entry.get("title"))).title.chars().take(60).collect(), md));
+            }
+        }
+        out
+    }
+
+    /// 이번 질문에 맞는 기록 줄. 전사에서 줄어든 이 세션 앞부분과 지난 세션에서 찾는다. 못 찾거나 늦으면 빈 목록이고 설명은 그대로 진행한다.
+    async fn related(&self, id: &str, source: &Arc<Source>, ask: &AskRequest) -> Related {
+        let past = if source.remote { vec![] } else { tokio::time::timeout(PAST_WAIT, self.past_sessions(id)).await.unwrap_or_default() };
+        // 앱이 만든 요청문("쉽게 설명해줘")의 낱말은 찾는 데 도움이 되지 않는다.
+        let question = JsValue::String(ask.question.clone());
+        let question = if action_of(&question).is_some() { String::new() } else { string_of(&question) };
+        let focus = ask.focus.as_ref().map_or_else(String::new, |f| f.text.to_utf8_lossy());
+        let source = source.clone();
+        tokio::task::spawn_blocking(move || {
+            let sent = retain_evidence(&source.prepared, &fit_transcript(&source.prepared.transcript));
+            let skip = sent.sources.iter().map(|s| s.id.as_str()).collect();
+            let mut all = related::passages(&source.prepared.transcript, None, &skip);
+            let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64);
+            let offset = docent_core::js::local_offset_min(now_ms);
+            let mut lines = Related::default();
+            for (title, md) in &past {
+                all.extend(related::passages(md, Some(title), &Default::default()));
+                if let Some((ts, words)) = related::last_words(md) {
+                    lines.past.push(related::past_line(title, ts.as_deref(), &words, offset));
+                }
+            }
+            lines.passages = related::pick(&question, &focus, &all).into_iter().map(|p| related::line(p, offset)).collect();
+            lines
+        })
+        .await
+        .unwrap_or_default()
     }
 
     /// 설명 깊이 (`depth.mjs` 의 depthDecider). 분야별 깊이를 설정한 프로필이고 질문이 깊이를 고르지 않았을 때만 모델로 분야를 짧게 판정한다.
@@ -426,6 +504,9 @@ impl<E: Explainer> Ask<E> {
             on_delta: Box::new(move |text| on_delta.emit(object([("type", s("delta")), ("text", s(text))]))),
             on_restart: Box::new(move || on_restart.emit(object([("type", s("reset"))]))),
         };
+        let related = job.signal.or_cancel(async { Ok(self.related(&session_id, &source, ask).await) }).await?;
+        let asked_about = format!("{}\n{}", ask.question.to_utf8_lossy(), ask.focus.as_ref().map_or_else(String::new, |f| f.text.to_utf8_lossy()));
+        let words = glossary::hints(&glossary::read(store).await, lang, &string_of(&input.profile_id), &asked_about);
         let registrar = job.clone();
         let register = move |steer: Option<crate::jobs::SteerHandler>| {
             registrar.set_steer_handler(steer.map(|steer| Arc::new(move |message: String| steer(steer_message(&message))) as crate::jobs::SteerHandler));
@@ -440,8 +521,9 @@ impl<E: Explainer> Ask<E> {
                 auto: ask.auto,
                 // 프로필 스위치(기본 켬). 자동 미리 설명과 이미 시도한 스레드는 `Pool::ask` 가 거른다.
                 code: code_for(context.get("profile"), &source),
+                related,
                 records: &own,
-                instructions: format!("{}\n{}{}", learning::explanation_hints(&context, &difficulty, difficulty_source), style_instruction(ask.style.as_deref()), question_context(ask.focus.as_ref())),
+                instructions: format!("{}\n{words}{}{}", learning::explanation_hints(&context, &difficulty, difficulty_source), style_instruction(ask.style.as_deref()), question_context(ask.focus.as_ref())),
                 question: format!("{}{early}", ask.question.to_utf8_lossy()),
                 thinking,
                 lang,
@@ -712,6 +794,47 @@ impl<E: Explainer> Ask<E> {
         let _file = self.about_file.lock().await;
         about::save(&self.store, lang, id, &title, &made).await?;
         Ok(made.to_js())
+    }
+
+    /// 이 프로필의 지금 언어 사전 풀이.
+    pub async fn book(&self, profile_id: &JsValue) -> review::Book {
+        review::Book { file: glossary::read(&self.store).await, lang: self.store.lang(), profile_id: string_of(profile_id) }
+    }
+
+    /// 단어의 쉬운 풀이 `{term, senses}`. 없으면 만들고, 있으면 그대로 준다. 새 풀이가 많이 쌓였을 때만 다른 뜻이 있는지 다시 본다.
+    pub async fn define_term(self: &Arc<Self>, profile_id: &JsValue, key: &str) -> Result<JsValue> {
+        let coalesce_key = format!("define\n{}\n{}\n{key}", jv::map_key(profile_id), self.store.lang().tag());
+        let (this, profile_id, key) = (self.clone(), profile_id.clone(), key.to_string());
+        self.coalesce(coalesce_key, async move { this.define_now(&profile_id, &key).await }).await
+    }
+
+    async fn define_now(&self, profile_id: &JsValue, key: &str) -> Result<JsValue> {
+        let lang = self.store.lang();
+        let current = learning::profile(&self.store, profile_id).await?;
+        let material = review::material(&self.store.history(None, profile_id).await?, key, lang)?;
+        let profile = string_of(profile_id);
+        let file = glossary::read(&self.store).await;
+        let saved = glossary::entry(&file, lang, &profile, key);
+        if glossary::fresh(saved, material.glosses.len()) {
+            return Ok(saved.clone());
+        }
+        let known = glossary::known_senses(saved);
+        let model = models::selected_model(current.get("model"), lang).await?;
+        let input = glossary::input(&material, &known);
+        let call = Once { input: &input, lang, ..Once::new(&self.prompts.glossary[lang as usize], "위 단어를 사전 형식으로 풀이한다.", &model) };
+        let made = match self.explainer.once(call).await {
+            Ok(raw) => glossary::parse_senses(&raw).filter(|new| !(new.is_empty() && known.is_empty())).ok_or_else(|| Error::new(502, t(lang, "server.review.define_unreadable"))),
+            Err(e) => Err(e),
+        };
+        match made {
+            Ok(new) => {
+                let _file = self.glossary_file.lock().await;
+                glossary::save(&self.store, lang, &profile, key, &material, new).await
+            }
+            // 이미 적어 둔 뜻이 있으면 그것을 보여 준다. 다음에 열 때 다시 본다.
+            Err(_) if !known.is_empty() => Ok(saved.clone()),
+            Err(e) => Err(e),
+        }
     }
 
     async fn extract_now(&self, profile_id: &JsValue) -> Result<JsValue> {

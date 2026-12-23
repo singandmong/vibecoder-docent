@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use docent_core::evidence::{Prepared, Source, frames, is_ref_id, retain_evidence};
 use docent_core::i18n::{Lang, answer_language_line};
 use docent_core::js::{JsValue, slice16, utf16_len};
+use docent_core::related::{PAST_HEADING, RELATED_HEADING};
 use docent_core::trim::{MAX_CHARS, trim_transcript};
 use docent_core::work_map::{UPDATE_HEADING, WorkMap};
 use tokio::sync::oneshot;
@@ -21,7 +22,7 @@ const MAX_LIVE: usize = 4;
 const IDLE: Duration = Duration::from_secs(10 * 60);
 const REHYDRATE_MAX: usize = 40_000;
 
-fn fit_transcript(text: &str) -> String {
+pub(crate) fn fit_transcript(text: &str) -> String {
     let trimmed = trim_transcript(text, MAX_CHARS);
     if utf16_len(&trimmed) > MAX_CHARS {
         format!("## system\n\n(전사가 매우 길어 최근 부분만 제공해요. 잘린 부분은 근거로 인용하지 마세요.)\n\n{}", slice16(&trimmed, -(MAX_CHARS as i64), None))
@@ -90,6 +91,8 @@ struct ThreadData {
     map_tail: String,
     /// 코드 맥락을 한 번 시도했다(남는 자리가 0이라 못 넣었어도 참).
     code_sent: bool,
+    /// 이미 보낸 관련 기록과 지난 작업 줄. 같은 줄은 다시 보내지 않는다.
+    shared: HashSet<String>,
     fresh: bool,
     running: bool,
     last_used: Instant,
@@ -133,6 +136,13 @@ fn record_refs(transcript: &str) -> impl Iterator<Item = String> + '_ {
 /// 남는 자리(UTF-16)를 받아 `## 코드 맥락` 구간을 만든다. 파일 읽기는 이 안에서 blocking 으로 한다.
 pub type CodeContext = Box<dyn FnOnce(usize) -> Pin<Box<dyn Future<Output = String> + Send>> + Send>;
 
+/// 이번 질문에 맞춰 찾은 기록 줄(`docent_core::related`).
+#[derive(Default)]
+pub struct Related {
+    pub past: Vec<String>,
+    pub passages: Vec<String>,
+}
+
 /// 스레드에 보낼 질문 하나.
 pub struct Question<'a> {
     pub key: String,
@@ -144,6 +154,7 @@ pub struct Question<'a> {
     pub auto: bool,
     /// 코드 맥락 스위치가 켜져 있을 때만 Some.
     pub code: Option<CodeContext>,
+    pub related: Related,
     pub records: &'a [&'a JsValue],
     pub instructions: String,
     pub question: String,
@@ -223,7 +234,7 @@ impl<E: Explainer> Pool<E> {
             }
         }
         let conversation = self.explainer.conversation(&self.systems[lang as usize], model, lang)?;
-        let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), code_sent: false, fresh: true, running: false, last_used: Instant::now() };
+        let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), code_sent: false, shared: HashSet::new(), fresh: true, running: false, last_used: Instant::now() };
         let thread = Arc::new(Thread { conversation, data: Mutex::new(data) });
         mark(&thread);
         st.threads.insert(key.to_string(), thread.clone());
@@ -295,6 +306,18 @@ impl<E: Explainer> Pool<E> {
         if !fresh && !code_text.is_empty() {
             parts.push(code_text.to_string());
         }
+        let shared: Vec<String> = {
+            let data = thread.data.lock().expect("thread");
+            let mut shared = Vec::new();
+            for (heading, lines) in [(PAST_HEADING, std::mem::take(&mut q.related.past)), (RELATED_HEADING, std::mem::take(&mut q.related.passages))] {
+                let new: Vec<String> = lines.into_iter().filter(|line| !data.shared.contains(line)).collect();
+                if !new.is_empty() {
+                    parts.push(format!("{heading}\n\n{}", new.join("\n")));
+                    shared.extend(new);
+                }
+            }
+            shared
+        };
         // ko 는 언어 줄이 비어 바이트가 그대로다(ADR 0095 2절).
         let language = answer_language_line(q.lang);
         let language = if language.is_empty() { String::new() } else { format!("\n\n{language}") };
@@ -320,7 +343,7 @@ impl<E: Explainer> Pool<E> {
                     data.sent.push('\n');
                     data.sent.push_str(&transcript);
                 }
-                for id in map_refs(&map) {
+                for id in map_refs(&map).chain(shared.iter().flat_map(|line| map_refs(line))) {
                     if let Some(source) = q.prepared.get(id).filter(|_| !data.indexed.iter().any(|s| s.id == id)) {
                         data.indexed.push(source.clone());
                     }
@@ -328,6 +351,7 @@ impl<E: Explainer> Pool<E> {
                 if let Some(tail) = tail {
                     data.map_tail = tail;
                 }
+                data.shared.extend(shared);
                 if code.is_some() {
                     data.code_sent = true;
                 }
@@ -409,7 +433,7 @@ mod tests {
         let prepared = prepare_evidence(md, "s1").unwrap();
         let (model, signal) = (JsValue::Null, Signal::never());
         let hooks = TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}) };
-        let question = Question { key: key.into(), model: &model, prepared: &prepared, map, auto, code, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang, signal: &signal, hooks, register: &|_| {} };
+        let question = Question { key: key.into(), model: &model, prepared: &prepared, map, auto, code, related: Related::default(), records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang, signal: &signal, hooks, register: &|_| {} };
         pool.ask(question).await.unwrap()
     }
 
@@ -552,6 +576,28 @@ mod tests {
         for id in [&request, &run] {
             assert_eq!(resolve_evidence(&md, "s1", id).unwrap().get("available"), &JsValue::Bool(true));
         }
+    }
+
+    #[tokio::test]
+    async fn related_lines_are_sent_once_and_their_refs_are_citable() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
+        let md = format!("# 세션\n\n{}", turns(0, 20, 10_000));
+        let early = id_of(&md, "A001");
+        let prepared = prepare_evidence(&md, "s1").unwrap();
+        let (model, signal, map) = (JsValue::Null, Signal::never(), WorkMap::default());
+        let line = format!("- 12-01 09:00, AI, 이 세션: \"A001 앞부분\" [ref:{early}]");
+        let ask = |passages: Vec<String>| {
+            let hooks = TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}) };
+            let related = Related { past: vec!["- 12-01 09:00, \"옛 작업\": \"끝냈어요\"".into()], passages };
+            pool.ask(Question { key: "k".into(), model: &model, prepared: &prepared, map: &map, auto: false, code: None, related, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang: Lang::Ko, signal: &signal, hooks, register: &|_| {} })
+        };
+        *fake.reply.lock().unwrap() = format!("설명\n근거: [ref:{early}]");
+        let asked = ask(vec![line.clone()]).await.unwrap();
+        assert!(fake.last().contains(&format!("{PAST_HEADING}\n\n- 12-01 09:00, \"옛 작업\"")) && fake.last().contains(&format!("{RELATED_HEADING}\n\n{line}\n\n## 이번 질문")), "{}", fake.last());
+        assert_eq!(extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed).citations.len(), 1);
+        ask(vec![line, "- AI, 지난 세션 \"옛 작업\": \"새 조각\"".into()]).await.unwrap();
+        assert!(!fake.last().contains(PAST_HEADING) && !fake.last().contains("A001 앞부분") && fake.last().contains("새 조각"), "{}", fake.last());
     }
 
     #[tokio::test]

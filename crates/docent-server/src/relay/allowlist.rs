@@ -14,7 +14,7 @@ pub fn is_relay_allowed(method: &Method, path: &str) -> bool {
         | "/api/evidence" | "/api/glossary" | "/api/wiki" | "/api/history" | "/api/jobs" | "/api/live" | "/api/review/terms" | "/api/review/term"
         | "/api/review/topics" | "/api/review/topic" => get,
         "/api/session-prefs" | "/api/favorites" | "/api/folders" => get || post,
-        "/api/wiki/extract" | "/api/ask" | "/api/ask/cancel" | "/api/ask/steer" => post,
+        "/api/wiki/extract" | "/api/review/define" | "/api/ask" | "/api/ask/cancel" | "/api/ask/steer" => post,
         _ if pathname(path) != path => false,
         _ if patch && (one_segment(path, "/api/profiles/") || one_segment(path, "/api/learning/")) => true,
         _ => match path.strip_prefix("/api/folders/") {
@@ -74,6 +74,7 @@ mod tests {
             (&get, "/api/review/term"),
             (&get, "/api/review/topics"),
             (&get, "/api/review/topic"),
+            (&post, "/api/review/define"),
             (&get, "/api/folders"),
             (&post, "/api/folders"),
             (&patch, "/api/folders/a"),
