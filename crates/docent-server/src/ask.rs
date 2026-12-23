@@ -40,6 +40,8 @@ use crate::store::{Begun, Settled, Store};
 use crate::wiki;
 
 const MANUAL_GRACE: Duration = Duration::from_millis(1500);
+/// 프로필 하나에서 함께 도는 미리 설명 수(ADR 0153).
+const AUTO_LANES: usize = 2;
 const SOURCE_CACHE: usize = 8;
 /// 함께 보는 지난 세션 수, 읽을 세션 파일 크기, 지난 세션을 찾고 읽는 데 쓰는 시간(ADR 0152). 넘으면 지난 세션 없이 답한다.
 const PAST_SESSIONS: usize = 6;
@@ -90,11 +92,11 @@ impl Prompts {
 struct Lane {
     manual: usize,
     last_manual: Option<Instant>,
-    auto_busy: bool,
+    auto_busy: usize,
     waiters: VecDeque<(u64, oneshot::Sender<()>)>,
 }
 
-/// 사용자 질문이 미리 설명보다 먼저다. 미리 설명은 프로필마다 하나씩, 사용자 질문이 끝나고 잠깐 뒤에 시작한다.
+/// 사용자 질문이 미리 설명보다 먼저다. 미리 설명은 프로필마다 둘까지, 사용자 질문이 끝나고 잠깐 뒤에 시작한다.
 #[derive(Clone, Default)]
 struct Gate(Arc<Mutex<(HashMap<String, Lane>, u64)>>);
 
@@ -114,7 +116,10 @@ impl Drop for GateTurn {
                 (gate.clone(), id.clone())
             }
             GateTurn::Auto(gate, id) => {
-                gate.0.lock().expect("gate").0.entry(id.clone()).or_default().auto_busy = false;
+                let mut st = gate.0.lock().expect("gate");
+                let lane = st.0.entry(id.clone()).or_default();
+                lane.auto_busy = lane.auto_busy.saturating_sub(1);
+                drop(st);
                 (gate.clone(), id.clone())
             }
         };
@@ -127,7 +132,7 @@ impl Gate {
         let mut st = self.0.lock().expect("gate");
         let lane = st.0.entry(id.to_string()).or_default();
         loop {
-            if lane.auto_busy || lane.manual > 0 || lane.waiters.is_empty() {
+            if lane.auto_busy >= AUTO_LANES || lane.manual > 0 || lane.waiters.is_empty() {
                 return;
             }
             if let Some(wait) = lane.last_manual.map(|at| (at + MANUAL_GRACE).saturating_duration_since(Instant::now())).filter(|w| !w.is_zero()) {
@@ -138,12 +143,11 @@ impl Gate {
                 });
                 return;
             }
-            lane.auto_busy = true;
+            lane.auto_busy += 1;
             let (_, grant) = lane.waiters.pop_front().expect("checked");
-            if grant.send(()).is_ok() {
-                return;
+            if grant.send(()).is_err() {
+                lane.auto_busy -= 1;
             }
-            lane.auto_busy = false;
         }
     }
 
@@ -481,6 +485,11 @@ impl<E: Explainer> Ask<E> {
         let from_session = if chosen.truthy() { JsValue::Null } else { models::session_model(&source.original, &provider).await.get("model").clone() };
         let model_source = if chosen.truthy() { "profile" } else if from_session.truthy() { "session" } else { "default" };
         let model = if chosen.truthy() { chosen } else { from_session };
+        let selector = model.get("selector");
+        // 언어가 바뀌면 키가 달라 새 스레드가 새 언어 프롬프트로 열린다. 카드의 스레드 id(저장 키)는 그대로다.
+        let key = format!("{}\n{session_id}\n{}\n{}\n{}", string_of(&input.profile_id), input.thread, if selector.is_nullish() { String::new() } else { string_of(selector) }, lang.tag());
+        // 준비하는 동안 생성기를 켜 둔다(1초 남짓). 못 띄우면 아래에서 물을 때 같은 오류를 만난다.
+        let _ = self.threads.warm(&key, &model, lang);
         // 0.x `sourceScope(id, provider.host, …)`: 다른 컴퓨터 세션은 `project:<peer>:<cwd>`, 이 컴퓨터는 `project:local:<cwd>`.
         let scope = learning::source_scope(&session_id, provider.strip_prefix('@'), &source.original);
         let thread = s(&input.thread);
@@ -496,9 +505,6 @@ impl<E: Explainer> Ask<E> {
         // 분야 판정 중에 들어온 바로잡기는 질문에 합쳐서 설명을 시작한다.
         let steers = job.steers();
         let early: String = steers.iter().map(|m| format!("\n(바로잡기) {m}")).collect();
-        let selector = model.get("selector");
-        // 언어가 바뀌면 키가 달라 새 스레드가 새 언어 프롬프트로 열린다. 카드의 스레드 id(저장 키)는 그대로다.
-        let key = format!("{}\n{session_id}\n{}\n{}\n{}", string_of(&input.profile_id), input.thread, if selector.is_nullish() { String::new() } else { string_of(selector) }, lang.tag());
         let (on_delta, on_restart) = (job.clone(), job.clone());
         let hooks = TurnHooks {
             on_delta: Box::new(move |text| on_delta.emit(object([("type", s("delta")), ("text", s(text))]))),

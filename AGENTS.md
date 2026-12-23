@@ -142,5 +142,6 @@
 - [0150 묻히지 않는 버튼 면, 호버 글자색 하나, 칸 머리 설명](docs/decisions/0150-visible-button-faces-one-hover-ink-and-pane-tips.md)
 - [0151 목록은 고른 카드와 한 몸으로 움직인다](docs/decisions/0151-list-moves-with-picked-card.md)
 - [0152 맥락을 찾아 답하고, 없는 말을 보태지 않고, 사전의 뜻을 지우지 않는다](docs/decisions/0152-context-first-explanations-and-steady-glossary.md)
+- [0153 omp 없이도 설명하고, 생성기를 미리 띄우기](docs/decisions/0153-explain-without-omp.md)
 - [0146 기본 색 테마 Docent-Purple, Tokyo Night 와 Gruvbox, 배치를 다시 하지 않는 접기, 화면째 내려오는 모바일 헤더](docs/decisions/0146-docent-purple-default-and-transform-only-fold.md)
 - [0145 겹친 드로어, 넓은 겹침 간격, 화면 움직임 끄기, 세션 칸 아래 버튼](docs/decisions/0145-stacked-drawers-wider-steps-and-motion-switch.md)

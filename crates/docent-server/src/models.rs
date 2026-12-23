@@ -9,8 +9,10 @@ use docent_core::js::{JsValue, parse, trim};
 use crate::catalog::run;
 use crate::error::{Error, Result};
 use crate::jv::{arr, is_str, object, s};
+use crate::tools;
 
 const CATALOG_TTL: Duration = Duration::from_secs(60);
+const SNAPSHOT_TTL: &str = "OMP_AUTH_BROKER_SNAPSHOT_TTL_MS";
 /// 같은 id 가 여러 공급자에 있을 때 세션 호스트별로 먼저 볼 공급자.
 const HOME_PROVIDERS: [(&str, &[&str]); 3] =
     [("claude", &["anthropic"]), ("codex", &["openai-codex", "openai"]), ("gemini", &["google", "google-gemini-cli", "google-antigravity"])];
@@ -32,6 +34,10 @@ pub fn omp_command<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> tokio::process::Com
         tokio::process::Command::new(&bin)
     };
     cmd.args(args);
+    // 로그인 정보를 다른 컴퓨터(auth broker)에서 받는 omp 는 받아 둔 사본을 1시간만 믿어, 그 컴퓨터가 꺼져 있으면 켜지지 못한다. 일주일로 늘린다(ADR 0153).
+    if std::env::var_os(SNAPSHOT_TTL).is_none() {
+        cmd.env(SNAPSHOT_TTL, "604800000");
+    }
     cmd
 }
 
@@ -54,11 +60,26 @@ fn nonempty(v: &JsValue) -> Option<String> {
 }
 
 /// `{models, source: "omp", billingNotice}`. 채팅 모델만, 같은 선택값은 처음 것만. 모양이 틀리거나 실행이 실패하면 502(원시 출력은 내보내지 않는다).
-/// 안내와 오류 글은 `lang`.
+/// 안내와 오류 글은 `lang`. omp 를 쓸 수 없으면 이 컴퓨터의 Claude Code 와 Codex 가 부를 수 있는 모델이고 `source` 는 `tools` 다.
 pub async fn model_catalog(lang: Lang) -> Result<JsValue> {
+    if tools::omp_ok() {
+        let out = omp_catalog(lang).await;
+        // 켜지지 않은 omp 만 도구로 대신한다. 읽은 목록이 이상한 것은 그대로 알린다.
+        if out.is_ok() || tools::omp_ok() {
+            return out;
+        }
+    }
+    Ok(object([("models", arr(tools::models().await)), ("source", s("tools")), ("billingNotice", s(t(lang, "server.models.tools_notice")))]))
+}
+
+async fn omp_catalog(lang: Lang) -> Result<JsValue> {
     let mut cmd = omp_command(&["models", "--json"]);
     cmd.env("TERM", "dumb");
-    let (status, stdout) = run(cmd, Duration::from_secs(30), 8 * 1024 * 1024).await.map_err(|_| catalog_error(lang))?;
+    let ran = run(cmd, Duration::from_secs(if tools::ready() { 10 } else { 30 }), 8 * 1024 * 1024).await;
+    if !ran.as_ref().is_ok_and(|(status, _)| status.success()) {
+        tools::omp_down();
+    }
+    let (status, stdout) = ran.map_err(|_| catalog_error(lang))?;
     if !status.success() {
         return Err(catalog_error(lang));
     }
@@ -95,9 +116,17 @@ fn models_of(catalog: &JsValue) -> Vec<JsValue> {
     catalog.get("models").as_array().cloned().unwrap_or_default()
 }
 
-/// 카탈로그의 정확한 선택값 목록.
-async fn selectors(lang: Lang) -> Result<Vec<String>> {
-    Ok(models_of(&model_catalog(lang).await?).iter().filter_map(|m| m.get("selector").as_str().map(|v| v.to_utf8_lossy())).collect())
+/// 선택값 하나를 지금 쓸 수 있는 모델로. 카탈로그에 있거나, 도구가 부를 수 있거나, omp 가 잠시 꺼져 확인할 수 없는 것만 받는다.
+fn choose(catalog: &JsValue, text: &str) -> Option<JsValue> {
+    if let Some(known) = models_of(catalog).into_iter().find(|m| is_str(m.get("selector"), text)) {
+        return Some(known);
+    }
+    let direct = tools::model_for(text);
+    if direct.truthy() {
+        return Some(tools::direct(direct));
+    }
+    let provider = text.split_once('/').map(|(provider, _)| provider)?;
+    (is_str(catalog.get("source"), "tools") && tools::omp_found()).then(|| object([("selector", s(text)), ("provider", s(provider)), ("name", s(text)), ("cost", JsValue::Null)]))
 }
 
 /// 카탈로그의 정확한 선택값 또는 null 만 받는다. 별칭이나 비슷한 이름은 받지 않는다. 찾은 모델(`{selector, provider, name, cost}`)이나 null.
@@ -109,9 +138,7 @@ pub async fn selected_model(selector: &JsValue, lang: Lang) -> Result<JsValue> {
     let Some(text) = text else {
         return Err(Error::new(400, t(lang, "server.models.selector")));
     };
-    models_of(&model_catalog(lang).await?)
-        .into_iter()
-        .find(|model| model.get("selector").as_str() == Some(text))
+    choose(&model_catalog(lang).await?, &text.to_utf8_lossy())
         .ok_or_else(|| Error::new(400, t(lang, "server.models.unknown")))
 }
 
@@ -133,8 +160,8 @@ pub async fn valid_model_scope(scope: &JsValue, lang: Lang) -> Result<JsValue> {
     if unique.is_empty() {
         return Ok(JsValue::Null);
     }
-    let known = selectors(lang).await?;
-    if unique.iter().any(|entry| !entry.as_str().is_some_and(|s| known.iter().any(|k| s.eq_str(k)))) {
+    let catalog = model_catalog(lang).await?;
+    if unique.iter().any(|entry| entry.as_str().is_none_or(|s| choose(&catalog, &s.to_utf8_lossy()).is_none())) {
         return Err(Error::new(400, t(lang, "server.models.scope_unknown")));
     }
     Ok(JsValue::Array(unique.into_iter().cloned().collect()))
@@ -196,6 +223,7 @@ pub fn match_session_model(raw: &str, models: &[JsValue], host: &str) -> JsValue
 
 /// 카탈로그 모델 목록(1분 기억). 읽지 못하면 지난 목록, 없으면 빈 목록.
 async fn catalog_models() -> Arc<Vec<JsValue>> {
+    // omp 를 쓸 수 없는 동안에는 도구가 직접 맞춘다(`session_model`). 여기에는 omp 의 목록만 남긴다.
     static CACHE: Mutex<Option<(Instant, Arc<Vec<JsValue>>)>> = Mutex::new(None);
     let cached = CACHE.lock().ok().and_then(|c| c.clone());
     if let Some((at, models)) = &cached
@@ -205,14 +233,14 @@ async fn catalog_models() -> Arc<Vec<JsValue>> {
     }
     // 목록만 쓰고 안내와 오류 글은 버리므로 언어는 상관없다.
     match model_catalog(Lang::Ko).await {
-        Ok(catalog) => {
+        Ok(catalog) if is_str(catalog.get("source"), "omp") => {
             let models = Arc::new(models_of(&catalog));
             if let Ok(mut c) = CACHE.lock() {
                 *c = Some((Instant::now(), models.clone()));
             }
             models
         }
-        Err(_) => cached.map(|(_, m)| m).unwrap_or_default(),
+        _ => cached.map(|(_, m)| m).unwrap_or_default(),
     }
 }
 
@@ -221,7 +249,8 @@ pub async fn session_model(transcript: &str, host: &str) -> JsValue {
     let Some(raw) = last_model_mark(transcript) else {
         return object([("raw", JsValue::Null), ("model", JsValue::Null)]);
     };
-    let model = match_session_model(&raw, &catalog_models().await, host);
+    let models = catalog_models().await;
+    let model = if tools::omp_ok() { match_session_model(&raw, &models, host) } else { tools::model_for(&raw) };
     object([("raw", s(&raw)), ("model", model)])
 }
 

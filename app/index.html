@@ -1029,9 +1029,8 @@
   #headerTools { display:contents }
   .chat-head .header-status { flex:0 1 auto; min-width:0; overflow:hidden }
   .resizer { position:absolute; top:0; right:0; bottom:0; width:8px; z-index:3; cursor:col-resize; touch-action:none }
-  /* 노란 표시선은 각 칸 경계선 위에 정확히 얹는다. 세션 목록은 1px 그림자선이고, 작업 내용 칸은 끄는 자리 안쪽 선이다. */
-  .resizer::after { content:""; position:absolute; top:0; bottom:0; right:calc(-1 * var(--divider-w, 2px)); width:var(--divider-w, 2px); background:transparent; transition:background .15s }
-  aside .resizer { --divider-w:1px }
+  /* 노란 표시선은 칸의 오른쪽 끝 안쪽에 둔다. 세션 칸과 작업 칸은 넘치는 것을 잘라, 칸 밖에 두면 보이지 않는다. */
+  .resizer::after { content:""; position:absolute; top:0; bottom:0; right:0; width:2px; background:transparent; transition:background .15s }
   .resizer:hover::after, .resizer:focus-visible::after, #workspace.resizing .resizer::after { background:var(--accent) }
   body.side-resizing { transition:none; cursor:col-resize; user-select:none }
   body.side-resizing #sideResizer::after { background:var(--accent) }

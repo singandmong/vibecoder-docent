@@ -5,7 +5,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
-use docent_core::evidence::{Prepared, Source, frames, is_ref_id, retain_evidence};
+use docent_core::evidence::{Prepared, Source, expand_refs, frames, is_ref_id, retain_evidence, shorten_refs};
 use docent_core::i18n::{Lang, answer_language_line};
 use docent_core::js::{JsValue, slice16, utf16_len};
 use docent_core::related::{PAST_HEADING, RELATED_HEADING};
@@ -241,6 +241,14 @@ impl<E: Explainer> Pool<E> {
         Ok(Ok(thread))
     }
 
+    /// 곧 물어볼 스레드의 대화를 미리 띄운다. 질문을 준비하는 동안 생성기가 켜진다. 자리가 없으면 아무것도 하지 않는다.
+    pub fn warm(&self, key: &str, model: &JsValue, lang: Lang) -> Result<()> {
+        if let Ok(thread) = self.take_thread(key, model, lang)? {
+            thread.data.lock().expect("thread").running = false;
+        }
+        Ok(())
+    }
+
     fn release(&self) {
         let mut st = self.st.lock().expect("pool");
         while let Some(waiter) = st.waiting.pop_front() {
@@ -326,7 +334,7 @@ impl<E: Explainer> Pool<E> {
         (q.register)(Some(Arc::new(move |message| {
             steering.conversation.steer(message);
         })));
-        let out = thread.conversation.ask(parts.join("\n\n"), q.thinking, q.hooks, q.signal).await;
+        let out = thread.conversation.ask(shorten_refs(&parts.join("\n\n")), q.thinking, q.hooks, q.signal).await;
         let out = match out {
             Ok(raw) => {
                 let mut data = thread.data.lock().expect("thread");
@@ -356,6 +364,7 @@ impl<E: Explainer> Pool<E> {
                     data.code_sent = true;
                 }
                 data.fresh = false;
+                let raw = expand_refs(&raw, q.prepared.sources.iter().chain(&data.sources).chain(&data.indexed).map(|s| s.id.as_str()));
                 Ok(Asked { raw, prepared: Prepared::new(data.sent.clone(), data.sources.clone()), indexed: data.indexed.clone() })
             }
             Err(e) => {
@@ -480,7 +489,9 @@ mod tests {
         assert!(message.starts_with(UPDATE_HEADING) && message.contains("A001") && message.contains("\n\n## 코드 맥락 (바꾼 파일의 지금 내용 일부, 데이터)\n\nC\n\n## 이번 질문"), "{message}");
         let update = format!("{UPDATE_HEADING}\n바꾼 파일\n- a.rs");
         let delta = message.split("\n\n## 전사 갱신 (앞서 보낸 전사 이후 새로 생기거나 바뀐 기록, 데이터)\n\n").nth(1).unwrap().split("\n\n## 코드 맥락").next().unwrap();
-        assert_eq!(*rooms.lock().unwrap(), [MAX_CHARS - utf16_len(delta) - utf16_len(&update)]);
+        let sources = prepare_evidence(&md, "s1").unwrap().sources;
+        let delta = expand_refs(delta, sources.iter().map(|s| s.id.as_str()));
+        assert_eq!(*rooms.lock().unwrap(), [MAX_CHARS - utf16_len(&delta) - utf16_len(&update)]);
     }
 
     #[tokio::test]
@@ -592,10 +603,11 @@ mod tests {
             let related = Related { past: vec!["- 12-01 09:00, \"옛 작업\": \"끝냈어요\"".into()], passages };
             pool.ask(Question { key: "k".into(), model: &model, prepared: &prepared, map: &map, auto: false, code: None, related, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang: Lang::Ko, signal: &signal, hooks, register: &|_| {} })
         };
-        *fake.reply.lock().unwrap() = format!("설명\n근거: [ref:{early}]");
+        // 모델은 짧은 표식을 받고 짧은 표식으로 답한다. 받은 답에서는 원래 id 로 돌아온다.
+        *fake.reply.lock().unwrap() = shorten_refs(&format!("설명\n근거: [ref:{early}]"));
         let asked = ask(vec![line.clone()]).await.unwrap();
-        assert!(fake.last().contains(&format!("{PAST_HEADING}\n\n- 12-01 09:00, \"옛 작업\"")) && fake.last().contains(&format!("{RELATED_HEADING}\n\n{line}\n\n## 이번 질문")), "{}", fake.last());
-        assert_eq!(extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed).citations.len(), 1);
+        assert!(fake.last().contains(&format!("{PAST_HEADING}\n\n- 12-01 09:00, \"옛 작업\"")) && fake.last().contains(&format!("{RELATED_HEADING}\n\n{}\n\n## 이번 질문", shorten_refs(&line))), "{}", fake.last());
+        assert_eq!(extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed).citations.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), [early.as_str()]);
         ask(vec![line, "- AI, 지난 세션 \"옛 작업\": \"새 조각\"".into()]).await.unwrap();
         assert!(!fake.last().contains(PAST_HEADING) && !fake.last().contains("A001 앞부분") && fake.last().contains("새 조각"), "{}", fake.last());
     }

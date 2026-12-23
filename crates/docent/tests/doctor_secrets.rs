@@ -22,6 +22,8 @@ fn doctor(health_body: &'static str) -> String {
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("OMP_BIN", e_common::omp_stub())
+        .env("CLAUDE_BIN", "")
+        .env("CODEX_BIN", "")
         .env("DOCENT_NO_KEYRING", "1")
         .env("DOCENT_HOME", home.path());
     e_common::keep_system_env(&mut cmd);

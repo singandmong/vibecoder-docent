@@ -67,6 +67,8 @@ impl Sandbox {
             .env("DOCENT_PORT", port.to_string())
             .env("DOCENT_INSTALL_DIR", self.bin_dir())
             .env("OMP_BIN", omp_stub())
+            .env("CLAUDE_BIN", "")
+            .env("CODEX_BIN", "")
             .env("DOCENT_TEST_SERVICE_FAKE", self.runner_log())
             .env("DOCENT_TEST_PLATFORM", platform)
             .current_dir(self.dir.path());

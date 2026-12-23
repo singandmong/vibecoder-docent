@@ -30,7 +30,7 @@ test("docent start keeps a server running apart from the command, its omp sessio
 	const port = await freePort();
 	const { DOCENT_PORT: _port, ...inherited } = process.env;
 	// omp 는 시작 확인(`omp --version`)만 거친다. 이 테스트는 모델을 부르지 않는다.
-	const env = { ...inherited, HOME: home, USERPROFILE: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PEERS: "", TYPESAFE_API_KEY: "", OMP_BIN: process.execPath };
+	const env = { ...inherited, HOME: home, USERPROFILE: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PEERS: "", TYPESAFE_API_KEY: "", OMP_BIN: process.execPath, CLAUDE_BIN: "", CODEX_BIN: "" };
 	t.after(async () => {
 		const running = await health(port);
 		if (Number.isInteger(running?.pid)) process.kill(running.pid);

@@ -8,6 +8,7 @@ use docent_core::i18n::{t, t_with, tn};
 use docent_core::js::{JsObject, JsValue, stringify_indent};
 use docent_server::models::omp_command;
 use docent_server::runner::{Explainer, Once, Runner};
+use docent_server::tools;
 
 use crate::cli::{lang, parse_options};
 use crate::server_process::{get_json, port_from};
@@ -41,6 +42,8 @@ enum Probe {
 struct Report {
     omp_version: Option<String>,
     chat_models: Option<usize>,
+    /// omp 가 없거나 쓸 수 없을 때 설명을 만들 도구(ADR 0153).
+    tools: Vec<tools::Tool>,
     server: Server,
     telegram: Option<Telegram>,
     probe: Option<Probe>,
@@ -63,13 +66,14 @@ async fn run_omp(args: &[&str], limit: Duration) -> Option<String> {
     (out.status.success() && out.stdout.len() <= 8 * 1024 * 1024).then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// 모델 한 번 호출로 omp 로그인과 기본 모델 연결을 확인한다. 도슨트와 같은 격리 실행 정책(`Runner`)을 쓴다.
+/// 모델 한 번 호출로 설명 도구의 로그인과 기본 모델 연결을 확인한다. 도슨트와 같은 격리 실행 정책(`Runner`)을 쓴다.
 async fn probe() -> Probe {
     let started = Instant::now();
     let result = async {
         let tmp = tempfile::Builder::new().prefix("docent-doctor-").tempdir().map_err(|e| e.to_string())?;
         let system = tmp.path().join("system.txt");
         std::fs::write(&system, "Reply with the single word OK.").map_err(|e| e.to_string())?;
+        tools::enable(tmp.path());
         let runner = Runner::new(tmp.path(), Duration::from_secs(90)).map_err(|e| e.to_string())?;
         let answer = runner.once(Once { lang: lang(), ..Once::new(&system.to_string_lossy(), "OK", &JsValue::Null) }).await.map_err(|e| e.message);
         runner.close().await;
@@ -142,17 +146,21 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
         let catalog = docent_core::js::parse(&text).ok()?;
         Some(catalog.get("models").as_array()?.iter().filter(|m| m.get("kind").as_str().is_some_and(|k| k.to_utf8_lossy() == "chat")).count())
     });
+    let tools = tools::found();
+    let omp_usable = chat_models.is_some_and(|n| n > 0);
     let server = server(port);
     let telegram = server.running.then(|| telegram(port));
     let (jev_server, secret_reason) = if server.running { secret_state(port) } else { (None, None) };
-    let probe = (want_probe && omp_version.is_some()).then(|| runtime.block_on(probe()));
+    let probe = (want_probe && (omp_version.is_some() || !tools.is_empty())).then(|| runtime.block_on(probe()));
     // ponytail: 폴더 권한 창 때문에 세션 목록이 멈추면 "권한 창 대기 중"으로 보고하는 자리(계획 §6). 서버가 그 상태를 알려 주는 필드는 아직 없다.
     let jev = std::env::var("TYPESAFE_API_KEY").is_ok_and(|key| !key.is_empty()) || jev_server == Some(true);
     let lang = lang();
     let mut next = vec![];
-    if omp_version.is_none() {
-        next.push(t(lang, "cli.doctor.next.install_omp").to_string());
-    } else if chat_models.is_none_or(|n| n == 0) {
+    if !tools.is_empty() || omp_usable {
+        // 설명을 만들 도구가 하나라도 있으면 할 일이 없다.
+    } else if omp_version.is_none() {
+        next.push(t(lang, "cli.no_tool").to_string());
+    } else {
         next.push(t(lang, "cli.doctor.next.models").to_string());
     }
     if matches!(probe, Some(Probe::Failed(_))) {
@@ -181,11 +189,11 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
             next.push(t(lang, "cli.doctor.next.bot_unpaired").to_string());
         }
     }
-    let ok = omp_version.is_some() && chat_models.is_some_and(|n| n > 0) && probe.as_ref().is_none_or(|p| matches!(p, Probe::Ok(_)));
+    let ok = (omp_usable || !tools.is_empty()) && probe.as_ref().is_none_or(|p| matches!(p, Probe::Ok(_)));
     if secret_reason.is_some() {
         next.push(t(lang, "cli.doctor.next.secret_store").to_string());
     }
-    Ok(Report { omp_version, chat_models, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
+    Ok(Report { omp_version, chat_models, tools, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
 }
 
 fn null_or(text: &Option<String>) -> JsValue {
@@ -225,6 +233,7 @@ impl Report {
                     ("chatModels", self.chat_models.map_or(JsValue::Null, |n| JsValue::Number(n as f64))),
                 ]),
             ),
+            ("tools", JsValue::Array(self.tools.iter().map(|tool| JsValue::str(tool.name())).collect())),
             ("server", JsValue::Object(server)),
             ("telegram", telegram),
             ("probe", probe),
@@ -238,14 +247,20 @@ impl Report {
     fn format(&self) -> String {
         let lang = lang();
         let mark = |ok: bool| if ok { "[ok]" } else { "[!!]" };
+        // 다른 도구가 있으면 omp 는 없어도 된다.
+        let omp_mark = |ok: bool| if ok || self.tools.is_empty() { mark(ok) } else { "[--]" };
         let omp_version = self.omp_version.as_deref().map_or(t(lang, "cli.doctor.not_found"), |v| v.trim().split('\n').next().unwrap_or(""));
         let models = self.chat_models.filter(|n| *n > 0);
         let count = models.map_or_else(|| t(lang, "cli.doctor.unknown").to_string(), |n| tn(lang, "cli.doctor.count", n as u64, &[]));
         let mut lines = vec![
             t_with(lang, "cli.doctor.title", &[("version", docent_core::RELEASE)]),
-            format!("{} omp {omp_version}", mark(self.omp_version.is_some())),
-            format!("{} {}", mark(models.is_some()), t_with(lang, "cli.doctor.models", &[("count", &count)])),
+            format!("{} omp {omp_version}", omp_mark(self.omp_version.is_some())),
+            format!("{} {}", omp_mark(models.is_some()), t_with(lang, "cli.doctor.models", &[("count", &count)])),
         ];
+        if !self.tools.is_empty() {
+            let names = self.tools.iter().map(|tool| tool.name()).collect::<Vec<_>>().join(", ");
+            lines.push(format!("[ok] {}", t_with(lang, "cli.doctor.tools", &[("tools", &names)])));
+        }
         lines.push(match &self.probe {
             Some(Probe::Ok(ms)) => t_with(lang, "cli.doctor.probe_ok", &[("seconds", &((*ms as f64 / 100.0).round() / 10.0).to_string())]),
             Some(Probe::Failed(_)) => t(lang, "cli.doctor.probe_failed").to_string(),

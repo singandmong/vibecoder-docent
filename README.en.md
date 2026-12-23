@@ -27,7 +27,7 @@ You can. For one quick question, that is faster. Docent is different in these wa
 - You can see the work of several AIs in one place.
 - Hard words are kept in the **Vibe coding dictionary**, so you can look them up again.
 
-Docent runs on your own computer. It writes explanations with omp, a program on your computer that talks to AI models.
+Docent runs on your own computer. It writes explanations with an AI tool already on your computer: omp, Claude Code, or Codex.
 
 [Screens](#screens) | [Install](#install) | [Other computers](#viewing-sessions-on-other-computers) | [Data and privacy](#data-and-privacy) | [Development](#development)
 
@@ -40,8 +40,8 @@ It picks only the AI's questions, work results, and plans out of a session (the 
 ## Requirements
 
 - macOS, Linux (x86_64, arm64), Windows (x86_64). Node.js is not needed.
-- [omp](https://omp.sh) installed and signed in. The Docent calls your local omp to classify learning context and write explanations.
-- Sessions from Claude Code, Codex CLI, Antigravity (IDE and the `agy` CLI), Gemini CLI, and pi are optional. Any readable session shows up in the list next to omp sessions. Antigravity is read through Node's built-in SQLite (`node:sqlite`), and old conversations without a body file appear in the list only (ADR 0086). The explaining model is chosen in settings from the providers you are signed in to in omp (Anthropic, OpenAI Codex, GLM (zai), and others).
+- One AI tool to write explanations: [omp](https://omp.sh), Claude Code, or Codex, installed and signed in. The Docent uses omp first, and falls back to Claude Code or Codex when omp is missing or does not start (ADR 0153).
+- Sessions from Claude Code, Codex CLI, Antigravity (IDE and the `agy` CLI), Gemini CLI, and pi are optional. Any readable session shows up in the list next to omp sessions. Antigravity is read through Node's built-in SQLite (`node:sqlite`), and old conversations without a body file appear in the list only (ADR 0086). You choose the explaining model in settings: with omp, from the providers you are signed in to there (Anthropic, OpenAI Codex, GLM (zai), and others); otherwise from Claude Code and Codex models.
 - Automatic picking of new questions, results, and plans uses Jev when the optional `TYPESAFE_API_KEY` is set. Without a key, the Docent shows questions sent through the question tool and the last answer the AI leaves at the end of each turn as result cards (ADR 0087), and manual questions keep working.
 
 ## Install
@@ -50,13 +50,13 @@ The install guides stay in Korean.
 
 ### Let your agent do it
 
-Send one line to the coding agent you already use (Claude Code, Codex CLI, omp, and so on) and it checks your setup, installs, and asks only for what it needs. The only thing you do yourself is sign in to omp (ADR 0041, 0042).
+Send one line to the coding agent you already use (Claude Code, Codex CLI, omp, and so on) and it checks your setup, installs, and asks only for what it needs. The only thing you do yourself is sign in to your AI tool (ADR 0041, 0042).
 
 ```text
 Read https://github.com/singandmong/vibecoder-docent/blob/main/INSTALL-AGENT.md and install Vibecoder Docent for me
 ```
 
-The agent guide is [INSTALL-AGENT.md](INSTALL-AGENT.md). Check the install any time with `docent doctor`. Add `--probe` to call a model once and confirm the omp sign-in, and `--json` for machine-readable output (ADR 0041).
+The agent guide is [INSTALL-AGENT.md](INSTALL-AGENT.md). Check the install any time with `docent doctor`. Add `--probe` to call a model once and confirm the sign-in, and `--json` for machine-readable output (ADR 0041).
 
 ### Install yourself
 
@@ -233,7 +233,7 @@ Typing `docent herdr` in a terminal opens the Docent terminal right in that pane
 
 Works on macOS 14.5 and later. Every release uploads `Vibecoder-Docent-<version>-macos-universal.dmg` (Apple Silicon and Intel) to GitHub Releases. Download it, open it, and move `Vibecoder Docent.app` into the Applications folder.
 
-The app is a Tauri window (system WebView) that connects to the Docent server on the same computer (`127.0.0.1:4747`). If there is no server, it registers and starts a login service using the `docent` inside the app. Quitting the app leaves the server running. Node.js is not needed, and **installing and signing in to omp is still required**.
+The app is a Tauri window (system WebView) that connects to the Docent server on the same computer (`127.0.0.1:4747`). If there is no server, it registers and starts a login service using the `docent` inside the app. Quitting the app leaves the server running. Node.js is not needed, and **one AI tool (omp, Claude Code, or Codex) must be installed and signed in**.
 
 Later updates use **Check for Updates…** in the app menu. The downloaded DMG is installed only after its sha256, code signature, bundle identifier, and version are checked; the app quits, swaps itself, and reopens. If the folder holding the app is not writable, nothing is replaced and the release page is shown. The install log is kept at `~/Library/Logs/Vibecoder Docent/update.log`. The 0.x app has no feature to pick this DMG, so download the DMG once from the release page and replace it by hand (ADR 0072, 0073, 0081, 0089).
 
@@ -273,9 +273,9 @@ open "dist/Vibecoder Docent.app"
 
 ![Vibe coding dictionary, collecting key terms from made-up Q&A](docs/assets/screenshot-review.png)
 
-The feature that prepares easy explanations of important new events in advance (pre-explanation) is off for new installs and newly created profiles. Turn it on with "Explain new key items automatically" in the web settings or "Pre-explanation on" in the terminal `$` settings. Profiles you already used keep their on or off setting (ADR 0063). While on, once you open a session the Docent watches it for 12 hours and prepares even if you close the tab. It runs one at a time per profile, at most 5 every 10 minutes, and questions you ask directly come first. Model calls cost time and money, and earlier events are not pre-explained. The omp the Docent calls does not use your memory or extension settings. The input and output prices shown are reference values from the omp catalog, not actual charges.
+The feature that prepares easy explanations of important new events in advance (pre-explanation) is off for new installs and newly created profiles. Turn it on with "Explain new key items automatically" in the web settings or "Pre-explanation on" in the terminal `$` settings. Profiles you already used keep their on or off setting (ADR 0063). While on, once you open a session the Docent watches it for 12 hours and prepares even if you close the tab. It runs up to two at a time per profile, at most 5 every 10 minutes, and questions you ask directly come first. Model calls cost time and money, and earlier events are not pre-explained. The omp the Docent calls does not use your memory or extension settings. The input and output prices shown are reference values from the omp catalog, not actual charges.
 
-The Docent model is chosen per profile. **The default is "the session's model".** If you pick no model, explanation and learning classification use the model the explained session last used (the model noted in the work record: omp, Claude Code, Codex). If the record has no model or it does not match exactly one model in the omp catalog, the omp default model explains, and the answer's meta line and the settings screen say so. A model you pick takes priority over the session's model, and if it fails to run, no other model is substituted. The model of the original work session is never changed, and this applies only to new explanation requests (ADR 0016, 0069).
+The Docent model is chosen per profile. **The default is "the session's model".** If you pick no model, explanation and learning classification use the model the explained session last used (the model noted in the work record: omp, Claude Code, Codex). If the record has no model or it does not match exactly one available model, the default model explains, and the answer's meta line and the settings screen say so. A model you pick takes priority over the session's model, and if it fails to run, no other model is substituted. The model of the original work session is never changed, and this applies only to new explanation requests (ADR 0016, 0069).
 
 The **model scope** is a per-profile range of candidates to choose from. Once you set a scope, the model picker (the Docent tab in web settings, the terminal `$` settings) shows only the models in the scope and the one currently chosen. Set the scope in the terminal: choose "Set scope" in `$`, add models with Enter, and choose "Save scope" at the top. "Model scope" in the web Docent tab only lists the available models, and offers "Clear scope" when a scope is saved. Clearing the scope, or saving an empty one, shows all models. A scope only narrows the candidate list and does not change the model used for explanations.
 
@@ -301,7 +301,7 @@ docent --peer laptop=http://my-laptop.tailxxxx.ts.net:4747
 {"peers":{"laptop":"http://my-laptop.tailxxxx.ts.net:4747"}}
 ```
 
-On the computer that shows its sessions, you can also set `{"host":"tailscale"}`. Turning on **Open from other devices** in the web app settings opens and closes the same listener without restarting the server, and the on or off state is saved as `tailscale` in config.json. It reads the remote session's transcript and live events and builds the answer with **your computer's omp**. Remote Q&A records are not merged automatically because there is no way to confirm the profile is the same person. It is safer to keep both Docent versions the same.
+On the computer that shows its sessions, you can also set `{"host":"tailscale"}`. Turning on **Open from other devices** in the web app settings opens and closes the same listener without restarting the server, and the on or off state is saved as `tailscale` in config.json. It reads the remote session's transcript and live events and builds the answer with **your computer's AI tool**. Remote Q&A records are not merged automatically because there is no way to confirm the profile is the same person. It is safer to keep both Docent versions the same.
 
 The **Session info** of another computer's session shows an "SSH" line (for example `ssh book`). It looks in your computer's `~/.ssh/config` for a `Host` alias pointing at the same computer as that peer address. Addresses count as the same computer when the names match or they resolve to the same IP. Only the alias name is shown, not the user name, key, or port. If no alias matches or ssh is missing, the line is absent, and the result is remembered for 10 minutes (ADR 0067).
 
@@ -348,7 +348,7 @@ Plain text you send is a question about the followed session, and replying to a 
 - Card summaries, questions, and answers go to Telegram servers only when you turn on the Telegram bot (`DOCENT_TELEGRAM_TOKEN`). The token is taken only from an environment variable and is never written to a file.
 - The computer opens an outbound connection to the relay server only when you turn on Phone connection. The relay forwards encrypted content without reading or storing it, and sees only connection metadata such as addresses and times.
 - The app listens only on `127.0.0.1` by default. **There is no authentication**, so use `--host tailscale` only on a trusted private network and never expose it with Tailscale Funnel or similar. Viewing a remote session passes the transcript contents between the two computers.
-- `DOCENT_HOME` changes the Docent data folder. `DOCENT_PORT`, `DOCENT_HOST`, and `DOCENT_PEERS` set the port, host, and peers, and `OMP_BIN` sets the omp executable. If `OMP_BIN` is a `.js`, `.mjs`, or `.cjs` file, it runs with the Node in use (the JS entry point of an npm-installed omp, ADR 0062). `TYPESAFE_API_KEY` is an optional environment variable for Jev judgments. Never write secrets in a config file.
+- `DOCENT_HOME` changes the Docent data folder. `DOCENT_PORT`, `DOCENT_HOST`, and `DOCENT_PEERS` set the port, host, and peers, and `OMP_BIN`, `CLAUDE_BIN`, and `CODEX_BIN` set each tool's executable. If `OMP_BIN` is a `.js`, `.mjs`, or `.cjs` file, it runs with the Node in use (the JS entry point of an npm-installed omp, ADR 0062). `TYPESAFE_API_KEY` is an optional environment variable for Jev judgments. Never write secrets in a config file.
 - Do not edit the same data folder from several servers at once. Choosing a profile in this app is not access control, and there is no authentication feature for exposing it externally.
 
 For the security model and how to report a vulnerability, see [SECURITY.md](SECURITY.md).

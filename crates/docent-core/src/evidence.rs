@@ -77,6 +77,46 @@ pub fn is_ref_id(id: &str) -> bool {
     id.strip_prefix("s_").is_some_and(|h| is_hex(h, 40))
 }
 
+/// 모델에게 보이는 표식의 자릿수. 40자리를 그대로 주면 답마다 수백 자를 표식 쓰는 데 쓴다(ADR 0153).
+const SHORT: usize = 8;
+
+/// `[ref:s_<40자>]` 를 모델에게 줄 짧은 `[ref:<8자>]` 로.
+pub fn shorten_refs(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("[ref:s_") {
+        let hash = at + "[ref:s_".len();
+        out.push_str(&rest[..at]);
+        if rest.get(hash..hash + 40).is_some_and(|h| is_hex(h, 40)) && rest[hash + 40..].starts_with(']') {
+            out.push_str("[ref:");
+            out.push_str(&rest[hash..hash + SHORT]);
+            rest = &rest[hash + 40..];
+        } else {
+            out.push_str(&rest[at..hash]);
+            rest = &rest[hash..];
+        }
+    }
+    out + rest
+}
+
+/// 답의 짧은 표식을 `ids` 의 원래 id 로 되돌린다. 맞는 것이 없거나 둘 이상이면 그대로 두어 근거로 받지 않는다.
+pub fn expand_refs<'a>(raw: &str, ids: impl Iterator<Item = &'a str> + Clone) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while let Some(at) = rest.find("[ref:") {
+        let start = at + "[ref:".len();
+        out.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let Some(short) = rest.get(..SHORT).filter(|h| is_hex(h, SHORT) && rest[SHORT..].starts_with(']')) else { continue };
+        let mut found = ids.clone().filter(|id| id.strip_prefix("s_").is_some_and(|hash| hash.starts_with(short)));
+        if let Some(id) = found.next().filter(|id| found.all(|other| other == *id)) {
+            out.push_str(id);
+            rest = &rest[SHORT..];
+        }
+    }
+    out + rest
+}
+
 /// `transcript-source.mjs` 의 `sourceWriter` 한 개: 전사/에이전트 하나당 하나.
 pub struct SourceWriter {
     namespace: String,
@@ -795,4 +835,19 @@ pub fn resolve_evidence_in(md: &str, session_id: &str, reference: &str, lang: La
 /// UTF-16 단위 위치(골든이 `start`, `end` 를 이 단위로 가진다).
 pub fn utf16_offset(md: &str, byte: usize) -> usize {
     utf16_len(&md[..byte])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn short_refs_go_out_and_come_back() {
+        let (a, b, c) = (format!("s_{}", "a1".repeat(20)), format!("s_b2b2b2b2{}", "c".repeat(32)), format!("s_b2b2b2b2{}", "d".repeat(32)));
+        assert_eq!(shorten_refs(&format!("가 [ref:{a}]\n[ref:{b}] [ref:s_짧음]")), "가 [ref:a1a1a1a1]\n[ref:b2b2b2b2] [ref:s_짧음]");
+        let ids = [a.as_str(), &a, &b, &c];
+        let back = expand_refs("근거: [ref:a1a1a1a1] [ref:b2b2b2b2] [ref:00000000] [ref:가", ids.into_iter());
+        assert_eq!(back, format!("근거: [ref:{a}] [ref:b2b2b2b2] [ref:00000000] [ref:가"), "겹치거나 없는 표식은 그대로");
+        assert_eq!(expand_refs(&format!("근거: [ref:{b}]"), ids.into_iter()), format!("근거: [ref:{b}]"), "긴 표식은 그대로");
+    }
 }

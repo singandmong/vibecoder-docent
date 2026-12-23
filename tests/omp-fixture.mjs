@@ -152,7 +152,7 @@ if (args[0] === '--version') {
 		await new Promise((resolve) => reservation.close(resolve));
 		address = `http://127.0.0.1:${port}`;
 		const serve = docentCommand(["serve"]);
-		server = spawn(serve.command, serve.args, { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: stateHome, DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", DOCENT_TELEGRAM_TOKEN: "", DOCENT_TELEGRAM_API: "", OMP_BIN: executable, ...options.env }, stdio: ["ignore", "pipe", "pipe"] });
+		server = spawn(serve.command, serve.args, { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: stateHome, DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", DOCENT_TELEGRAM_TOKEN: "", DOCENT_TELEGRAM_API: "", OMP_BIN: executable, CLAUDE_BIN: "", CODEX_BIN: "", ...options.env }, stdio: ["ignore", "pipe", "pipe"] });
 		output = "";
 		let startupError;
 		server.on("error", (error) => { startupError = error; });

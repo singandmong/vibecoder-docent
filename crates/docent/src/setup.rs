@@ -8,6 +8,8 @@ use std::time::Duration;
 use docent_core::i18n::{t, t_with};
 use docent_server::settings::{os_home, process_env};
 
+use docent_server::tools;
+
 use crate::cli::{lang, omp_missing, parse_options};
 use crate::install_omp;
 use crate::server_process::{port_from, server_at, start_server, wait_started};
@@ -50,7 +52,9 @@ pub fn run(args: &[String]) -> ExitCode {
         failed = true;
     }
 
-    println!("{}", t(lang(), if omp_missing() { "cli.setup.omp_missing" } else { "cli.setup.omp_found" }));
+    let no_omp = omp_missing();
+    let other = tools::found().iter().map(|tool| tool.name()).collect::<Vec<_>>().join(", ");
+    println!("{}", if !no_omp { t(lang(), "cli.setup.omp_found").to_string() } else if other.is_empty() { t(lang(), "cli.setup.no_tool").to_string() } else { t_with(lang(), "cli.setup.tool_found", &[("tools", &other)]) });
     println!("{}", t_with(lang(), "cli.setup.port", &[("port", &port.to_string())]));
 
     // 이 컴퓨터 이름(ADR 0103). 다른 컴퓨터와 텔레그램이 이 이름으로 세션의 기기를 보인다. Enter 는 지금 이름 그대로.
@@ -58,7 +62,7 @@ pub fn run(args: &[String]) -> ExitCode {
         failed |= !name_machine();
     }
 
-    if want(None, true, t(lang(), "cli.setup.ask_omp")) {
+    if !no_omp && want(None, true, t(lang(), "cli.setup.ask_omp")) {
         match install_omp::install_user() {
             Ok(text) => println!("{text}"),
             Err(message) => {

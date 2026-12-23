@@ -73,7 +73,7 @@ command -v docent       # 예전 npm 설치(0.x)가 PATH 앞에 있는지 (Windo
 
 1단계 결과에 따라 해당하는 것만 묻는다.
 
-**omp가 없을 때: "omp를 설치할까요?"**
+**omp, Claude Code, Codex 가 모두 없을 때만: "omp를 설치할까요?"** (하나라도 있으면 묻지 않는다. 도슨트는 그 도구로 설명한다)
 - 설치하기 (추천): https://omp.sh 의 공식 설치 방법을 읽고 그대로 실행한다. 설치 명령을 추측하지 않는다.
 - 직접 설치: 사용자가 설치하고 알려 준다.
 
@@ -135,6 +135,7 @@ docent doctor
 | 값 | 뜻 |
 |---|---|
 | `omp.found`, `omp.chatModels` | omp가 있고 모델 목록을 읽을 수 있는지 |
+| `tools` | omp 없이 설명할 수 있는 도구(Claude Code, Codex). 하나라도 있으면 omp가 없어도 된다 |
 | `server.running`, `server.version`, `server.sessions` | 서버가 켜져 있는지, 버전, 제공자별 세션 수 |
 | `probe.ok` | `--probe`일 때 모델을 실제로 한 번 불렀는지 |
 | `next` | 남은 할 일 |
@@ -176,7 +177,7 @@ docent doctor --probe
 | 증상 | 확인할 것 |
 |---|---|
 | `docent: command not found` | 설치 폴더(`~/.local/bin`, Windows는 `%LOCALAPPDATA%\Programs\docent`)가 PATH에 있는지. 셸을 새로 열었는지 |
-| `omp 를 찾을 수 없어요` | `omp --version`. 다른 셸에서 PATH가 다르면 `OMP_BIN`에 omp 실행 파일 경로 지정 |
+| `설명을 만들 AI 도구를 찾지 못했어요` | `omp`, `claude`, `codex` 중 하나가 설치돼 있는지. PATH가 다르면 `OMP_BIN`, `CLAUDE_BIN`, `CODEX_BIN`에 실행 파일 경로 지정 |
 | 서버가 바로 꺼짐, `EADDRINUSE` | 포트를 다른 프로그램이 쓰는 중. `docent start --port 4848`로 켜고 `docent doctor --port 4848`로 점검 |
 | 세션이 0개 | omp, Claude Code, Codex, Gemini CLI, pi 중 하나로 작업을 한 번 시작한 뒤 다시 확인 |
 | 모델 호출 실패 | `omp`를 실행해 로그인 상태와 기본 모델 확인. 도슨트 설정에서 다른 모델을 고를 수 있음 |

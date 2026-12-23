@@ -3,6 +3,7 @@ use std::process::{ExitCode, Stdio};
 use std::sync::LazyLock;
 
 use docent_core::i18n::{Lang, t, t_with};
+use docent_server::tools;
 use docent_server::settings::{docent_home, home_language, process_env};
 
 use crate::server_process::{port_from, server_at};
@@ -106,9 +107,9 @@ pub fn bare(args: &[String]) -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
-    if omp_missing() {
-        eprintln!("docent: {}", t(lang(), "cli.omp_missing"));
-        return ExitCode::FAILURE;
+    if tools::found().is_empty() && omp_missing() {
+        // 세션과 저장된 문답은 도구 없이도 볼 수 있다. 앱이 띄운 서버가 여기서 끝나면 앱에는 이유 없는 오류만 남는다.
+        eprintln!("docent: {}", t(lang(), "cli.no_tool"));
     }
     // SAFETY: 위와 같다(omp 확인용 실행기는 이미 버렸다).
     unsafe {

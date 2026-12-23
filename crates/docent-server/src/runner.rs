@@ -1,12 +1,12 @@
 //! omp 실행 정책(`app/runner.mjs`, ADR 0028). 호출자는 시스템 프롬프트·입력·모델·중단 신호만 넘긴다.
 //! 사용자 전역 설정(기억 recall/retain, 확장·스킬·규칙 탐색, auto thinking)은 docent 호출에 적용하지 않는다.
-//! `Explainer` 는 설명 생성기의 경계다(계획 §10). 지금은 omp 프로세스(`Runner`) 하나다.
+//! `Explainer` 는 설명 생성기의 경계다(계획 §10). omp 프로세스를 먼저 쓰고, 없거나 켜지지 않으면 `tools` 의 도구로 간다(ADR 0153).
 use std::collections::HashMap;
 use std::path::Path;
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsObject, JsValue, parse, stringify, trim};
@@ -16,11 +16,14 @@ use tokio::sync::{mpsc, oneshot, watch};
 use crate::error::{Error, Result};
 use crate::jv::{is_str, s, string_of, string_or_empty};
 use crate::models::omp_command;
+use crate::tools::{self, Chat, Tool};
 
 const ISOLATION: &str = "memory:\n  backend: off\nautolearn:\n  enabled: false\n";
 const ISOLATION_FLAGS: [&str; 6] = ["--no-session", "--no-title", "--no-extensions", "--no-skills", "--no-rules", "--no-lsp"];
 const KILL_AFTER: Duration = Duration::from_secs(2);
 const ABORT_GRACE: Duration = Duration::from_secs(3);
+/// 대신할 도구가 있을 때 omp 가 켜지기를 기다리는 시간. 보통 1초 남짓이다.
+const OMP_READY: Duration = Duration::from_secs(8);
 
 // 설명 생성기 실패 글은 답 자리에 그대로 나오므로 그 질문의 언어로 만든다(원시 실행 로그는 저장하지 않는다는 안내가 붙는다).
 fn failed(detail: &str, lang: Lang) -> Error {
@@ -31,10 +34,17 @@ fn empty_answer(lang: Lang) -> Error {
     Error::new(502, t(lang, "server.runner.empty"))
 }
 
+/// 띄우지 못했다. 실행 파일이 없으면 무엇을 깔면 되는지 말한다.
+fn spawn_error(e: &std::io::Error, lang: Lang) -> Error {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        return Error::new(502, t(lang, "server.runner.no_tool"));
+    }
+    failed(spawn_code(e, lang), lang)
+}
+
 /// `child.on("error")` 의 `error.code`.
 fn spawn_code(e: &std::io::Error, lang: Lang) -> &'static str {
     match e.kind() {
-        std::io::ErrorKind::NotFound => "ENOENT",
         std::io::ErrorKind::PermissionDenied => "EACCES",
         _ => t(lang, "server.runner.spawn_error"),
     }
@@ -141,12 +151,24 @@ enum Sig {
 }
 
 /// 띄운 프로세스 하나. 기다리는 일꾼이 `Child` 를 쥐고, 신호와 종료 코드는 채널로 오간다.
-struct Proc {
-    stdin: tokio::process::ChildStdin,
-    stdout: tokio::process::ChildStdout,
-    kill: mpsc::UnboundedSender<Sig>,
+pub(crate) struct Proc {
+    pub(crate) stdin: tokio::process::ChildStdin,
+    pub(crate) stdout: tokio::process::ChildStdout,
+    pub(crate) kill: Kill,
     /// 끝나면 `Some(code)`. 신호로 끝났으면 code 는 None.
     exit: watch::Receiver<Option<Option<i32>>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Kill(mpsc::UnboundedSender<Sig>);
+
+impl Kill {
+    fn send(&self, sig: Sig) {
+        let _ = self.0.send(sig);
+    }
+    pub(crate) fn stop(&self) {
+        self.send(Sig::Term);
+    }
 }
 
 async fn exit_code(mut exit: watch::Receiver<Option<Option<i32>>>) -> Option<i32> {
@@ -163,7 +185,7 @@ fn model_flags(model: &JsValue) -> Vec<String> {
 struct Inner {
     base: Vec<String>,
     timeout: Duration,
-    children: Mutex<HashMap<u64, (mpsc::UnboundedSender<Sig>, watch::Receiver<Option<Option<i32>>>)>>,
+    children: Mutex<HashMap<u64, (Kill, watch::Receiver<Option<Option<i32>>>)>>,
     next: AtomicU64,
     closed: AtomicBool,
 }
@@ -182,18 +204,30 @@ impl Runner {
         Ok(Self(Arc::new(Inner { base, timeout, children: Mutex::default(), next: AtomicU64::new(0), closed: AtomicBool::new(false) })))
     }
 
+    pub(crate) fn timeout(&self) -> Duration {
+        self.0.timeout
+    }
+
+    pub(crate) fn timed_out(&self, lang: Lang) -> Error {
+        failed(t(lang, "server.runner.timeout"), lang)
+    }
+
     fn launch(&self, args: &[String], lang: Lang) -> Result<Proc> {
+        self.spawn(omp_command(args), lang)
+    }
+
+    pub(crate) fn spawn(&self, mut cmd: tokio::process::Command, lang: Lang) -> Result<Proc> {
         // 닫기 확인, 띄우기, 등록을 자식 목록 잠금 안에서 한다. 닫는 쪽이 목록을 본 뒤에 새 자식이 끼어들지 않는다.
         let mut children = self.0.children.lock().expect("children");
         if self.0.closed.load(Ordering::SeqCst) {
             return Err(Error::cancelled());
         }
-        let mut cmd = omp_command(args);
-        // 설명 대화에는 read 도구가 있다. 봇 토큰은 omp 자식에게 넘기지 않는다.
+        // 설명 대화에는 read 도구가 있다. 봇 토큰은 자식에게 넘기지 않는다.
         cmd.env("TERM", "dumb").env_remove("DOCENT_TELEGRAM_TOKEN").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
-        let mut child = cmd.spawn().map_err(|e| failed(spawn_code(&e, lang), lang))?;
+        let mut child = cmd.spawn().map_err(|e| spawn_error(&e, lang))?;
         let (stdin, stdout) = (child.stdin.take().expect("piped stdin"), child.stdout.take().expect("piped stdout"));
         let (kill, mut kill_rx) = mpsc::unbounded_channel();
+        let kill = Kill(kill);
         let (exit_tx, exit) = watch::channel(None);
         let id = self.0.next.fetch_add(1, Ordering::SeqCst);
         children.insert(id, (kill.clone(), exit.clone()));
@@ -226,9 +260,9 @@ impl Runner {
             .into_iter()
             .map(|(kill, exit)| {
                 tokio::spawn(async move {
-                    let _ = kill.send(Sig::Term);
+                    kill.stop();
                     if tokio::time::timeout(KILL_AFTER, exit_code(exit.clone())).await.is_err() {
-                        let _ = kill.send(Sig::Kill);
+                        kill.send(Sig::Kill);
                         exit_code(exit).await;
                     }
                 })
@@ -247,6 +281,11 @@ fn send_signal(child: &mut tokio::process::Child, sig: Sig) {
         unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
         return;
     }
+    // Windows 의 npm 도구는 `.cmd` 아래에서 돈다. 껍데기만 끝내면 모델 호출이 남으므로 자식까지 끝낸다.
+    #[cfg(windows)]
+    if let Some(pid) = child.id() {
+        let _ = std::process::Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
     let _ = sig;
     let _ = child.start_kill();
 }
@@ -260,10 +299,8 @@ fn print_output(stdout: &[u8]) -> String {
     trim(&lines.join("\n")).to_string()
 }
 
-impl Explainer for Runner {
-    type Dialog = Conversation;
-
-    async fn once(&self, call: Once<'_>) -> Result<String> {
+impl Runner {
+    async fn once_omp(&self, call: &Once<'_>) -> Result<String> {
         let never = Signal::never();
         let signal = call.signal.unwrap_or(&never);
         if signal.aborted() {
@@ -294,17 +331,17 @@ impl Explainer for Runner {
                 None => Err(failed(t(call.lang, "server.runner.aborted"), call.lang)),
             },
             () = tokio::time::sleep(self.0.timeout) => {
-                let _ = kill.send(Sig::Term);
-                Err(failed(t(call.lang, "server.runner.timeout"), call.lang))
+                kill.stop();
+                Err(self.timed_out(call.lang))
             }
             () = signal.wait() => {
-                let _ = kill.send(Sig::Term);
+                kill.stop();
                 Err(Error::cancelled())
             }
         }
     }
 
-    fn conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Conversation> {
+    fn omp_conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Conversation> {
         let mut args: Vec<String> = vec!["--mode".into(), "rpc".into()];
         args.extend(self.0.base.iter().cloned());
         args.extend(["--tools", "read", "--system-prompt", system].map(String::from));
@@ -313,6 +350,132 @@ impl Explainer for Runner {
             Ok(proc) => Ok(Conversation::start(proc, self.0.timeout, lang)),
             Err(e) if e.cancelled => Err(e),
             Err(e) => Ok(Conversation::dead(e, self.0.timeout, lang)),
+        }
+    }
+}
+
+impl Explainer for Runner {
+    type Dialog = Talk;
+
+    async fn once(&self, call: Once<'_>) -> Result<String> {
+        let started = Instant::now();
+        // 대신할 도구가 없으면 omp 의 결과를 그대로 돌려준다.
+        let Some(tool) = tools::pick(call.model) else { return self.once_omp(&call).await };
+        if tools::first(call.model).is_none() {
+            match self.once_omp(&call).await {
+                // 시간을 다 쓴 실패는 다른 도구로 또 기다리게 하지 않는다.
+                Err(e) if !e.cancelled && started.elapsed() < self.0.timeout => {
+                    // 켜지지 못한 omp 는 한참 기다린 뒤 끝난다. 다음 호출이 또 기다리지 않게 한다.
+                    if started.elapsed() >= OMP_READY {
+                        tools::omp_down();
+                    }
+                }
+                out => return out,
+            }
+        }
+        let never = Signal::never();
+        let run = tools::Call { tool, system: call.system, model: call.model, thinking: call.thinking, lang: call.lang, signal: call.signal.unwrap_or(&never) };
+        tools::run(self, &run, format!("{}\n\n{}", call.input, call.task), None, &mut mpsc::unbounded_channel().1).await
+    }
+
+    fn conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Talk> {
+        let via = match tools::first(model) {
+            Some(tool) => Via::Tool(Chat::new(self.clone(), tool, system, model, lang)),
+            None => Via::Omp(self.omp_conversation(system, model, lang)?),
+        };
+        Ok(Talk { runner: self.clone(), system: system.to_string(), model: model.clone(), lang, via: Mutex::new(via), steers: Mutex::default() })
+    }
+}
+
+// ───────── 살아 있는 대화 ─────────
+
+#[derive(Clone)]
+enum Via {
+    Omp(Conversation),
+    Tool(Arc<Chat>),
+}
+
+/// 스레드 하나의 대화. omp 로 시작했다가 첫 답을 내지 못하면 같은 모델을 부를 수 있는 도구로 갈아탄다.
+pub struct Talk {
+    runner: Runner,
+    system: String,
+    model: JsValue,
+    lang: Lang,
+    via: Mutex<Via>,
+    /// omp 에 보낸 바로잡기. 도구로 갈아탈 때 질문에 붙인다.
+    steers: Mutex<Vec<String>>,
+}
+
+impl Talk {
+    fn via(&self) -> Via {
+        self.via.lock().expect("talk").clone()
+    }
+
+    /// 도구로 갈아타 같은 질문을 다시 묻는다.
+    async fn switch(&self, tool: Tool, mut message: String, thinking: &str, hooks: &TurnHooks, signal: &Signal) -> Result<String> {
+        let chat = Chat::new(self.runner.clone(), tool, &self.system, &self.model, self.lang);
+        *self.via.lock().expect("talk") = Via::Tool(chat.clone());
+        for steer in self.steers.lock().expect("steers").drain(..) {
+            message.push_str("\n\n");
+            message.push_str(&steer);
+        }
+        chat.ask(message, thinking, hooks, signal).await
+    }
+}
+
+impl Dialog for Talk {
+    fn alive(&self) -> bool {
+        match self.via() {
+            Via::Omp(conversation) => conversation.alive(),
+            Via::Tool(_) => true,
+        }
+    }
+
+    async fn ask(&self, message: String, thinking: &'static str, hooks: TurnHooks, signal: &Signal) -> Result<String> {
+        let omp = match self.via() {
+            Via::Tool(chat) => return chat.ask(message, thinking, &hooks, signal).await,
+            Via::Omp(omp) => omp,
+        };
+        // 이미 오간 대화가 있으면 도구가 그 맥락을 모르므로 갈아타지 않는다. 풀이 이 대화를 닫고 다음 질문에서 새로 연다.
+        let Some(tool) = tools::pick(&self.model).filter(|_| omp.first()) else { return omp.ask(message, thinking, hooks, signal).await };
+        let ready = signal.or_cancel(async { Ok(tokio::time::timeout(OMP_READY, omp.ready()).await) }).await?;
+        if !matches!(ready, Ok(Ok(()))) {
+            omp.close();
+            tools::omp_down();
+            return self.switch(tool, message, thinking, &hooks, signal).await;
+        }
+        let started = Instant::now();
+        let (hooks, spoke) = (Arc::new(hooks), Arc::new(AtomicBool::new(false)));
+        let (delta, restart, said) = (hooks.clone(), hooks.clone(), spoke.clone());
+        let relay = TurnHooks {
+            on_delta: Box::new(move |text| {
+                said.store(true, Ordering::SeqCst);
+                (delta.on_delta)(text);
+            }),
+            on_restart: Box::new(move || (restart.on_restart)()),
+        };
+        match omp.ask(message.clone(), thinking, relay, signal).await {
+            Err(e) if !e.cancelled && !spoke.load(Ordering::SeqCst) && started.elapsed() < self.runner.timeout() => {
+                omp.close();
+                self.switch(tool, message, thinking, &hooks, signal).await
+            }
+            out => out,
+        }
+    }
+
+    fn steer(&self, message: String) -> bool {
+        match self.via() {
+            Via::Omp(omp) => {
+                self.steers.lock().expect("steers").push(message.clone());
+                omp.steer(message)
+            }
+            Via::Tool(chat) => chat.steer(message),
+        }
+    }
+
+    fn close(&self) {
+        if let Via::Omp(omp) = self.via() {
+            omp.close();
         }
     }
 }
@@ -343,7 +506,7 @@ struct ConvState {
 struct Conv {
     st: Mutex<ConvState>,
     ready: watch::Sender<Option<Result<()>>>,
-    kill: Option<mpsc::UnboundedSender<Sig>>,
+    kill: Option<Kill>,
     timeout: Duration,
     /// 이 대화의 언어(풀 키에 언어가 들어 있어 대화마다 하나다). 실패 글을 이 언어로 만든다.
     lang: Lang,
@@ -508,7 +671,7 @@ impl Conv {
 }
 
 impl Conversation {
-    fn new(st: ConvState, ready: Option<Result<()>>, kill: Option<mpsc::UnboundedSender<Sig>>, timeout: Duration, lang: Lang) -> Arc<Conv> {
+    fn new(st: ConvState, ready: Option<Result<()>>, kill: Option<Kill>, timeout: Duration, lang: Lang) -> Arc<Conv> {
         Arc::new(Conv { st: Mutex::new(st), ready: watch::channel(ready).0, kill, timeout, lang })
     }
 
@@ -563,6 +726,19 @@ impl Conversation {
     }
 }
 
+impl Conversation {
+    /// 아직 묻지 않은 대화인지.
+    fn first(&self) -> bool {
+        self.0.st.lock().expect("conversation").turns == 0
+    }
+
+    /// omp 가 켜질 때까지. 켜지지 못하고 끝나면 그 오류다.
+    async fn ready(&self) -> Result<()> {
+        let mut ready = self.0.ready.subscribe();
+        ready.wait_for(Option::is_some).await.map_or(Err(exited_error(self.0.lang)), |r| r.clone().expect("checked"))
+    }
+}
+
 impl Dialog for Conversation {
     fn alive(&self) -> bool {
         !self.0.st.lock().expect("conversation").exited
@@ -576,9 +752,7 @@ impl Dialog for Conversation {
         if signal.aborted() {
             return Err(Error::cancelled());
         }
-        let mut ready = conv.ready.subscribe();
-        let ready = ready.wait_for(Option::is_some).await.map_or(Err(exited_error(conv.lang)), |r| r.clone().expect("checked"));
-        ready?;
+        self.ready().await?;
         let thinking_rx = conv.st.lock().expect("conversation").send(&[("type", s("set_thinking_level")), ("level", s(thinking))], conv.lang);
         response(thinking_rx, conv.lang).await?;
         if signal.aborted() {
@@ -651,7 +825,7 @@ impl Dialog for Conversation {
             if !conv.st.lock().expect("conversation").exited
                 && let Some(kill) = &conv.kill
             {
-                let _ = kill.send(Sig::Term);
+                kill.stop();
             }
         });
     }

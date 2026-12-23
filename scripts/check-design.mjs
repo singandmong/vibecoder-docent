@@ -52,7 +52,7 @@ const SAMPLES = {
 		details: "자세히 보기",
 		detail: "**비교**\n\n| 항목 | 바로 공개 | 확인 후 공개 |\n|---|---|---|\n| 손 | 없음 | 한 번 |",
 		actions: ["용어 뜻 찾기", "원문 보기: 에이전트가 쓴 메시지 (9월 24일 오전 9:11)", "‘공개 전환을 누가 할지 정해야 해요’ 카드 대화로 옮기기"],
-		meta: "도슨트 모드 NORMAL (기본값), 요청 모델: omp 기본 모델, 19초 걸림",
+		meta: "도슨트 모드 NORMAL (기본값), 요청 모델: 기본 모델, 19초 걸림",
 		cardTitle: "공개 전환을 누가 할지 정해야 해요",
 		multi: "첫 줄\n둘째 줄\n셋째 줄",
 	},
@@ -523,7 +523,7 @@ async function main() {
 		await writeFile(join(home, "state/config.json"), `${JSON.stringify({ language: LANGUAGE })}\n`);
 		const port = await freePort();
 		// OMP_BIN=/usr/bin/false 라 현재 세션 머리의 이름과 설명(ADR 0104) 요청은 모델을 부르지 않고 바로 실패해 원래 제목으로 잰다.
-		const server = spawn(process.env.DOCENT_BIN, ["serve"], { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", OMP_BIN: "/usr/bin/false" }, stdio: ["ignore", "pipe", "ignore"] });
+		const server = spawn(process.env.DOCENT_BIN, ["serve"], { cwd: root, env: { ...process.env, DOCENT_NO_KEYRING: "1", HOME: home, DOCENT_HOME: join(home, "state"), DOCENT_HOST: "127.0.0.1", DOCENT_PORT: String(port), DOCENT_PEERS: "", DOCENT_ON_LISTEN: "", TYPESAFE_API_KEY: "", OMP_BIN: "/usr/bin/false", CLAUDE_BIN: "", CODEX_BIN: "" }, stdio: ["ignore", "pipe", "ignore"] });
 		children.push(server);
 		let log = "";
 		server.stdout.on("data", (chunk) => { log += chunk; });

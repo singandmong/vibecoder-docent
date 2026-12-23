@@ -31,6 +31,7 @@ pub mod share;
 mod ssh_aliases;
 pub mod store;
 pub mod telegram;
+pub mod tools;
 pub mod update;
 pub mod wiki;
 

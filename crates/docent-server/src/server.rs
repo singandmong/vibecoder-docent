@@ -160,6 +160,7 @@ pub async fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    crate::tools::enable(tmp.path());
     let app = match App::new(settings, store, docent_core::VERSION, tmp.path()) {
         Ok(app) => Arc::new(app),
         Err(e) => {

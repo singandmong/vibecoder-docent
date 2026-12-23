@@ -279,7 +279,7 @@ pub fn service_env(label: &str, home: &Path, env: Env) -> (Vec<(String, String)>
     let mut dirs: Vec<PathBuf> = ["/.local/bin", "/.bun/bin"].iter().map(|d| PathBuf::from(format!("{}{d}", home.display()))).collect();
     dirs.extend(["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"].map(PathBuf::from));
     dirs.extend(omp.iter().filter_map(|o| o.parent().map(Path::to_path_buf)));
-    dirs.extend(["tailscale", "herdr", "node", "bun"].iter().filter_map(|n| find_in_path(n, &path)?.parent().map(Path::to_path_buf)));
+    dirs.extend(["tailscale", "herdr", "node", "bun", "claude", "codex"].iter().filter_map(|n| find_in_path(n, &path)?.parent().map(Path::to_path_buf)));
     dirs.extend(["/usr/bin", "/bin", "/usr/sbin", "/sbin"].map(PathBuf::from));
     let mut seen: Vec<PathBuf> = vec![];
     for dir in dirs {
@@ -634,8 +634,8 @@ pub fn context(home: &Path, label: &str, port: u16) -> Result<Ctx, String> {
     let exe = std::env::current_exe().map_err(|e| t_with(lang(), "cli.exe_unknown", &[("error", &e.to_string())]))?;
     let exe = fs::canonicalize(&exe).unwrap_or(exe);
     let (env, omp) = service_env(label, home, &process_env);
-    if omp.is_none() {
-        eprintln!("docent service: {}", t(lang(), "cli.service.omp_missing"));
+    if omp.is_none() && docent_server::tools::found().is_empty() {
+        eprintln!("docent service: {}", t(lang(), "cli.no_tool"));
     }
     Ok(Ctx { home: home.to_path_buf(), exe, log: server_log()?, label: label.to_string(), port, env })
 }

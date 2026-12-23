@@ -315,3 +315,5 @@ crates/docent-tui/src/width.rs	글자 경계
 crates/docent-server/src/relay/crypto.rs	64바이트는 HKDF-SHA256 한도 안이다
 crates/docent-server/src/relay/crypto.rs	계획의 인터페이스(Task 4 가 그대로 쓴다)
 crates/docent-server/src/relay/identity.rs	{file} 를 읽지 못했어요
+crates/docent-server/src/tools.rs	# 앞서 받은 질문\n\n{asked}\n\n# 앞서 한 답\n\n{answered}\n\n
+crates/docent-server/src/tools.rs	# 이번 질문\n\n

@@ -6,7 +6,7 @@ import { docentCommand, fixture } from "./omp-fixture.mjs";
 
 const doctor = (args, env) => new Promise((resolve) => {
 	const { command, args: commandArgs } = docentCommand(["doctor", ...args]);
-	execFile(command, commandArgs, { env: { ...process.env, DOCENT_NO_KEYRING: "1", ...env }, timeout: 60_000 }, (error, stdout) => resolve({ code: error?.code ?? 0, stdout }));
+	execFile(command, commandArgs, { env: { ...process.env, DOCENT_NO_KEYRING: "1", CLAUDE_BIN: "", CODEX_BIN: "", ...env }, timeout: 60_000 }, (error, stdout) => resolve({ code: error?.code ?? 0, stdout }));
 });
 
 test("doctor reports a ready install with sessions and a real model probe, without exposing secrets", async (t) => {
@@ -32,7 +32,7 @@ test("doctor fails with next steps when omp is missing and the server is off", a
 	const { code, stdout } = await doctor(["--port", "1"], { OMP_BIN: "/nonexistent/omp" });
 	assert.equal(code, 1);
 	assert.match(stdout, /\[!!\] omp 없음/);
-	assert.match(stdout, /omp를 설치하세요/);
+	assert.match(stdout, /omp를 설치하세요|Claude Code, Codex, omp 중 하나를 설치/);
 	assert.match(stdout, /docent --no-open/);
 });
 
