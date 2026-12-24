@@ -728,7 +728,9 @@
   .settings-top { flex:none; display:flex; flex-direction:column; gap:10px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line) }
   .settings-bar { display:flex; align-items:center; justify-content:space-between; gap:12px }
   .settings-body { flex:1; min-height:0; overflow-y:auto; scrollbar-gutter:stable; overscroll-behavior:contain }
-  .welcome-actions { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 20px }
+  /* 낮은 창에서도 다음 버튼이 늘 보이게 아래에 붙인다. */
+  .welcome-actions { position:sticky; bottom:0; z-index:1; display:flex; justify-content:flex-end; gap:8px; padding:12px 20px 20px; background:var(--panel) }
+  #welcome > .settings-cards { padding-bottom:12px }
   .welcome-count { margin-left:6px; font-size:var(--fs-sub); font-weight:400; color:var(--mute) }
   /* 화면 둘러보기(ADR 0130): 투명한 화면 전체 창 위에 강조색 테두리 구멍(.tour-spot, 나머지는 어둡게)과 말풍선(.tour-tip). 자리는 placeTour 가 정한다. */
   #tour { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; overflow:hidden; color:var(--ink) }
@@ -743,7 +745,10 @@
   /* 둘러보기의 다음 버튼은 이미 강조색이라 호버는 한 단계 진한 강조색(대비는 --on-accent 그대로, check:palette 가 잰다). */
   #tourNext { background:var(--accent); color:var(--on-accent) }
   @media (hover:hover) { #tourNext:hover { background:var(--accent-strong) !important } }
-  #welcomeFind { margin-top:10px }
+  /* 내 AI 연결 묶음(ADR 0159): 설정 연결 탭과 첫 안내가 같은 요소를 옮겨 쓴다. */
+  #aiBox { display:flex; flex-direction:column; gap:6px; min-width:0 } #welcome .lead { margin:0 0 14px; line-height:1.6 }
+  #aiBox .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit } #aiBox .set-part .peer-row { padding:0 }
+  .side-empty + .control { display:block; margin:0 auto }
   /* 스크롤바가 자리를 차지하면(고전형, --sbw) 그만큼 오른쪽 여백에서 빼 카드가 창 가운데에 선다. */
   .settings-cards { display:flex; flex-direction:column; gap:18px; padding:16px max(0px, calc(20px - var(--sbw, 0px))) 24px 20px }
   /* 설정창 탭(ADR 0093, 0121): 아이콘 + 항목 이름 알약 탭. 탭 줄이 넘치면 가려진 쪽 끝에 꺾쇠(.tabs-more)가 뜬다. */
@@ -782,12 +787,13 @@
   .set-sec-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:0 6px; font-size:var(--fs-label); font-weight:600; line-height:1.35; color:var(--mute) }
   .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit; color:inherit }
   .set-sec-foot { margin:0; padding:2px 6px 0; font-size:var(--fs-sub); line-height:1.55; color:var(--mute) }
-  .set-sec-foot:empty, #settings .notice:empty { display:none }
-  #settings .set-card { border:1px solid transparent; border-radius:14px; padding:0; background:var(--panel); box-shadow:var(--shadow-xs); overflow:hidden }
+  .set-sec-foot:empty, :is(#settings, #aiBox) .notice:empty { display:none }
+  :is(#settings, #aiBox) .set-card { border:1px solid transparent; border-radius:14px; padding:0; background:var(--panel); box-shadow:var(--shadow-xs); overflow:hidden }
+  #welcome #aiBox .set-card { background:var(--card-in); box-shadow:none }
   .set-row { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--row-h); padding:8px 18px; box-sizing:border-box }
   .set-pad { padding:14px 18px; display:flex; flex-direction:column; gap:10px }
   .set-pad[hidden] { display:none }
-  #settings .set-card > :not([hidden]) + :not([hidden]) { border-top:1px solid color-mix(in srgb, var(--line) 75%, transparent) }
+  :is(#settings, #aiBox) .set-card > :not([hidden]) + :not([hidden]) { border-top:1px solid color-mix(in srgb, var(--line) 75%, transparent) }
   .set-lead { display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto }
   .set-ico { flex:none; display:grid; place-items:center; color:var(--ink-soft) }
   .set-ico svg { width:15px; height:15px; display:block }
@@ -798,8 +804,8 @@
   .set-trail { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 1 auto; min-width:0; max-width:65% }
   #settings .set-trail .control { flex:none; white-space:nowrap }
   /* 줄 끝의 알약 버튼은 면이 옅고 끝이 둥글어 같은 18px 이면 왼쪽으로 들어가 보인다. 오른쪽 여백을 12px 로 줄인다(ADR 0150). 버튼이 오른쪽 끝에 서는 목록과 입력 줄 카드도 같다. */
-  .set-trail:has(> .control:last-child) { margin-right:-6px } #settings .set-sec-head > .control { margin-right:7px }
-  #settings .set-pad:has(.peer-list, .peer-form) { padding-right:12px }
+  .set-trail:has(> .control:last-child) { margin-right:-6px } :is(#settings, #aiBox) .set-sec-head > .control { margin-right:7px }
+  :is(#settings, #aiBox) .set-pad:has(.peer-list, .peer-form) { padding-right:12px }
   .set-link { color:var(--accent-ink); text-align:right; text-decoration:none; overflow-wrap:anywhere } .set-link:is(:hover, :focus-visible) { text-decoration:underline; text-underline-offset:3px }
   .select-pick { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; max-width:100%; color:var(--ink-soft); font-size:var(--fs-body); line-height:1.35 }
   .select-pick.own-hit { position:relative; flex:1 1 130px; min-height:34px; padding:0 4px }
@@ -827,9 +833,9 @@
   .peer-list:empty { display:none }
   .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:var(--bg) }
   /* 설정 연결 탭의 목록은 한 대씩 가로선으로 나눈다. 다른 컴퓨터 연결은 목록, 찾은 컴퓨터, 입력칸 사이에도 같은 선을 둔다. */
-  #settings .peer-list { gap:0; margin:0 }
-  #settings .peer-row { padding:12px 0; border:0; border-radius:0; background:none }
-  #settings .peer-row + .peer-row, #peerList:not(:empty) ~ :is(#peerFound:not(:empty), #peerForm) { border-top:1px solid var(--line) }
+  :is(#settings, #welcome) .peer-list { gap:0; margin:0 }
+  :is(#settings, #welcome) .peer-row { padding:12px 0; border:0; border-radius:0; background:none }
+  :is(#settings, #welcome) .peer-row + .peer-row, #peerList:not(:empty) ~ :is(#peerFound:not(:empty), #peerForm) { border-top:1px solid var(--line) }
   #settings #peerForm { padding-top:14px }
   /* 카드 제목 줄 오른쪽 끝 버튼(다른 컴퓨터 연결의 Tailscale 에서 찾기) */
   .set-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px } #settings .set-head h3 { margin:0 } .set-head .control { flex:none }
@@ -1522,6 +1528,40 @@
   </section>
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
     <!-- data-pc-only: 서버를 켠 컴퓨터의 화면에서만 쓰는 카드. 모바일 릴레이 화면에서는 숨긴다. -->
+    <!-- 내 AI 연결(ADR 0159). 첫 안내(#welcome)를 여는 동안 #aiBox 는 그 창으로 옮겨 간다. -->
+    <div id="aiHome" data-pc-only>
+      <div id="aiBox">
+        <div class="set-sec-head"><h3>{{t:settings.agents.title}}</h3><button id="agentRefresh" class="control" type="button">{{t:settings.agents.refresh}}</button></div>
+        <section class="set-card">
+          <div class="set-pad">
+            <ul id="agentList" class="peer-list" aria-label="{{t:settings.agents.title}}"></ul>
+            <form id="agentFolderForm" class="peer-form" style="margin:0" hidden>
+              <input id="agentFolder" placeholder="{{t:settings.agents.folder_placeholder}}" aria-label="{{t:settings.agents.folder}}" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <button class="control" type="submit">{{t:settings.agents.folder_find}}</button>
+            </form>
+            <p id="agentNotice" class="notice" role="status" style="margin:0"></p>
+          </div>
+          <div class="set-pad set-part">
+            <div class="peer-list"><div class="peer-row">
+              <span class="set-ico"><i data-icon="message-circle" data-size="15"></i></span>
+              <div class="peer-main"><span class="peer-name">{{t:settings.explain.title}}</span><span id="explainState" class="notice" role="status"></span></div>
+              <button id="explainCheck" class="control" type="button" aria-label="{{t:settings.explain.check_label}}" hidden>{{t:settings.explain.check}}</button>
+              <a id="explainHow" class="set-link" href="https://github.com/singandmong/vibecoder-docent#readme" target="_blank" rel="noreferrer" hidden>{{t:settings.explain.how}}</a>
+            </div></div>
+          </div>
+          <div class="set-pad set-part">
+            <div class="set-lead"><span class="set-ico"><i data-icon="bot" data-size="15"></i></span><h4 style="margin:0">{{t:settings.agents.other}}</h4></div>
+            <p class="notice" style="margin:0">{{t:settings.agents.other_notice}}</p>
+            <form id="agentAsk" class="peer-form" style="margin:0">
+              <input id="agentAskName" placeholder="{{t:settings.agents.other_placeholder}}" aria-label="{{t:settings.agents.other_name}}" maxlength="60" autocomplete="off" autocapitalize="off">
+              <button class="control" type="submit">{{t:settings.agents.copy}}</button>
+            </form>
+            <p id="agentAskNotice" class="notice" role="status" style="margin:0"></p>
+          </div>
+        </section>
+        <p class="notice set-sec-foot">{{t:settings.agents.notice}}</p>
+      </div>
+    </div>
     <!-- 모바일 연결과 모바일에 설치하기는 한 섹션이다. 컴퓨터 화면은 스위치와 QR, 모바일 화면은 연결된 컴퓨터를 보이고, 설치 안내는 둘 다 보인다. -->
     <div class="set-sec">
       <div class="set-sec-head"><h3>{{t:settings.relay.title}}</h3></div>
@@ -1554,29 +1594,6 @@
           <button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button>
         </div>
       </section>
-    </div>
-    <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.agents.title}}</h3><button id="agentRefresh" class="control" type="button">{{t:settings.agents.refresh}}</button></div>
-      <section class="set-card">
-        <div class="set-pad">
-          <ul id="agentList" class="peer-list" aria-label="{{t:settings.agents.title}}"></ul>
-          <form id="agentFolderForm" class="peer-form" style="margin:0" hidden>
-            <input id="agentFolder" placeholder="{{t:settings.agents.folder_placeholder}}" aria-label="{{t:settings.agents.folder}}" autocomplete="off" autocapitalize="off" spellcheck="false">
-            <button class="control" type="submit">{{t:settings.agents.folder_find}}</button>
-          </form>
-          <p id="agentNotice" class="notice" role="status" style="margin:0"></p>
-        </div>
-        <div class="set-pad set-part">
-          <div class="set-lead"><span class="set-ico"><i data-icon="bot" data-size="15"></i></span><h4 style="margin:0">{{t:settings.agents.other}}</h4></div>
-          <p class="notice" style="margin:0">{{t:settings.agents.other_notice}}</p>
-          <form id="agentAsk" class="peer-form" style="margin:0">
-            <input id="agentAskName" placeholder="{{t:settings.agents.other_placeholder}}" aria-label="{{t:settings.agents.other_name}}" maxlength="60" autocomplete="off" autocapitalize="off">
-            <button class="control" type="submit">{{t:settings.agents.copy}}</button>
-          </form>
-          <p id="agentAskNotice" class="notice" role="status" style="margin:0"></p>
-        </div>
-      </section>
-      <p class="notice set-sec-foot">{{t:settings.agents.notice}}</p>
     </div>
     <div class="set-sec" data-pc-only>
       <div class="set-sec-head"><h3>{{t:web.machine.title}}</h3></div>
@@ -1622,16 +1639,6 @@
       </section>
       <p class="notice set-sec-foot">{{t:settings.peers.notice}}</p>
     </div>
-    <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:web.welcome.again_title}}</h3></div>
-      <section class="set-card">
-        <div class="set-row">
-          <span class="set-lead"><span class="set-ico"><i data-icon="compass" data-size="15"></i></span><span>{{t:web.welcome.again_title}}</span></span>
-          <span class="set-trail"><button id="welcomeAgain" class="control" type="button">{{t:web.welcome.again}}</button></span>
-        </div>
-      </section>
-      <p class="notice set-sec-foot">{{t:web.welcome.again_notice}}</p>
-    </div>
   </section>
   </div>
 </dialog>
@@ -1651,27 +1658,13 @@
 <dialog id="welcome" aria-labelledby="welcomeTitle">
   <header><h2 id="welcomeTitle">{{t:web.welcome.title}} <span id="welcomeCount" class="welcome-count"></span></h2><button id="welcomeClose" class="icon-btn" type="button" aria-label="{{t:web.close}}" data-tip="{{t:web.close}}"><i data-icon="x" data-size="16"></i></button></header>
   <div class="settings-cards">
-    <section class="set-card" data-step>
-      <h3>{{t:web.welcome.link_title}}</h3>
-      <p class="notice">{{t:web.welcome.link_notice}}</p>
-      <label class="auto"><input type="checkbox" class="switch" id="welcomeShare" disabled> {{t:web.welcome.share}}</label>
-      <p id="welcomeShareStatus" class="notice" role="status"></p>
-      <button id="welcomeFind" class="control" type="button">{{t:settings.peers.discover}}</button>
-      <ul id="welcomeFound" class="peer-list" aria-label="{{t:settings.peers.found}}"></ul>
-      <p id="welcomeLinkNotice" class="notice" role="status"></p>
-    </section>
+    <div id="welcomeAi" data-step>
+      <p class="lead">{{t:web.welcome.lead}}</p>
+    </div>
     <section class="set-card" data-step hidden>
-      <h3>{{t:web.welcome.name_title}}</h3>
-      <p class="notice">{{t:web.welcome.name_notice}}</p>
-      <form id="welcomeMachineForm" class="peer-form">
-        <input aria-label="{{t:web.machine.title}}" maxlength="40" autocomplete="off" autocapitalize="off" disabled>
-        <button class="control" type="submit" disabled>{{t:web.machine.save}}</button>
-      </form>
-      <p class="notice" role="status"></p>
-    </section>
-    <section class="set-card" data-step hidden>
-      <h3>{{t:web.welcome.done_title}}</h3>
-      <p class="notice">{{t:web.welcome.done_notice}}</p>
+      <h3>{{t:web.welcome.recent_title}}</h3>
+      <p id="welcomeRecentNotice" class="notice"></p>
+      <ul id="welcomeRecent" class="peer-list" aria-label="{{t:web.welcome.recent_title}}"></ul>
     </section>
   </div>
   <div class="welcome-actions">
@@ -3511,7 +3504,8 @@ function sessionList(items, key, show, first, chipsOn) {
 function periodCutoff() {
   return period === "all" ? 0 : Date.now() - Number(period) * 24 * 60 * 60 * 1000;
 }
-const inPeriod = (s, cutoff) => !cutoff || time(s.updated) >= cutoff || isPinned(s) || s.id === current?.id;
+// 시각을 모르는 기록(updatedAt 을 주지 않는 도구)은 기간으로 거르지 않는다.
+const inPeriod = (s, cutoff) => !cutoff || !time(s.updated) || time(s.updated) >= cutoff || isPinned(s) || s.id === current?.id;
 /** 목록에 쓰는 세션 풀: 자동 실행 보기, 기간, 끝난 세션 숨기기를 거친 것(열린 세션과 고정 세션은 끝났어도 남는다). */
 function listPool() {
   const cutoff = periodCutoff(), hideDone = hideEnded();
@@ -3605,6 +3599,7 @@ function renderSessions() {
   const boxes = [$("#projectList"), $("#sessions")], tops = boxes.map((box) => box.scrollTop), side = $("aside");
   const focus = side.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   renderSessionList();
+  renderAgents();
   syncCurrentMeta();
   boxes.forEach((box, i) => { box.scrollTop = tops[i]; });
   // 덮인 목록에도 같은 줄(고정 세션 등)이 있으므로 지금 쓸 수 있는 장에서만 찾는다.
@@ -3654,7 +3649,12 @@ function renderSessionList() {
       b.dataset.focus = `h:${choice.key ?? "*"}`; b.setAttribute("aria-pressed", String(choice.key === host)); return b;
     }));
   }
-  if (!pool.length && !shownProject) { empty(emptyAll); return; }
+  if (!pool.length && !shownProject) {
+    empty(emptyAll);
+    // 읽은 작업이 하나도 없으면 바로 연결로 간다(ADR 0159).
+    if (!sessions.length && refreshedAt && !RELAY) { const go = button(t("web.welcome.title"), openWelcome, "control"); go.dataset.focus = "connect"; box.append(go); }
+    return;
+  }
   const working = pool.filter((s) => isWorking(s)).sort(sessionOrder), n = workingOnly ? working.length : pool.length;
   bar.append(drillMeta(pool, n, Math.max(all.length, n), countText(n))); bar.hidden = false;
   if (workingOnly) {
@@ -3792,6 +3792,7 @@ async function select(s, { align = false } = {}) {
   }
   if (!isCurrent(c)) return;
   historyLoading = false;
+  if (tourPending) void openTour();
   if (chatOpen) renderThread();
   else syncComposer();
   void client.follow();
@@ -4345,23 +4346,18 @@ function renderAutoStatus() {
   $("#autoStatus").textContent = text;
 }
 
-/** 이 컴퓨터 이름: 서버를 켠 컴퓨터의 화면에서만 바꿀 수 있다. 설정 연결 탭과 첫 실행 안내가 같은 모양의 폼(입력칸, 저장 버튼, 바로 뒤 상태 줄)을 쓴다. 저장하면 카탈로그의 기기 이름을 바꿔 목록을 바로 다시 그린다. */
-const machineForms = [$("#machineForm"), $("#welcomeMachineForm")];
-const machineParts = (form) => ({ input: form.querySelector("input"), save: form.querySelector("button"), status: form.nextElementSibling });
-function setMachineBusy(busy) { for (const form of machineForms) { const { input, save } = machineParts(form); input.disabled = save.disabled = busy; } }
+/** 이 컴퓨터 이름: 서버를 켠 컴퓨터의 화면에서만 바꿀 수 있다. 저장하면 카탈로그의 기기 이름을 바꿔 목록을 바로 다시 그린다. */
+function setMachineBusy(busy) { $("#machineName").disabled = $("#machineSave").disabled = busy; }
 function showMachine(info) {
   if (info.name) I18N["session.local_host"] = info.name;
   const auto = info.auto ?? "";
-  for (const form of machineForms) {
-    const { input, status } = machineParts(form);
-    input.placeholder = auto;
-    input.value = info.custom ?? "";
-    status.textContent = !auto ? "" : info.custom ? t("web.machine.custom", { auto }) : t("web.machine.auto", { name: auto });
-  }
+  $("#machineName").placeholder = auto;
+  $("#machineName").value = info.custom ?? "";
+  $("#machineStatus").textContent = !auto ? "" : info.custom ? t("web.machine.custom", { auto }) : t("web.machine.auto", { name: auto });
 }
 function lockMachine(message) {
   setMachineBusy(true);
-  for (const form of machineForms) machineParts(form).status.textContent = message;
+  $("#machineStatus").textContent = message;
 }
 async function loadMachine() {
   try {
@@ -4374,9 +4370,9 @@ async function loadMachine() {
     return null;
   }
 }
-for (const form of machineForms) form.onsubmit = async (event) => {
+$("#machineForm").onsubmit = async (event) => {
   event.preventDefault();
-  const { input, status } = machineParts(form);
+  const input = $("#machineName"), status = $("#machineStatus");
   setMachineBusy(true);
   status.textContent = t("web.machine.saving");
   try {
@@ -4390,15 +4386,12 @@ for (const form of machineForms) form.onsubmit = async (event) => {
   }
 };
 
-/** 다른 기기에서 열기: 서버의 테일스케일 대기를 켜고 끈다. 이 창의 주소는 바뀌지 않는다. 설정창 스위치와 첫 실행 안내 스위치는 같은 서버 상태를 같이 보인다. */
-const shareViews = [[$("#tailscaleShare"), $("#tailscaleStatus")], [$("#welcomeShare"), $("#welcomeShareStatus")]];
+/** 다른 기기에서 열기: 서버의 테일스케일 대기를 켜고 끈다. 이 창의 주소는 바뀌지 않는다. */
 function showShare(info, message) {
-  for (const [box, status] of shareViews) {
-    if (info) box.checked = info.tailscale;
-    status.textContent = message ?? (info.tailscale && info.url ? t("web.share.on", { url: info.url }) : t("web.share.off"));
-  }
+  if (info) $("#tailscaleShare").checked = info.tailscale;
+  $("#tailscaleStatus").textContent = message ?? (info.tailscale && info.url ? t("web.share.on", { url: info.url }) : t("web.share.off"));
 }
-function setShareBusy(busy) { for (const [box] of shareViews) box.disabled = busy; }
+function setShareBusy(busy) { $("#tailscaleShare").disabled = busy; }
 async function loadTailscale() {
   showShare(null, t("web.checking"));
   try {
@@ -4409,8 +4402,8 @@ async function loadTailscale() {
     showShare(null, t("web.share.status_failed", { message: e.message }));
   }
 }
-for (const [box] of shareViews) box.onchange = async () => {
-  const on = box.checked;
+$("#tailscaleShare").onchange = async () => {
+  const box = $("#tailscaleShare"), on = box.checked;
   setShareBusy(true);
   showShare(null, on ? t("web.share.opening") : t("web.share.closing"));
   try {
@@ -4422,8 +4415,18 @@ for (const [box] of shareViews) box.onchange = async () => {
     setShareBusy(false);
   }
 };
-/** 다른 AI 도구 연결 (ADR 0156). 화면은 이름만 보내고 명령은 서버가 안다. 서버를 켠 컴퓨터의 화면에서만 된다. */
-let agentFolderFor = null;
+/** 내 AI 연결 (ADR 0156, 0159). 화면은 이름만 보내고 명령은 서버가 안다. 서버를 켠 컴퓨터의 화면에서만 된다. */
+let agentFolderFor = null, agentInfo = null, agentsShown = "";
+/** 연결하지 않아도 읽는 도구. 세션이 있는 것만 보인다. */
+const BUILT_IN = ["claude", "codex", "omp", "gemini", "antigravity", "pi"];
+const ownSessions = () => sessions.filter((s) => !s.host && !isAuto(s));
+function builtInRow({ id, n }) {
+  const row = el("li", "peer-row"), main = el("div", "peer-main"), dot = el("span", "peer-dot on"), state = t("web.agent.auto", { n });
+  dot.setAttribute("aria-hidden", "true");
+  main.append(el("span", "peer-name", agentLabel(id)), el("span", "peer-sub", state));
+  row.append(dot, main);
+  return row;
+}
 function agentRow(agent) {
   const row = el("li", "peer-row"), main = el("div", "peer-main");
   const state = !agent.connected ? t("web.agent.found") : agent.error ?? (agent.sessions == null ? t("web.checking") : t("web.agent.connected", { n: agent.sessions }));
@@ -4435,10 +4438,34 @@ function agentRow(agent) {
   row.append(main, act);
   return row;
 }
-function renderAgents(info) {
-  $("#agentList").replaceChildren(...(info.agents.length ? info.agents.map(agentRow) : [el("li", "peer-empty", t("web.agent.none"))]));
+/** 목록을 받을 때마다 불리므로 보이는 값이 그대로면 다시 그리지 않는다(버튼의 초점을 지킨다). */
+function renderAgents(info = agentInfo) {
+  if (!info) return;
+  agentInfo = info;
+  const own = ownSessions(), built = BUILT_IN.map((id) => ({ id, n: own.filter((s) => s.provider === id).length })).filter(({ n }) => n);
+  const key = JSON.stringify([built, info.agents, info.explain]);
+  // 불러 보는 동안에는 그 안내를 덮지 않는다. 끝나면 새 값으로 그린다.
+  if (key === agentsShown || explainBusy) return;
+  agentsShown = key;
+  const rows = [...built.map(builtInRow), ...info.agents.map(agentRow)];
+  $("#agentList").replaceChildren(...(rows.length ? rows : [el("li", "peer-empty", t("web.agent.none"))]));
+  const { tools, checked } = info.explain, names = tools.join(", ");
+  $("#explainState").textContent = !tools.length ? t("web.explain.none") : !checked ? t("web.explain.found", { tools: names }) : checked.ok ? t("web.explain.ok", { tools: names }) : t("web.explain.failed", { message: checked.error });
+  $("#explainCheck").hidden = !tools.length; $("#explainHow").hidden = tools.length > 0;
 }
-function setAgentsBusy(busy) { for (const b of [$("#agentRefresh"), ...document.querySelectorAll("#agentList button, #agentFolderForm button")]) b.disabled = busy; }
+function setAgentsBusy(busy) { for (const b of [$("#agentRefresh"), $("#explainCheck"), ...document.querySelectorAll("#agentList button, #agentFolderForm button")]) b.disabled = busy; }
+/** 설명할 AI 를 짧게 한 번 불러 로그인까지 본다. 누를 때만 부른다. */
+let explainBusy = false;
+$("#explainCheck").onclick = async () => {
+  explainBusy = true; setAgentsBusy(true);
+  $("#explainState").textContent = t("web.explain.checking");
+  let info = null, failure = "";
+  try { info = await server.json("/api/agents/check", { method: "POST", body: {} }); }
+  catch (e) { failure = e.message; }
+  explainBusy = false; agentsShown = "";
+  renderAgents(info ?? { ...agentInfo, explain: { ...agentInfo.explain, checked: { ok: false, error: failure } } });
+  setAgentsBusy(false);
+};
 async function loadAgents() {
   setAgentsBusy(true);
   try { renderAgents(await server.json("/api/agents")); }
@@ -4474,7 +4501,7 @@ $("#agentAsk").onsubmit = (event) => {
   event.preventDefault();
   const name = $("#agentAskName").value.trim();
   if (!name) { $("#agentAskNotice").textContent = t("web.agent.need_name"); return; }
-  void copyText(t("web.agent.ask", { name }), $("#agentAskNotice"));
+  void copyText(t("web.agent.ask", { name, command: agentInfo?.guide ?? "docent guide" }), $("#agentAskNotice"));
 };
 /** 다른 컴퓨터 연결 (ADR 0080). 붙이고 떼고 찾는 것은 서버를 켠 컴퓨터의 화면에서만 된다. */
 function peerRow(peer, editable) {
@@ -4617,8 +4644,8 @@ $("#relayEnabled").onchange = () => relayAction($("#relayEnabled"), () => server
 $("#relayNewCode").onclick = () => relayAction($("#relayNewCode"), () => server.json("/api/relay/code", { method: "POST" }));
 $("#relayCopy").onclick = () => copyText(relayInfo?.offerUrl ?? "", $("#relayNotice"));
 /**
- * 연결 안내(ADR 0103, 0130): 컴퓨터 연결, 이름 확인, 끝의 세 장. 서버를 켠 컴퓨터의 화면에서 처음 열 때(연결한 컴퓨터가 없을 때) 한 번이고 설정 연결 탭에서 다시 볼 수 있다.
- * 처음 한 번은 닫으면 이어서 화면 둘러보기(openTour)가 열린다.
+ * 내 AI 연결(ADR 0159): 읽을 도구와 설명할 AI, 최근 작업의 두 장. 서버를 켠 컴퓨터의 화면에서 처음 열 때 한 번 뜨고, 읽은 작업이 없으면 빈 목록의 버튼으로도 연다.
+ * 첫 장은 설정 연결 탭의 #aiBox 를 옮겨 온 것이다. 닫으면 제자리로 돌려놓는다.
  */
 const welcome = $("#welcome"), welcomeSteps = [...welcome.querySelectorAll("[data-step]")];
 let welcomeStep = 0;
@@ -4629,37 +4656,47 @@ function showWelcomeStep(n) {
   $("#welcomeCount").textContent = `${n + 1} / ${welcomeSteps.length}`;
   $("#welcomeSkip").hidden = last;
   $("#welcomeNext").textContent = t(last ? "web.welcome.finish" : "web.welcome.next");
+  if (last) renderRecent();
 }
-/** then 이 참이면 닫을 때 이어서 화면 둘러보기를 연다(처음 한 번). */
-function openWelcome(then = false) {
-  welcome.dataset.then = then ? "1" : "";
+/** 최근 작업 세 개. 설치를 부탁한 대화가 가장 최근일 수 있어 저절로 열지 않고 고르게 한다. */
+function renderRecent() {
+  const recent = ownSessions().sort(sessionOrder).slice(0, 3);
+  $("#welcomeRecentNotice").textContent = t(recent.length ? "web.welcome.recent_notice" : "web.welcome.recent_none");
+  $("#welcomeRecent").replaceChildren(...recent.map((s) => {
+    const row = el("li", "peer-row"), main = el("div", "peer-main"), name = sessionName(s);
+    main.append(el("span", "peer-name", name), el("span", "peer-sub", [agentLabel(s.provider), s.project, time(s.updated) ? rel(s.updated) : ""].filter(Boolean).join(", ")));
+    const open = button(t("web.welcome.open"), () => { welcome.close(); foldSideAfterPick(); void select(s, { align: true }); });
+    open.setAttribute("aria-label", `${name} ${open.textContent}`);
+    row.append(main, open);
+    return row;
+  }));
+}
+function openWelcome() {
+  $("#welcomeAi").append($("#aiBox"));
+  $("#agentNotice").textContent = "";
   showWelcomeStep(0);
-  $("#welcomeFound").replaceChildren(); $("#welcomeLinkNotice").textContent = ""; void loadTailscale();
+  void loadAgents();
   welcome.showModal();
 }
 $("#welcomeNext").onclick = () => (welcomeStep === welcomeSteps.length - 1 ? welcome.close() : showWelcomeStep(welcomeStep + 1));
 $("#welcomeSkip").onclick = $("#welcomeClose").onclick = () => welcome.close();
-$("#welcomeFind").onclick = () => discoverPeers($("#welcomeFind"), $("#welcomeFound"), $("#welcomeLinkNotice"));
 welcome.addEventListener("close", () => {
+  $("#aiHome").append($("#aiBox"));
   try { localStorage.setItem("docent.welcomeDone", "1"); } catch {}
-  if (welcome.dataset.then) void openTour();
+  // 연 버튼(빈 목록의 "내 AI 연결")은 그사이 다시 그려졌을 수 있다.
+  if (document.activeElement === document.body) (document.querySelector('[data-focus="connect"]') ?? $("#sideToggle")).focus({ preventScroll: true });
 });
-$("#welcomeAgain").onclick = () => { $("#settings").close(); void loadMachine(); openWelcome(); };
 /**
- * 처음 열 때(ADR 0129, 0130): 연결 안내가 필요하면 그것부터, 닫으면 화면 둘러보기. 둘러보기는 어느 화면(휴대폰 포함)에서나 처음 한 번이고 완료 표시는 1.9.0 의 세 단계 장과 같은
+ * 처음 열 때(ADR 0129, 0130, 0159): 내 AI 연결이 먼저고, 화면 둘러보기는 첫 작업을 연 뒤에 한다. 둘러보기는 어느 화면(휴대폰 포함)에서나 처음 한 번이고 완료 표시는 1.9.0 의 세 단계 장과 같은
  * docent.stepsGuideDone 이다(이미 세 단계 장을 본 사용자에게는 다시 뜨지 않는다). 설정 일반 탭에서 다시 볼 수 있다.
  */
+let tourPending = false;
 async function maybeWelcome() {
   let welcomeDone, tourDone;
   try { welcomeDone = localStorage.getItem("docent.welcomeDone"); tourDone = localStorage.getItem("docent.stepsGuideDone"); } catch { return; }
-  let connect = false;
-  if (!RELAY && !welcomeDone && (await loadMachine())?.editable) {
-    // 이미 다른 컴퓨터를 연결한 사용자(업데이트로 처음 이 화면을 보는 경우)에게는 연결 장을 띄우지 않고 완료로 친다.
-    try { connect = !(await server.json("/api/peers")).peers.length; } catch { return; }
-    if (!connect) try { localStorage.setItem("docent.welcomeDone", "1"); } catch {}
-  }
-  if (connect) openWelcome(!tourDone);
-  else if (!tourDone) void openTour();
+  tourPending = !tourDone;
+  if (!RELAY && !welcomeDone && (await loadMachine())?.editable) openWelcome();
+  else if (tourPending && current) void openTour();
 }
 
 /**
@@ -4734,6 +4771,7 @@ $("#tourNext").onclick = () => (tourAt === tourShown.length - 1 ? tour.close() :
 $("#tourPrev").onclick = () => { if (tourAt > 0) showTourStep(tourAt - 1); };
 $("#tourSkip").onclick = () => tour.close();
 tour.addEventListener("close", () => {
+  tourPending = false;
   try { localStorage.setItem("docent.stepsGuideDone", "1"); } catch {}
   (tourOpener?.offsetParent ? tourOpener : $(phoneWidth.matches ? "#mobileMenu > summary" : "#sideToggle"))?.focus({ preventScroll: true });
 });

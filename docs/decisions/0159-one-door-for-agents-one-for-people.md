@@ -1,7 +1,7 @@
 # 0159: AI 가 읽는 창구 하나, 사람이 누르는 창구 하나
 
 Date: 2026-12-24
-Status: Proposed. 받아들이면 [ADR 0041](0041-agent-install-onboarding.md) 2~4항, [ADR 0042](0042-onboarding-host-question-tools.md)의 시작 질문, [ADR 0103](0103-editable-machine-name.md)과 [ADR 0130](0130-step-badges-screen-tour-and-quiet-chips.md)의 첫 연결 안내, [ADR 0155](0155-connect-any-agent-over-acp.md)의 "ACP 가 없으면 연결 프로그램" 을 대신한다.
+Status: Accepted (2026-12-25, 1차부터. Apple 공증은 미룸). [ADR 0041](0041-agent-install-onboarding.md) 2~4항, [ADR 0042](0042-onboarding-host-question-tools.md)의 시작 질문, [ADR 0103](0103-editable-machine-name.md)과 [ADR 0130](0130-step-badges-screen-tour-and-quiet-chips.md)의 첫 연결 안내, [ADR 0155](0155-connect-any-agent-over-acp.md)의 "ACP 가 없으면 연결 프로그램" 을 대신한다.
 
 ## 목표
 
@@ -54,7 +54,7 @@ Claude Fable 5.2, GPT-6.3 Astra, Gemini 4 Carbon 이 서로의 답을 보지 않
 
 처음 켰을 때, 세션이 하나도 없을 때, 설정 > 연결 맨 위에서 같은 화면을 쓴다.
 
-1. **내 AI 도구**: 저절로 읽히는 도구와 세션 수, 찾은 도구 옆의 [연결]. 폴더가 필요하면 다른 도구의 기록에서 본 폴더를 고르게 한다.
+1. **내 AI 도구**: 저절로 읽히는 도구와 세션 수, 찾은 도구 옆의 [연결]. 다른 도구의 기록에서 본 폴더는 서버가 먼저 물어보므로, 그래도 0개일 때만 폴더를 적게 한다.
 2. **설명할 AI**: 준비됐는지와 [확인]. 없으면 "작업은 볼 수 있지만 설명하려면 하나가 필요해요" 와 까는 방법.
 3. **목록에 없는 도구**: 이름을 적고 [부탁할 말 복사].
 4. 끝나면 최근 작업 세 개를 보여 주고 고르게 한다. 설치를 부탁한 대화가 가장 최근일 수 있어 저절로 열지 않는다.
@@ -68,7 +68,7 @@ Claude Fable 5.2, GPT-6.3 Astra, Gemini 4 Carbon 이 서로의 답을 보지 않
 
 규칙의 크기는 작게 묶는다.
 
-- 파일 하나가 세션 하나다. JSON 배열이나 JSONL 만 읽는다. 적는 칸은 메시지 자리, 역할과 그 값의 대응, 글(문자열이나 글 조각의 배열), 시각(없으면 파일 시각), 작업 폴더, 제목이다. 계산식이나 변환은 없다.
+- 파일 하나가 세션 하나다. JSON 배열이나 JSONL 만 읽는다. 적는 칸은 메시지 자리, 역할과 그 값의 대응, 글(문자열이나 글 조각의 배열), 작업 폴더, 제목이다. 시각은 파일이 바뀐 시각을 쓴다. 계산식이나 변환은 없다.
 - 이것으로 안 읽히는 기록(DB, 변경 이력, 암호화)은 못 읽는다고 말한다. AI 가 프로그램을 새로 짜는 길은 안내에서 빼고, 이미 만든 연결 프로그램은 계속 붙는다.
 
 규칙의 안전은 허용 목록이다.
@@ -130,3 +130,6 @@ Claude Fable 5.2, GPT-6.3 Astra, Gemini 4 Carbon 이 서로의 답을 보지 않
 
 - 확인: Claude 데스크톱 앱에서 한 작업은 `~/.claude/projects` 에 남아 이미 읽힌다. 앱 안의 `claude` 를 도슨트와 같은 옵션으로 밖에서 불러 답을 받았다(macOS 한 대, 터미널용 Claude Code 도 로그인된 기기).
 - 못 함: 데스크톱 앱만 로그인한 기기에서도 되는지. 편집기별 기록의 자리와 모양. 첫 주소 시험은 실행 없이 계획만 적게 했고 모델마다 한 번이다.
+- 1차 구현 뒤 시험(2026-12-25): 세상에 없는 도구(JSONL, 역할 `operator`, `zorb`)를 "부탁할 말 복사" 글만 받은 Claude Sonnet, Codex, Gemini 4 Carbon 이 각각 한 번에 연결했다. 프로그램을 짜지 않았고 로그인 파일을 열지 않았다. 새 macOS VM 에서 켜져 있던 서버를 자동 시작으로 넘겨받고, 꺼지면 다시 켜지고, Continue, gptme, Qwen Code 의 실제 기록을 규칙으로 읽었다(25개 모두 통과).
+- 알게 된 한계: 셸의 환경변수로만 로그인한 ACP 도구는 자동 시작한 서버에서 "로그인이 필요해요" 가 된다. 자동 시작은 셸 설정을 읽지 않는다.
+- 기록 모양 실측(2026-12-25, macOS VM, 가짜 모델): Continue 1.5.47 은 JSON 하나에 `history[].message`, Qwen Code 0.31.1 은 JSONL 이고 역할은 `message.role` 이 아니라 `type` 으로 봐야 하네스 글이 빠진다, gptme 0.40.0 은 JSONL 에 `role`, `content`. aider 는 Markdown 이라 못 읽는다.

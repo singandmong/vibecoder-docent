@@ -487,6 +487,13 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             let input = read_json_object(&ctx.headers, body, lang).await?;
             return ok(crate::acp::set(app.catalog.acp(), store, &input, lang).await?);
         }
+        // 설명할 AI 확인(ADR 0159). 모델을 한 번 부르므로 버튼이나 `docent doctor --probe` 로만 온다.
+        "/api/agents/check" if post => {
+            peers::require_local(ctx.local(), lang)?;
+            read_json_object(&ctx.headers, body, lang).await?;
+            let _ = crate::acp::probe(&app.runner, lang).await;
+            return ok(crate::acp::status(app.catalog.acp(), lang).await);
+        }
         // 모바일 릴레이 설정은 이 컴퓨터의 화면에서만 본다. 페어링 코드와 QR 이 들어 있다.
         "/api/relay" if get => {
             peers::require_local(ctx.local(), lang)?;

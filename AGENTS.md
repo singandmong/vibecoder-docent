@@ -148,6 +148,6 @@
 - [0156 다른 AI 도구를 설정창 버튼으로 연결](docs/decisions/0156-connect-agents-from-settings.md)
 - [0157 쓰는 AI 안에서 도슨트에게 묻기 (0158 로 대체, 배포 안 함)](docs/decisions/0157-ask-the-docent-over-mcp.md)
 - [0158 작업 중인 에이전트 안에서 묻는 길은 두지 않는다](docs/decisions/0158-no-asking-inside-the-working-agent.md)
-- [0159 AI 가 읽는 창구 하나, 사람이 누르는 창구 하나 (제안)](docs/decisions/0159-one-door-for-agents-one-for-people.md)
+- [0159 AI 가 읽는 창구 하나, 사람이 누르는 창구 하나](docs/decisions/0159-one-door-for-agents-one-for-people.md)
 - [0146 기본 색 테마 Docent-Purple, Tokyo Night 와 Gruvbox, 배치를 다시 하지 않는 접기, 화면째 내려오는 모바일 헤더](docs/decisions/0146-docent-purple-default-and-transform-only-fold.md)
 - [0145 겹친 드로어, 넓은 겹침 간격, 화면 움직임 끄기, 세션 칸 아래 버튼](docs/decisions/0145-stacked-drawers-wider-steps-and-motion-switch.md)

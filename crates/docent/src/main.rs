@@ -74,6 +74,8 @@ fn main() -> ExitCode {
         Some("open") => server_process::open(rest),
         Some("update") => update::run(rest),
         Some("doctor") => doctor::run(rest),
+        // AI 가 읽는 안내(ADR 0159). 저장소를 못 읽는 AI 도 같은 글을 본다.
+        Some("guide") => emit("guide", include_str!("../../../INSTALL-AGENT.md")),
         Some("agent") if !matches!(rest.first().map(String::as_str), Some("-h" | "--help")) => agent::run(rest),
         Some("telegram") => telegram::run(rest),
         Some("herdr") => herdr::run(rest),

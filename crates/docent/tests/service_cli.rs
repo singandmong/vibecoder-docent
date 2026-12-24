@@ -119,6 +119,49 @@ fn install_is_refused_while_another_process_listens_on_the_port() {
     assert!(sb.runner_calls().is_empty(), "no launchctl call");
 }
 
+/// `docent start` 로 켜 둔 도슨트는 끄고 서비스로 넘겨받는다. Windows 의 로그인 시작은 켜져 있는 것을 그대로 둔다(ADR 0159).
+#[test]
+fn install_takes_over_a_docent_nobody_supervises() {
+    for platform in ["macos", "windows"] {
+        let sb = Sandbox::new();
+        let port = free_port();
+        assert!(sb.run("linux", port, &["start"]).status.success());
+        let up = || std::net::TcpStream::connect(("127.0.0.1", port)).is_ok();
+        assert!(up());
+        let out = sb.run(platform, port, &["service", "install"]);
+        let left = up();
+        sb.run("linux", port, &["stop"]);
+        assert!(out.status.success(), "{platform}: {}", text(&out.stderr));
+        assert_eq!(left, platform == "windows", "{platform}");
+        assert!(sb.runner_calls().iter().any(|call| call.starts_with("launchctl bootstrap gui/") || call.starts_with("reg add")), "{:?}", sb.runner_calls());
+    }
+}
+
+/// systemd 가 없는 Linux 에서는 등록하지 못해도 돌던 서버를 건드리지 않고, `setup --service` 는 이번만 켠 것으로 끝난다.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_computer_without_a_service_manager_keeps_its_running_server() {
+    let sb = Sandbox::new();
+    let port = free_port();
+    assert!(sb.run("linux", port, &["start"]).status.success());
+    let pid = || {
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        std::io::Write::write_all(&mut stream, format!("GET /api/health HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n\r\n").as_bytes()).unwrap();
+        let mut out = String::new();
+        std::io::Read::read_to_string(&mut stream, &mut out).unwrap();
+        out.split("\"pid\":").nth(1).unwrap().chars().take_while(char::is_ascii_digit).collect::<String>()
+    };
+    let before = pid();
+    // 가짜 실행기를 빼면 실제 `systemctl` 을 찾는데, macOS 에는 없다.
+    let mut cmd = sb.docent("linux", port, &["setup", "--yes", "--service"]);
+    let out = cmd.env_remove("DOCENT_TEST_SERVICE_FAKE").output().unwrap();
+    let after = pid();
+    sb.run("linux", port, &["stop"]);
+    assert!(out.status.success() && text(&out.stdout).contains("지금은 켜 두었어요"), "{}{}", text(&out.stdout), text(&out.stderr));
+    assert_eq!(before, after);
+    assert!(!sb.home().join(".config/systemd/user/docent.service").exists());
+}
+
 #[test]
 fn service_rejects_unknown_subcommands_and_options() {
     let sb = Sandbox::new();

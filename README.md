@@ -40,7 +40,7 @@ AI에게 코딩을 맡겼는데, AI가 하는 말이 어렵나요?
 ## 요구 사항
 
 - macOS, Linux(x86_64, arm64), Windows(x86_64). Node.js는 필요 없다.
-- 설명을 만들 AI 도구 하나: [omp](https://omp.sh), Claude Code, Codex 중 하나를 설치하고 로그인한다. omp가 있으면 omp를 먼저 쓰고, 없거나 켜지지 않으면 Claude Code나 Codex로 설명한다 (ADR 0153).
+- 설명을 만들 AI 도구 하나: [omp](https://omp.sh), [Claude Code](https://claude.com/product/claude-code)(Claude 데스크톱 앱의 것도 된다), [Codex](https://developers.openai.com/codex) 중 하나를 설치하고 로그인한다. omp가 있으면 omp를 먼저 쓰고, 없거나 켜지지 않으면 Claude Code나 Codex로 설명한다 (ADR 0153).
 - Claude Code, Codex CLI, Antigravity(IDE와 CLI `agy`), Gemini CLI, pi 세션은 선택 사항이다. 읽을 수 있는 세션이 있으면 omp 세션과 함께 목록에 나온다. Antigravity 는 Node 의 내장 SQLite(`node:sqlite`)로 읽고, 본문 파일이 없는 옛 대화는 목록에만 보인다 (ADR 0086). 설명하는 모델은 설정에서 고른다. omp를 쓰면 omp에 로그인한 공급자(Anthropic, OpenAI Codex, GLM(zai) 등)의 모델, 아니면 Claude Code와 Codex의 모델이다.
 - 그 밖의 에이전트도 연결할 수 있다. [다른 에이전트 연결](#다른-에이전트-연결)을 본다.
 - 새 질문·결과·계획의 자동 선별은 선택 사항인 `TYPESAFE_API_KEY`가 있을 때 Jev를 사용한다. 키가 없으면 질문 도구로 보낸 질문과, 차례마다 AI가 마지막으로 남긴 답을 결과 카드로 보여 주며(ADR 0087), 수동 질문은 계속 사용할 수 있다.
@@ -49,13 +49,13 @@ AI에게 코딩을 맡겼는데, AI가 하는 말이 어렵나요?
 
 ### 에이전트에게 맡기기
 
-쓰고 있는 코딩 에이전트(Claude Code 터미널이나 Claude 앱, Codex CLI나 Codex 앱, omp 등)에게 아래 한 줄만 보내면 에이전트가 확인과 설치를 하면서 필요한 것만 선택지로 묻는다. 질문은 각 에이전트에 내장된 질문 기능(Claude Code의 선택 화면, Codex의 질문 등)으로 나온다. 사용자는 고르기만 하고, 직접 할 일은 AI 도구 로그인뿐이다 (ADR 0041·0042).
+내 컴퓨터에서 쓰는 AI(Claude Code, Claude 앱, Codex, Cursor, omp 등)에게 아래 한 줄만 보낸다. AI가 설치하고 켜서 화면까지 열어 준다. 묻는 것은 "컴퓨터를 켤 때 도슨트도 켤까요?" 하나이고, 직접 할 일은 AI 도구 로그인뿐이다 (ADR 0159).
 
 ```text
-https://github.com/singandmong/vibecoder-docent/blob/main/INSTALL-AGENT.md 를 읽고 바이브코더 도슨트를 설치해줘
+https://github.com/singandmong/vibecoder-docent/blob/main/INSTALL-AGENT.md 를 읽고 바이브코더 도슨트를 설치하고 내 AI 도구도 연결해줘
 ```
 
-Codex CLI는 기본 설정에서 질문을 글로 보여 주므로 번호나 이름으로 답한다. 선택 화면으로 고르려면 `codex --enable default_mode_request_user_input`으로 실행한다(Codex의 개발 중 기능).
+설치가 끝나면 **내 AI 연결** 화면이 열린다. 쓰는 AI가 보이면 최근 작업 하나를 골라 바로 볼 수 있다.
 
 설치 상태는 언제든 `docent doctor`로 점검한다. `--probe`를 붙이면 모델을 한 번 불러 로그인까지 확인하고, `--json`은 기계가 읽는 형식이다 (ADR 0041).
 
@@ -73,7 +73,7 @@ Windows는 PowerShell에서 다음을 실행한다.
 irm https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.ps1 | iex
 ```
 
-macOS는 `Vibecoder-Docent-<버전>-macos-universal.dmg`로 앱을 설치해도 된다([macOS 앱](#macos-앱)).
+macOS는 `Vibecoder-Docent-<버전>-macos-universal.dmg`로 앱을 설치해도 된다. 처음 열 때 막히면 **시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기**를 누른다([macOS 앱](#macos-앱)).
 
 설치 스크립트는 OS와 CPU에 맞는 `docent-<버전>-<target>.tar.gz`(Windows는 `.zip`)를 받아 같은 릴리스의 `SHA256SUMS`와 맞는지 확인한 뒤에만 설치한다. 맞지 않으면 아무것도 깔지 않는다. 설치 위치는 macOS·Linux가 `~/.local/bin`, Windows가 `%LOCALAPPDATA%\Programs\docent`이고, `docent-tui`와 `docent-mobile` 명령도 함께 만든다. PATH에 없으면 넣을 한 줄을 알려 줄 뿐 설정 파일은 고치지 않는다. 끝나면 `docent setup`으로 첫 설정을 한다. 환경변수로 바꿀 수 있다.
 
@@ -88,22 +88,19 @@ macOS는 `Vibecoder-Docent-<버전>-macos-universal.dmg`로 앱을 설치해도 
 
 ## 다른 에이전트 연결
 
-도슨트가 직접 읽지 않는 에이전트의 세션도 목록에 넣고 설명을 들을 수 있다 (ADR 0155). **설정 > 연결 > 다른 AI 도구 연결**에서 찾은 도구 옆의 **연결**을 누르면 된다 (ADR 0156). 목록에 없는 도구는 쓰는 AI에게 아래 한 줄을 보내면 연결까지 맡아 준다. `<도구 이름>`만 바꾼다.
+도슨트가 직접 읽지 않는 에이전트의 세션도 목록에 넣고 설명을 들을 수 있다 (ADR 0155). **설정 > 연결 > 내 AI 도구**에서 찾은 도구 옆의 **연결**을 누르면 된다 (ADR 0156). 목록에 없는 도구는 그 아래에 이름을 적고 **부탁할 말 복사**를 눌러 쓰는 AI에게 붙여 넣으면 연결까지 맡아 준다 (ADR 0159).
 
-```text
-https://github.com/singandmong/vibecoder-docent/tree/main/adapters/acp 를 읽고 <도구 이름>을 도슨트에 연결해줘
-```
-
-터미널로 할 때는 그 도구를 ACP(에이전트와 화면이 대화하는 공개 규격)로 띄우는 명령을 적는다.
+터미널로 할 때는 그 도구를 ACP(에이전트와 화면이 대화하는 공개 규격)로 띄우는 명령이나, 기록 파일의 어느 칸이 무엇인지 적은 규칙을 준다.
 
 ```sh
 docent agent list                          # 연결한 것과, 이 컴퓨터에서 찾은 것
 docent agent add my-agent -- my-agent acp  # 띄워서 읽어 보고, 되면 저장
+docent agent add my-agent --files rule.json  # 기록 파일(JSON, JSONL)을 규칙대로 읽어 보고, 되면 저장
 docent agent test my-agent                 # 다시 확인. 세션이 0개면 작업하던 프로젝트 폴더에서 실행
 docent agent remove my-agent               # 연결만 지움
 ```
 
-도슨트는 읽기만 한다. 그 도구에 일을 시키거나 모델을 부르지 않는다. ACP가 없는 도구는 작은 연결 프로그램을 만들어 붙인다. 방법과 예제는 [adapters/acp](adapters/acp/README.md)에 있다.
+도슨트는 읽기만 한다. 그 도구에 일을 시키거나 모델을 부르지 않는다. 규칙을 쓰는 법은 [INSTALL-AGENT.md](INSTALL-AGENT.md)의 5절(`docent guide`로도 나온다)에 있다. 기록을 DB나 Markdown, 암호문으로 남기는 도구는 아직 읽지 못한다.
 
 ## 업데이트
 
@@ -249,7 +246,7 @@ macOS 14.5 이상에서 쓴다. 릴리스마다 GitHub Release에 `Vibecoder-Doc
 
 이후 업데이트는 앱 메뉴의 **업데이트 확인…**으로 한다. 받은 DMG는 sha256, 코드 서명, 묶음 식별자, 버전을 확인한 뒤에만 설치하고, 앱을 종료한 뒤 바꿔 다시 연다. 앱이 있는 폴더에 쓸 수 없으면 바꾸지 않고 릴리스 페이지를 안내하며, 설치 기록은 `~/Library/Logs/Vibecoder Docent/update.log`에 남는다. 0.x 앱에는 이 DMG를 고르는 기능이 없으므로 릴리스 페이지에서 DMG를 한 번 직접 받아 바꾼다 (ADR 0072, 0073, 0081, 0089).
 
-앱은 자체 서명 인증서로 서명되어 있고 Apple 공증을 받지 않았다. 처음 한 번은 Finder에서 앱을 우클릭해 "열기"를 고르거나, 터미널에서 다음을 실행한다. 서명 인증서가 버전마다 같아서 한 번 허락한 폴더 접근은 업데이트 뒤에도 남는다(1.0.0 이하에서 올라올 때 한 번 다시 묻는다, ADR 0098). 키체인 허용은 업데이트 뒤 다시 물을 수 있다.
+앱은 자체 서명 인증서로 서명되어 있고 Apple 공증을 받지 않았다. 처음 열 때 macOS가 막으면 창을 닫고 **시스템 설정 > 개인정보 보호 및 보안** 맨 아래의 **그래도 열기**를 누른다. 터미널에서 다음을 실행해도 된다. 서명 인증서가 버전마다 같아서 한 번 허락한 폴더 접근은 업데이트 뒤에도 남는다(1.0.0 이하에서 올라올 때 한 번 다시 묻는다, ADR 0098). 키체인 허용은 업데이트 뒤 다시 물을 수 있다.
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Vibecoder Docent.app"

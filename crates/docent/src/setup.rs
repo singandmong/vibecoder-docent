@@ -90,14 +90,30 @@ pub fn run(args: &[String]) -> ExitCode {
 
     let mut service_on = false;
     if want(Some("--service"), false, t(lang(), "cli.setup.ask_service")) {
-        let registered = service::label(&process_env).and_then(|label| service::context(&home, &label, port)).and_then(|c| service::install(&*service::runner(), service::platform(), &c));
-        match registered {
-            Ok(lines) => {
+        let failure = |message: &str| eprintln!("docent setup: {}", t_with(lang(), "cli.setup.service_failed", &[("error", message)]));
+        match service::label(&process_env).map(|label| service::register(&home, &label, port)) {
+            Ok(Ok(lines)) => {
                 println!("{}", lines.join("\n"));
                 service_on = true;
             }
+            Ok(Err(message)) => {
+                failure(&message);
+                // 자동 시작을 등록할 수 없는 컴퓨터(systemd 없는 Linux 등)에서는 이번만 켠다(ADR 0159). 다른 프로그램이 그 포트를 쓰고 있으면 켜지지 않는다.
+                let taken = std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() && server_at(port).is_none();
+                let started = if taken { Err(None) } else { start_server(port, &[]).map_err(Some) };
+                match started {
+                    Ok(_) => println!("{}", t(lang(), "cli.setup.service_once")),
+                    Err(message) => {
+                        if let Some(message) = message {
+                            eprintln!("docent setup: {message}");
+                        }
+                        failed = true;
+                    }
+                }
+            }
+            // 서비스 이름이 잘못 정해져 있다. 고칠 설정이라 대신 켜지 않는다.
             Err(message) => {
-                eprintln!("docent setup: {}", t_with(lang(), "cli.setup.service_failed", &[("error", &message)]));
+                failure(&message);
                 failed = true;
             }
         }

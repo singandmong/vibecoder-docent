@@ -47,7 +47,7 @@ impl Tool {
     }
     fn find(self) -> Option<PathBuf> {
         match self {
-            Tool::Claude => find("CLAUDE_BIN", "claude"),
+            Tool::Claude => find("CLAUDE_BIN", "claude").or_else(|| if std::env::var_os("CLAUDE_BIN").is_none() { claude_in_app() } else { None }),
             Tool::Codex => find("CODEX_BIN", "codex"),
         }
     }
@@ -92,6 +92,16 @@ fn find(var: &str, name: &str) -> Option<PathBuf> {
     locate(&named.to_string_lossy())
 }
 
+/// Claude 데스크톱 앱이 자기 자료 폴더에 받아 두는 Claude Code: `Claude/claude-code/<버전>[/<해시>]/claude.app/...`(Windows 는 `claude.exe`). 앱만 깐 사람은 이것뿐이다(ADR 0159).
+fn claude_in_app() -> Option<PathBuf> {
+    let data = if cfg!(windows) { PathBuf::from(std::env::var_os("APPDATA")?) } else { std::env::home_dir()?.join("Library/Application Support") };
+    let inside = if cfg!(windows) { "claude.exe" } else { "claude.app/Contents/MacOS/claude" };
+    let folders = |dir: &Path| -> Vec<PathBuf> { std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect() };
+    let mut versions = folders(&data.join("Claude/claude-code"));
+    versions.sort_by_key(|dir| dir.file_name().map(|n| n.to_string_lossy().split('.').map(|part| part.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>()));
+    versions.iter().rev().flat_map(|version| std::iter::once(version.clone()).chain(folders(version))).map(|dir| dir.join(inside)).find(|file| executable(file))
+}
+
 /// 실행 파일을 찾는 폴더들: PATH, 그다음 흔한 설치 자리.
 fn search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect();
@@ -102,6 +112,10 @@ fn search_dirs() -> Vec<PathBuf> {
             found.sort();
             dirs.extend(found.into_iter().rev());
         }
+    }
+    // Windows 의 npm 전역 폴더. 앱과 로그인 시작의 PATH 에 없을 수 있다.
+    if cfg!(windows) {
+        dirs.extend(std::env::var_os("APPDATA").map(|data| PathBuf::from(data).join("npm")));
     }
     dirs.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
     // 찾은 명령을 다른 폴더에서 띄우므로 PATH 의 상대 경로는 쓰지 않는다.
@@ -127,6 +141,24 @@ pub fn found() -> Vec<Tool> {
     [Tool::Claude, Tool::Codex].into_iter().filter(|tool| tool.find().is_some()).collect()
 }
 
+/// 설명할 수 있는 도구의 이름, 쓰는 차례대로. 부를 수 있는지는 불러 봐야 안다(`answered`).
+pub fn names() -> Vec<&'static str> {
+    omp_found().then_some("omp").into_iter().chain(found().into_iter().map(Tool::name)).collect()
+}
+
+/// 마지막으로 불러 본 결과(ADR 0159 1절). 아직 부르지 않았으면 None, 실패면 그 이유.
+static ANSWERED: Mutex<Option<std::result::Result<(), String>>> = Mutex::new(None);
+
+pub fn answered() -> Option<std::result::Result<(), String>> {
+    ANSWERED.lock().ok().and_then(|a| a.clone())
+}
+
+pub fn set_answered(result: std::result::Result<(), String>) {
+    if let Ok(mut answered) = ANSWERED.lock() {
+        *answered = Some(result);
+    }
+}
+
 /// 이 모델을 부를 수 있는 도구. 모델이 없으면(기본 모델) 있는 도구 중 첫째. 켜지 않았거나 맞는 도구가 없으면 None.
 pub fn pick(model: &JsValue) -> Option<Tool> {
     ON.get()?;
@@ -136,8 +168,13 @@ pub fn pick(model: &JsValue) -> Option<Tool> {
     Tool::serves(&string_of(model.get("provider"))).filter(|tool| tool.find().is_some())
 }
 
+/// omp 의 자리. 다른 도구와 같은 곳을 본다.
+pub fn omp_bin() -> Option<PathBuf> {
+    find("OMP_BIN", "omp")
+}
+
 pub fn omp_found() -> bool {
-    find("OMP_BIN", "omp").is_some()
+    omp_bin().is_some()
 }
 
 /// omp 목록에 없어 도구로만 부를 수 있는 모델이라는 표시.

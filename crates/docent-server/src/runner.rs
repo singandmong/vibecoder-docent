@@ -358,6 +358,24 @@ impl Explainer for Runner {
     type Dialog = Talk;
 
     async fn once(&self, call: Once<'_>) -> Result<String> {
+        let out = self.answer(call).await;
+        if out.is_ok() {
+            tools::set_answered(Ok(()));
+        }
+        out
+    }
+
+    fn conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Talk> {
+        let via = match tools::first(model) {
+            Some(tool) => Via::Tool(Chat::new(self.clone(), tool, system, model, lang)),
+            None => Via::Omp(self.omp_conversation(system, model, lang)?),
+        };
+        Ok(Talk { runner: self.clone(), system: system.to_string(), model: model.clone(), lang, via: Mutex::new(via), steers: Mutex::default() })
+    }
+}
+
+impl Runner {
+    async fn answer(&self, call: Once<'_>) -> Result<String> {
         let started = Instant::now();
         // 대신할 도구가 없으면 omp 의 결과를 그대로 돌려준다.
         let Some(tool) = tools::pick(call.model) else { return self.once_omp(&call).await };
@@ -376,14 +394,6 @@ impl Explainer for Runner {
         let never = Signal::never();
         let run = tools::Call { tool, system: call.system, model: call.model, thinking: call.thinking, lang: call.lang, signal: call.signal.unwrap_or(&never) };
         tools::run(self, &run, format!("{}\n\n{}", call.input, call.task), None, &mut mpsc::unbounded_channel().1).await
-    }
-
-    fn conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Talk> {
-        let via = match tools::first(model) {
-            Some(tool) => Via::Tool(Chat::new(self.clone(), tool, system, model, lang)),
-            None => Via::Omp(self.omp_conversation(system, model, lang)?),
-        };
-        Ok(Talk { runner: self.clone(), system: system.to_string(), model: model.clone(), lang, via: Mutex::new(via), steers: Mutex::default() })
     }
 }
 
@@ -432,6 +442,32 @@ impl Dialog for Talk {
     }
 
     async fn ask(&self, message: String, thinking: &'static str, hooks: TurnHooks, signal: &Signal) -> Result<String> {
+        let out = self.turn(message, thinking, hooks, signal).await;
+        if out.is_ok() {
+            tools::set_answered(Ok(()));
+        }
+        out
+    }
+
+    fn steer(&self, message: String) -> bool {
+        match self.via() {
+            Via::Omp(omp) => {
+                self.steers.lock().expect("steers").push(message.clone());
+                omp.steer(message)
+            }
+            Via::Tool(chat) => chat.steer(message),
+        }
+    }
+
+    fn close(&self) {
+        if let Via::Omp(omp) = self.via() {
+            omp.close();
+        }
+    }
+}
+
+impl Talk {
+    async fn turn(&self, message: String, thinking: &'static str, hooks: TurnHooks, signal: &Signal) -> Result<String> {
         let omp = match self.via() {
             Via::Tool(chat) => return chat.ask(message, thinking, &hooks, signal).await,
             Via::Omp(omp) => omp,
@@ -460,22 +496,6 @@ impl Dialog for Talk {
                 self.switch(tool, message, thinking, &hooks, signal).await
             }
             out => out,
-        }
-    }
-
-    fn steer(&self, message: String) -> bool {
-        match self.via() {
-            Via::Omp(omp) => {
-                self.steers.lock().expect("steers").push(message.clone());
-                omp.steer(message)
-            }
-            Via::Tool(chat) => chat.steer(message),
-        }
-    }
-
-    fn close(&self) {
-        if let Via::Omp(omp) = self.via() {
-            omp.close();
         }
     }
 }

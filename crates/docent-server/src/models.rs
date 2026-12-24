@@ -23,7 +23,9 @@ fn catalog_error(lang: Lang) -> Error {
 
 /// `OMP_BIN` 을 실제로 실행할 명령(ADR 0062). `.js`, `.mjs`, `.cjs` 는 shebang 에 기대지 않고 `DOCENT_NODE`(없으면 PATH 의 node)로 실행한다(계획 §6-8).
 pub fn omp_command<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> tokio::process::Command {
-    let bin = std::env::var("OMP_BIN").unwrap_or_else(|_| "omp".to_string());
+    // 찾지 못했으면 적힌 이름 그대로 불러 실패를 낸다. 찾은 자리로 부르면 앱과 로그인 서비스의 좁은 PATH 에서도 켜진다(ADR 0159).
+    let found = tools::omp_bin();
+    let bin = found.as_ref().map_or_else(|| std::env::var("OMP_BIN").unwrap_or_else(|_| "omp".to_string()), |bin| bin.to_string_lossy().into_owned());
     let lower = bin.to_ascii_lowercase();
     let mut cmd = if [".js", ".mjs", ".cjs"].iter().any(|ext| lower.ends_with(ext)) {
         let node = std::env::var("DOCENT_NODE").ok().filter(|n| !n.is_empty()).unwrap_or_else(|| "node".to_string());
@@ -34,6 +36,9 @@ pub fn omp_command<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> tokio::process::Com
         tokio::process::Command::new(&bin)
     };
     cmd.args(args);
+    if let Some(bin) = &found {
+        cmd.env("PATH", tools::path_with(bin));
+    }
     // 로그인 정보를 다른 컴퓨터(auth broker)에서 받는 omp 는 받아 둔 사본을 1시간만 믿어, 그 컴퓨터가 꺼져 있으면 켜지지 못한다. 일주일로 늘린다(ADR 0153).
     if std::env::var_os(SNAPSHOT_TTL).is_none() {
         cmd.env(SNAPSHOT_TTL, "604800000");

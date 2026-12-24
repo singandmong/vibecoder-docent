@@ -10,6 +10,7 @@ pub mod catalog;
 mod code_context;
 pub mod conversation;
 pub mod error;
+pub mod files;
 pub mod glossary;
 mod http;
 pub mod jev;

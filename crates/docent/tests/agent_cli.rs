@@ -134,6 +134,115 @@ fn an_unknown_agent_joins_a_running_server_and_its_new_answers_become_cards() {
     assert!(!get(port, "/api/sessions").contains("my-agent") && logs.join("첫 세션.jsonl").is_file());
 }
 
+/// ACP 가 없는 도구: 기록 규칙 하나로 붙고, 새로 쓴 답이 카드가 된다(ADR 0159).
+#[test]
+fn a_record_rule_reads_a_tool_that_does_not_speak_acp() {
+    let sb = Sandbox::new();
+    let logs = sb.home().join(".my-tool/sessions/work");
+    fs::create_dir_all(&logs).unwrap();
+    let log = logs.join("첫 세션.jsonl");
+    let say = |role: &str, text: &str| format!(r#"{{"cwd":"/work/demo","who":"{role}","body":[{{"type":"text","text":"{text}"}}],"token":"never-shown"}}"#) + "\n";
+    fs::write(&log, [say("system", "숨은 지시"), say("human", "로그인 고쳐줘"), say("ai", "로그인을 고쳤어요")].concat()).unwrap();
+    let rule = sb.dir.path().join("rule.json");
+    let write = |root: &str, user: &str| fs::write(&rule, format!(r#"{{"root":"{root}","files":"*/*.jsonl","role":"who","user":"{user}","assistant":"ai","text":"body","cwd":"cwd"}}"#)).unwrap();
+    let port = free_port();
+    let _server = serve(&sb, port);
+    let add = || run(&sb, &["agent", "add", "my-tool", "--files", rule.to_str().unwrap()]);
+
+    // 넓은 폴더, 틀린 역할은 저장하지 않고 고칠 거리를 알려 준다.
+    for root in ["~", "~/.config", "~/.ssh", "/"] {
+        fs::create_dir_all(sb.home().join(root.trim_start_matches(['~', '/']))).unwrap();
+        write(root, "human");
+        let out = add();
+        assert!(!out.status.success() && text(&out.stderr).contains("이 폴더는 읽지 않아요"), "{root}: {}", text(&out.stderr));
+    }
+    write("~/.my-tool/sessions", "user");
+    let out = add();
+    assert!(!out.status.success() && text(&out.stderr).contains("역할 칸에서 본 값: system, human, ai"), "{}", text(&out.stderr));
+    assert!(!fs::read_to_string(sb.home().join(".docent/config.json")).unwrap().contains("my-tool"));
+
+    write("~/.my-tool/sessions", "human");
+    let out = add();
+    assert!(out.status.success() && text(&out.stdout).contains("세션 1개") && text(&out.stdout).contains("내 말 1, AI 답 1"), "{}{}", text(&out.stdout), text(&out.stderr));
+    let sid = "my-tool:work%2F%EC%B2%AB%20%EC%84%B8%EC%85%98.jsonl";
+    let sessions = (0..10).map(|n| (std::thread::sleep(Duration::from_secs(u64::from(n > 0))), get(port, "/api/sessions")).1).find(|list| list.contains("my-tool")).expect("규칙으로 읽은 세션");
+    assert!(sessions.contains(&format!(r#""id":"{sid}""#)) && sessions.contains("로그인 고쳐줘") && sessions.contains(r#""project":"demo""#), "{sessions}");
+    let query = sid.replace('%', "%25").replace(':', "%3A");
+    let md = get(port, &format!("/api/transcript?id={query}"));
+    assert!(md.contains("로그인을 고쳤어요") && !md.contains("숨은 지시") && !md.contains("never-shown"), "적은 칸만 나온다: {md}");
+    // 목록에 없는 자리는 id 를 지어 물어도 읽지 않는다.
+    fs::write(sb.home().join(".my-tool/other.jsonl"), say("human", "밖의 글")).unwrap();
+    assert!(!get(port, "/api/transcript?id=my-tool%3A..%252Fother.jsonl").contains("밖의 글"));
+
+    let mut live = BufReader::new(open(port, &format!("/api/live?id={query}&profileId=default")));
+    live.get_ref().set_read_timeout(Some(Duration::from_secs(60))).unwrap();
+    let mut wait_for = |want: &str| {
+        let (started, mut line) = (Instant::now(), String::new());
+        while !line.contains(want) {
+            line.clear();
+            assert!(live.read_line(&mut line).unwrap() > 0 && started.elapsed() < Duration::from_secs(60), "{want}");
+        }
+        line
+    };
+    wait_for("hello");
+    let mut file = fs::OpenOptions::new().append(true).open(&log).unwrap();
+    file.write_all([say("human", "시험도 돌려줘"), say("ai", "시험이 모두 통과했어요")].concat().as_bytes()).unwrap();
+    drop(file);
+    assert!(!wait_for("시험이 모두 통과했어요").contains(r#""past":true"#));
+
+    // 서버가 켜져 있고 기록을 읽었어도 설명할 AI 가 없으면 다 된 것이 아니다.
+    let doctor = sb.run("linux", port, &["doctor", "--json"]);
+    assert!(!doctor.status.success() && text(&doctor.stdout).contains(r#""my-tool": 1"#) && text(&doctor.stdout).contains(r#""ok": false"#), "{}", text(&doctor.stdout));
+    assert!(run(&sb, &["agent", "remove", "my-tool"]).status.success() && log.is_file());
+}
+
+/// 링크로 폴더 밖을 가리키는 파일은 읽지 않는다.
+#[cfg(unix)]
+#[test]
+fn a_record_rule_does_not_follow_links_out_of_its_folder() {
+    let sb = Sandbox::new();
+    let logs = sb.home().join(".my-tool");
+    fs::create_dir_all(&logs).unwrap();
+    let outside = sb.home().join("private.jsonl");
+    fs::write(&outside, "{\"r\":\"u\",\"t\":\"밖의 말\"}\n{\"r\":\"a\",\"t\":\"밖의 답\"}\n").unwrap();
+    std::os::unix::fs::symlink(&outside, logs.join("a.jsonl")).unwrap();
+    let rule = sb.dir.path().join("rule.json");
+    fs::write(&rule, r#"{"root":"~/.my-tool","files":"*.jsonl","role":"r","user":"u","assistant":"a","text":"t"}"#).unwrap();
+    let out = run(&sb, &["agent", "add", "my-tool", "--files", rule.to_str().unwrap()]);
+    assert!(!out.status.success() && text(&out.stderr).contains("기록 파일을 찾지 못했어요"), "{}", text(&out.stderr));
+}
+
+/// 데스크톱 앱만 깐 컴퓨터: 앱 자료 폴더의 Claude Code 로 설명한다. 버전은 글자가 아니라 수로 견준다.
+#[cfg(target_os = "macos")]
+#[test]
+fn the_claude_inside_the_desktop_app_explains() {
+    use std::os::unix::fs::PermissionsExt;
+    let sb = Sandbox::new();
+    let port = free_port();
+    let app = |version: &str| sb.home().join(format!("Library/Application Support/Claude/claude-code/{version}/claude.app/Contents/MacOS/claude"));
+    for (version, answer) in [("2.1.9/abc", "OLD"), ("2.1.10", "NEW")] {
+        let bin = app(version);
+        fs::create_dir_all(bin.parent().unwrap()).unwrap();
+        fs::write(&bin, format!("#!/bin/sh\ncat >/dev/null\necho {answer} >>\"{}\"\nprintf '%s\\n' '{{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"OK\"}}'\n", sb.dir.path().join("asked").display())).unwrap();
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let _server = started(sb.docent("linux", port, &["--no-open", "--port", &port.to_string()]).env_remove("CLAUDE_BIN").env("OMP_BIN", ""));
+    let agents = get(port, "/api/agents");
+    assert!(agents.contains(r#""tools":["Claude Code"]"#) && agents.contains(r#""checked":null"#) && agents.contains("guide"), "부르기 전에는 준비됐다고 하지 않는다: {agents}");
+    // doctor 의 셸에는 도구가 없어도 서버가 부른다.
+    let doctor = text(&sb.docent("linux", port, &["doctor", "--json", "--probe"]).env("OMP_BIN", "").output().unwrap().stdout);
+    assert!(doctor.contains(r#""Claude Code""#) && doctor.contains(r#""ok": true"#), "{doctor}");
+    assert_eq!(fs::read_to_string(sb.dir.path().join("asked")).unwrap(), "NEW\n");
+    assert!(get(port, "/api/agents").contains(r#""checked":{"ok":true}"#));
+}
+
+#[test]
+fn guide_prints_the_agent_guide() {
+    let sb = Sandbox::new();
+    let out = run(&sb, &["guide"]);
+    assert!(out.status.success() && out.stdout == include_bytes!("../../../INSTALL-AGENT.md"));
+}
+
 /// `~/.local/bin/opencode`: 알려진 이름으로 깔린 도구처럼 연결 프로그램을 띄운다.
 #[cfg(unix)]
 fn known_agent(sb: &Sandbox) {

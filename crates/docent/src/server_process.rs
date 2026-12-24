@@ -22,9 +22,18 @@ const POLL: Duration = Duration::from_millis(300);
 /// `127.0.0.1:port` 에서 JSON 을 가져온다. 2xx 가 아니거나 시간 안에 못 받거나 JSON 이 아니면 None.
 /// HTTP/1.0 으로 물어 응답이 chunked 로 오지 않게 한다. ponytail: 이 모양(로컬 JSON GET)만 안다. 더 필요하면 HTTP 클라이언트 크레이트를 붙인다.
 pub fn get_json(port: u16, path: &str, timeout: Duration) -> Option<JsValue> {
+    json(port, &format!("GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"), timeout)
+}
+
+/// 빈 객체를 보낸다.
+pub fn post_json(port: u16, path: &str, timeout: Duration) -> Option<JsValue> {
+    json(port, &format!("POST {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"), timeout)
+}
+
+fn json(port: u16, request: &str, timeout: Duration) -> Option<JsValue> {
     let deadline = Instant::now() + timeout;
     let mut stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), timeout).ok()?;
-    stream.write_all(format!("GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n").as_bytes()).ok()?;
+    stream.write_all(request.as_bytes()).ok()?;
     let (mut raw, mut buf) = (Vec::new(), [0u8; 8192]);
     loop {
         let left = deadline.checked_duration_since(Instant::now()).filter(|d| !d.is_zero())?;

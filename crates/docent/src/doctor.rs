@@ -8,12 +8,12 @@ use docent_core::i18n::{t, t_with, tn};
 use docent_core::js::{JsObject, JsValue, stringify_indent};
 use docent_server::acp::{self, Check, Fail};
 use docent_server::models::omp_command;
-use docent_server::runner::{Explainer, Once, Runner};
+use docent_server::runner::Runner;
 use docent_server::tools;
 
 use crate::agent;
 use crate::cli::{lang, parse_options};
-use crate::server_process::{get_json, port_from};
+use crate::server_process::{get_json, port_from, post_json};
 
 const USAGE: &str = "usage: docent doctor [--json] [--probe] [--port N]";
 const VERSION: &str = docent_core::VERSION;
@@ -44,10 +44,12 @@ enum Probe {
 struct Report {
     omp_version: Option<String>,
     chat_models: Option<usize>,
-    /// omp 가 없거나 쓸 수 없을 때 설명을 만들 도구(ADR 0153).
-    tools: Vec<tools::Tool>,
+    /// omp 가 없거나 쓸 수 없을 때 설명을 만들 도구(ADR 0153). 서버가 켜져 있으면 서버가 찾은 것이다. 서버의 환경은 이 셸과 다를 수 있다(ADR 0159).
+    tools: Vec<String>,
     /// 등록한 에이전트와 읽어 본 결과(ADR 0155).
     agents: Vec<(String, Result<Check, Fail>)>,
+    /// 이 컴퓨터에 있지만 아직 연결하지 않은 에이전트.
+    found: Vec<String>,
     server: Server,
     telegram: Option<Telegram>,
     probe: Option<Probe>,
@@ -70,20 +72,28 @@ async fn run_omp(args: &[&str], limit: Duration) -> Option<String> {
     (out.status.success() && out.stdout.len() <= 8 * 1024 * 1024).then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// 모델 한 번 호출로 설명 도구의 로그인과 기본 모델 연결을 확인한다. 도슨트와 같은 격리 실행 정책(`Runner`)을 쓴다.
-async fn probe() -> Probe {
+/// 모델 한 번 호출로 설명 도구의 로그인과 기본 모델 연결을 확인한다. 서버가 켜져 있으면 실제로 설명할 서버가 부른다.
+async fn probe(server: Option<u16>) -> Probe {
     let started = Instant::now();
-    let result = async {
-        let tmp = tempfile::Builder::new().prefix("docent-doctor-").tempdir().map_err(|e| e.to_string())?;
-        let system = tmp.path().join("system.txt");
-        std::fs::write(&system, "Reply with the single word OK.").map_err(|e| e.to_string())?;
-        tools::enable(tmp.path());
-        let runner = Runner::new(tmp.path(), Duration::from_secs(90)).map_err(|e| e.to_string())?;
-        let answer = runner.once(Once { lang: lang(), ..Once::new(&system.to_string_lossy(), "OK", &JsValue::Null) }).await.map_err(|e| e.message);
-        runner.close().await;
-        answer.map(|_| ())
-    }
-    .await;
+    let asked = server.and_then(|port| post_json(port, "/api/agents/check", Duration::from_secs(400)));
+    let result = match asked.as_ref().map(|answer| answer.get("explain").get("checked")).filter(|checked| checked.truthy()) {
+        Some(checked) if checked.get("ok").truthy() => Ok(()),
+        Some(checked) => Err(checked.get("error").as_str().map(|e| e.to_utf8_lossy()).unwrap_or_default()),
+        // 서버가 오래 걸리다 답하지 못했다. 이 셸에서 대신 불러 됐다고 하지 않는다.
+        None if server.is_some() && started.elapsed() > Duration::from_secs(5) => Err(String::new()),
+        // 서버가 꺼져 있거나 이 길을 모르는 예전 서버다.
+        None => {
+            async {
+                let tmp = tempfile::Builder::new().prefix("docent-doctor-").tempdir().map_err(|e| e.to_string())?;
+                tools::enable(tmp.path());
+                let runner = Runner::new(tmp.path(), Duration::from_secs(90)).map_err(|e| e.to_string())?;
+                let answer = acp::probe(&runner, lang()).await;
+                runner.close().await;
+                answer
+            }
+            .await
+        }
+    };
     match result {
         Ok(()) => Probe::Ok(started.elapsed().as_millis()),
         Err(error) => Probe::Failed(error),
@@ -150,10 +160,10 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
         let catalog = docent_core::js::parse(&text).ok()?;
         Some(catalog.get("models").as_array()?.iter().filter(|m| m.get("kind").as_str().is_some_and(|k| k.to_utf8_lossy() == "chat")).count())
     });
-    let tools = tools::found();
     let omp_usable = chat_models.is_some_and(|n| n > 0);
-    let agents = runtime.block_on(async {
+    let (agents, found) = runtime.block_on(async {
         let (agents, folders) = agent::configured().await;
+        let found = acp::suggestions(&agents).into_iter().map(|a| a.id).collect::<Vec<_>>();
         let tasks: Vec<_> = agents
             .into_iter()
             .map(|a| {
@@ -165,12 +175,21 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
         for (id, task) in tasks {
             out.push((id, task.await.unwrap_or(Err(Fail::Silent))));
         }
-        out
+        (out, found)
     });
     let server = server(port);
+    let served = if server.running { get_json(port, "/api/agents", Duration::from_secs(30)) } else { None };
+    let served = served.as_ref().and_then(|s| s.get("explain").get("tools").as_array()).map(|names| names.iter().filter_map(|n| n.as_str()).map(|n| n.to_utf8_lossy()).collect::<Vec<_>>());
+    // 설명은 서버가 한다. 서버가 못 찾은 omp 는 이 셸에 있어도 쓸 수 없고, 서버만 찾은 omp 는 쓸 수 있다.
+    let omp_served = served.as_ref().map(|names| names.iter().any(|n| n == "omp"));
+    let omp_usable = match omp_served {
+        Some(found) => found && (omp_usable || !tools::omp_found()),
+        None => omp_usable,
+    };
+    let tools: Vec<String> = served.unwrap_or_else(|| tools::found().iter().map(|tool| tool.name().to_string()).collect()).into_iter().filter(|n| n != "omp").collect();
     let telegram = server.running.then(|| telegram(port));
     let (jev_server, secret_reason) = if server.running { secret_state(port) } else { (None, None) };
-    let probe = (want_probe && (omp_version.is_some() || !tools.is_empty())).then(|| runtime.block_on(probe()));
+    let probe = (want_probe && (omp_version.is_some() || omp_usable || !tools.is_empty())).then(|| runtime.block_on(probe(server.running.then_some(port))));
     // ponytail: 폴더 권한 창 때문에 세션 목록이 멈추면 "권한 창 대기 중"으로 보고하는 자리(계획 §6). 서버가 그 상태를 알려 주는 필드는 아직 없다.
     let jev = std::env::var("TYPESAFE_API_KEY").is_ok_and(|key| !key.is_empty()) || jev_server == Some(true);
     let lang = lang();
@@ -211,11 +230,13 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
     if agents.iter().any(|(_, result)| result.is_err()) {
         next.push(t(lang, "cli.doctor.next.agents").to_string());
     }
-    let ok = (omp_usable || !tools.is_empty()) && probe.as_ref().is_none_or(|p| matches!(p, Probe::Ok(_)));
+    // 다 됐다는 말의 뜻(ADR 0159 1절): 서버가 켜져 있고, 기록을 하나라도 읽었고, 설명할 도구가 있다. 다른 도구 하나의 실패는 `next` 로만 알린다.
+    let reads = !server.sessions.is_empty() || server.auto_sessions > 0;
+    let ok = server.running && reads && (omp_usable || !tools.is_empty()) && probe.as_ref().is_none_or(|p| matches!(p, Probe::Ok(_)));
     if secret_reason.is_some() {
         next.push(t(lang, "cli.doctor.next.secret_store").to_string());
     }
-    Ok(Report { omp_version, chat_models, tools, agents, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
+    Ok(Report { omp_version, chat_models, tools, agents, found, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
 }
 
 fn null_or(text: &Option<String>) -> JsValue {
@@ -255,7 +276,7 @@ impl Report {
                     ("chatModels", self.chat_models.map_or(JsValue::Null, |n| JsValue::Number(n as f64))),
                 ]),
             ),
-            ("tools", JsValue::Array(self.tools.iter().map(|tool| JsValue::str(tool.name())).collect())),
+            ("tools", JsValue::Array(self.tools.iter().map(|tool| JsValue::str(tool)).collect())),
             (
                 "agents",
                 JsValue::Array(
@@ -274,6 +295,7 @@ impl Report {
                         .collect(),
                 ),
             ),
+            ("found", JsValue::Array(self.found.iter().map(|id| JsValue::str(id)).collect())),
             ("server", JsValue::Object(server)),
             ("telegram", telegram),
             ("probe", probe),
@@ -298,13 +320,15 @@ impl Report {
             format!("{} {}", omp_mark(models.is_some()), t_with(lang, "cli.doctor.models", &[("count", &count)])),
         ];
         if !self.tools.is_empty() {
-            let names = self.tools.iter().map(|tool| tool.name()).collect::<Vec<_>>().join(", ");
-            lines.push(format!("[ok] {}", t_with(lang, "cli.doctor.tools", &[("tools", &names)])));
+            lines.push(format!("[ok] {}", t_with(lang, "cli.doctor.tools", &[("tools", &self.tools.join(", "))])));
         }
         lines.extend(self.agents.iter().map(|(id, result)| match result {
             Ok(check) => agent::describe(id, check),
             Err(fail) => format!("[!!] {}", fail.text(lang, id)),
         }));
+        if !self.found.is_empty() {
+            lines.push(t_with(lang, "cli.setup.agents_found", &[("agents", &self.found.join(", "))]));
+        }
         lines.push(match &self.probe {
             Some(Probe::Ok(ms)) => t_with(lang, "cli.doctor.probe_ok", &[("seconds", &((*ms as f64 / 100.0).round() / 10.0).to_string())]),
             Some(Probe::Failed(_)) => t(lang, "cli.doctor.probe_failed").to_string(),

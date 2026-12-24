@@ -13,7 +13,7 @@ use docent_core::i18n::{t, t_with};
 use docent_server::settings::{Env, os_home, process_env};
 
 use crate::cli::{lang, parse_options};
-use crate::server_process::{health_of, port_from, server_at, server_log, wait_started, wait_stopped};
+use crate::server_process::{Stopped, health_of, port_from, server_at, server_log, start_server, stop_server, wait_started, wait_stopped};
 
 pub const DEFAULT_LABEL: &str = "com.vibecoder.docent";
 const UNIT: &str = "docent.service";
@@ -288,7 +288,7 @@ pub fn service_env(label: &str, home: &Path, env: Env) -> (Vec<(String, String)>
         }
     }
     let mut pairs = vec![("DOCENT_SUPERVISED".to_string(), "1".to_string()), ("DOCENT_SERVICE_LABEL".to_string(), label.to_string())];
-    for name in ["DOCENT_PORT", "DOCENT_HOME"] {
+    for name in ["DOCENT_PORT", "DOCENT_HOME", "CLAUDE_BIN", "CODEX_BIN"] {
         pairs.extend(env(name).filter(|v| !v.is_empty()).map(|v| (name.to_string(), v)));
     }
     pairs.extend(omp.iter().map(|o| ("OMP_BIN".to_string(), o.to_string_lossy().into_owned())));
@@ -434,8 +434,9 @@ pub fn stop_managed(port: u16) -> Option<ExitCode> {
     })
 }
 
-/// 등록을 거절하는 경우(ADR 0089): 마운트한 DMG 나 AppTranslocation 의 실행 파일, 다른 프로세스가 이미 그 포트에서 듣고 있을 때.
-fn refuse(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<(), String> {
+/// 등록을 거절하는 경우(ADR 0089): 마운트한 DMG 나 AppTranslocation 의 실행 파일, 도슨트가 아닌 프로그램이나 다른 서비스의 도슨트가 이미 그 포트에서 듣고 있을 때.
+/// `docent start` 처럼 아무도 감독하지 않는 도슨트가 듣고 있으면 참: 끄고 서비스로 넘겨받는다(ADR 0159).
+fn refuse(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<bool, String> {
     let exe = c.exe.to_string_lossy();
     if exe.contains("/AppTranslocation/") {
         return Err(t_with(lang(), "cli.service.translocated", &[("exe", &exe)]));
@@ -444,13 +445,27 @@ fn refuse(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<(), String> {
         return Err(t_with(lang(), "cli.service.volume", &[("exe", &exe)]));
     }
     if TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], c.port)), Duration::from_millis(500)).is_ok() {
-        let supervisor = health_of(c.port).and_then(|h| h.pid).and_then(|pid| managing(r, p, pid));
+        let pid = health_of(c.port).and_then(|h| h.pid);
+        let supervisor = pid.and_then(|pid| managing(r, p, pid));
+        // Windows 의 등록은 로그인할 때만 켠다. 켜져 있는 서버는 그대로 둔다.
+        if pid.is_some() && supervisor.is_none() && (p == Platform::Windows || pid.is_some_and(runs_here)) {
+            return Ok(p != Platform::Windows);
+        }
         if supervisor.as_deref() != Some(own_name(p, &c.label).as_str()) {
-            let by = supervisor.map_or(String::new(), |name| t_with(lang(), "cli.service.supervised_by", &[("name", &name)]));
-            return Err(t_with(lang(), "cli.service.port_busy", &[("port", &c.port.to_string()), ("by", &by)]));
+            return Err(port_busy(c.port, supervisor.as_deref()));
         }
     }
-    Ok(())
+    Ok(false)
+}
+
+/// 이 번호가 이 컴퓨터의 도슨트인지. 포트가 다른 컴퓨터나 컨테이너로 이어져 있으면 그쪽 번호라, 여기서 끄면 엉뚱한 프로그램이 꺼진다.
+fn runs_here(pid: u32) -> bool {
+    Command::new("ps").args(["-p", &pid.to_string(), "-o", "comm="]).output().is_ok_and(|o| Path::new(String::from_utf8_lossy(&o.stdout).trim()).file_name().is_some_and(|name| name.to_string_lossy().starts_with("docent")))
+}
+
+fn port_busy(port: u16, supervisor: Option<&str>) -> String {
+    let by = supervisor.map_or(String::new(), |name| t_with(lang(), "cli.service.supervised_by", &[("name", name)]));
+    t_with(lang(), "cli.service.port_busy", &[("port", &port.to_string()), ("by", &by)])
 }
 
 /// 정의 파일을 쓴다. 폴더를 못 만들거나 파일을 못 쓰면(읽기 전용 볼륨, 권한) 그 사실을 이유로 알린다.
@@ -470,14 +485,70 @@ fn must(out: Out, what: &str) -> Result<(), String> {
     if out.ok { Ok(()) } else { Err(format!("{what}: {}", out.stderr.trim())) }
 }
 
-/// 서비스를 등록하고 켠다. 끝난 모양을 줄 목록으로 돌려준다.
+/// 서비스를 등록하고 켠다. 끝난 모양을 줄 목록으로 돌려준다. 등록하지 못하면 정의를 예전대로(없었으면 없게) 되돌리고, 넘겨받으려고 끈 서버는 다시 켠다.
 pub fn install(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<Vec<String>, String> {
-    refuse(r, p, c)?;
+    let take_over = refuse(r, p, c)?;
+    let path = definition_path(p, &c.home, &c.label);
+    let before = path.as_ref().and_then(|path| fs::read(path).ok());
+    let mut stopped = false;
+    // 서비스 관리자가 정의를 받아들인 뒤에만 부른다. 등록할 수 없는 컴퓨터에서 잘 돌던 서버를 끄지 않는다.
+    let mut make_room = || {
+        if take_over {
+            if !matches!(stop_server(c.port)?, Stopped::Stopped | Stopped::NotRunning) {
+                return Err(port_busy(c.port, None));
+            }
+            stopped = true;
+        }
+        Ok(())
+    };
+    let result = define(r, p, c, take_over, &mut make_room);
+    let Err(mut message) = result else { return result };
+    if p == Platform::Linux {
+        let _ = r.run("systemctl", &["--user", "disable", "--now", UNIT]);
+    }
+    match (path, before) {
+        (Some(path), Some(before)) => drop(fs::write(path, before)),
+        _ => drop(remove_definition(p, &c.home, &c.label)),
+    }
+    if p == Platform::Linux {
+        let _ = r.run("systemctl", &["--user", "daemon-reload"]);
+    }
+    if stopped && let Err(again) = start_server(c.port, &[]) {
+        message = format!("{message}\n{again}");
+    }
+    Err(message)
+}
+
+/// 지금 환경으로 등록한다. `docent service install` 과 `docent setup` 이 같이 쓴다. Windows 의 로그인 시작은 다음 로그인부터라 지금 것은 여기서 켠다.
+pub fn register(home: &Path, label: &str, port: u16) -> Result<Vec<String>, String> {
+    let (r, p, c) = (runner(), platform(), context(home, label, port)?);
+    if let Some(line) = bundle_skip(p, &c.home, &c.label, &c.exe) {
+        // 등록은 돼 있지만 멈춰 있으면(`docent stop`) 켠다.
+        if let Some(def) = defined(p, home, label).filter(|_| !faked() && server_at(port).is_none()) {
+            launch(&*r, p, &def)?;
+        }
+        return Ok(vec![line]);
+    }
+    let mut lines = install(&*r, p, &c)?;
+    if p == Platform::Windows && !faked() {
+        // 등록은 됐다. 켜지지 않은 이유는 따로 알린다.
+        lines.extend(start_server(port, &[]).err());
+    }
+    Ok(lines)
+}
+
+/// `make_room` 은 켜져 있는 서버를 넘겨받는 일이다. 관리자가 응답하는 것을 본 뒤, 새로 켜기 직전에 부른다.
+fn define(r: &dyn Runner, p: Platform, c: &Ctx, take_over: bool, make_room: &mut dyn FnMut() -> Result<(), String>) -> Result<Vec<String>, String> {
     let mut lines = vec![];
     match p {
         Platform::Mac => {
             let path = definition_path(p, &c.home, &c.label).ok_or(t(lang(), "cli.service.no_home"))?;
             write_definition(&path, &plist(&c.label, &c.exe, &c.env, &c.log), &c.log)?;
+            if take_over {
+                // 로그인 화면이 없는 접속(SSH)에서는 이 영역이 없어 등록할 수 없다.
+                must(r.run("launchctl", &["print", &domain()]), t(lang(), "cli.service.bootstrap_failed"))?;
+            }
+            make_room()?;
             // 이미 올라와 있으면 내리고 다시 올린다(다시 등록). 없을 때의 실패는 무시한다.
             let _ = r.run("launchctl", &["bootout", &format!("{}/{}", domain(), c.label)]);
             must(r.run("launchctl", &["bootstrap", &domain(), &path.to_string_lossy()]), t(lang(), "cli.service.bootstrap_failed"))?;
@@ -487,6 +558,7 @@ pub fn install(r: &dyn Runner, p: Platform, c: &Ctx) -> Result<Vec<String>, Stri
             let path = definition_path(p, &c.home, &c.label).ok_or(t(lang(), "cli.service.no_home"))?;
             write_definition(&path, &unit(&c.exe, &c.env, &c.log), &c.log)?;
             must(r.run("systemctl", &["--user", "daemon-reload"]), t(lang(), "cli.service.reload_failed"))?;
+            make_room()?;
             must(r.run("systemctl", &["--user", "enable", "--now", UNIT]), t(lang(), "cli.service.enable_failed"))?;
             lines.push(format!("docent: {}", t_with(lang(), "cli.service.systemd", &[("unit", UNIT), ("path", &path.display().to_string())])));
             lines.extend(linger_note(r));
@@ -606,10 +678,7 @@ pub fn run(args: &[String]) -> ExitCode {
     let (r, p) = (runner(), platform());
     let result = match sub {
         // 처음 언어 정하기(ADR 0095 1절)는 서비스를 등록하기 전에. DMG 앱이 이 명령만 부르는 길도 여기서 정해진다.
-        Some("install") => crate::install_omp::ensure_language().and_then(|_| context(&home, &label, port)).and_then(|c| match bundle_skip(p, &c.home, &c.label, &c.exe) {
-            Some(line) => Ok(vec![line]),
-            None => install(&*r, p, &c),
-        }),
+        Some("install") => crate::install_omp::ensure_language().and_then(|_| register(&home, &label, port)),
         Some("uninstall") => uninstall(&*r, p, &home, &label),
         _ => {
             let (lines, registered) = status(&*r, p, &home, &label, port);
@@ -630,7 +699,7 @@ pub fn run(args: &[String]) -> ExitCode {
 }
 
 /// 지금 환경(포트, 홈, omp, PATH)으로 등록 값을 만든다. omp 를 못 찾으면 알리고 그대로 간다.
-pub fn context(home: &Path, label: &str, port: u16) -> Result<Ctx, String> {
+fn context(home: &Path, label: &str, port: u16) -> Result<Ctx, String> {
     let exe = std::env::current_exe().map_err(|e| t_with(lang(), "cli.exe_unknown", &[("error", &e.to_string())]))?;
     let exe = fs::canonicalize(&exe).unwrap_or(exe);
     let (env, omp) = service_env(label, home, &process_env);
@@ -926,6 +995,34 @@ mod tests {
 
         let failing = Rec { fail: "bootstrap", ..Rec::new("") };
         assert!(install(&failing, Platform::Mac, &ctx(home.path(), free_port())).unwrap_err().contains("denied"));
+        assert!(!path.exists(), "등록하지 못한 정의는 남지 않는다");
+        // 다시 등록하다 실패하면 예전 정의가 그대로다.
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "old").unwrap();
+        assert!(install(&failing, Platform::Mac, &ctx(home.path(), free_port())).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old");
+    }
+
+    /// 다른 컴퓨터로 이어진 포트의 도슨트가 알려 준 번호는 여기서 끄지 않는다. 이 시험의 번호는 도슨트가 아닌 이 시험 자신이다.
+    #[cfg(unix)]
+    #[test]
+    fn install_does_not_stop_a_process_that_is_not_a_docent_here() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+        let pid = child.id();
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let _ = stream.read(&mut [0u8; 2048]);
+                let _ = stream.write_all(format!("HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n{{\"app\":\"vibecoder-docent\",\"pid\":{pid}}}").as_bytes());
+            }
+        });
+        let home = tempfile::tempdir().unwrap();
+        let message = install(&Rec::new(""), Platform::Mac, &ctx(home.path(), port)).unwrap_err();
+        assert!(message.contains("이미 다른 프로세스가 쓰고 있어서") && child.try_wait().unwrap().is_none(), "{message}");
+        child.kill().unwrap();
+        child.wait().unwrap();
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! 등록한 에이전트의 세션을 ACP(Agent Client Protocol)로 읽는다(ADR 0155). 도구 이름별 코드는 없다.
+//! 등록한 에이전트의 세션을 ACP(Agent Client Protocol)나 기록 규칙(`files`, ADR 0159)으로 읽는다(ADR 0155). 도구 이름별 코드는 없다.
 //! 읽기만 한다: `initialize`, `session/list`, `session/load` 셋만 보내고, 에이전트가 물어 오는 것(권한, 파일, 터미널)은 모두 거절한다.
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -11,6 +11,7 @@ use docent_transcripts::acp as reader;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
 use crate::error::{Error, Result};
+use crate::files::{self, Rule};
 use crate::jv::{arr, is_str, object, s, spread, string_or_empty};
 use crate::store::{LangOf, Store};
 use crate::tools;
@@ -21,7 +22,7 @@ const LOAD_WAIT: Duration = Duration::from_secs(60);
 /// 답 하나(대화 전체 포함)의 크기 상한.
 const MAX_BYTES: u64 = 80 * 1024 * 1024;
 /// 에이전트마다 읽는 세션 수.
-const LIST_MAX: usize = 200;
+pub const LIST_MAX: usize = 200;
 /// 폴더마다 목록을 따로 주는 에이전트에게 물어볼 폴더 수.
 pub const FOLDERS_MAX: usize = 20;
 /// 목록을 다시 받기까지. 실패했으면 더 오래 쉰다.
@@ -60,8 +61,38 @@ pub const KNOWN: [(&str, &str, &[&str]); 14] = [
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Agent {
     pub id: String,
-    /// 실행 파일과 인자.
-    pub command: Vec<String>,
+    pub source: Source,
+}
+
+/// 세션을 읽는 길.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// ACP 로 띄울 실행 파일과 인자.
+    Command(Vec<String>),
+    Files(Rule),
+}
+
+impl Source {
+    fn parse(value: &JsValue) -> Option<Source> {
+        let Some(command) = value.as_array() else { return Rule::parse(value).ok().map(Source::Files) };
+        let command = command.iter().map(|a| a.as_str().map(|a| a.to_utf8_lossy())).collect::<Option<Vec<_>>>()?;
+        command.first().is_some_and(|c| !c.is_empty()).then_some(Source::Command(command))
+    }
+
+    fn to_js(&self) -> JsValue {
+        match self {
+            Source::Command(command) => arr(command.iter().map(|a| s(a)).collect()),
+            Source::Files(rule) => rule.to_js(),
+        }
+    }
+
+    /// 사람에게 보일 한 줄.
+    pub fn describe(&self) -> String {
+        match self {
+            Source::Command(command) => command.join(" "),
+            Source::Files(rule) => rule.place(),
+        }
+    }
 }
 
 pub fn valid_id(id: &str) -> bool {
@@ -73,11 +104,8 @@ pub fn agents_of(config: &JsValue) -> Vec<Agent> {
     let Some(entries) = config.get("agents").as_object() else { return vec![] };
     entries
         .iter()
-        .filter_map(|(id, command)| {
-            let command = command.as_array()?.iter().map(|a| a.as_str().map(|a| a.to_utf8_lossy())).collect::<Option<Vec<_>>>()?;
-            Some(Agent { id: id.to_utf8_lossy(), command })
-        })
-        .filter(|a| valid_id(&a.id) && a.command.first().is_some_and(|c| !c.is_empty()))
+        .filter_map(|(id, source)| Some(Agent { id: id.to_utf8_lossy(), source: Source::parse(source)? }))
+        .filter(|a| valid_id(&a.id))
         .collect()
 }
 
@@ -86,12 +114,12 @@ pub fn folders_of(config: &JsValue) -> Vec<String> {
     config.get("agentFolders").as_array().into_iter().flatten().filter_map(|f| f.as_str()).map(|f| f.to_utf8_lossy()).filter(|f| !f.is_empty()).collect()
 }
 
-/// `config.json` 의 `agents` 만 고친다. `command` 가 None 이면 지운다. `folder` 는 `agentFolders` 맨 앞에 둔다.
-pub async fn save(store: &Store, id: &str, command: Option<&[String]>, folder: Option<&str>) -> Result<()> {
+/// `config.json` 의 `agents` 만 고친다. `source` 가 None 이면 지운다. `folder` 는 `agentFolders` 맨 앞에 둔다.
+pub async fn save(store: &Store, id: &str, source: Option<&Source>, folder: Option<&str>) -> Result<()> {
     let change = |config: &mut JsObject| {
         let mut agents = config.get("agents").map_or_else(JsObject::new, spread);
-        match command {
-            Some(command) => agents.set(id, arr(command.iter().map(|a| s(a)).collect())),
+        match source {
+            Some(source) => agents.set(id, source.to_js()),
             None => {
                 agents.remove(id);
             }
@@ -114,7 +142,7 @@ pub fn suggestions(have: &[Agent]) -> Vec<Agent> {
         .filter(|(id, ..)| !have.iter().any(|a| a.id == *id))
         .filter_map(|(id, bin, args)| {
             let bin = tools::locate(bin)?.to_string_lossy().into_owned();
-            Some(Agent { id: (*id).to_string(), command: std::iter::once(bin).chain(args.iter().map(|a| (*a).to_string())).collect() })
+            Some(Agent { id: (*id).to_string(), source: Source::Command(std::iter::once(bin).chain(args.iter().map(|a| (*a).to_string())).collect()) })
         })
         .collect()
 }
@@ -131,6 +159,8 @@ pub enum Fail {
     NoLoad,
     SignIn,
     Refused(String),
+    /// 기록 규칙으로 읽지 못했다: 문구 키와 자세한 것.
+    Rule(&'static str, String),
 }
 
 impl Fail {
@@ -143,6 +173,7 @@ impl Fail {
             Fail::NoLoad => ("server.acp.no_load", ""),
             Fail::SignIn => ("server.acp.sign_in", ""),
             Fail::Refused(e) => ("server.acp.refused", e.as_str()),
+            Fail::Rule(key, detail) => (*key, detail.as_str()),
         };
         t_with(lang, key, &[("agent", agent), ("detail", detail)])
     }
@@ -193,9 +224,9 @@ async fn reason(mut err: tokio::process::ChildStderr) -> String {
 }
 
 impl Conn {
-    async fn open(agent: &Agent) -> std::result::Result<Conn, Fail> {
-        let mut cmd = tokio::process::Command::new(&agent.command[0]);
-        cmd.args(&agent.command[1..]).env("PATH", tools::path_with(Path::new(&agent.command[0])));
+    async fn open(command: &[String]) -> std::result::Result<Conn, Fail> {
+        let mut cmd = tokio::process::Command::new(&command[0]);
+        cmd.args(&command[1..]).env("PATH", tools::path_with(Path::new(&command[0])));
         // 도슨트의 비밀값은 넘기지 않는다. 작업 폴더가 홈이면 폴더 권한을 묻는 도구가 있어 임시 폴더에서 띄운다.
         cmd.env_remove("DOCENT_TELEGRAM_TOKEN").env_remove("TYPESAFE_API_KEY").env("NO_COLOR", "1").current_dir(std::env::temp_dir());
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
@@ -393,9 +424,21 @@ pub struct Check {
     pub read: Option<[usize; 3]>,
 }
 
-/// 실제로 띄워 목록과 가장 최근 대화 하나를 읽어 본다.
+/// 파일 일을 기다림과 떼어 놓는다.
+async fn on_disk<T: Send + 'static>(work: impl FnOnce() -> std::result::Result<T, Fail> + Send + 'static) -> std::result::Result<T, Fail> {
+    tokio::task::spawn_blocking(work).await.unwrap_or(Err(Fail::Silent))
+}
+
+/// 실제로 띄워(기록 규칙이면 파일을 열어) 목록과 가장 최근 대화 하나를 읽어 본다.
 pub async fn check(agent: &Agent, folders: &[String]) -> std::result::Result<Check, Fail> {
-    let mut conn = Conn::open(agent).await?;
+    let command = match &agent.source {
+        Source::Command(command) => command,
+        Source::Files(rule) => {
+            let rule = rule.clone();
+            return on_disk(move || rule.check()).await;
+        }
+    };
+    let mut conn = Conn::open(command).await?;
     let result = async {
         let (sessions, by_folder) = conn.list(folders).await?;
         if !conn.caps.get("loadSession").truthy() {
@@ -447,6 +490,8 @@ struct Live {
     agent: Agent,
     folders: Arc<Mutex<Folders>>,
     conn: tokio::sync::Mutex<Option<(Conn, Instant)>>,
+    /// 기록 규칙으로 읽어 둔 파일들.
+    files: Arc<Mutex<files::Cache>>,
     listed: Mutex<Listed>,
     loading: tokio::sync::Mutex<()>,
     /// 최근에 쓴 것이 뒤.
@@ -455,7 +500,7 @@ struct Live {
 
 impl Live {
     fn new(agent: Agent, folders: Arc<Mutex<Folders>>) -> Arc<Live> {
-        Arc::new(Live { agent, folders, conn: tokio::sync::Mutex::new(None), listed: Mutex::new(Listed { sessions: vec![], error: None, until: None }), loading: tokio::sync::Mutex::new(()), texts: Mutex::default() })
+        Arc::new(Live { agent, folders, conn: tokio::sync::Mutex::new(None), files: Arc::default(), listed: Mutex::new(Listed { sessions: vec![], error: None, until: None }), loading: tokio::sync::Mutex::new(()), texts: Mutex::default() })
     }
 
     fn fresh(&self) -> bool {
@@ -477,11 +522,17 @@ impl Live {
             None => None,
         };
         let reused = kept.is_some();
-        let mut result = self.list_with(kept, &mut slot).await;
-        if reused && result == Err(Fail::Silent) {
-            // 이어 쓰던 프로세스가 그사이 끝났다.
-            result = self.list_with(None, &mut slot).await;
-        }
+        let result = match &self.agent.source {
+            Source::Files(rule) => {
+                let (rule, cache) = (rule.clone(), self.files.clone());
+                on_disk(move || rule.list(&mut *cache.lock().map_err(|_| Fail::Silent)?)).await
+            }
+            Source::Command(command) => match self.list_with(command, kept, &mut slot).await {
+                // 이어 쓰던 프로세스가 그사이 끝났다.
+                Err(Fail::Silent) if reused => self.list_with(command, None, &mut slot).await,
+                result => result,
+            },
+        };
         let Ok(mut listed) = self.listed.lock() else { return };
         listed.until = Some(Instant::now() + if result.is_ok() { LIST_TTL } else { RETRY });
         match result {
@@ -498,12 +549,12 @@ impl Live {
         }
     }
 
-    async fn list_with(self: &Arc<Self>, kept: Option<(Conn, Instant)>, slot: &mut Option<(Conn, Instant)>) -> std::result::Result<Vec<Session>, Fail> {
+    async fn list_with(self: &Arc<Self>, command: &[String], kept: Option<(Conn, Instant)>, slot: &mut Option<(Conn, Instant)>) -> std::result::Result<Vec<Session>, Fail> {
         let (mut conn, opened) = match kept {
             Some(kept) => kept,
             None => {
                 let opened = Instant::now();
-                let conn = Conn::open(&self.agent).await?;
+                let conn = Conn::open(command).await?;
                 tokio::spawn(retire(Arc::downgrade(self), opened));
                 (conn, opened)
             }
@@ -560,9 +611,18 @@ impl Live {
             return Ok(updates);
         }
         let fail = |fail: Fail| self.failed(&fail, lang);
-        let mut conn = Conn::open(&self.agent).await.map_err(fail)?;
-        let result = conn.load(session).await;
-        tokio::spawn(conn.close());
+        let result = match &self.agent.source {
+            Source::Files(rule) => {
+                let (rule, id) = (rule.clone(), session.id.clone());
+                on_disk(move || rule.load(&id)).await
+            }
+            Source::Command(command) => {
+                let mut conn = Conn::open(command).await.map_err(fail)?;
+                let result = conn.load(session).await;
+                tokio::spawn(conn.close());
+                result
+            }
+        };
         let updates = Arc::new(result.map_err(fail)?);
         if let Ok(mut texts) = self.texts.lock() {
             texts.retain(|l| l.id != session.id);
@@ -732,7 +792,34 @@ pub async fn status(acp: &Acp, lang: Lang) -> JsValue {
         ]));
     }
     out.extend(suggestions(&have).iter().map(|a| object([("id", s(&a.id)), ("connected", JsValue::Bool(false)), ("known", JsValue::Bool(true))])));
-    object([("agents", arr(out))])
+    // 설명할 AI(ADR 0159 1절): 찾은 도구와, 불러 본 결과. 부르기 전에는 `checked` 가 null 이다.
+    let checked = match tools::answered() {
+        None => JsValue::Null,
+        Some(Ok(())) => object([("ok", JsValue::Bool(true))]),
+        Some(Err(error)) => object([("ok", JsValue::Bool(false)), ("error", s(&error))]),
+    };
+    let explain = object([("tools", arr(tools::names().into_iter().map(s).collect())), ("checked", checked)]);
+    object([("agents", arr(out)), ("explain", explain), ("guide", s(&guide_command()))])
+}
+
+/// 이 컴퓨터의 AI 가 안내를 읽는 명령. PATH 에 없어도 되게 절대 경로로 쓴다(Windows 는 PowerShell 모양).
+fn guide_command() -> String {
+    let exe = std::env::current_exe().map_or_else(|_| "docent".to_string(), |exe| exe.to_string_lossy().into_owned());
+    if cfg!(windows) { format!("& \"{exe}\" guide") } else { format!("\"{exe}\" guide") }
+}
+
+/// 설명할 AI 를 짧게 한 번 불러 로그인까지 확인한다. 사용자가 [확인] 이나 `docent doctor --probe` 로 부탁했을 때만 부른다.
+pub async fn probe(runner: &crate::runner::Runner, lang: Lang) -> std::result::Result<(), String> {
+    use crate::runner::{Explainer, Once};
+    let result = async {
+        let tmp = tempfile::Builder::new().prefix("docent-probe-").tempdir().map_err(|e| e.to_string())?;
+        let system = tmp.path().join("system.txt");
+        std::fs::write(&system, "Reply with the single word OK.").map_err(|e| e.to_string())?;
+        runner.once(Once { lang, ..Once::new(&system.to_string_lossy(), "OK", &JsValue::Null) }).await.map(drop).map_err(|e| e.message)
+    }
+    .await;
+    tools::set_answered(result.clone());
+    result
 }
 
 /// 설정창의 연결과 연결 해제(ADR 0156): `{id, connect, folder?}`. 화면은 이름만 보낸다. 명령은 이미 등록했거나 이 컴퓨터에서 찾은 도구의 것만 쓴다.
@@ -758,7 +845,7 @@ pub async fn set(acp: &Acp, store: &Store, input: &JsValue, lang: Lang) -> Resul
     let known = acp.folders.lock().map(|f| f.all()).unwrap_or_default();
     let folders: Vec<String> = folder.iter().cloned().chain(known).collect();
     let found = check(&agent, &folders).await.map_err(|fail| Error::new(502, fail.text(lang, &id)))?;
-    save(store, &id, Some(&agent.command), folder.as_deref().filter(|_| found.by_folder)).await?;
+    save(store, &id, Some(&agent.source), folder.as_deref().filter(|_| found.by_folder)).await?;
     // 방금 읽은 것이 목록에 바로 보이게 한다.
     acp.reload();
     if let Some(live) = acp.agents().into_iter().find(|l| l.agent.id == id)

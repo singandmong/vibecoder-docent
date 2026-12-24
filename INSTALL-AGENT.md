@@ -1,189 +1,184 @@
-# 바이브코더 도슨트 설치 안내 (AI 에이전트용)
+# 바이브코더 도슨트 설치와 연결 안내 (AI 에이전트용)
 
-> For AI coding agents (Claude Code in the terminal or the Claude app, Codex CLI or the Codex app, omp, Gemini CLI, pi). The user gave you this link and asked you to install Vibecoder Docent. Run the checks yourself and onboard the user through questions with choices, using your host's built-in question tool. Talk to the user in easy Korean. 사용자는 이 링크를 주고 "설치해줘"라고만 했다. 확인은 직접 명령으로 하고, 결정은 호스트에 내장된 질문 도구로 선택지를 보여 주며 하나씩 묻는다.
+> For AI coding agents. The user gave you this link, or you ran `docent guide`, because they want Vibecoder Docent installed or one of their AI tools connected to it. Do the work yourself with commands. The user may not know how to open a terminal, so never hand them a command to type. Talk to the user in their language, in plain words.
 
-## 질문하는 방법
+도슨트는 AI가 한 일의 기록을 읽고 쉬운 말로 설명하는 앱이다. 이 컴퓨터에서만 돌고, 기록은 읽기만 한다.
 
-결정이 필요할 때마다 호스트의 **내장 질문 도구**를 쓴다. 선택지를 글로 늘어놓고 답을 기다리지 않는다.
+- 설치를 부탁받았으면 1부터 차례대로 한다. 도구 연결도 부탁받았으면 5까지 한다.
+- 도슨트가 이미 있고 연결만 부탁받았으면 2에서 실행 파일을 찾은 뒤 바로 5로 간다.
 
-| 호스트 | 내장 질문 도구 |
+## 지킬 것
+
+- 묻는 것은 3의 질문 하나뿐이다. 나머지는 확인해서 기본값으로 하고, 끝에 무엇을 했는지 알린다.
+- API 키, 휴대폰 연결, 다른 컴퓨터, 터미널 화면은 묻지 않는다. 원하면 나중에 도슨트 설정에서 한다.
+- 모델을 부르는 확인(`docent doctor --probe`)은 하지 않는다. 사용자가 화면의 **확인**을 누르거나 첫 설명을 들을 때 확인된다.
+- 비밀값(API 키, 로그인 토큰)을 받아 적거나 읽지 않는다. 로그인은 사용자가 그 도구에서 직접 한다.
+- `sudo`, 관리자 권한, 공개 인터넷 노출(포트 포워딩, Tailscale Funnel)은 쓰지 않는다. Node.js 는 필요 없다.
+- 안 된 것을 됐다고 말하지 않는다. 다 된 것의 기준은 `docent doctor --json` 의 `ok` 가 `true` 인 것이다.
+
+## 1. 여기가 맞는 컴퓨터인지 본다
+
+도슨트는 **사용자가 앉아 있는, AI 도구를 쓰는 컴퓨터**에 깔아야 한다. 화면을 그 컴퓨터의 브라우저로 본다.
+
+| 지금 명령이 도는 곳 | 할 일 |
 |---|---|
-| Claude Code (터미널, Claude 앱) | `AskUserQuestion` |
-| Codex (CLI, Codex 앱) | `request_user_input`. 없고 `request_user_input_async`만 있으면 그것을 쓴다 |
-| omp | `ask` |
-| Gemini CLI | `ask_user` |
+| 사용자의 macOS, Linux, Windows | 계속한다 |
+| WSL | AI 도구를 WSL 안에서 쓰면 여기에, Windows 에서 쓰면 Windows 에 깐다 |
+| 클라우드 에이전트, 원격 SSH, 개발 컨테이너, 가상 작업실 | 깔지 않는다. "이 AI 는 내 컴퓨터가 아닌 곳에서 돌고 있어서 여기에 깔면 볼 수 없어요. 내 컴퓨터에서 도는 AI 에게 같은 말을 해 주세요."라고 알리고 끝낸다 |
 
-- 도구 이름이 다르더라도 "질문 + 선택지"를 보여 주는 도구가 있으면 그것을 쓴다.
-- 질문마다 선택지는 2~4개, 짧은 이름과 한 줄 설명을 단다. 추천 선택지를 맨 앞에 두고 이름 끝에 "(추천)"을 붙인다. "기타" 선택지는 만들지 않는다. 대부분의 도구가 직접 입력 칸을 따로 제공한다.
-- 한 번에 묻는 질문은 도구가 허용하는 만큼 묶되, 앞 답에 따라 달라지는 질문은 나중에 묻는다.
-- **답을 받기 전에는 다음 단계로 넘어가지 않는다.** 비동기 질문 도구(예: Codex의 `request_user_input_async`)만 있으면 질문을 보낸 뒤 그 차례를 끝내고 사용자의 다음 메시지를 기다린다. 기다리다가 추천 선택지로 대신 정하지 않는다.
-- 질문 도구가 정말 없을 때만 번호를 붙인 선택지를 글로 쓰고, 사용자가 번호로 답하게 한다.
-- 사용자가 "알아서", "추천대로"라고 하면 추천 선택지로 진행하고 다시 묻지 않는다.
-- 진행 중 안내, 질문, 마무리 보고를 모두 쉬운 한국어로 쓴다. 중간 안내도 영어로 쓰지 않는다.
+지원: macOS, Linux(x86_64, arm64), Windows(x86_64).
 
-## 지켜야 할 것
+## 2. 이미 있는지 찾는다
 
-- 직접 확인할 수 있는 것(버전, 설치 여부, 포트, 세션 수)은 묻지 말고 명령으로 확인한다.
-- 비밀값(API 키, 로그인 토큰)을 사용자에게 받아 적거나 파일에 쓰지 않는다. 로그인은 사용자가 직접 한다.
-- `sudo`, 관리자 권한 설치, 시스템 서비스 등록(LaunchAgent, systemd, 작업 스케줄러)은 하지 않는다.
-- 설치 스크립트는 사용자 폴더(`~/.local/bin`, Windows는 `%LOCALAPPDATA%\Programs\docent`)에만 쓴다. Node.js는 필요 없으니 설치하지 않는다.
-- 공개 인터넷 노출(Tailscale Funnel, 포트 포워딩)은 하지 않는다. 도슨트에는 로그인 기능이 없다.
-- 환경변수 `DOCENT_PORT`, `DOCENT_HOME`, `DOCENT_INSTALL_DIR`이 이미 정해져 있으면 그대로 따른다. 명령에 포트를 따로 적지 않아도 `docent`와 `docent doctor`가 `DOCENT_PORT`를 쓴다.
+아래에서 처음 찾은 것을 쓴다. 이 글에서 `docent` 는 찾은 실행 파일을 뜻한다. PATH 에 없으면 **절대 경로로 부른다**.
 
-## 1. 확인 (질문 없음)
+- PATH: `command -v docent` (Windows: `where.exe docent`)
+- macOS, Linux: `~/.local/bin/docent`
+- macOS 앱: `/Applications/Vibecoder Docent.app/Contents/MacOS/docent`
+- Windows: `%LOCALAPPDATA%\Programs\docent\docent.exe`
 
-아래를 실행하고 결과만 기억한다.
+`docent --version` 이 `0.` 으로 시작하면 옛 npm 설치다. `npm uninstall -g vibecoder-docent videcoder-docent` 로 지우고 새로 깐다. 기록(`~/.docent`)은 남는다.
 
-```sh
-omp --version           # omp가 있는지
-docent --version        # 이미 설치된 도슨트가 있는지 (없으면 오류)
-command -v docent       # 예전 npm 설치(0.x)가 PATH 앞에 있는지 (Windows: where.exe docent)
-```
+## 3. 하나만 묻는다
 
-사용자에게 한 줄로 알린다: "설치 전에 확인했어요: omp …, 도슨트 …"
+> **컴퓨터를 켤 때 도슨트도 켤까요?**
+> - 켜기 (추천): 늘 켜져 있어 브라우저만 열면 돼요.
+> - 아니요: 필요할 때 AI 에게 "도슨트 켜 줘"라고 해요.
 
-## 2. 시작 질문
+선택지를 보여 주는 질문 도구가 있으면 그것으로 묻는다. 사용자가 이미 "알아서 해 줘"라고 했으면 켜기로 하고 묻지 않는다. 도슨트가 이미 켜져 있고 버전도 최신이면 묻지 않는다.
 
-질문 도구로 한 번에 묻는다.
-
-**질문 1. 도슨트를 어디서 볼까요?** (여러 개 고를 수 있으면 여러 개 선택 허용)
-
-| 선택지 | 설명 |
-|---|---|
-| 브라우저 (추천) | 컴퓨터 브라우저에서 세션과 설명을 본다 |
-| 터미널 | 터미널 창에서 `docent-tui`로 본다 |
-| 휴대폰 | 컴퓨터 화면의 QR을 휴대폰 카메라로 찍어 붙인다. 따로 깔 것이 없다 |
-| macOS 앱 | 릴리스의 `.dmg`로 앱을 설치한다. Apple 공증이 없어 처음 열 때 macOS가 확인을 요구한다 |
-
-**질문 2. 설치가 끝나면 작은 확인 요청을 한 번 보낼까요?**
-
-| 선택지 | 설명 |
-|---|---|
-| 보내기 (추천) | 모델을 한 번 불러 omp 로그인까지 확인한다. 아주 적은 사용량이 든다 |
-| 건너뛰기 | 첫 질문을 할 때 확인한다 |
-
-**질문 3. 새 사건 자동 선별(Jev)을 쓸까요?**
-
-| 선택지 | 설명 |
-|---|---|
-| 나중에 (추천) | 없어도 질문과 설명은 모두 된다. 일반 문장의 결과, 계획 카드만 덜 보인다 |
-| 지금 설정 방법 보기 | TypeSafe API 키를 사용자가 직접 셸 설정에 넣는 방법을 안내한다. 에이전트는 키 값을 받지 않는다 |
-
-## 3. 필요할 때만 묻는 질문
-
-1단계 결과에 따라 해당하는 것만 묻는다.
-
-**omp, Claude Code, Codex 가 모두 없을 때만: "omp를 설치할까요?"** (하나라도 있으면 묻지 않는다. 도슨트는 그 도구로 설명한다)
-- 설치하기 (추천): https://omp.sh 의 공식 설치 방법을 읽고 그대로 실행한다. 설치 명령을 추측하지 않는다.
-- 직접 설치: 사용자가 설치하고 알려 준다.
-
-**omp를 새로 설치했거나 7단계에서 모델 호출이 실패했을 때: "omp 로그인을 마쳤나요?"**
-- 다른 터미널 창에서 `omp`를 실행해 로그인하라고 먼저 안내한 뒤 묻는다.
-- 마쳤어요 (추천): 다음 단계로 간다.
-- 방법을 모르겠어요: `omp`를 실행하면 나오는 로그인 안내를 따르라고 다시 설명하고 다시 묻는다.
-
-**예전 npm 으로 깐 도슨트(0.x)가 있을 때: "예전 도슨트를 지울까요?"**
-- 지우고 새로 설치 (추천): `npm uninstall -g vibecoder-docent videcoder-docent`
-- 그대로 두기: PATH 순서에 따라 옛 `docent` 가 먼저 실행될 수 있다고 알린다.
-
-**`docent agent list` 가 이 컴퓨터에서 다른 에이전트를 찾았거나, 사용자가 다른 도구를 쓴다고 했을 때(6단계 뒤): "이 도구의 세션도 도슨트에서 볼까요?"**
-- 연결하기 (추천): `docent agent add <이름>`. 목록에 없는 도구는 [adapters/acp/README.md](adapters/acp/README.md) 를 읽고 그대로 한다.
-- 나중에: `docent agent add` 로 언제든 연결할 수 있다고 알린다.
-
-**도슨트 서버가 이미 켜져 있고 버전이 다를 때(5단계): "켜져 있는 예전 도슨트를 어떻게 할까요?"**
-- 새 버전으로 다시 켜기 (추천): `docent stop` 뒤 `docent start`. `docent stop`이 0.23.0 이전 서버라 끌 수 없다고 하면 사용자가 켜 둔 창에서 끄도록 안내한다.
-- 그대로 두기: 새 기능 일부가 안 보일 수 있다고 알린다.
-
-## 4. 설치
-
-공개 GitHub Release 의 설치 스크립트를 쓴다. 특정 버전은 `DOCENT_VERSION`(예: `1.0.0`)으로 고른다.
+## 4. 깔고 켠다
 
 macOS, Linux:
 
 ```sh
 curl -fsSL https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"   # 스크립트가 PATH 안내를 하면 이 셸에만 적용
-docent --version
+~/.local/bin/docent setup --yes --service --open
 ```
 
 Windows PowerShell:
 
 ```powershell
 irm https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.ps1 | iex
-& "$env:LOCALAPPDATA\Programs\docent\docent.exe" --version
+& "$env:LOCALAPPDATA\Programs\docent\docent.exe" setup --yes --service --open
 ```
 
-- 스크립트는 받은 파일의 sha256 을 릴리스의 `SHA256SUMS` 와 맞춰 보고, 맞지 않으면 아무것도 깔지 않는다. 그 경우 사용자에게 그대로 알리고 다시 시도하거나 릴리스 페이지에서 직접 받게 한다.
-- 이미 설치되어 있으면 같은 명령이 새 버전으로 바꾼다.
-- 셸 설정 파일(`.zshrc` 등)과 Windows 사용자 PATH 는 고치지 않는다. 스크립트가 알려 주는 한 줄을 사용자에게 전한다.
-- 설치 뒤 설정은 `docent setup --yes`(서비스 등록과 브라우저 열기는 하지 않는다)로 한다. 서비스는 사용자가 원할 때 `docent setup --service` 로 따로 등록한다.
+- 3에서 "아니요"면 `--service` 를 뺀다.
+- 설치 스크립트는 받은 파일의 sha256 을 릴리스와 맞춰 보고, 다르면 아무것도 깔지 않는다. 그때는 그대로 알리고 한 번만 다시 해 본다.
+- 같은 명령이 새 버전으로 올리기도 한다. macOS 앱이 이미 있으면 설치하지 않고 앱을 연다.
+- 이미 켜진 도슨트는 자동 시작 쪽으로 넘겨받는다. 자동 시작을 등록할 수 없는 컴퓨터면 이번만 켜고, 그렇게 알려 준다.
+- 브라우저가 열리면 처음 쓰는 사람에게는 "내 AI 연결" 화면이 뜬다. 화면이 없는 컴퓨터라 열리지 않을 수 있으니 주소도 알려 준다.
 
-## 5. 서버 켜기
-
-먼저 `docent doctor`로 서버가 이미 켜져 있는지 본다. 꺼져 있으면 백그라운드로 켠다. macOS, Linux, Windows 모두 같다.
+끝나면 점검한다.
 
 ```sh
-docent start
+docent doctor --json
 ```
-
-`docent start`는 서버를 이 명령과 떨어진 프로세스로 켜고 응답할 때까지 기다린다. 에이전트의 명령 실행이 끝나거나 터미널을 닫아도 서버가 남는다. `nohup`이나 `Start-Process`로 따로 띄우지 않는다. 출력은 `~/.docent/server.log`(`DOCENT_HOME`이 있으면 그 폴더)에 쌓이고, 켜지 못하면 그 기록의 마지막 줄을 함께 보여 주므로 원인을 쉬운 말로 알린다. 끄는 명령은 `docent stop`이다. 자동 시작 등록은 하지 않는다.
-
-## 6. 점검
-
-```sh
-docent doctor
-```
-
-`[!!]` 줄과 "다음에 할 일"을 해결하고 다시 실행한다. 기계로 읽으려면 `docent doctor --json`을 쓴다.
 
 | 값 | 뜻 |
 |---|---|
-| `omp.found`, `omp.chatModels` | omp가 있고 모델 목록을 읽을 수 있는지 |
-| `tools` | omp 없이 설명할 수 있는 도구(Claude Code, Codex). 하나라도 있으면 omp가 없어도 된다 |
-| `agents` | `docent agent add` 로 연결한 다른 에이전트와 읽히는지 여부 |
-| `server.running`, `server.version`, `server.sessions` | 서버가 켜져 있는지, 버전, 제공자별 세션 수 |
-| `probe.ok` | `--probe`일 때 모델을 실제로 한 번 불렀는지 |
+| `ok` | 서버가 켜져 있고, 기록을 읽었고, 설명할 AI 가 있다 |
+| `server.running`, `server.sessions` | 켜져 있는지, 도구마다 읽은 세션 수 |
+| `tools`, `omp.found` | 설명할 AI(Claude Code, Codex, omp). 하나는 있어야 한다 |
+| `found` | 이 컴퓨터에 있지만 아직 연결하지 않은 도구 |
+| `agents` | 연결한 도구와 읽히는지 |
 | `next` | 남은 할 일 |
 
-## 7. 확인 요청 (질문 2에서 "보내기"를 골랐을 때)
+`ok` 가 `false` 면 `next` 를 보고 할 수 있는 것은 직접 한다. 사람이 할 일이 남으면(설명할 AI 설치나 로그인, 아직 쓴 적 없는 도구) 그것만 쉬운 말로 알린다. 설명할 AI 가 없어도 작업 목록은 볼 수 있다.
+
+## 5. AI 도구를 연결한다
+
+omp, Claude Code(터미널과 데스크톱 앱), Codex, Gemini CLI, Antigravity, pi 는 저절로 읽힌다. 연결하지 않는다.
+
+그 밖의 도구는 아래 차례로 해 보고, 되는 곳에서 멈춘다.
+
+### 5.1 아는 도구
 
 ```sh
-docent doctor --probe
+docent agent list            # 찾은 도구가 나온다
+docent agent add <이름>       # 읽어 보고, 될 때만 저장한다
 ```
 
-실패하면 3단계의 "omp 로그인을 마쳤나요?"를 묻는다.
+그 도구로 작업하던 프로젝트 폴더에서 실행한다. 폴더를 알려 줘야 세션을 주는 도구가 있다. 세션이 0개면 다른 작업 폴더에서 `docent agent test <이름>` 을 한 번 더 한다.
 
-## 8. 고른 화면 준비
+### 5.2 ACP 를 말하는 도구
 
-| 고른 것 | 할 일 |
+도구의 도움말에서 `acp` 하위 명령이나 `--acp` 옵션을 찾는다. [등록소](https://agentclientprotocol.com/get-started/registry)에도 있다.
+
+```sh
+docent agent add my-agent -- my-agent acp
+```
+
+이름은 영문 소문자, 숫자, `-` 이고 화면에 그대로 보인다.
+
+### 5.3 기록 파일을 남기는 도구
+
+도구가 대화를 JSON 이나 JSONL 파일로 남기면, 어느 칸이 무엇인지만 적은 규칙으로 도슨트가 직접 읽는다. **프로그램을 짜지 않는다.**
+
+1. 도구의 문서나 홈 폴더의 이름(`~/.<도구>`, `~/.config/<도구>`, `~/.local/share/<도구>`, macOS `~/Library/Application Support/<도구>`, Windows `%APPDATA%\<도구>`)에서 기록 폴더를 찾는다. 파일 이름, 크기, 바뀐 시각만 본다.
+2. 후보 파일 하나의 앞 몇 줄만 열어 모양을 본다. 이름에 `auth`, `token`, `credential`, `key`, `cookie`, `secret` 이 든 파일은 열지 않는다.
+3. 규칙을 임시 파일로 쓰고 등록한다.
+
+```json
+{
+  "root": "~/.my-agent/sessions",
+  "files": "*/chat.jsonl",
+  "role": "message.role",
+  "user": "user",
+  "assistant": "assistant",
+  "text": "message.content",
+  "cwd": "cwd",
+  "title": "title"
+}
+```
+
+```sh
+docent agent add my-agent --files rule.json
+```
+
+| 칸 | 뜻 |
 |---|---|
-| 브라우저 | `docent` 실행. 이미 켜진 서버에 브라우저만 연다 |
-| 터미널 | 사용법 안내: 다른 터미널 창에서 `docent-tui`, 또는 지금 터미널에서 `docent herdr`로 그 자리에서 연다. Herdr 창 안이면 `docent herdr --split`로 오른쪽 창에 띄울 수 있다고 알린다. 호스트가 omp면 `docent install-omp`로 서브에이전트 정의와 `/docent` 명령을 설치하고, 새 omp 세션에서 `/docent`를 쓰라고 안내한다. `/docent`는 Herdr 창 안에서만 동작하므로 Herdr를 쓰지 않으면(Windows 포함) `docent-tui`를 쓰라고 알린다 |
-| 휴대폰 | 도슨트 화면에서 **설정 > 연결 > 모바일 연결**을 켜고, 뜬 QR을 휴대폰 카메라로 찍게 안내한다. Tailscale이나 로그인은 필요 없다. 사용자가 Tailscale 사설망으로 붙이기를 원할 때만 `docent-mobile`로 상태를 확인하고, 질문 도구로 **"휴대폰 공유를 지금 켤까요?"** (켜기 / 나중에)를 물어 켜기면 `docent-mobile --enable`, 안내된 HTTPS 주소를 휴대폰에서 열게 한다 |
-| macOS 앱 | 릴리스 페이지(https://github.com/singandmong/vibecoder-docent/releases/latest)에서 `Vibecoder-Docent-<버전>-macos-universal.dmg` 를 받아 열고 `Vibecoder Docent.app` 을 Applications 로 옮기게 안내한다. Apple 공증이 없어 처음 열 때 막히면 "시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기"를 누르게 한다 |
-| Jev 설정 방법 보기 | 셸 설정 파일에 `export TYPESAFE_API_KEY=...`를 사용자가 직접 넣고 서버를 다시 켜라고 안내한다 |
+| `root` | 그 도구 하나의 기록 폴더. 홈 폴더 안이어야 한다. 홈 전체나 `~/Library` 같은 공용 폴더는 거절한다 |
+| `files` | `root` 아래 세션 파일. 파일 하나가 세션 하나다. `*` 는 이름 한 칸이고 `**` 는 없다 |
+| `messages` | JSON 파일에서 메시지 배열의 자리. 파일 전체가 배열이거나 JSONL 이면 뺀다 |
+| `role` | 메시지마다 누가 말했는지 적힌 자리 |
+| `user`, `assistant` | 그 자리에서 사람과 AI 를 뜻하는 값. 여럿이면 `["user", "human"]` |
+| `text` | 메시지의 글. 글이거나 `[{"type": "text", "text": "..."}]` 모양의 배열 |
+| `cwd`, `title` | (선택) 작업 폴더와 제목의 자리. JSON 은 파일 맨 위, JSONL 은 값이 있는 첫 줄에서 찾는다 |
 
-## 9. 마무리
+- 자리는 점으로 잇는다: `message.content`.
+- 내 말과 AI 답이 둘 다 읽혀야 저장된다. 안 되면 나온 말(역할 칸에서 본 값, 틀린 칸)을 보고 규칙을 고친다.
+- 실제로 재 본 예(둘 다 `user` 는 `user`, `assistant` 는 `assistant`): Continue 는 `root` `~/.continue/sessions`, `files` `*.json`, `messages` `history`, `role` `message.role`, `text` `message.content`, `cwd` `workspaceDirectory`. gptme(macOS)는 `root` `~/Library/Application Support/gptme/logs`, `files` `*/conversation.jsonl`, `role` `role`, `text` `content`.
 
-질문 도구로 마지막 하나를 묻는다: **"설치가 끝났어요. 바로 열어 볼까요?"**
-- 브라우저로 열기 (추천): `docent`
-- 나중에: 다음에 여는 방법만 알려 준다.
+### 5.4 안 되는 도구
 
-그리고 짧게 보고한다.
+기록이 DB(SQLite, `state.vscdb`), Markdown, 암호문이거나 클라우드에만 있으면 도슨트는 읽지 못한다. 연결 프로그램을 새로 짜거나 기록을 복사해 바꾸지 말고, "이 도구는 기록을 도슨트가 읽을 수 없는 모양으로 남겨서 아직 연결할 수 없어요."라고 알린다.
 
-- 설치한 도슨트 버전과 서버 주소
-- 읽을 수 있는 세션 수 (`docent doctor` 결과)
-- 쓰는 법 세 줄: 세션을 고른다 → 작업 내용 카드를 누른다 → 궁금한 것을 묻는다
-- 새 사건을 미리 쉽게 설명해 두는 미리 설명은 꺼진 채 시작한다는 것. 원하면 웹 설정의 "새 주요 내용 자동 설명"이나 터미널 `$` 설정의 "미리 설명 켜기"로 켜고, 켜면 모델 호출 비용이 든다
-- 컴퓨터를 다시 켠 뒤에는 터미널에서 `docent start`로 켜고 `docent`로 브라우저를 연다는 것
+### 5.5 확인한다
+
+```sh
+docent agent test my-agent    # 내 말과 AI 답의 수가 0 이 아닌지
+```
+
+켜져 있는 도슨트를 다시 켤 필요는 없다. 세션 목록에 곧 나온다. 사용자가 연결을 지워 달라고 할 때만 `docent agent remove my-agent` 를 한다. 그 도구의 기록은 그대로 남는다.
+
+## 6. 알린다
+
+짧게, 쉬운 말로 알린다.
+
+- 깔렸는지, 켜졌는지, 읽은 작업이 몇 개인지, 어떤 도구를 연결했는지
+- 화면 주소(보통 `http://127.0.0.1:4747`)와 쓰는 법: 작업을 고르고, 카드를 누르고, 궁금한 것을 묻는다
+- 자동 시작을 켰는지. 껐으면 "다음에 볼 때는 저에게 도슨트를 켜 달라고 하세요."
+- 남은 일이 있으면 그것 하나
 
 ## 문제 해결
 
-| 증상 | 확인할 것 |
+| 증상 | 할 일 |
 |---|---|
-| `docent: command not found` | 설치 폴더(`~/.local/bin`, Windows는 `%LOCALAPPDATA%\Programs\docent`)가 PATH에 있는지. 셸을 새로 열었는지 |
-| `설명을 만들 AI 도구를 찾지 못했어요` | `omp`, `claude`, `codex` 중 하나가 설치돼 있는지. PATH가 다르면 `OMP_BIN`, `CLAUDE_BIN`, `CODEX_BIN`에 실행 파일 경로 지정 |
-| 서버가 바로 꺼짐, `EADDRINUSE` | 포트를 다른 프로그램이 쓰는 중. `docent start --port 4848`로 켜고 `docent doctor --port 4848`로 점검 |
-| 세션이 0개 | omp, Claude Code, Codex, Gemini CLI, pi 중 하나로 작업을 한 번 시작한 뒤 다시 확인 |
-| 모델 호출 실패 | `omp`를 실행해 로그인 상태와 기본 모델 확인. 도슨트 설정에서 다른 모델을 고를 수 있음 |
-| 서버 버전이 다르다고 나옴 | 예전 버전 서버가 켜져 있음. 3단계의 해당 질문으로 처리 |
+| `docent` 를 찾지 못함 | 2의 자리에서 찾아 절대 경로로 부른다 |
+| 포트를 다른 프로그램이 씀 | 환경변수 `DOCENT_PORT` 에 `4848` 을 두고(PowerShell 은 `$env:DOCENT_PORT = "4848"`) 4의 `setup` 명령을 다시 한다. 뒤의 `docent` 명령에도 같은 값을 준다 |
+| 켜져 있는 서버의 버전이 다름 | `docent restart` |
+| 설명할 AI 를 못 찾음 | `claude`, `codex`, `omp` 중 하나가 깔려 있는지 본다. 자리가 특별하면 환경변수 `CLAUDE_BIN`, `CODEX_BIN`, `OMP_BIN` 에 경로를 두고 `docent stop` 뒤 4의 `setup` 명령을 다시 한다 |
+| 도구가 켜지자마자 꺼짐 | 그 도구의 설치가 덜 됐거나 명령이 틀렸다. 뒤에 붙은 도구의 말을 본다 |
+| macOS 앱이 처음에 안 열림 | 시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기 |
+| 서버가 켜지지 않음 | `~/.docent/server.log` 의 마지막 줄을 보고 쉬운 말로 알린다 |

@@ -1,9 +1,10 @@
-//! `docent agent add|list|test|remove`(ADR 0155). 도슨트가 모르는 에이전트를 ACP 명령 하나로 붙인다.
+//! `docent agent add|list|test|remove`(ADR 0155, 0159). 도슨트가 모르는 에이전트를 ACP 명령 하나나 기록 규칙 하나로 붙인다.
 //! 저장하기 전에 실제로 띄워 목록과 대화 하나를 읽어 본다. 모르는 명령을 등록하는 길은 여기와 config.json 뿐이다. 화면은 찾은 도구의 이름만 보낸다(ADR 0156).
 use std::process::ExitCode;
 
 use docent_core::i18n::{t, t_with, tn};
-use docent_server::acp::{self, Agent, Check, Fail};
+use docent_server::acp::{self, Agent, Check, Fail, Source};
+use docent_server::files::Rule;
 use docent_server::settings::{docent_home, process_env};
 use docent_server::store::Store;
 
@@ -37,9 +38,9 @@ fn check(agent: &Agent) -> Result<Check, Fail> {
     runtime().map_err(Fail::Start)?.block_on(async { acp::check(agent, &configured().await.1).await })
 }
 
-fn write(id: &str, command: Option<&[String]>, folder: Option<String>) -> Result<(), String> {
+fn write(id: &str, source: Option<&Source>, folder: Option<String>) -> Result<(), String> {
     let store = Store::new(docent_home(&process_env)?);
-    runtime()?.block_on(acp::save(&store, id, command, folder.as_deref())).map_err(|e| e.message)
+    runtime()?.block_on(acp::save(&store, id, source, folder.as_deref())).map_err(|e| e.message)
 }
 
 /// 읽은 결과 한두 줄.
@@ -56,7 +57,7 @@ pub fn describe(id: &str, check: &Check) -> String {
 /// 읽어 보고, 되면 저장한다. 폴더를 알려 줘야 목록을 주는 에이전트면 지금 폴더도 기억한다.
 pub fn connect(agent: &Agent) -> Result<String, String> {
     let checked = check(agent).map_err(|fail| fail.text(lang(), &agent.id))?;
-    write(&agent.id, Some(&agent.command), if checked.by_folder { here() } else { None })?;
+    write(&agent.id, Some(&agent.source), if checked.by_folder { here() } else { None })?;
     Ok(describe(&agent.id, &checked))
 }
 
@@ -78,24 +79,35 @@ fn done(result: Result<String, String>) -> ExitCode {
     }
 }
 
+/// 규칙 파일(JSON)을 읽는다.
+fn rule(id: &str, file: &str) -> Result<Source, String> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let value = docent_core::js::parse(&text).map_err(|_| Fail::Rule("server.files.bad_rule", "JSON".into()).text(lang(), id))?;
+    Rule::parse(&value).map(Source::Files).map_err(|fail| fail.text(lang(), id))
+}
+
 fn add(id: &str, rest: &[String]) -> ExitCode {
     if !acp::valid_id(id) {
         return usage(t(lang(), "cli.agent.bad_name"));
     }
-    let command = match rest.split_first() {
-        Some((dashes, command)) if dashes == "--" && !command.is_empty() => acp::absolute_command(command),
+    let source = match rest {
+        [dashes, command @ ..] if dashes == "--" && !command.is_empty() => {
+            acp::absolute_command(command).map(Source::Command).ok_or_else(|| t_with(lang(), "cli.agent.not_found", &[("command", &command[0])]))
+        }
+        [flag, file] if flag == "--files" => rule(id, file),
         // 알려진 도구는 이름만으로 붙는다.
-        None => match acp::suggestions(&[]).into_iter().find(|a| a.id == id) {
-            Some(known) => Some(known.command),
+        [] => match acp::suggestions(&[]).into_iter().find(|a| a.id == id) {
+            Some(known) => Ok(known.source),
             None => return usage(t(lang(), "cli.agent.command_needed")),
         },
         _ => return usage(t(lang(), "cli.agent.command_needed")),
     };
-    let Some(command) = command else {
-        return done(Err(t_with(lang(), "cli.agent.not_found", &[("command", &rest[1])])));
+    let source = match source {
+        Ok(source) => source,
+        Err(message) => return done(Err(message)),
     };
-    println!("{}", t_with(lang(), "cli.agent.trying", &[("command", &command.join(" "))]));
-    let result = connect(&Agent { id: id.to_string(), command });
+    println!("{}", t_with(lang(), "cli.agent.trying", &[("command", &source.describe())]));
+    let result = connect(&Agent { id: id.to_string(), source });
     if result.is_err() {
         eprintln!("{}", t(lang(), "cli.agent.help"));
     }
@@ -108,7 +120,7 @@ fn list() -> ExitCode {
         println!("{}", t(lang(), "cli.agent.none"));
     }
     for agent in &agents {
-        println!("{}  {}", agent.id, agent.command.join(" "));
+        println!("{}  {}", agent.id, agent.source.describe());
     }
     for found in acp::suggestions(&agents) {
         println!("{}", t_with(lang(), "cli.agent.found", &[("agent", &found.id)]));

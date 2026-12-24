@@ -51,11 +51,13 @@ The install guides stay in Korean.
 
 ### Let your agent do it
 
-Send one line to the coding agent you already use (Claude Code, Codex CLI, omp, and so on) and it checks your setup, installs, and asks only for what it needs. The only thing you do yourself is sign in to your AI tool (ADR 0041, 0042).
+Send one line to an AI that runs on your computer (Claude Code, the Claude app, Codex, Cursor, omp, and so on). It installs the Docent, starts it, and opens the screen. It asks one thing, whether to start the Docent when the computer starts, and the only thing you do yourself is sign in to your AI tool (ADR 0159).
 
 ```text
-Read https://github.com/singandmong/vibecoder-docent/blob/main/INSTALL-AGENT.md and install Vibecoder Docent for me
+Read https://github.com/singandmong/vibecoder-docent/blob/main/INSTALL-AGENT.md, install Vibecoder Docent for me, and connect my AI tools
 ```
+
+When it is done, the **Connect my AI** screen opens. If the AI you use is listed, pick a recent piece of work and look at it right away.
 
 The agent guide is [INSTALL-AGENT.md](INSTALL-AGENT.md). Check the install any time with `docent doctor`. Add `--probe` to call a model once and confirm the sign-in, and `--json` for machine-readable output (ADR 0041).
 
@@ -73,7 +75,7 @@ On Windows, run this in PowerShell:
 irm https://github.com/singandmong/vibecoder-docent/releases/latest/download/install.ps1 | iex
 ```
 
-On macOS you can also install the app from `Vibecoder-Docent-<version>-macos-universal.dmg` (see [macOS app](#macos-app)).
+On macOS you can also install the app from `Vibecoder-Docent-<version>-macos-universal.dmg`. If macOS blocks it the first time, press **System Settings > Privacy & Security > Open Anyway** (see [macOS app](#macos-app)).
 
 The install script downloads the `docent-<version>-<target>.tar.gz` (`.zip` on Windows) for your OS and CPU, and installs only if it matches `SHA256SUMS` from the same release. If it does not match, nothing is installed. The install location is `~/.local/bin` on macOS and Linux and `%LOCALAPPDATA%\Programs\docent` on Windows, and the `docent-tui` and `docent-mobile` commands are created too. If the folder is not on your PATH, the script prints the line to add and does not edit any config file. When it finishes, run `docent setup` for first-time setup. Environment variables change the behavior:
 
@@ -88,22 +90,19 @@ To remove it, use `docent uninstall` (add `--purge` to also delete the records i
 
 ## Connect another agent
 
-The Docent can also list and explain sessions of agents it does not read on its own (ADR 0155). Press **Connect** next to a found tool in **Settings > Connect > Connect other AI tools** (ADR 0156). For a tool not listed there, send this line to your AI and it does the connecting. Change only `<tool name>`.
+The Docent can also list and explain sessions of agents it does not read on its own (ADR 0155). Press **Connect** next to a found tool in **Settings > Connect > My AI tools** (ADR 0156). For a tool not listed there, type its name below the list, press **Copy the request**, and paste it to your AI. It does the connecting (ADR 0159).
 
-```text
-Read https://github.com/singandmong/vibecoder-docent/tree/main/adapters/acp and connect <tool name> to Vibecoder Docent
-```
-
-In a terminal, give the command that starts the tool over ACP (the open Agent Client Protocol):
+In a terminal, give the command that starts the tool over ACP (the open Agent Client Protocol), or a rule that says which field of its record files is what:
 
 ```sh
 docent agent list                          # connected agents, and ones found on this computer
 docent agent add my-agent -- my-agent acp  # starts it, tries to read, saves only if that works
+docent agent add my-agent --files rule.json  # reads its record files (JSON, JSONL) by the rule, saves only if that works
 docent agent test my-agent                 # checks again. If it shows 0 sessions, run it in the project folder you worked in
 docent agent remove my-agent               # removes the connection only
 ```
 
-The Docent only reads: it never gives the tool work or calls a model through it. A tool without ACP needs a small bridge program. The guide and an example are in [adapters/acp](adapters/acp/README.md).
+The Docent only reads: it never gives the tool work or calls a model through it. Section 5 of [INSTALL-AGENT.md](INSTALL-AGENT.md) (also printed by `docent guide`) shows how to write a rule. Tools that keep their records in a database, in Markdown, or encrypted cannot be read yet.
 
 ## Updates
 
@@ -257,7 +256,7 @@ The app is a Tauri window (system WebView) that connects to the Docent server on
 
 Later updates use **Check for Updates…** in the app menu. The downloaded DMG is installed only after its sha256, code signature, bundle identifier, and version are checked; the app quits, swaps itself, and reopens. If the folder holding the app is not writable, nothing is replaced and the release page is shown. The install log is kept at `~/Library/Logs/Vibecoder Docent/update.log`. The 0.x app has no feature to pick this DMG, so download the DMG once from the release page and replace it by hand (ADR 0072, 0073, 0081, 0089).
 
-The app is signed with a self-signed certificate and is not Apple notarized. The first time, right-click the app in Finder and choose "Open", or run this in a terminal. The signing certificate is the same for every version, so folder access you allowed once stays after updates (coming from 1.0.0 or earlier asks once more, ADR 0098). Keychain access may be asked again after an update.
+The app is signed with a self-signed certificate and is not Apple notarized. If macOS blocks it the first time, close the message and press **Open Anyway** at the bottom of **System Settings > Privacy & Security**, or run this in a terminal. The signing certificate is the same for every version, so folder access you allowed once stays after updates (coming from 1.0.0 or earlier asks once more, ADR 0098). Keychain access may be asked again after an update.
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Vibecoder Docent.app"
