@@ -95,6 +95,20 @@ async fn details_open_and_close_on_the_current_answer() {
     until("안내", || plain_ui.screen().contains("자세히 볼 세부 내용이 없어요.")).await;
 }
 
+/// 아직 쓰지 않은 자세한 내용은 `/자세히` 가 쓰게 하고 답 아래에 펼친다.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn details_not_written_yet_are_written_when_opened() {
+    let row = r#"{"ts":"2026-01-01T00:00:00Z","question":"질문","thread":"","answer":{"recordId":"r1","headline":"답","explain":"본문","details":[]}}"#;
+    let line = r#"{"type":"answer","answer":{"recordId":"r1","headline":"답","explain":"본문","details":["방금 쓴 세부"]}}"#;
+    let stub = Stub::with_routes(&sessions(), &format!("[{row}]"), vec![("/api/ask/detail", format!("{line}\n"))]).await;
+    let ui = Term::open(&stub.url, Stage::Thread).await;
+    until("기록의 답", || ui.screen().contains("자세히 보기")).await;
+    assert!(!ui.screen().contains("방금 쓴 세부"));
+    ui.key("/자세히").await;
+    ui.key("\r").await;
+    until("세부", || ui.screen().contains("방금 쓴 세부")).await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_review_panel_lists_terms_opens_a_term_and_can_extract_more() {
     let wiki = r##"{"entries":[{"term":"웹소켓","gloss":"양방향 연결","count":2,"contexts":[{"ts":"2026-01-01T00:00:00Z","question":"웹소켓은 뭐야?","headline":"웹소켓 설명","code":{"lang":"js"}}]}],"pending":3}"##;

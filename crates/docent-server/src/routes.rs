@@ -104,8 +104,7 @@ fn ndjson_line(value: &JsValue) -> String {
 
 /// 설명 요청. `accept` 에 NDJSON 이 있으면 줄 단위 스트림, 아니면 끝난 답 하나.
 /// 연결이 끊겨도 작업은 계속한다. 같은 요청으로 다시 붙을 수 있다.
-async fn respond_ask(app: &App, ctx: &Ctx, input: &JsValue) -> Result<Reply> {
-    let opened = app.ask.open(input).await?;
+async fn respond_ask(app: &App, ctx: &Ctx, opened: Opened) -> Result<Reply> {
     let lang = app.store.lang();
     let stream = ctx.headers.get(header::ACCEPT).is_some_and(|v| String::from_utf8_lossy(v.as_bytes()).contains(NDJSON));
     let content_type = format!("{NDJSON}; charset=utf-8");
@@ -593,7 +592,11 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         }
         "/api/ask" if post => {
             let input = read_json_object(&ctx.headers, body, lang).await?;
-            return Ok(Some(respond_ask(app, ctx, &input).await?));
+            return Ok(Some(respond_ask(app, ctx, app.ask.open(&input).await?).await?));
+        }
+        "/api/ask/detail" if post => {
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            return Ok(Some(respond_ask(app, ctx, app.ask.open_detail(&input).await?).await?));
         }
         "/api/ask/cancel" if post => {
             let input = read_json_object(&ctx.headers, body, lang).await?;

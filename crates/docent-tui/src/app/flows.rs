@@ -272,11 +272,17 @@ impl Ui {
             self.inform(tr("tui.notice.no_details"));
             return;
         };
+        let key = answer_key(&row);
         if row.get("answer").get("details").as_array().is_none_or(Vec::is_empty) {
-            self.inform(tr("tui.notice.no_details"));
+            let Some(record_id) = truthy_text(row.get("answer").get("recordId")) else {
+                self.inform(tr("tui.notice.no_details"));
+                return;
+            };
+            self.inform(tr("tui.notice.writing_details"));
+            let profile = self.selected_profile_id();
+            self.spawn(move |api| async move { Msg::Detail { key, result: api.ask_detail(&profile, &record_id).await.map_err(|e| reason(&e)) } });
             return;
         }
-        let key = answer_key(&row);
         if !self.expanded_answers.remove(&key) {
             self.expanded_answers.insert(key);
         }
@@ -699,6 +705,25 @@ impl Ui {
                     Err(error) => Evidence { loading: false, citation, result: None, error: Some(error) },
                 });
                 self.schedule_render();
+            }
+            Msg::Detail { key, result } => {
+                let result = result.and_then(|line| if line.get("answer").truthy() { Ok(line.get("answer").clone()) } else { Err(text_of(line.get("error"))) });
+                match result {
+                    Ok(answer) => {
+                        if let Some(row) = std::rc::Rc::make_mut(&mut self.history).iter_mut().find(|row| answer_key(row) == key) {
+                            if let Some(row) = row.as_object_mut() {
+                                row.set("answer", answer);
+                            }
+                            self.expanded_answers.insert(key);
+                        }
+                        if self.notice == tr("tui.notice.writing_details") {
+                            self.notice.clear();
+                        }
+                        self.follow_selection = true;
+                        self.schedule_render();
+                    }
+                    Err(error) => self.fail_notice(&trf("tui.notice.details_failed", &[("error", &error)])),
+                }
             }
             Msg::Steer { key, message, result } => match result {
                 Ok(_) => self.inform(tr("tui.notice.steer_sent")),

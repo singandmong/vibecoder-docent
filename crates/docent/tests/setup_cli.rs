@@ -42,7 +42,7 @@ fn install_omp_without_a_language_decides_it_once_and_installs_in_it() {
     fs::write(sb.home().join(".docent/config.json"), r#"{"language":"en","port":1}"#).unwrap();
     assert!(sb.run("linux", free_port(), &["install-omp"]).status.success());
     let agent = fs::read_to_string(sb.home().join(".omp/agent/agents/vibecoder-docent.md")).unwrap();
-    assert!(agent.contains("\nMore details:\n") && agent.contains("## Language and style") && !agent.contains("{{"), "{agent}");
+    assert!(agent.contains("**More details:**") && agent.contains("## Language and style") && !agent.contains("{{"), "{agent}");
     assert_eq!(fs::read_to_string(sb.home().join(".docent/config.json")).unwrap(), r#"{"language":"en","port":1}"#, "이미 있으면 쓰지 않는다");
 }
 

@@ -59,7 +59,7 @@ const COMMANDS: [(&str, &str); 10] = [
     ("help", "tg.cmd.help"),
     ("update", "tg.cmd.update"),
 ];
-const BUTTON_KINDS: [char; 18] = ['s', 'e', 'x', 'v', 'f', 'o', 'r', 'u', 'c', 'y', 't', 'p', 'g', 'a', 'd', 'w', 'i', 'l'];
+const BUTTON_KINDS: [char; 19] = ['s', 'e', 'x', 'v', 'f', 'o', 'r', 'u', 'c', 'y', 't', 'p', 'g', 'a', 'd', 'w', 'i', 'l', 'q'];
 
 /// 시험이 줄일 수 있는 시간 값. 기본값이 운영 값이다.
 #[derive(Clone)]
@@ -638,6 +638,10 @@ impl Bot {
                 }
             }
             'r' => self.show_source(&session_id, &string_or_empty(button.get("ref")), reply_to).await,
+            'q' => {
+                let (me, record_id) = (self.clone(), string_or_empty(button.get("recordId")));
+                self.detach(async move { me.send_details(&session_id, &thread, &record_id, reply_to).await });
+            }
             'u' => {
                 let version = string_or_empty(button.get("version"));
                 let me = self.clone();

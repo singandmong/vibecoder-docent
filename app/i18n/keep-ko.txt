@@ -317,3 +317,6 @@ crates/docent-server/src/relay/crypto.rs	계획의 인터페이스(Task 4 가 �
 crates/docent-server/src/relay/identity.rs	{file} 를 읽지 못했어요
 crates/docent-server/src/tools.rs	# 앞서 받은 질문\n\n{asked}\n\n# 앞서 한 답\n\n{answered}\n\n
 crates/docent-server/src/tools.rs	# 이번 질문\n\n
+crates/docent-core/src/dialogue.rs	자세히 쓰기: 사용자가 아래 답을 읽고 \"더 자세히\" 를 눌렀다. 이 답의 \"{head}\" 에 들어갈 내용만 쓴다.\n- 상태 표시, 한 줄 결론, 제목 줄 없이 본문부터 쓴다.\n- 이미 말한 것을 되풀이하지 않는다. 그 답이 줄인 이유, 순서, 기록에 있는 사실과 숫자를 더한다. 새 주제로 넓히지 않는다. 600자쯤을 목표로 한다.\n- 쉬운 말, 없는 말을 보태지 않는 규칙, 근거 푸터는 그대로 지킨다. 더할 것이 거의 없으면 한두 문장으로 끝낸다.\n앞선 질문(데이터): {question}\n앞선 답(데이터): {said}
+crates/docent-server/src/ask.rs	이번에 쓸 설명 깊이: {difficulty}\n{}\n{}
+crates/docent-server/src/ask.rs	이 답을 더 자세히 써 줘.

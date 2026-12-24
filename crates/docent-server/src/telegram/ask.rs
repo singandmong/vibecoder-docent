@@ -15,6 +15,7 @@ use super::state::safe_int;
 use crate::ask::Opened;
 use crate::jobs::Job;
 use crate::jv::{is_str, object, s, spread, string_or_empty};
+use crate::store::has_details;
 
 const QUEUE_MAX: usize = 5;
 /// 초안(`sendMessageDraft`)에 담는 글 길이 상한.
@@ -369,6 +370,12 @@ impl Bot {
             followups.push(button(t(lang, &format!("action.{}", action.id)), &format!("f:{n}")));
         }
         let mut rows = vec![followups];
+        let record_id = string_or_empty(answer.get("recordId"));
+        if !record_id.is_empty() && !has_details(answer) {
+            let record = object([("kind", s("q")), ("sessionId", s(&ctx.session_id)), ("thread", s(&thread)), ("recordId", s(&record_id))]);
+            let n = self.state.lock().await.add_button(record);
+            rows.push(vec![button(t(lang, "tg.detail"), &format!("q:{n}"))]);
+        }
         let reference = answer.get("citations").as_array().and_then(|list| list.iter().find_map(|c| c.get("id").as_str().map(|id| id.to_utf8_lossy())));
         if let Some(reference) = reference {
             let record = object([("kind", s("r")), ("sessionId", s(&ctx.session_id)), ("thread", s(&thread)), ("ref", s(&reference))]);
@@ -382,6 +389,36 @@ impl Bot {
         let parts = Parts { reply_to: ctx.reply_to, buttons: Some(rows), session_id: Some(&ctx.session_id), thread: &thread, epoch: Some(ctx.epoch) };
         self.send_parts(answer_messages_in(&raw, MAX_DEFAULT, lang), parts).await;
         self.save().await;
+    }
+
+    /// `q` 버튼. 답의 "더 자세히" 를 쓰게 하고 그 부분만 새 메시지로 보낸다(ADR 0154).
+    pub(super) async fn send_details(&self, session_id: &str, thread: &str, record_id: &str, reply_to: Option<i64>) {
+        let (epoch, lang) = (self.epoch(), self.lang());
+        let (Some(app), Some(owner)) = (self.app(), self.owner()) else { return };
+        self.send("sendChatAction", object([("chat_id", JsValue::Number(owner as f64)), ("action", s("typing"))])).await;
+        let input = object([("profileId", s(&self.profile_id())), ("recordId", s(record_id))]);
+        let done = match app.ask.open_detail(&input).await {
+            Ok(Opened::Job(job)) => tokio::select! {
+                done = job.done() => done,
+                () = self.stop.wait() => return,
+            },
+            Ok(Opened::Answer(answer)) => Ok(answer),
+            Ok(Opened::Error(e)) | Err(e) => Err(e),
+        };
+        if epoch != self.epoch() {
+            return;
+        }
+        match done {
+            Ok(answer) => {
+                let details: Vec<String> = answer.get("details").as_array().into_iter().flatten().map(string_or_empty).collect();
+                let raw = format!("{}\n\n{}", t(lang, "tg.detail"), details.join("\n\n"));
+                self.send_parts(answer_messages_in(&raw, MAX_DEFAULT, lang), Parts { reply_to, buttons: None, session_id: Some(session_id), thread, epoch: Some(epoch) }).await;
+                self.save().await;
+            }
+            Err(e) => {
+                self.send_text(&t_with(lang, "tg.explain_failed", &[("error", e.message_in(lang))]), JsValue::Undefined).await;
+            }
+        }
     }
 
     /// 조각마다 한 메시지. 사이에 간격을 둔다. 마지막 조각에만 버튼을 붙인다.

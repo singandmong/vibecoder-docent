@@ -119,3 +119,27 @@ fn without_any_tool_sessions_open_and_the_error_says_what_to_install() {
     let answer = ask(server.1, "q-one");
     assert!(answer.contains("Claude Code, Codex, omp 중 하나를 설치"), "{answer}");
 }
+
+/// "더 자세히" 는 눌렀을 때만 쓰고(ADR 0154), 한 번 쓰면 저장해 두고 다시 모델을 부르지 않는다.
+#[test]
+fn details_are_written_once_when_asked_and_kept_with_the_answer() {
+    let home = tempfile::tempdir().unwrap();
+    let claude = home.path().join("claude");
+    let detail = CLAUDE.replace("cat > \"$CALLS/$n.in\"", "cat > \"$CALLS/$n.in\"\nif grep -q '자세히 쓰기: ' \"$CALLS/$n.in\"; then\nprintf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"더 자세히:\\n세부 첫 줄\\n\\n세부 둘째 줄\"}'\nexit 0\nfi");
+    script(&claude, &detail);
+    let server = start(home.path(), "/nonexistent/omp", claude.to_str().unwrap());
+    let answer = ask(server.1, "q-one");
+    assert!(answer.contains(r#""details":[]"#), "{answer}");
+    let record = answer.split("\"recordId\":\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+    let body = format!(r#"{{"profileId":"default","recordId":"{record}"}}"#);
+    let written = post(server.1, "/api/ask/detail", &body);
+    assert!(written.contains(r#""details":["세부 첫 줄\n\n세부 둘째 줄"]"#) && written.contains("도구가 낸 답"), "{written}");
+    let asked = calls(home.path(), "in").into_iter().filter(|input| input.contains("자세히 쓰기: ")).collect::<Vec<_>>();
+    assert!(asked.len() == 1 && asked[0].contains("q-one") && asked[0].contains("도구가 낸 답"), "{asked:?}");
+    let again = post(server.1, "/api/ask/detail", &body);
+    assert!(again.contains("세부 둘째 줄"), "{again}");
+    assert_eq!(calls(home.path(), "in").iter().filter(|input| input.contains("자세히 쓰기: ")).count(), 1, "두 번째는 저장된 것을 준다");
+    let history = std::fs::read_to_string(home.path().join(".docent/learning.json")).unwrap();
+    assert_eq!(history.matches(&format!("\"id\": \"{record}\"")).count().max(history.matches(&format!("\"id\":\"{record}\"")).count()), 1, "새 문답을 만들지 않는다");
+    assert!(post(server.1, "/api/ask/detail", r#"{"profileId":"default","recordId":"none"}"#).starts_with("HTTP/1.1 404"));
+}

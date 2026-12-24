@@ -177,6 +177,9 @@ impl Ui {
         if let Some(explain) = truthy_text(answer.get("explain")) {
             self.add_markdown(items, &explain, "text");
         }
+        if truthy_text(answer.get("recordId")).is_some() && answer.get("details").as_array().is_none_or(Vec::is_empty) {
+            items.push(Item::rich(self.theme.span("label", tr("tui.view.details_closed"))));
+        }
         let details: Vec<String> = answer.get("details").as_array().map(|list| list.iter().filter(|d| d.truthy()).map(text_of).collect()).unwrap_or_default();
         if !details.is_empty() {
             let open = self.expanded_answers.contains(&answer_key(row));

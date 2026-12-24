@@ -362,10 +362,14 @@ impl HttpTransport {
     }
 
     /// 설명 요청(NDJSON 스트림). 줄마다 `on_event` 를 부르고 마지막 결과(`answer`, `error`, `cancelled`)를 돌려준다.
-    pub async fn ask(&self, body: &JsValue, mut on_event: impl FnMut(JsValue)) -> Result<JsValue, TransportError> {
+    pub async fn ask(&self, body: &JsValue, on_event: impl FnMut(JsValue)) -> Result<JsValue, TransportError> {
+        self.ask_at("/api/ask", body, on_event).await
+    }
+
+    async fn ask_at(&self, path: &str, body: &JsValue, mut on_event: impl FnMut(JsValue)) -> Result<JsValue, TransportError> {
         let request = self
             .client
-            .post(self.url("/api/ask", &[]))
+            .post(self.url(path, &[]))
             .header("content-type", "application/json")
             .header("accept", "application/x-ndjson")
             .body(text_of(body));
@@ -384,6 +388,11 @@ impl HttpTransport {
         })
         .await?;
         outcome.ok_or_else(|| TransportError::new(tr("tui.net.ask_cut"), 0))
+    }
+
+    /// 저장된 답의 자세한 내용을 쓰게 하고 고친 답을 받는다(ADR 0154). 모델이 쓰는 동안 기다리므로 `ask` 처럼 시간 제한 없는 스트림으로 받는다.
+    pub async fn ask_detail(&self, profile_id: &str, record_id: &str) -> Result<JsValue, TransportError> {
+        self.ask_at("/api/ask/detail", &object([("profileId", string(profile_id)), ("recordId", string(record_id))]), |_| {}).await
     }
 
     pub async fn cancel(&self, profile_id: &str, request_id: &str) -> Result<JsValue, TransportError> {

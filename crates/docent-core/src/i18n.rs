@@ -240,9 +240,9 @@ mod prompt_tests {
             let prompt = docent_prompt(lang);
             assert!(!prompt.contains("{{"), "{lang:?}");
             let [(_, detail), (_, caution), (_, evidence), _] = marker_slots(lang);
-            assert!(prompt.contains(&format!("\n{detail}\n")) && prompt.contains(caution) && prompt.contains(&format!("`{evidence} [ref:ID]")), "{lang:?}");
+            assert!(prompt.contains(&format!("**{detail}**")) && prompt.contains(caution) && prompt.contains(&format!("`{evidence} [ref:ID]")), "{lang:?}");
             for other in Lang::ALL.into_iter().filter(|&o| o != lang) {
-                assert!(!prompt.contains(&format!("\n{}\n", marker_slots(other)[0].1)), "{lang:?} has {other:?} detail head");
+                assert!(!prompt.contains(marker_slots(other)[0].1), "{lang:?} has {other:?} detail head");
             }
         }
         assert!(!docent_prompt(Lang::En).contains("더 자세히:") && !docent_prompt(Lang::ZhCn).contains("근거:"));

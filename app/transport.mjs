@@ -179,8 +179,8 @@ export class HttpTransport {
 	}
 
 	/** 설명 요청(NDJSON 스트림). 줄마다 onEvent 를 부르고 마지막 결과(answer, error, cancelled)를 돌려준다. */
-	async ask(body, signal, onEvent) {
-		const response = await this.open("/api/ask", {
+	async ask(body, signal, onEvent, path = "/api/ask") {
+		const response = await this.open(path, {
 			method: "POST",
 			headers: { "content-type": "application/json", accept: "application/x-ndjson" },
 			body: JSON.stringify(body),
@@ -199,6 +199,11 @@ export class HttpTransport {
 		});
 		if (!outcome) throw new TransportError(this.t("web.transport.ask_closed"));
 		return outcome;
+	}
+
+	/** 저장된 답의 "더 자세히"(ADR 0154). 줄 모양은 ask 와 같고 answer 는 자세한 글이 붙은 답이다. */
+	detail(profileId, recordId, onEvent) {
+		return this.ask({ profileId, recordId }, undefined, onEvent, "/api/ask/detail");
 	}
 
 	cancel(profileId, requestId) {

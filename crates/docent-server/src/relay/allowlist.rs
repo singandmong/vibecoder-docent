@@ -1,5 +1,5 @@
 //! 릴레이로 들어온 요청이 부를 수 있는 경로. 스펙 4.3절 23개에 다시보기 화면의 `/api/review/*`(GET), `/api/folders`(GET, POST),
-//! 주제 상태 바꾸기 `PATCH /api/learning/:id` 를 더했다.
+//! 주제 상태 바꾸기 `PATCH /api/learning/:id`, 답을 자세히 쓰는 `POST /api/ask/detail` 을 더했다.
 //! 경로는 정확히 같아야 한다. 한 마디 `:id` 를 받는 것은 `PATCH /api/profiles/:id`, `PATCH /api/learning/:id`, `PATCH /api/folders/:id`,
 //! `DELETE /api/folders/:id`, `POST /api/folders/:id/items` 뿐이다.
 use axum::http::Method;
@@ -14,7 +14,7 @@ pub fn is_relay_allowed(method: &Method, path: &str) -> bool {
         | "/api/evidence" | "/api/glossary" | "/api/wiki" | "/api/history" | "/api/jobs" | "/api/live" | "/api/review/terms" | "/api/review/term"
         | "/api/review/topics" | "/api/review/topic" => get,
         "/api/session-prefs" | "/api/favorites" | "/api/folders" => get || post,
-        "/api/wiki/extract" | "/api/review/define" | "/api/ask" | "/api/ask/cancel" | "/api/ask/steer" => post,
+        "/api/wiki/extract" | "/api/review/define" | "/api/ask" | "/api/ask/detail" | "/api/ask/cancel" | "/api/ask/steer" => post,
         _ if pathname(path) != path => false,
         _ if patch && (one_segment(path, "/api/profiles/") || one_segment(path, "/api/learning/")) => true,
         _ => match path.strip_prefix("/api/folders/") {
@@ -75,6 +75,7 @@ mod tests {
             (&get, "/api/review/topics"),
             (&get, "/api/review/topic"),
             (&post, "/api/review/define"),
+            (&post, "/api/ask/detail"),
             (&get, "/api/folders"),
             (&post, "/api/folders"),
             (&patch, "/api/folders/a"),

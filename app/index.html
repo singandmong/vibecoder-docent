@@ -425,6 +425,7 @@
   .a .meta { color:var(--mute); font-size:12px; margin-top:14px }
   /* 답 아래 영역: 본문 → 자세히 보기 → 행동 버튼 → 메타 순서로 한 단계씩 띄운다. 용어 뜻 찾기가 가장 중요한 행동이라 노란 바탕 검정 글씨. */
   .a .answer-details { margin-top:24px }
+  .a .answer-details .typing-text { margin-left:10px }
   .a .answer-details > summary { cursor:pointer; font-size:14px; font-weight:500; color:var(--accent-ink-bubble); padding:4px 0 }
   .a .answer-actions { margin-top:22px; gap:8px 10px }
   .control.term-find { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:550 }
@@ -4889,6 +4890,47 @@ $("#motion").onchange = () => { remember("motion", $("#motion").checked ? "1" : 
 stillMedia.addEventListener("change", applyLook);
 
 
+/** 펼쳐 둔 "자세히 보기" 의 답 id. 답을 다시 그려도 열린 채로 둔다. */
+const openDetails = new Set();
+
+/** 아직 쓰지 않은 "자세히 보기"(ADR 0154). 펼칠 때 쓰기 시작하고, 접어도 계속 쓴다. 쓰는 중에 답을 다시 그리면 서버의 같은 작업에 다시 붙는다. */
+function detailsToWrite(r, c, done) {
+  const details = el("details", "answer-details"), box = el("div", "answer-detail");
+  details.append(el("summary", null, t("web.answer.details")), box);
+  let writing = false;
+  const write = async () => {
+    if (writing) return;
+    writing = true;
+    const job = { text: "", view: { bubble: box } }, view = job.view;
+    fillDetail(job);
+    let failed = "";
+    try {
+      const last = await server.detail(c.profileId, r.recordId, (event) => {
+        if (event.type === "delta") job.text += event.text;
+        else if (event.type === "reset") job.text = "";
+        else return;
+        if (box.isConnected) scheduleBubble(job, fillDetail);
+      });
+      if (last.type === "answer") Object.assign(r, last.answer);
+      else failed = last.error || t("web.answer.unknown_error");
+    } catch (e) { failed = e.message; }
+    clearTimeout(view.renderTimer); view.renderTimer = null;
+    if (!failed) { if (details.isConnected) done(); return; }
+    writing = false;
+    // 열린 채로 다시 그리면 저절로 또 요청한다. 다시 쓰기는 사람이 누를 때만 한다.
+    openDetails.delete(r.recordId);
+    clearSurface(box);
+    box.append(el("p", "notice", t("web.answer.failed", { message: failed })), button(t("web.answer.details_retry"), write));
+  };
+  details.addEventListener("toggle", () => {
+    if (!details.open) { openDetails.delete(r.recordId); return; }
+    openDetails.add(r.recordId);
+    if (!box.childElementCount) write();
+  });
+  details.open = openDetails.has(r.recordId);
+  return details;
+}
+
 function renderAnswer(r, c = capture(), compact = false) {
   const a = el("div", "a"), head = el("div", "head"), used = new Set();
   const status = ["done", "running", "blocked"].includes(r.status) ? r.status : "none";
@@ -4898,8 +4940,10 @@ function renderAnswer(r, c = capture(), compact = false) {
   if (r.details?.length) {
     const details = el("details", "answer-details"); details.append(el("summary", null, t("web.answer.details")));
     for (const section of r.details) details.append(markdown(section, c, r, "answer-detail", used));
+    details.open = openDetails.has(r.recordId);
+    details.addEventListener("toggle", () => details.open ? openDetails.add(r.recordId) : openDetails.delete(r.recordId));
     a.append(details);
-  }
+  } else if (r.recordId) a.append(detailsToWrite(r, c, () => a.replaceWith(renderAnswer(r, c, compact))));
   const actions = el("div", "card-actions answer-actions");
   if (!compact) actions.append(
     button(t("web.answer.find_term"), (event) => chooseTerm(r, c, event.currentTarget), "control term-find"),
@@ -5013,21 +5057,27 @@ function fillBubble(job, bubble) {
   bubble.hidden = false;
   bubble.classList.toggle("typing", !job.text);
   bubble.setAttribute("role", "status");
+  fillText(bubble, job.text, STAGE_TEXT[job.cancelling ? "cancelling" : job.stage] ?? t("web.stage.preparing"));
+}
+const fillDetail = (job) => fillText(job.view.bubble, job.text, t("web.answer.details_writing"));
+
+/** 흘러온 글과 입력 중 점. 글이 아직 없으면 점과 상태 글만 보인다. */
+function fillText(bubble, text, waiting) {
   // 글이 차오르는 중에는 같은 Markdown root 를 다시 그린다. 비우고 새로 그리면 한 프레임 높이가 줄어 대화창이 떨린다.
-  const box = job.text && bubble.querySelector(":scope > .markdown");
-  if (box) { mountMarkdown(box, job.text, { labels: MD_LABELS }); return; }
+  const box = text && bubble.querySelector(":scope > .markdown");
+  if (box) { mountMarkdown(box, text, { labels: MD_LABELS }); return; }
   clearSurface(bubble);
-  if (job.text) bubble.append(markdown(job.text, capture()), typingDots());
-  else bubble.append(typingDots(), el("span", "typing-text", STAGE_TEXT[job.cancelling ? "cancelling" : job.stage] ?? t("web.stage.preparing")));
+  if (text) bubble.append(markdown(text, capture()), typingDots());
+  else bubble.append(typingDots(), el("span", "typing-text", waiting));
 }
 
-function scheduleBubble(job) {
+function scheduleBubble(job, fill = (job) => fillBubble(job, job.view.bubble)) {
   const parts = job.view;
   if (parts.renderTimer) return;
   const delay = Math.max(0, 100 - (Date.now() - (parts.lastRender ?? 0)));
   parts.renderTimer = setTimeout(() => {
     parts.renderTimer = null; parts.lastRender = Date.now();
-    fillBubble(job, parts.bubble);
+    fill(job);
   }, delay);
 }
 

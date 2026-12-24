@@ -296,6 +296,8 @@ pub(crate) enum Msg {
     Wiki(Result<JsValue, String>),
     WikiExtracted(Result<JsValue, String>),
     Evidence { citation: JsValue, result: Result<JsValue, String> },
+    /// 자세히 쓴 결과. 앞은 `answer_key`, 뒤는 스트림의 끝 줄.
+    Detail { key: String, result: Result<JsValue, String> },
     Steer { key: String, message: String, result: Result<bool, String> },
     Stop(Result<Option<bool>, String>),
     /// `/api/health` 결과. 참이면 버전이 다를 때 알린다(시작과 다시 연결), 거짓이면 언어만 맞춘다(질문 보낼 때).

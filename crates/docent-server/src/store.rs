@@ -144,6 +144,11 @@ fn profile_index(state: &JsValue, id: &JsValue, lang: Lang) -> Result<usize> {
         .ok_or_else(|| Error::new(404, t(lang, "server.store.profile_missing")))
 }
 
+/// 자세히 쓴 글이 이미 있는 답인가.
+pub(crate) fn has_details(answer: &JsValue) -> bool {
+    answer.get("details").as_array().is_some_and(|list| !list.is_empty())
+}
+
 pub fn profile_from<'a>(state: &'a JsValue, id: &JsValue, lang: Lang) -> Result<&'a JsValue> {
     let at = profile_index(state, id, lang)?;
     Ok(&state.get("profiles").as_array().expect("validated profiles")[at])
@@ -600,6 +605,38 @@ impl Store {
             done.set("recordId", s(&record_id));
             state.get_mut("requests").and_then(JsValue::as_object_mut).expect("validated requests").set(&request.key, JsValue::Object(done));
             Ok(object([("response", response), ("startedAt", stored.get("startedAt").clone())]))
+        })
+        .await
+    }
+
+    /// 저장된 답에 자세히 쓴 글을 붙이고 고친 답을 돌려준다(ADR 0154). 이미 있으면 그대로 둔다.
+    /// 그 사이 학습 분류가 고친 값을 덮지 않게 지금 저장된 답에 더한다.
+    pub async fn add_details(&self, profile_id: &JsValue, record_id: &str, head: &str, details: &[String], citations: Vec<JsValue>, terms: Vec<JsValue>) -> Result<JsValue> {
+        self.update_state(|state| {
+            profile_from(state, profile_id, self.lang())?;
+            let record = list_mut(state, "records")?
+                .iter_mut()
+                .find(|r| jv::strict_eq(r.get("profileId"), profile_id) && is_str(r.get("recordId"), record_id))
+                .ok_or_else(|| Error::new(404, t(self.lang(), "server.ask.no_answer")))?;
+            let mut answer = jv::spread(record.get("answer"));
+            if has_details(record.get("answer")) {
+                return Ok(JsValue::Object(answer));
+            }
+            answer.set("raw", s(&format!("{}\n{head}\n{}", string_or_empty(record.get("answer").get("raw")), details.join("\n\n"))));
+            answer.set("details", arr(details.iter().map(|d| s(d)).collect()));
+            for (key, name, more) in [("citations", "id", citations), ("terms", "term", terms)] {
+                let mut all = record.get("answer").get(key).as_array().cloned().unwrap_or_default();
+                for item in more {
+                    if !all.iter().any(|have| jv::strict_eq(have.get(name), item.get(name))) {
+                        all.push(item);
+                    }
+                }
+                answer.set(key, arr(all));
+            }
+            let answer = JsValue::Object(answer);
+            jv::set(record, "terms", answer.get("terms").clone());
+            jv::set(record, "answer", answer.clone());
+            Ok(answer)
         })
         .await
     }

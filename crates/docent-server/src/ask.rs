@@ -9,12 +9,12 @@ use std::time::{Duration, Instant};
 use docent_core::ask_request::{AskRequest, parse_ask, request_key};
 use docent_core::conversations::thread_rows;
 use docent_core::depth::{parse_domains, resolve, thinking};
-use docent_core::dialogue::{Card, action_of, parse_cards, question_context, recent_dialogue, steer_message, style_instruction};
+use docent_core::dialogue::{Card, action_of, parse_cards, question_context, recent_dialogue, detail_instruction, steer_message, style_instruction};
 use docent_core::evidence::{Prepared, extract_citations_indexed, prepare_evidence, retain_evidence};
 use docent_core::related;
 use docent_core::session_view::{is_auto, split_title};
 use docent_core::js::{JsObject, JsValue, stringify};
-use docent_core::i18n::{Lang, docent_prompt, t};
+use docent_core::i18n::{Lang, docent_prompt, marker_slots, t};
 use docent_core::review::extract_term_spans;
 use docent_core::slots::parse_answer;
 use docent_core::thread::thread_of;
@@ -36,7 +36,7 @@ use crate::learning;
 use crate::models;
 use crate::review;
 use crate::runner::{Explainer, Once, Signal, TurnHooks};
-use crate::store::{Begun, Settled, Store};
+use crate::store::{Begun, Settled, Store, has_details};
 use crate::wiki;
 
 const MANUAL_GRACE: Duration = Duration::from_millis(1500);
@@ -481,13 +481,9 @@ impl<E: Explainer> Ask<E> {
         let provider = self.catalog.provider_id(&session_id)?;
         let (source, records) = tokio::join!(self.session_source(&session_id), store.history(Some(&session_id), &input.profile_id));
         let (source, records) = (source?, records?);
-        // 프로필에서 고른 모델이 없으면 설명 대상 세션의 모델을 쓴다. 카탈로그에서 못 찾으면 omp 기본 모델로 가고 답에 그렇게 남긴다 (ADR 0069).
-        let from_session = if chosen.truthy() { JsValue::Null } else { models::session_model(&source.original, &provider).await.get("model").clone() };
-        let model_source = if chosen.truthy() { "profile" } else if from_session.truthy() { "session" } else { "default" };
-        let model = if chosen.truthy() { chosen } else { from_session };
+        let (model, model_source) = explaining_model(chosen, &source, &provider).await;
         let selector = model.get("selector");
-        // 언어가 바뀌면 키가 달라 새 스레드가 새 언어 프롬프트로 열린다. 카드의 스레드 id(저장 키)는 그대로다.
-        let key = format!("{}\n{session_id}\n{}\n{}\n{}", string_of(&input.profile_id), input.thread, if selector.is_nullish() { String::new() } else { string_of(selector) }, lang.tag());
+        let key = pool_key(&input.profile_id, &session_id, &input.thread, &model, lang);
         // 준비하는 동안 생성기를 켜 둔다(1초 남짓). 못 띄우면 아래에서 물을 때 같은 오류를 만난다.
         let _ = self.threads.warm(&key, &model, lang);
         // 0.x `sourceScope(id, provider.host, …)`: 다른 컴퓨터 세션은 `project:<peer>:<cwd>`, 이 컴퓨터는 `project:local:<cwd>`.
@@ -540,11 +536,8 @@ impl<E: Explainer> Ask<E> {
             .await?;
         let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
         let raw = cited.raw;
-        // Jev 가 있으면 "앞 단어의 뜻 풀이인가" 로 거른다(`review.mjs` filterTerms). 없거나 실패하면 규칙 결과.
-        let rule_terms = extract_term_spans(&raw, lang);
-        let jev_terms = filter_terms(&self.jev, &raw, &rule_terms).await;
-        let terms_by = if jev_terms.is_some() { "jev" } else { "rule" };
-        let terms = arr(jev_terms.unwrap_or(rule_terms).into_iter().map(|term| object([("term", s(&term.term)), ("gloss", s(&term.gloss))])).collect());
+        let (terms, terms_by) = self.terms_of(&raw, lang).await;
+        let terms = arr(terms);
         let mut answer = JsObject::new();
         answer.set("raw", s(&raw));
         answer.spread(&parse_answer(&raw).to_js());
@@ -568,6 +561,113 @@ impl<E: Explainer> Ask<E> {
         let response = done.get("response").clone();
         self.classify_later(context, response.clone(), done.get("startedAt").clone(), model, lang, session_id, input.thread.clone(), input.cards.clone());
         Ok(response)
+    }
+
+    /// 답 속의 `단어(뜻)` 들과 누가 걸렀는지. Jev 가 있으면 "앞 단어의 뜻 풀이인가" 로 거른다(`review.mjs` filterTerms). 없거나 실패하면 규칙 결과.
+    async fn terms_of(&self, raw: &str, lang: Lang) -> (Vec<JsValue>, &'static str) {
+        let rule_terms = extract_term_spans(raw, lang);
+        let jev_terms = filter_terms(&self.jev, raw, &rule_terms).await;
+        let by = if jev_terms.is_some() { "jev" } else { "rule" };
+        (jev_terms.unwrap_or(rule_terms).into_iter().map(|term| object([("term", s(&term.term)), ("gloss", s(&term.gloss))])).collect(), by)
+    }
+
+    /// 저장된 답의 "더 자세히" 를 쓰는 작업(ADR 0154). 이미 썼으면 그 답을, 쓰는 중이면 그 작업을 준다.
+    pub async fn open_detail(self: &Arc<Self>, input: &JsValue) -> Result<Opened> {
+        let profile_id = profile_of(input);
+        let current = learning::profile(&self.store, &profile_id).await?;
+        let record_id = jv::string_or_empty(input.get("recordId"));
+        let request_id = format!("detail:{record_id}");
+        let key = request_key(&string_of(&profile_id), &s(&request_id))?;
+        let record = self
+            .store
+            .history(None, &profile_id)
+            .await?
+            .into_iter()
+            .find(|row| !record_id.is_empty() && is_str(row.get("recordId"), &record_id) && row.get("answer").truthy())
+            .ok_or_else(|| Error::new(404, t(self.store.lang(), "server.ask.no_answer")))?;
+        if let Some(running) = self.jobs.get(&key) {
+            return Ok(Opened::Job(running));
+        }
+        if has_details(record.get("answer")) {
+            return Ok(Opened::Answer(record.get("answer").clone()));
+        }
+        let (question, focus) = (string_of(record.get("question")), record.get("focus").clone());
+        // 세션을 비워 두면 진행 중 질문 목록(`/api/jobs`)에 나오지 않는다. 답 안에서만 보이는 작업이다.
+        let meta = Meta { profile_id: string_of(&profile_id), session_id: String::new(), request_id, question, focus, thread: String::new(), auto: false, difficulty: None, style: None };
+        let this = self.clone();
+        Ok(Opened::Job(self.jobs.start(key, String::new(), meta, async move |job| this.detail(&job, &profile_id, &current, &record).await.map_err(Error::for_job))))
+    }
+
+    async fn detail(&self, job: &Arc<Job>, profile_id: &JsValue, current: &JsValue, record: &JsValue) -> Result<JsValue> {
+        let (store, lang) = (&self.store, self.store.lang());
+        let session = record.get("sessionId").clone();
+        let session_id = string_of(&session);
+        let answer = record.get("answer");
+        let mut asked = JsObject::new();
+        asked.set("id", session.clone());
+        asked.set("question", record.get("question").clone());
+        asked.set("focus", record.get("focus").clone());
+        let ask = parse_ask(&JsValue::Object(asked))?;
+        let _gate = self.gate.manual(&string_of(profile_id));
+        let records = store.history(Some(&session_id), profile_id).await?;
+        let thread = if ask.focus.is_some() { thread_of(&session, &focus_js(&ask), &records) } else { String::new() };
+        let _turn = self.turns.take(format!("{}\n{session_id}\n{thread}", string_of(profile_id)), &job.signal).await?;
+        // 기다리는 사이 다른 요청이 이미 썼을 수 있다.
+        let records = store.history(Some(&session_id), profile_id).await?;
+        if let Some(row) = records.iter().find(|row| jv::strict_eq(row.get("recordId"), record.get("recordId")) && has_details(row.get("answer"))) {
+            return Ok(row.get("answer").clone());
+        }
+        let _slot = self.slots.acquire(Some(&job.signal)).await?;
+        job.stage("explaining");
+        let chosen = models::selected_model(current.get("model"), lang).await?;
+        let provider = self.catalog.provider_id(&session_id)?;
+        let source = self.session_source(&session_id).await?;
+        let (model, _) = explaining_model(chosen, &source, &provider).await;
+        let key = pool_key(profile_id, &session_id, &thread, &model, lang);
+        let _ = self.threads.warm(&key, &model, lang);
+        let related = job.signal.or_cancel(async { Ok(self.related(&session_id, &source, &ask).await) }).await?;
+        let rows = thread_rows(&records, &s(&thread));
+        let difficulty = string_of(answer.get("difficulty"));
+        let head = marker_slots(lang)[0].1;
+        let said: Vec<String> = [answer.get("headline"), answer.get("explain")].into_iter().filter(|v| v.truthy()).map(string_of).collect();
+        let (on_delta, on_restart) = (job.clone(), job.clone());
+        let hooks = TurnHooks {
+            on_delta: Box::new(move |text| on_delta.emit(object([("type", s("delta")), ("text", s(text))]))),
+            on_restart: Box::new(move || on_restart.emit(object([("type", s("reset"))]))),
+        };
+        let asked = self
+            .threads
+            .ask(Question {
+                key,
+                model: &model,
+                prepared: &source.prepared,
+                map: &source.map,
+                auto: false,
+                code: code_for(current, &source),
+                related,
+                records: &rows,
+                instructions: format!("이번에 쓸 설명 깊이: {difficulty}\n{}\n{}", detail_instruction(&string_of(record.get("question")), &said.join("\n"), head), question_context(ask.focus.as_ref())),
+                question: "이 답을 더 자세히 써 줘.".to_string(),
+                thinking: thinking(&difficulty).unwrap_or("low"),
+                lang,
+                signal: &job.signal,
+                hooks,
+                register: &|_| {},
+            })
+            .await?;
+        let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
+        // 모델이 제목 줄을 붙여도 답 표식 읽기가 걷어 낸다.
+        let details = parse_answer(&format!("-\n{head}\n{}", cited.raw)).details;
+        if details.is_empty() {
+            return Err(Error::new(502, t(lang, "server.ask.no_details")));
+        }
+        let (terms, _) = self.terms_of(&details.join("\n\n"), lang).await;
+        let citations = cited.citations.iter().map(|c| c.citation_js()).collect();
+        let record_id = string_of(record.get("recordId"));
+        let answer = store.add_details(profile_id, &record_id, head, &details, citations, terms).await?;
+        let payload = object([("kind", s("record")), ("recordId", s(&record_id)), ("requestId", answer.get("requestId").clone()), ("thread", s(&thread)), ("answer", answer.clone())]);
+        (self.notify)(&session_id, &string_of(profile_id), payload);
+        Ok(answer)
     }
 
     /// 답이 나온 뒤 학습 분류를 채우고, 보고 있는 화면에 카드 제목·핵심 단어·카드 제안을 알린다. 실패해도 답은 그대로다.
@@ -860,6 +960,22 @@ impl<E: Explainer> Ask<E> {
         let updated = self.store.save_keywords(profile_id, &by_id).await?;
         Ok(object([("updated", JsValue::Number(updated as f64))]))
     }
+}
+
+/// 설명할 모델과 그 출처. 프로필에서 고른 모델이 없으면 설명 대상 세션의 모델을 쓴다. 카탈로그에서 못 찾으면 기본 모델로 가고 답에 그렇게 남긴다 (ADR 0069).
+async fn explaining_model(chosen: JsValue, source: &Source, provider: &str) -> (JsValue, &'static str) {
+    if chosen.truthy() {
+        return (chosen, "profile");
+    }
+    let from_session = models::session_model(&source.original, provider).await.get("model").clone();
+    let by = if from_session.truthy() { "session" } else { "default" };
+    (from_session, by)
+}
+
+/// 살아 있는 대화의 키. 언어가 바뀌면 키가 달라 새 스레드가 새 언어 프롬프트로 열린다. 카드의 스레드 id(저장 키)는 그대로다.
+fn pool_key(profile_id: &JsValue, session_id: &str, thread: &str, model: &JsValue, lang: Lang) -> String {
+    let selector = model.get("selector");
+    format!("{}\n{session_id}\n{thread}\n{}\n{}", string_of(profile_id), if selector.is_nullish() { String::new() } else { string_of(selector) }, lang.tag())
 }
 
 /// 프로필 스위치(`codeContext`, 기본 켬)가 참일 때만 코드 맥락을 만든다.

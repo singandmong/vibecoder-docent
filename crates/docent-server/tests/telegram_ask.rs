@@ -137,7 +137,7 @@ async fn a_question_streams_a_draft_then_sends_html_and_remembers_the_answer() {
     assert_eq!(text_of(sent.get("parse_mode")), "HTML");
     assert_eq!(sent.get("reply_parameters").get("message_id"), &JsValue::Number(question_id as f64));
     let labels: Vec<String> = buttons_of(sent.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
-    assert_eq!(labels, ["더 쉽게", "요약하기", "앞뒤 맥락도"]);
+    assert_eq!(labels, ["더 쉽게", "요약하기", "앞뒤 맥락도", "더 자세히"]);
     // 표에 남는다: 질문은 학습 기록에, 보낸 메시지는 답장으로 이어 묻는 데 쓰인다.
     let records = std::fs::read_to_string(rig.state_dir().join("learning.json")).unwrap();
     assert!(records.contains("지금 뭐 했어?"), "{records}");
@@ -147,6 +147,11 @@ async fn a_question_streams_a_draft_then_sends_html_and_remembers_the_answer() {
     rig.send(id).await;
     until("이어 묻기", || answers(&rig) == 2).await;
     assert!(omp.prompts()[1].contains("방금 설명이 아직 어려워요"), "{:?}", omp.prompts());
+    // 더 자세히: 그 답의 세부만 새 메시지로 온다.
+    let id = rig.tap("더 자세히");
+    rig.send(id).await;
+    until("자세히", || rig.fake.texts().iter().any(|t| t.starts_with("<b>더 자세히</b>"))).await;
+    assert!(omp.prompts()[2].contains("자세히 쓰기: "), "{:?}", omp.prompts());
 }
 
 #[tokio::test]
