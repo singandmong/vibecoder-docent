@@ -130,6 +130,8 @@ Claude Fable 5.2, GPT-6.3 Astra, Gemini 4 Carbon 이 서로의 답을 보지 않
 
 - 확인: Claude 데스크톱 앱에서 한 작업은 `~/.claude/projects` 에 남아 이미 읽힌다. 앱 안의 `claude` 를 도슨트와 같은 옵션으로 밖에서 불러 답을 받았다(macOS 한 대, 터미널용 Claude Code 도 로그인된 기기).
 - 못 함: 데스크톱 앱만 로그인한 기기에서도 되는지. 편집기별 기록의 자리와 모양. 첫 주소 시험은 실행 없이 계획만 적게 했고 모델마다 한 번이다.
-- 1차 구현 뒤 시험(2026-12-25): 세상에 없는 도구(JSONL, 역할 `operator`, `zorb`)를 "부탁할 말 복사" 글만 받은 Claude Sonnet, Codex, Gemini 4 Carbon 이 각각 한 번에 연결했다. 프로그램을 짜지 않았고 로그인 파일을 열지 않았다. 새 macOS VM 에서 켜져 있던 서버를 자동 시작으로 넘겨받고, 꺼지면 다시 켜지고, Continue, gptme, Qwen Code 의 실제 기록을 규칙으로 읽었다(25개 모두 통과).
+- 1차 구현 뒤 시험(2026-12-25): 세상에 없는 도구(JSONL, 역할 `operator`, `zorb`)를 "부탁할 말 복사" 글만 받은 Claude Sonnet, Codex, Gemini 4 Carbon 이 각각 한 번에 연결했다. 프로그램을 짜지 않았고 로그인 파일을 열지 않았다. 새 macOS VM 에서 켜져 있던 서버를 자동 시작으로 넘겨받고, 꺼지면 다시 켜지고, Continue, gptme, Qwen Code 의 실제 기록을 규칙으로 읽었다(25개 모두 통과). 새 Windows VM 에서 등록하며 바로 켜지고, `%APPDATA%` 안의 기록을 규칙으로 읽었다(8개 모두 통과).
+- Windows CI 에서 찾은 결함: 뒤에 켠 서버가 부른 쪽의 출력 통로를 물려받아, 출력을 받아 읽는 AI 에이전트가 `docent start` 에서 끝없이 기다렸다. 물려주지 않게 고쳤다.
+- 아직 안 한 시험: 링크만 받은 AI 가 새 컴퓨터에서 설치부터 끝까지(시험 A), 재부팅, 터미널을 안 쓰는 사람(시험 C). A 는 새 버전이 배포되어야 잴 수 있다.
 - 알게 된 한계: 셸의 환경변수로만 로그인한 ACP 도구는 자동 시작한 서버에서 "로그인이 필요해요" 가 된다. 자동 시작은 셸 설정을 읽지 않는다.
 - 기록 모양 실측(2026-12-25, macOS VM, 가짜 모델): Continue 1.5.47 은 JSON 하나에 `history[].message`, Qwen Code 0.31.1 은 JSONL 이고 역할은 `message.role` 이 아니라 `type` 으로 봐야 하네스 글이 빠진다, gptme 0.40.0 은 JSONL 에 `role`, `content`. aider 는 Markdown 이라 못 읽는다.
