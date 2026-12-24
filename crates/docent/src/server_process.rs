@@ -117,6 +117,19 @@ fn detach(cmd: &mut Command) {
     use std::os::windows::process::CommandExt;
     // DETACHED_PROCESS | CREATE_NO_WINDOW. ponytail: 0.x 의 WMI 경로(OpenSSH 작업 개체 밖에서 띄우기)는 P6 윈도 시험 때 붙인다.
     cmd.creation_flags(0x0000_0008 | 0x0800_0000);
+    keep_handles();
+}
+
+/// 이 명령이 받은 손잡이(부른 쪽의 출력 통로 등)를 서버에 물려주지 않는다. 물려주면 서버가 도는 동안 통로가 닫히지 않아, 출력을 받아 읽는 AI 에이전트가 끝없이 기다린다.
+/// 서버의 표준 입출력은 std 가 띄울 때 따로 복사해 물려준다.
+/// ponytail: std 에는 물려줄 손잡이를 고르는 안정된 길이 없어 가능한 번호를 훑는다(4 의 배수, 없는 번호는 실패하고 만다). `raw_attribute` 가 안정되면 바꾼다.
+#[cfg(windows)]
+fn keep_handles() {
+    use windows_sys::Win32::Foundation::{HANDLE, HANDLE_FLAG_INHERIT, SetHandleInformation};
+    for value in (4..0x1_0000usize).step_by(4) {
+        // SAFETY: 표시만 바꾼다. 없는 손잡이면 0 을 돌려주고 아무 일도 하지 않는다.
+        unsafe { SetHandleInformation(value as HANDLE, HANDLE_FLAG_INHERIT, 0) };
+    }
 }
 
 /// 서버를 백그라운드로 켠다. 이미 켜져 있으면 그대로 둔다. `args` 는 `--host`, `--peer` 처럼 서버에 넘길 나머지 옵션이다.

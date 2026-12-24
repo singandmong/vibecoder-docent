@@ -120,9 +120,10 @@ fn install_is_refused_while_another_process_listens_on_the_port() {
 }
 
 /// `docent start` 로 켜 둔 도슨트는 끄고 서비스로 넘겨받는다. Windows 의 로그인 시작은 켜져 있는 것을 그대로 둔다(ADR 0159).
+/// `run` 은 출력 통로가 닫힐 때까지 기다린다. 뒤에서 도는 서버가 통로를 물려받으면 이 시험은 끝나지 않는다(AI 에이전트가 겪는 멈춤).
 #[test]
 fn install_takes_over_a_docent_nobody_supervises() {
-    for platform in ["macos", "windows"] {
+    for platform in if cfg!(windows) { &["windows"][..] } else { &["macos", "windows"] } {
         let sb = Sandbox::new();
         let port = free_port();
         assert!(sb.run("linux", port, &["start"]).status.success());
@@ -132,7 +133,7 @@ fn install_takes_over_a_docent_nobody_supervises() {
         let left = up();
         sb.run("linux", port, &["stop"]);
         assert!(out.status.success(), "{platform}: {}", text(&out.stderr));
-        assert_eq!(left, platform == "windows", "{platform}");
+        assert_eq!(left, *platform == "windows", "{platform}");
         assert!(sb.runner_calls().iter().any(|call| call.starts_with("launchctl bootstrap gui/") || call.starts_with("reg add")), "{:?}", sb.runner_calls());
     }
 }
