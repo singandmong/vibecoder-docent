@@ -55,7 +55,11 @@ impl Drop for Server {
 }
 
 fn serve(sb: &Sandbox, port: u16) -> Server {
-    let mut child = sb.docent("linux", port, &["--no-open", "--port", &port.to_string()]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+    started(&mut sb.docent("linux", port, &["--no-open", "--port", &port.to_string()]))
+}
+
+fn started(cmd: &mut std::process::Command) -> Server {
+    let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
     let mut out = BufReader::new(child.stdout.take().unwrap());
     let mut line = String::new();
     while !line.contains("http://127.0.0.1") {
@@ -130,18 +134,24 @@ fn an_unknown_agent_joins_a_running_server_and_its_new_answers_become_cards() {
     assert!(!get(port, "/api/sessions").contains("my-agent") && logs.join("첫 세션.jsonl").is_file());
 }
 
-/// `docent setup` 이 이 컴퓨터의 알려진 도구를 찾아 묻고, 예라고 하면 연결한다. `--yes` 는 알려 주기만 한다.
+/// `~/.local/bin/opencode`: 알려진 이름으로 깔린 도구처럼 연결 프로그램을 띄운다.
 #[cfg(unix)]
-#[test]
-fn setup_finds_a_known_agent_and_connects_it_when_asked() {
+fn known_agent(sb: &Sandbox) {
     use std::os::unix::fs::PermissionsExt;
-    let sb = Sandbox::new();
-    let (_, command) = bridge(&sb);
+    let (_, command) = bridge(sb);
     let bin = sb.home().join(".local/bin");
     fs::create_dir_all(&bin).unwrap();
     let quoted: Vec<String> = command.iter().map(|c| format!("'{c}'")).collect();
     fs::write(bin.join("opencode"), format!("#!/bin/sh\n[ \"$1\" = acp ] && exec {}\n", quoted.join(" "))).unwrap();
     fs::set_permissions(bin.join("opencode"), fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// `docent setup` 이 이 컴퓨터의 알려진 도구를 찾아 묻고, 예라고 하면 연결한다. `--yes` 는 알려 주기만 한다.
+#[cfg(unix)]
+#[test]
+fn setup_finds_a_known_agent_and_connects_it_when_asked() {
+    let sb = Sandbox::new();
+    known_agent(&sb);
     let config = || fs::read_to_string(sb.home().join(".docent/config.json")).unwrap();
 
     let out = sb.docent("macos", free_port(), &["setup", "--yes"]).env("DOCENT_FIND_AGENTS", "opencode").output().unwrap();
@@ -152,6 +162,39 @@ fn setup_finds_a_known_agent_and_connects_it_when_asked() {
     child.stdin.take().unwrap().write_all(b"\nn\n\nn\nn\n").unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(text(&out.stdout).contains("[ok] opencode") && config().contains("/.local/bin/opencode"), "{}{}", text(&out.stdout), config());
+}
+
+/// 설정창의 연결 버튼(ADR 0156): 화면은 이름만 보내고, 이 컴퓨터에서 찾은 도구만 붙는다. 다른 기기에서 온 요청은 거절한다.
+#[cfg(unix)]
+#[test]
+fn the_settings_button_connects_a_found_tool_by_name_only() {
+    let sb = Sandbox::new();
+    known_agent(&sb);
+    let port = free_port();
+    let mut child = sb.docent("macos", port, &["--no-open", "--port", &port.to_string()]);
+    let _server = started(child.env("DOCENT_FIND_AGENTS", "opencode"));
+    let post = |body: &str, extra: &str| {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(stream, "POST /api/agents HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        let mut out = String::new();
+        stream.read_to_string(&mut out).unwrap();
+        out
+    };
+    let config = || fs::read_to_string(sb.home().join(".docent/config.json")).unwrap();
+    let found = get(port, "/api/agents");
+    assert!(found.contains(r#"{"id":"opencode","connected":false,"known":true}"#) && !found.contains(".local/bin"), "명령은 화면에 보내지 않는다: {found}");
+
+    assert!(post(r#"{"id":"opencode","connect":true}"#, "Tailscale-User-Login: a@b\r\n").starts_with("HTTP/1.1 403"));
+    assert!(post(r#"{"id":"evil","connect":true,"command":["/bin/sh","-c","id"]}"#, "").starts_with("HTTP/1.1 404"));
+    assert!(post(r#"{"id":"opencode","connect":true,"folder":"relative"}"#, "").starts_with("HTTP/1.1 400"));
+    assert!(post(r#"{"connect":true}"#, "").starts_with("HTTP/1.1 400"));
+    assert!(!config().contains("agents"));
+
+    let on = post(r#"{"id":"opencode","connect":true,"command":["/bin/sh"]}"#, "");
+    assert!(on.contains(r#""connected":true"#) && on.contains(r#""sessions":1"#) && config().contains("/.local/bin/opencode") && !config().contains("/bin/sh"), "{on}{}", config());
+    assert!(get(port, "/api/sessions").contains(r#""provider":"opencode""#));
+    let off = post(r#"{"id":"opencode","connect":false}"#, "");
+    assert!(off.contains(r#""connected":false"#) && !config().contains("/.local/bin/opencode"), "{off}");
 }
 
 #[test]
@@ -167,6 +210,7 @@ fn what_cannot_be_read_is_not_saved_and_says_why() {
     let docent = vec![env!("CARGO_BIN_EXE_docent").to_string(), "--version".to_string()];
     for (command, why) in [
         (docent, "ACP로 답하지 않았어요"),
+        (vec![node().to_string_lossy().into_owned(), "-e".into(), "console.error('hi\\nError: install was not finished'); process.exit(1)".into()], "Error: install was not finished"),
         (script("nolist.mjs", &hello("{ loadSession: true }")), "세션 목록을 주지 않아요"),
         (script("noload.mjs", &format!("{} send({{ id, result: {{ sessions: [] }} }});", hello("{ sessionCapabilities: { list: {} } }"))), "지난 대화를 주지 않아요"),
         (script("login.mjs", &format!("{full} send({{ id, error: {{ code: -32000, message: 'auth' }} }});")), "로그인이 필요해요"),

@@ -145,5 +145,6 @@
 - [0153 omp 없이도 설명하고, 생성기를 미리 띄우기](docs/decisions/0153-explain-without-omp.md)
 - [0154 "더 자세히"는 눌렀을 때만 쓴다](docs/decisions/0154-details-on-demand.md)
 - [0155 처음 보는 에이전트도 명령 하나로 연결 (ACP)](docs/decisions/0155-connect-any-agent-over-acp.md), [연결 안내](adapters/acp/README.md)
+- [0156 다른 AI 도구를 설정창 버튼으로 연결](docs/decisions/0156-connect-agents-from-settings.md)
 - [0146 기본 색 테마 Docent-Purple, Tokyo Night 와 Gruvbox, 배치를 다시 하지 않는 접기, 화면째 내려오는 모바일 헤더](docs/decisions/0146-docent-purple-default-and-transform-only-fold.md)
 - [0145 겹친 드로어, 넓은 겹침 간격, 화면 움직임 끄기, 세션 칸 아래 버튼](docs/decisions/0145-stacked-drawers-wider-steps-and-motion-switch.md)

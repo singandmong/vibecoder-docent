@@ -6,13 +6,13 @@ use std::sync::{Arc, Mutex, RwLock, Weak};
 use std::time::{Duration, Instant, SystemTime};
 
 use docent_core::i18n::{Lang, t, t_with};
-use docent_core::js::{JsValue, date_parse, parse, stringify, to_iso_string};
+use docent_core::js::{JsObject, JsValue, date_parse, parse, stringify, to_iso_string};
 use docent_transcripts::acp as reader;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
 use crate::error::{Error, Result};
-use crate::jv::{arr, is_str, object, s, string_or_empty};
-use crate::store::LangOf;
+use crate::jv::{arr, is_str, object, s, spread, string_or_empty};
+use crate::store::{LangOf, Store};
 use crate::tools;
 
 /// 답을 기다리는 시간. 처음 켜지는 데 오래 걸리는 도구(npx, 내려받기)가 있어 넉넉히 준다.
@@ -86,6 +86,25 @@ pub fn folders_of(config: &JsValue) -> Vec<String> {
     config.get("agentFolders").as_array().into_iter().flatten().filter_map(|f| f.as_str()).map(|f| f.to_utf8_lossy()).filter(|f| !f.is_empty()).collect()
 }
 
+/// `config.json` 의 `agents` 만 고친다. `command` 가 None 이면 지운다. `folder` 는 `agentFolders` 맨 앞에 둔다.
+pub async fn save(store: &Store, id: &str, command: Option<&[String]>, folder: Option<&str>) -> Result<()> {
+    let change = |config: &mut JsObject| {
+        let mut agents = config.get("agents").map_or_else(JsObject::new, spread);
+        match command {
+            Some(command) => agents.set(id, arr(command.iter().map(|a| s(a)).collect())),
+            None => {
+                agents.remove(id);
+            }
+        }
+        config.set("agents", JsValue::Object(agents));
+        if let Some(folder) = folder {
+            let old = folders_of(&JsValue::Object(config.clone()));
+            config.set("agentFolders", arr(std::iter::once(folder).chain(old.iter().map(String::as_str).filter(|f| *f != folder)).take(FOLDERS_MAX).map(s).collect()));
+        }
+    };
+    store.update_config(change).await.map(drop)
+}
+
 /// 이 컴퓨터에 있는 알려진 도구 중 아직 등록하지 않은 것. `DOCENT_FIND_AGENTS`(쉼표로 나눈 이름)가 있으면 그 이름만 찾는다. 빈 값은 찾지 않는다는 뜻.
 pub fn suggestions(have: &[Agent]) -> Vec<Agent> {
     let only = std::env::var("DOCENT_FIND_AGENTS").ok();
@@ -106,6 +125,8 @@ pub enum Fail {
     Start(String),
     /// 켜졌지만 ACP 로 답하지 않는다(끝났거나 시간 안에 답이 없다).
     Silent,
+    /// 켜지자마자 끝났다. 도구가 남긴 이유 한 줄.
+    Exited(String),
     NoList,
     NoLoad,
     SignIn,
@@ -117,6 +138,7 @@ impl Fail {
         let (key, detail) = match self {
             Fail::Start(e) => ("server.acp.start", e.as_str()),
             Fail::Silent => ("server.acp.silent", ""),
+            Fail::Exited(e) => ("server.acp.exited", e.as_str()),
             Fail::NoList => ("server.acp.no_list", ""),
             Fail::NoLoad => ("server.acp.no_load", ""),
             Fail::SignIn => ("server.acp.sign_in", ""),
@@ -152,6 +174,22 @@ struct Conn {
     caps: JsValue,
     /// `agentInfo` 의 이름과 버전.
     info: String,
+    /// 표준 오류를 비우는 일. 도구가 띄운 다른 프로세스가 통로를 물고 있어도 연결과 함께 끝낸다.
+    drain: tokio::task::AbortHandle,
+}
+
+/// 표준 오류를 끝까지 비우고(막히면 도구가 멈춘다) 앞부분에서 이유 한 줄을 고른다: `error` 가 든 첫 줄, 없으면 마지막 줄.
+async fn reason(mut err: tokio::process::ChildStderr) -> String {
+    let (mut head, mut buf) = (Vec::new(), [0u8; 4096]);
+    while let Ok(n @ 1..) = err.read(&mut buf).await {
+        if head.len() < 16 * 1024 {
+            head.extend_from_slice(&buf[..n]);
+        }
+    }
+    let text = String::from_utf8_lossy(&head);
+    let lines = || text.lines().map(str::trim).filter(|l| !l.is_empty());
+    let line = lines().find(|l| l.to_lowercase().contains("error")).or_else(|| lines().last()).unwrap_or("");
+    line.chars().filter(|c| !c.is_control()).take(200).collect()
 }
 
 impl Conn {
@@ -160,19 +198,27 @@ impl Conn {
         cmd.args(&agent.command[1..]).env("PATH", tools::path_with(Path::new(&agent.command[0])));
         // 도슨트의 비밀값은 넘기지 않는다. 작업 폴더가 홈이면 폴더 권한을 묻는 도구가 있어 임시 폴더에서 띄운다.
         cmd.env_remove("DOCENT_TELEGRAM_TOKEN").env_remove("TYPESAFE_API_KEY").env("NO_COLOR", "1").current_dir(std::env::temp_dir());
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
         // npx 같은 껍데기가 띄운 자식까지 한 묶음으로 끝낸다.
         #[cfg(unix)]
         cmd.process_group(0);
         let mut child = cmd.spawn().map_err(|e| Fail::Start(e.to_string()))?;
         let (stdin, out) = (child.stdin.take(), child.stdout.take().expect("piped stdout"));
-        let mut conn = Conn { child, stdin, out: BufReader::new(out.take(MAX_BYTES)), next: 0, caps: JsValue::Null, info: String::new() };
+        let said = tokio::spawn(reason(child.stderr.take().expect("piped stderr")));
+        let mut conn = Conn { child, stdin, out: BufReader::new(out.take(MAX_BYTES)), next: 0, caps: JsValue::Null, info: String::new(), drain: said.abort_handle() };
         let hello = object([
             ("protocolVersion", JsValue::Number(1.0)),
             ("clientCapabilities", object([("fs", object([("readTextFile", JsValue::Bool(false)), ("writeTextFile", JsValue::Bool(false))])), ("terminal", JsValue::Bool(false))])),
             ("clientInfo", object([("name", s("vibecoder-docent")), ("version", s(docent_core::VERSION))])),
         ]);
-        let reply = conn.call("initialize", hello, START_WAIT, None).await?;
+        let reply = match conn.call("initialize", hello, START_WAIT, None).await {
+            // 스스로 끝났으면 표준 오류도 닫혀 있다. 아직 돌고 있으면 기다리지 않는다.
+            Err(Fail::Silent) => {
+                let said = tokio::time::timeout(Duration::from_millis(500), said).await.ok().and_then(|r| r.ok()).unwrap_or_default();
+                return Err(if said.is_empty() { Fail::Silent } else { Fail::Exited(said) });
+            }
+            reply => reply?,
+        };
         conn.caps = reply.get("agentCapabilities").clone();
         let info = reply.get("agentInfo");
         conn.info = [info.get("name"), info.get("version")].iter().map(|v| string_or_empty(v)).filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
@@ -251,12 +297,19 @@ impl Conn {
             return Ok((out, false));
         }
         for folder in folders.iter().take(FOLDERS_MAX) {
-            match self.pages(Some(folder), &mut out).await {
+            // 폴더마다 따로 받는다. 세션이 많은 폴더 하나가 다른 폴더의 최근 세션을 밀어내지 않는다.
+            let mut found = Vec::new();
+            match self.pages(Some(folder), &mut found).await {
                 // 그 폴더를 모르거나 폴더가 지워졌다.
                 Ok(()) | Err(Fail::Refused(_)) => {}
                 Err(fail) => return Err(fail),
             }
+            out.extend(found);
         }
+        out.sort_by(|a, b| b.updated.cmp(&a.updated));
+        let mut seen = std::collections::HashSet::new();
+        out.retain(|session| seen.insert(session.id.clone()));
+        out.truncate(LIST_MAX);
         Ok((out, true))
     }
 
@@ -317,6 +370,7 @@ impl Conn {
 
 impl Drop for Conn {
     fn drop(&mut self) {
+        self.drain.abort();
         #[cfg(unix)]
         self.signal(libc::SIGKILL);
         // `.cmd` 껍데기만 끝나면 안의 node 가 남는다.
@@ -383,6 +437,12 @@ struct Folders {
     seen: Vec<String>,
 }
 
+impl Folders {
+    fn all(&self) -> Vec<String> {
+        self.saved.iter().chain(self.seen.iter().filter(|s| !self.saved.contains(s))).cloned().collect()
+    }
+}
+
 struct Live {
     agent: Agent,
     folders: Arc<Mutex<Folders>>,
@@ -431,7 +491,7 @@ impl Live {
             }
             Err(fail) => {
                 if listed.error.as_ref() != Some(&fail) {
-                    eprintln!("docent: agent {}: {}", self.agent.id, fail.text(Lang::En, &self.agent.id));
+                    eprintln!("docent: agent {}: {}", self.agent.id, self.failed(&fail, Lang::En).message);
                 }
                 listed.error = Some(fail);
             }
@@ -448,7 +508,7 @@ impl Live {
                 (conn, opened)
             }
         };
-        let folders = self.folders.lock().map(|f| f.saved.iter().chain(f.seen.iter().filter(|s| !f.saved.contains(s))).cloned().collect::<Vec<_>>()).unwrap_or_default();
+        let folders = self.folders.lock().map(|f| f.all()).unwrap_or_default();
         let (sessions, _) = conn.list(&folders).await?;
         *slot = Some((conn, opened));
         Ok(sessions)
@@ -466,6 +526,12 @@ impl Live {
         self.listed.lock().map(|l| l.sessions.clone()).unwrap_or_default()
     }
 
+    /// 세션을 여는 화면에 보일 오류. 다른 기기에서도 보므로 도구가 남긴 말은 싣지 않는다(설정창, CLI, doctor 에만 보인다).
+    fn failed(&self, fail: &Fail, lang: Lang) -> Error {
+        let fail = if matches!(fail, Fail::Exited(_)) { &Fail::Silent } else { fail };
+        Error::new(502, fail.text(lang, &self.agent.id))
+    }
+
     fn known(&self, id: &str) -> Option<Session> {
         self.listed.lock().ok()?.sessions.iter().find(|s| s.id == id).cloned()
     }
@@ -477,7 +543,7 @@ impl Live {
         }
         self.known(id).ok_or_else(|| {
             let error = self.listed.lock().ok().and_then(|l| l.error.clone());
-            error.map_or_else(|| Error::new(404, t(lang, "server.catalog.not_listed")), |fail| Error::new(502, fail.text(lang, &self.agent.id)))
+            error.map_or_else(|| Error::new(404, t(lang, "server.catalog.not_listed")), |fail| self.failed(&fail, lang))
         })
     }
 
@@ -493,7 +559,7 @@ impl Live {
         if let Some(updates) = hit {
             return Ok(updates);
         }
-        let fail = |fail: Fail| Error::new(502, fail.text(lang, &self.agent.id));
+        let fail = |fail: Fail| self.failed(&fail, lang);
         let mut conn = Conn::open(&self.agent).await.map_err(fail)?;
         let result = conn.load(session).await;
         tokio::spawn(conn.close());
@@ -636,6 +702,74 @@ impl Acp {
         let session = live.session(&id, lang).await?;
         Ok(reader::events(&live.load(&session, again, lang).await?))
     }
+}
+
+/// 설정창이 보일 도구들: 연결한 것, 그다음 이 컴퓨터에서 찾은 것(ADR 0156). 명령은 화면에 보내지 않는다.
+pub async fn status(acp: &Acp, lang: Lang) -> JsValue {
+    acp.reload();
+    let live = acp.agents();
+    let have: Vec<Agent> = live.iter().map(|l| l.agent.clone()).collect();
+    let waiting: Vec<_> = live
+        .into_iter()
+        .map(|l| {
+            tokio::spawn(async move {
+                let sessions = l.sessions().await.len();
+                let (error, asked) = l.listed.lock().map(|x| (x.error.clone(), x.until.is_some())).unwrap_or((None, false));
+                (l.agent.id.clone(), sessions, error, asked)
+            })
+        })
+        .collect();
+    let mut out = Vec::new();
+    for task in waiting {
+        let Ok((id, sessions, error, asked)) = task.await else { continue };
+        let known = KNOWN.iter().any(|(name, ..)| *name == id);
+        out.push(object([
+            ("id", s(&id)),
+            ("connected", JsValue::Bool(true)),
+            ("known", JsValue::Bool(known)),
+            ("sessions", if asked && error.is_none() { JsValue::Number(sessions as f64) } else { JsValue::Null }),
+            ("error", error.map_or(JsValue::Null, |fail| s(&fail.text(lang, &id)))),
+        ]));
+    }
+    out.extend(suggestions(&have).iter().map(|a| object([("id", s(&a.id)), ("connected", JsValue::Bool(false)), ("known", JsValue::Bool(true))])));
+    object([("agents", arr(out))])
+}
+
+/// 설정창의 연결과 연결 해제(ADR 0156): `{id, connect, folder?}`. 화면은 이름만 보낸다. 명령은 이미 등록했거나 이 컴퓨터에서 찾은 도구의 것만 쓴다.
+/// 답은 `status` 에 이번에 읽은 결과 `sessions`, `byFolder` 를 더한 것이다.
+pub async fn set(acp: &Acp, store: &Store, input: &JsValue, lang: Lang) -> Result<JsValue> {
+    let bad = |key: &str| Error::new(400, t(lang, key));
+    let (Some(id), JsValue::Bool(connect)) = (input.get("id").as_str().map(|v| v.to_utf8_lossy()), input.get("connect")) else { return Err(bad("server.acp.bad_request")) };
+    acp.reload();
+    let have: Vec<Agent> = acp.agents().iter().map(|l| l.agent.clone()).collect();
+    if !connect {
+        save(store, &id, None, None).await?;
+        return Ok(status(acp, lang).await);
+    }
+    let agent = have.iter().find(|a| a.id == id).cloned().or_else(|| suggestions(&have).into_iter().find(|a| a.id == id)).ok_or_else(|| Error::new(404, t(lang, "server.acp.not_found")))?;
+    let folder = input.get("folder").as_str().map(|f| f.to_utf8_lossy().trim().to_string()).filter(|f| !f.is_empty());
+    if let Some(folder) = &folder {
+        // 끊긴 네트워크 폴더는 대답이 오지 않을 수 있다.
+        let there = Path::new(folder).is_absolute() && matches!(tokio::time::timeout(FIRST_WAIT, tokio::fs::metadata(folder)).await, Ok(Ok(m)) if m.is_dir());
+        if !there {
+            return Err(bad("server.acp.bad_folder"));
+        }
+    }
+    let known = acp.folders.lock().map(|f| f.all()).unwrap_or_default();
+    let folders: Vec<String> = folder.iter().cloned().chain(known).collect();
+    let found = check(&agent, &folders).await.map_err(|fail| Error::new(502, fail.text(lang, &id)))?;
+    save(store, &id, Some(&agent.command), folder.as_deref().filter(|_| found.by_folder)).await?;
+    // 방금 읽은 것이 목록에 바로 보이게 한다.
+    acp.reload();
+    if let Some(live) = acp.agents().into_iter().find(|l| l.agent.id == id)
+        && let Ok(mut listed) = live.listed.lock()
+    {
+        listed.until = None;
+    }
+    let mut out = spread(&status(acp, lang).await);
+    out.set("sessions", JsValue::Number(found.sessions as f64));
+    out.set("byFolder", JsValue::Bool(found.by_folder));
+    Ok(JsValue::Object(out))
 }
 
 /// 등록할 명령을 어디서 띄워도 같게 만든다: 실행 파일은 절대 경로로, 지금 폴더에 있는 파일을 가리키는 인자도 절대 경로로.

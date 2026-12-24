@@ -88,13 +88,13 @@ To remove it, use `docent uninstall` (add `--purge` to also delete the records i
 
 ## Connect another agent
 
-The Docent can also list and explain sessions of agents it does not read on its own (ADR 0155). Send this line to your AI and it does the connecting. Change only `<tool name>`.
+The Docent can also list and explain sessions of agents it does not read on its own (ADR 0155). Press **Connect** next to a found tool in **Settings > Connect > Connect other AI tools** (ADR 0156). For a tool not listed there, send this line to your AI and it does the connecting. Change only `<tool name>`.
 
 ```text
 Read https://github.com/singandmong/vibecoder-docent/tree/main/adapters/acp and connect <tool name> to Vibecoder Docent
 ```
 
-To do it yourself, give the command that starts the tool over ACP (the open Agent Client Protocol):
+In a terminal, give the command that starts the tool over ACP (the open Agent Client Protocol):
 
 ```sh
 docent agent list                          # connected agents, and ones found on this computer

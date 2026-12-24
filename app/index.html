@@ -836,6 +836,8 @@
   .peer-main { flex:1; min-width:0; display:grid; gap:2px }
   .peer-name { font-size:var(--fs-body); font-weight:550 }
   .peer-sub { font-size:var(--fs-sub); color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  /* 연결 실패 이유는 끝까지 읽혀야 한다. */
+  #agentList .peer-sub { white-space:normal }
   .peer-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--bad) }
   .peer-dot.on { background:var(--ok) }
   .peer-tag { flex:none; font-size:var(--fs-sub); color:var(--mute) }
@@ -1554,6 +1556,29 @@
       </section>
     </div>
     <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.agents.title}}</h3><button id="agentRefresh" class="control" type="button">{{t:settings.agents.refresh}}</button></div>
+      <section class="set-card">
+        <div class="set-pad">
+          <ul id="agentList" class="peer-list" aria-label="{{t:settings.agents.title}}"></ul>
+          <form id="agentFolderForm" class="peer-form" style="margin:0" hidden>
+            <input id="agentFolder" placeholder="{{t:settings.agents.folder_placeholder}}" aria-label="{{t:settings.agents.folder}}" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button class="control" type="submit">{{t:settings.agents.folder_find}}</button>
+          </form>
+          <p id="agentNotice" class="notice" role="status" style="margin:0"></p>
+        </div>
+        <div class="set-pad set-part">
+          <div class="set-lead"><span class="set-ico"><i data-icon="bot" data-size="15"></i></span><h4 style="margin:0">{{t:settings.agents.other}}</h4></div>
+          <p class="notice" style="margin:0">{{t:settings.agents.other_notice}}</p>
+          <form id="agentAsk" class="peer-form" style="margin:0">
+            <input id="agentAskName" placeholder="{{t:settings.agents.other_placeholder}}" aria-label="{{t:settings.agents.other_name}}" maxlength="60" autocomplete="off" autocapitalize="off">
+            <button class="control" type="submit">{{t:settings.agents.copy}}</button>
+          </form>
+          <p id="agentAskNotice" class="notice" role="status" style="margin:0"></p>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.agents.notice}}</p>
+    </div>
+    <div class="set-sec" data-pc-only>
       <div class="set-sec-head"><h3>{{t:web.machine.title}}</h3></div>
       <section class="set-card">
         <div class="set-pad">
@@ -1725,6 +1750,7 @@ $("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
   loadMachine();
   loadTailscale();
   loadPeers();
+  loadAgents();
   loadRelay();
 };
 /** 드로어를 움직이며 닫는다. WebKit(맥 앱, 아이폰)은 dialog 가 닫힐 때 CSS 전환을 하지 않아(overlay 를 모름) 밀어낸 뒤 닫는다. 다른 브라우저는 CSS 가 맡는다. */
@@ -4395,6 +4421,60 @@ for (const [box] of shareViews) box.onchange = async () => {
   } finally {
     setShareBusy(false);
   }
+};
+/** 다른 AI 도구 연결 (ADR 0156). 화면은 이름만 보내고 명령은 서버가 안다. 서버를 켠 컴퓨터의 화면에서만 된다. */
+let agentFolderFor = null;
+function agentRow(agent) {
+  const row = el("li", "peer-row"), main = el("div", "peer-main");
+  const state = !agent.connected ? t("web.agent.found") : agent.error ?? (agent.sessions == null ? t("web.checking") : t("web.agent.connected", { n: agent.sessions }));
+  const sub = el("span", "peer-sub", state); sub.title = state;
+  main.append(el("span", "peer-name", agentLabel(agent.id)), sub);
+  if (agent.connected) { const dot = el("span", `peer-dot${agent.error ? "" : " on"}`); dot.setAttribute("aria-hidden", "true"); row.append(dot); }
+  const act = button(t(agent.connected ? "web.peer.remove" : "settings.peers.connect"), () => saveAgent(agent, !agent.connected));
+  act.setAttribute("aria-label", `${agentLabel(agent.id)} ${act.textContent}`);
+  row.append(main, act);
+  return row;
+}
+function renderAgents(info) {
+  $("#agentList").replaceChildren(...(info.agents.length ? info.agents.map(agentRow) : [el("li", "peer-empty", t("web.agent.none"))]));
+}
+function setAgentsBusy(busy) { for (const b of [$("#agentRefresh"), ...document.querySelectorAll("#agentList button, #agentFolderForm button")]) b.disabled = busy; }
+async function loadAgents() {
+  setAgentsBusy(true);
+  try { renderAgents(await server.json("/api/agents")); }
+  catch (e) {
+    $("#agentNotice").textContent = e.status === 403 ? t("web.agent.not_editable") : t("web.agent.load_failed", { message: e.message });
+    $("#agentRefresh").hidden = e.status === 403;
+  } finally { setAgentsBusy(false); }
+}
+/** 연결하기 전에 서버가 그 도구를 띄워 세션을 읽어 본다. 폴더를 알려 줘야 하는 도구가 0개를 주면 폴더 칸을 연다. */
+async function saveAgent(agent, connect, folder) {
+  const name = agentLabel(agent.id), notice = $("#agentNotice");
+  setAgentsBusy(true);
+  notice.textContent = connect ? t("web.agent.connecting", { name }) : t("web.peer.removing");
+  try {
+    const info = await server.json("/api/agents", { method: "POST", body: { id: agent.id, connect, ...(folder && { folder }) } });
+    renderAgents(info);
+    const empty = connect && !info.sessions && info.byFolder;
+    agentFolderFor = empty ? agent : null;
+    $("#agentFolderForm").hidden = !empty;
+    if (!empty) $("#agentFolder").value = "";
+    notice.textContent = !connect ? t(agent.known ? "web.agent.removed" : "web.agent.removed_custom", { name }) : empty ? t("web.agent.empty", { name }) : t("web.agent.added", { name, n: info.sessions });
+    void loadSessions();
+  } catch (e) { notice.textContent = e.message; }
+  finally { setAgentsBusy(false); }
+}
+$("#agentRefresh").onclick = () => { $("#agentNotice").textContent = ""; void loadAgents(); };
+$("#agentFolderForm").onsubmit = (event) => {
+  event.preventDefault();
+  const folder = $("#agentFolder").value.trim();
+  if (agentFolderFor && folder) void saveAgent(agentFolderFor, true, folder);
+};
+$("#agentAsk").onsubmit = (event) => {
+  event.preventDefault();
+  const name = $("#agentAskName").value.trim();
+  if (!name) { $("#agentAskNotice").textContent = t("web.agent.need_name"); return; }
+  void copyText(t("web.agent.ask", { name }), $("#agentAskNotice"));
 };
 /** 다른 컴퓨터 연결 (ADR 0080). 붙이고 떼고 찾는 것은 서버를 켠 컴퓨터의 화면에서만 된다. */
 function peerRow(peer, editable) {

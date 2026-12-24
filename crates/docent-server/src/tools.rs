@@ -104,6 +104,8 @@ fn search_dirs() -> Vec<PathBuf> {
         }
     }
     dirs.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
+    // 찾은 명령을 다른 폴더에서 띄우므로 PATH 의 상대 경로는 쓰지 않는다.
+    dirs.retain(|dir| dir.is_absolute());
     dirs
 }
 

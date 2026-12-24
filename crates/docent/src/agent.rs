@@ -1,11 +1,9 @@
 //! `docent agent add|list|test|remove`(ADR 0155). 도슨트가 모르는 에이전트를 ACP 명령 하나로 붙인다.
-//! 저장하기 전에 실제로 띄워 목록과 대화 하나를 읽어 본다. 명령을 등록하는 길은 여기와 config.json 뿐이고 HTTP 에는 없다.
+//! 저장하기 전에 실제로 띄워 목록과 대화 하나를 읽어 본다. 모르는 명령을 등록하는 길은 여기와 config.json 뿐이다. 화면은 찾은 도구의 이름만 보낸다(ADR 0156).
 use std::process::ExitCode;
 
 use docent_core::i18n::{t, t_with, tn};
-use docent_core::js::JsObject;
 use docent_server::acp::{self, Agent, Check, Fail};
-use docent_server::jv::{arr, s, spread};
 use docent_server::settings::{docent_home, process_env};
 use docent_server::store::Store;
 
@@ -39,27 +37,9 @@ fn check(agent: &Agent) -> Result<Check, Fail> {
     runtime().map_err(Fail::Start)?.block_on(async { acp::check(agent, &configured().await.1).await })
 }
 
-/// `config.json` 의 `agents` 만 고친다. `command` 가 None 이면 지운다. `folder` 는 `agentFolders` 맨 앞에 둔다.
 fn write(id: &str, command: Option<&[String]>, folder: Option<String>) -> Result<(), String> {
     let store = Store::new(docent_home(&process_env)?);
-    runtime()?
-        .block_on(store.update_config(|config| {
-            let mut agents = config.get("agents").map_or_else(JsObject::new, spread);
-            match command {
-                Some(command) => agents.set(id, arr(command.iter().map(|a| s(a)).collect())),
-                None => {
-                    agents.remove(id);
-                }
-            }
-            config.set("agents", docent_core::js::JsValue::Object(agents));
-            if let Some(folder) = &folder {
-                let old = acp::folders_of(&docent_core::js::JsValue::Object(config.clone()));
-                let folders = std::iter::once(folder).chain(old.iter().filter(|f| *f != folder)).take(acp::FOLDERS_MAX).map(|f| s(f)).collect();
-                config.set("agentFolders", arr(folders));
-            }
-        }))
-        .map(drop)
-        .map_err(|e| e.message)
+    runtime()?.block_on(acp::save(&store, id, command, folder.as_deref())).map_err(|e| e.message)
 }
 
 /// 읽은 결과 한두 줄.

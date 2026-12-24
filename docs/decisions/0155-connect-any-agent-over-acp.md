@@ -1,7 +1,7 @@
 # 0155: 처음 보는 에이전트도 명령 하나로 붙인다 (ACP)
 
 Date: 2026-12-24
-Status: Accepted, 구현됨(2026-12-24). [ADR 0032](0032-classify-after-answer-and-more-hosts.md), [ADR 0054](0054-host-adapters-and-session-file.md) 의 "새 호스트는 adapter 하나" 에 길 하나를 더한다.
+Status: Accepted, 구현됨(2026-12-24). [ADR 0032](0032-classify-after-answer-and-more-hosts.md), [ADR 0054](0054-host-adapters-and-session-file.md) 의 "새 호스트는 adapter 하나" 에 길 하나를 더한다. 6항은 [ADR 0156](0156-connect-agents-from-settings.md) 이 좁혔다(화면은 찾은 도구의 이름만 보낸다).
 
 ## 문제
 
@@ -51,4 +51,3 @@ Status: Accepted, 구현됨(2026-12-24). [ADR 0032](0032-classify-after-answer-a
 - 에이전트가 저장한 만큼만 보인다. 차례가 끝나야 저장하는 도구는 카드가 그때 뜬다.
 - 대화를 받는 동안 그 에이전트가 자기 설정(프로젝트의 MCP 서버 등)을 읽어 들일 수 있다. 끄는 방법은 도구마다 달라 등록할 때 인자로 준다.
 - 목록은 에이전트마다 최근 200개까지다.
-- 화면(설정창)에서 등록하는 자리는 아직 없다.

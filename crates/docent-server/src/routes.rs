@@ -477,6 +477,16 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             peers::require_local(ctx.local(), lang)?;
             return ok(app.peers.discover().await?);
         }
+        // 다른 AI 도구 연결(ADR 0156). 프로그램을 띄우는 일이라 서버를 켠 컴퓨터의 화면에서만 하고, 화면은 이름만 보낸다.
+        "/api/agents" if get => {
+            peers::require_local(ctx.local(), lang)?;
+            return ok(crate::acp::status(app.catalog.acp(), lang).await);
+        }
+        "/api/agents" if post => {
+            peers::require_local(ctx.local(), lang)?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            return ok(crate::acp::set(app.catalog.acp(), store, &input, lang).await?);
+        }
         // 모바일 릴레이 설정은 이 컴퓨터의 화면에서만 본다. 페어링 코드와 QR 이 들어 있다.
         "/api/relay" if get => {
             peers::require_local(ctx.local(), lang)?;

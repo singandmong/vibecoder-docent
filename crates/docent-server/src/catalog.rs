@@ -410,6 +410,10 @@ impl Catalog {
         })
     }
 
+    pub fn acp(&self) -> &Acp {
+        &self.acp
+    }
+
     /// 서버가 끝날 때 등록한 에이전트의 프로세스를 정리한다.
     pub async fn close(&self) {
         self.acp.close().await;
