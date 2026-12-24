@@ -1579,22 +1579,6 @@
       <p class="notice set-sec-foot">{{t:settings.agents.notice}}</p>
     </div>
     <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.mcp.title}}</h3></div>
-      <section class="set-card">
-        <div class="set-pad">
-          <ul id="mcpList" class="peer-list" aria-label="{{t:settings.mcp.title}}"></ul>
-          <p id="mcpNotice" class="notice" role="status" style="margin:0"></p>
-        </div>
-        <div class="set-pad set-part" id="mcpOther" hidden>
-          <div class="set-lead"><span class="set-ico"><i data-icon="bot" data-size="15"></i></span><h4 style="margin:0">{{t:settings.mcp.other}}</h4></div>
-          <p class="notice" style="margin:0">{{t:settings.mcp.other_notice}}</p>
-          <button id="mcpCopy" class="control" type="button" style="align-self:start;justify-self:start">{{t:settings.agents.copy}}</button>
-          <p id="mcpCopyNotice" class="notice" role="status" style="margin:0"></p>
-        </div>
-      </section>
-      <p class="notice set-sec-foot">{{t:settings.mcp.notice}}</p>
-    </div>
-    <div class="set-sec" data-pc-only>
       <div class="set-sec-head"><h3>{{t:web.machine.title}}</h3></div>
       <section class="set-card">
         <div class="set-pad">
@@ -1767,7 +1751,6 @@ $("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
   loadTailscale();
   loadPeers();
   loadAgents();
-  loadMcp();
   loadRelay();
 };
 /** 드로어를 움직이며 닫는다. WebKit(맥 앱, 아이폰)은 dialog 가 닫힐 때 CSS 전환을 하지 않아(overlay 를 모름) 밀어낸 뒤 닫는다. 다른 브라우저는 CSS 가 맡는다. */
@@ -4493,42 +4476,6 @@ $("#agentAsk").onsubmit = (event) => {
   if (!name) { $("#agentAskNotice").textContent = t("web.agent.need_name"); return; }
   void copyText(t("web.agent.ask", { name }), $("#agentAskNotice"));
 };
-/** 쓰는 AI 안에서 도슨트에게 묻기 (ADR 0157). 서버가 그 도구의 mcp add 를 부른다. */
-let mcpCommand = [];
-function mcpRow(tool) {
-  const row = el("li", "peer-row"), main = el("div", "peer-main");
-  main.append(el("span", "peer-name", tool.name), el("span", "peer-sub", t(tool.connected ? "web.mcp.on" : "web.agent.found")));
-  if (tool.connected) { const dot = el("span", "peer-dot on"); dot.setAttribute("aria-hidden", "true"); row.append(dot); }
-  const act = button(t(tool.connected ? "web.peer.remove" : "settings.peers.connect"), () => saveMcp(tool, !tool.connected));
-  act.setAttribute("aria-label", `${tool.name} ${act.textContent}`);
-  row.append(main, act);
-  return row;
-}
-function renderMcp(info) {
-  mcpCommand = info.command;
-  $("#mcpList").replaceChildren(...(info.tools.length ? info.tools.map(mcpRow) : [el("li", "peer-empty", t("web.mcp.none"))]));
-  $("#mcpOther").hidden = false;
-}
-async function loadMcp() {
-  if (!$("#mcpList").children.length) $("#mcpNotice").textContent = t("web.checking");
-  try { renderMcp(await server.json("/api/mcp")); $("#mcpNotice").textContent = ""; }
-  catch (e) { $("#mcpNotice").textContent = e.status === 403 ? t("web.agent.not_editable") : e.message; }
-}
-async function saveMcp(tool, connect) {
-  const notice = $("#mcpNotice"), { name } = tool;
-  for (const b of document.querySelectorAll("#mcpList button")) b.disabled = true;
-  notice.textContent = connect ? t("web.mcp.connecting", { name }) : t("web.peer.removing");
-  try {
-    renderMcp(await server.json("/api/mcp", { method: "POST", body: { id: tool.id, connect } }));
-    notice.textContent = t(connect ? "web.mcp.added" : "web.mcp.removed", { name });
-  } catch (e) {
-    // 다시 연결하다 실패하면 옛 등록이 지워졌을 수 있다. 지금 상태를 다시 읽는다.
-    await loadMcp();
-    notice.textContent = e.message;
-    for (const b of document.querySelectorAll("#mcpList button")) b.disabled = false;
-  }
-}
-$("#mcpCopy").onclick = () => void copyText(t("web.mcp.ask", { command: JSON.stringify(mcpCommand[0]), args: JSON.stringify(mcpCommand.slice(1)) }), $("#mcpCopyNotice"));
 /** 다른 컴퓨터 연결 (ADR 0080). 붙이고 떼고 찾는 것은 서버를 켠 컴퓨터의 화면에서만 된다. */
 function peerRow(peer, editable) {
   const row = el("li", "peer-row");

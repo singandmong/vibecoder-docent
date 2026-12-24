@@ -1,7 +1,7 @@
 # 0157: 쓰는 AI 안에서 도슨트에게 묻는다 (MCP)
 
 Date: 2026-12-24
-Status: Accepted, 구현됨(2026-12-24). [ADR 0155](0155-connect-any-agent-over-acp.md)가 다른 도구의 세션을 읽어 오는 길이라면, 이 결정은 다른 도구가 도슨트를 부르는 길이다.
+Status: Superseded by [ADR 0158](0158-no-asking-inside-the-working-agent.md). 배포하지 않고 뺐다. [ADR 0155](0155-connect-any-agent-over-acp.md)가 다른 도구의 세션을 읽어 오는 길이라면, 이 결정은 다른 도구가 도슨트를 부르는 길이다.
 
 ## 문제
 

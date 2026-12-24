@@ -105,19 +105,6 @@ docent agent remove my-agent               # 연결만 지움
 
 도슨트는 읽기만 한다. 그 도구에 일을 시키거나 모델을 부르지 않는다. ACP가 없는 도구는 작은 연결 프로그램을 만들어 붙인다. 방법과 예제는 [adapters/acp](adapters/acp/README.md)에 있다.
 
-## 쓰는 AI 안에서 묻기
-
-작업하던 AI에게 "도슨트에게 물어봐 줘. 방금 뭐 한 거야?"처럼 말하면 그 자리에서 쉬운 설명을 들을 수 있다 (ADR 0157). **설정 > 연결 > 쓰는 AI 안에서 묻기**에서 Claude Code나 Codex 옆의 **연결**을 누르고, 그 도구에서 대화를 새로 연다. 다른 도구는 같은 자리의 **부탁할 말 복사**를 눌러 그 AI에게 붙여 넣는다.
-
-직접 등록할 때는 MCP(AI 도구에 기능을 붙이는 공개 규격) 서버로 `docent mcp`를 적는다.
-
-```sh
-claude mcp add --scope user vibecoder-docent -- docent mcp
-codex mcp add vibecoder-docent -- docent mcp
-```
-
-도슨트가 켜져 있어야 한다. 이 컴퓨터의 세션만 읽고, 묻고 답한 내용은 도슨트에도 남는다.
-
 ## 업데이트
 
 새 버전은 GitHub 릴리스에서 받는다. 어느 화면에서 해도 서버가 파일을 내려받아 sha256을 확인하고, 지금 설치된 위치에 설치한 뒤 새 파일로 다시 켜진다 (ADR 0072).

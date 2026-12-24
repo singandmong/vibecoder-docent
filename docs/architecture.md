@@ -101,8 +101,6 @@ docs/                     개념·범위·결정
 
 코드에 없는 에이전트는 `config.json` 의 `agents` 에 등록한 명령을 ACP 로 띄워 읽는다(`crates/docent-server/src/acp.rs`, 변환은 `crates/docent-transcripts/src/acp.rs`, ADR 0155). 목록은 받아 둔 것을 먼저 내고 뒤에서 새로 받으며, 대화는 `updatedAt` 이 바뀌었을 때만 새 프로세스로 다시 받는다. 읽기만 하고, 명령 등록은 `docent agent` 로만 한다. 설정창은 `GET/POST /api/agents` 로 이 컴퓨터에서 찾은 도구의 이름만 보내 연결한다(이 컴퓨터의 화면에서만, ADR 0156).
 
-다른 AI 도구가 도슨트에게 묻는 길은 `docent mcp`(`crates/docent/src/mcp.rs`, ADR 0157)다. stdio MCP 서버이고 켜져 있는 서버의 `/api/sessions`, `/api/ask` 만 부른다. 설정창의 연결 버튼은 `crates/docent-server/src/mcp_link.rs` 가 그 도구의 `mcp add` 로 등록한다.
-
 ## 웹앱 요청 흐름
 
 1. `GET /api/sessions` — 각 제공자의 세션 파일 머리만 읽어 제목·폴더·시각. 최신순 200개. 이 200개에는 저장소(`repo`), 지금 브랜치(`branch`, `detached`), 워크트리 폴더(`worktree`), 전사 꼬리에서 고른 최근 작업 한 줄(`recent`)을 붙인다(ADR 0045).

@@ -487,16 +487,6 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             let input = read_json_object(&ctx.headers, body, lang).await?;
             return ok(crate::acp::set(app.catalog.acp(), store, &input, lang).await?);
         }
-        // `docent mcp` 를 다른 도구에 붙이기(ADR 0157). 그 도구의 설정을 바꾸는 일이라 같은 규칙이다.
-        "/api/mcp" if get => {
-            peers::require_local(ctx.local(), lang)?;
-            return ok(crate::mcp_link::status(app.settings.port, lang).await?);
-        }
-        "/api/mcp" if post => {
-            peers::require_local(ctx.local(), lang)?;
-            let input = read_json_object(&ctx.headers, body, lang).await?;
-            return ok(crate::mcp_link::set(&input, app.settings.port, lang).await?);
-        }
         // 모바일 릴레이 설정은 이 컴퓨터의 화면에서만 본다. 페어링 코드와 QR 이 들어 있다.
         "/api/relay" if get => {
             peers::require_local(ctx.local(), lang)?;
