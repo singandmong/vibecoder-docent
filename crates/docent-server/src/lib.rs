@@ -18,6 +18,7 @@ pub mod jv;
 pub mod learning;
 pub mod live;
 pub mod machine;
+mod mcp_link;
 pub mod models;
 pub mod peers;
 pub mod prefetch;

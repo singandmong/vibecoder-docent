@@ -105,6 +105,19 @@ docent agent remove my-agent               # removes the connection only
 
 The Docent only reads: it never gives the tool work or calls a model through it. A tool without ACP needs a small bridge program. The guide and an example are in [adapters/acp](adapters/acp/README.md).
 
+## Ask from inside your AI
+
+Tell the AI you are working with something like "Ask the docent: what did you just do?" and get the plain explanation right there (ADR 0157). In **Settings > Connect > Ask from inside your AI**, press **Connect** next to Claude Code or Codex, then open a new conversation in that tool. For other tools, copy the request in the same place and paste it to that AI.
+
+To register it yourself, add `docent mcp` as an MCP server:
+
+```sh
+claude mcp add --scope user vibecoder-docent -- docent mcp
+codex mcp add vibecoder-docent -- docent mcp
+```
+
+The Docent must be running. Only sessions on this computer are read, and questions and answers are also kept in the Docent.
+
 ## Updates
 
 New versions come from GitHub Releases. From any screen, the server downloads the file, checks its sha256, installs it where the current copy lives, and restarts with the new file (ADR 0072).

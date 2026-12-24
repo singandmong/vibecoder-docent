@@ -281,6 +281,11 @@ impl HttpTransport {
         self.get("/api/sessions", &[]).await
     }
 
+    /// 이 컴퓨터의 세션만. 연결된 다른 컴퓨터의 답을 기다리지 않는다.
+    pub async fn local_sessions(&self) -> Result<JsValue, TransportError> {
+        self.get("/api/sessions", &[("local", "1")]).await
+    }
+
     pub async fn models(&self) -> Result<JsValue, TransportError> {
         self.get("/api/models", &[]).await
     }

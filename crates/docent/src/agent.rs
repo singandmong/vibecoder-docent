@@ -9,12 +9,12 @@ use docent_server::store::Store;
 
 use crate::cli::lang;
 
-fn runtime() -> Result<tokio::runtime::Runtime, String> {
+pub fn runtime() -> Result<tokio::runtime::Runtime, String> {
     tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| t_with(lang(), "cli.runtime_failed", &[("error", &e.to_string())]))
 }
 
 /// 지금 폴더. 홈과 맨 위 폴더는 작업 폴더가 아니다.
-fn here() -> Option<String> {
+pub fn here() -> Option<String> {
     let dir = std::env::current_dir().ok()?;
     (dir.parent().is_some() && Some(dir.as_path()) != std::env::home_dir().as_deref()).then(|| dir.to_string_lossy().into_owned())
 }

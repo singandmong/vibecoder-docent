@@ -4,6 +4,7 @@ mod cli;
 mod doctor;
 mod herdr;
 mod install_omp;
+mod mcp;
 mod mobile;
 mod secret_cli;
 mod server_process;
@@ -75,6 +76,7 @@ fn main() -> ExitCode {
         Some("update") => update::run(rest),
         Some("doctor") => doctor::run(rest),
         Some("agent") if !matches!(rest.first().map(String::as_str), Some("-h" | "--help")) => agent::run(rest),
+        Some("mcp") => mcp::run(rest),
         Some("telegram") => telegram::run(rest),
         Some("herdr") => herdr::run(rest),
         Some("__respawn") => server_process::respawn(rest),

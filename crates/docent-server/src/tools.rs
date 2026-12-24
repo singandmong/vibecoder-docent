@@ -196,7 +196,7 @@ pub async fn models() -> Vec<JsValue> {
     out
 }
 
-fn command(tool: Tool) -> tokio::process::Command {
+pub fn command(tool: Tool) -> tokio::process::Command {
     let bin = tool.find().unwrap_or_else(|| PathBuf::from("/nonexistent"));
     let mut cmd = tokio::process::Command::new(&bin);
     // npm 으로 깐 도구는 같은 폴더의 node 로 돈다.
