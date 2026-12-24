@@ -11,6 +11,7 @@ use docent_server::settings::{os_home, process_env};
 use docent_server::tools;
 
 use crate::cli::{lang, omp_missing, parse_options};
+use crate::agent;
 use crate::install_omp;
 use crate::server_process::{port_from, server_at, start_server, wait_started};
 use crate::service;
@@ -71,6 +72,21 @@ pub fn run(args: &[String]) -> ExitCode {
             }
         }
     }
+
+    // 도슨트가 직접 읽지 않는 에이전트(ADR 0155). 띄워 봐야 알 수 있어 `--yes` 는 알려 주기만 한다.
+    let found = docent_server::acp::suggestions(&agent::registered());
+    if yes && !found.is_empty() {
+        let names = found.iter().map(|a| a.id.as_str()).collect::<Vec<_>>().join(", ");
+        println!("{}", t_with(lang(), "cli.setup.agents_found", &[("agents", &names)]));
+    } else {
+        for found in &found {
+            if ask(&t_with(lang(), "cli.setup.ask_agent", &[("agent", &found.id)])) {
+                // 읽지 못해도 첫 설정은 이어 간다. 도슨트 자체에는 필요 없는 연결이다.
+                println!("{}", agent::connect(found).unwrap_or_else(|message| format!("[--] {message}")));
+            }
+        }
+    }
+    println!("{}", t(lang(), "cli.setup.agents_hint"));
 
     let mut service_on = false;
     if want(Some("--service"), false, t(lang(), "cli.setup.ask_service")) {

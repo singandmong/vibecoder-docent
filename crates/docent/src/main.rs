@@ -1,3 +1,4 @@
+mod agent;
 mod app_update_cli;
 mod cli;
 mod doctor;
@@ -55,7 +56,8 @@ fn alias() -> Option<&'static str> {
 fn main() -> ExitCode {
     let args: Vec<String> = alias().map(String::from).into_iter().chain(std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned())).collect();
     // 0.x 와 같은 차례: 버전, 숨은 명령, 하위 명령, 도움말, 명령 없음.
-    if args.iter().any(|a| a == "-v" || a == "--version") {
+    // `--` 뒤는 등록할 에이전트의 인자다(`docent agent add`).
+    if args.iter().take_while(|a| *a != "--").any(|a| a == "-v" || a == "--version") {
         println!("{}", cli::version());
         return ExitCode::SUCCESS;
     }
@@ -72,6 +74,7 @@ fn main() -> ExitCode {
         Some("open") => server_process::open(rest),
         Some("update") => update::run(rest),
         Some("doctor") => doctor::run(rest),
+        Some("agent") if !matches!(rest.first().map(String::as_str), Some("-h" | "--help")) => agent::run(rest),
         Some("telegram") => telegram::run(rest),
         Some("herdr") => herdr::run(rest),
         Some("__respawn") => server_process::respawn(rest),

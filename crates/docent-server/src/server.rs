@@ -181,7 +181,7 @@ pub async fn serve() -> ExitCode {
     app.share.stop_listening();
     app.relay.stop();
     app.stop_bot().await;
-    tokio::join!(app.ask.close(), app.runner.close());
+    tokio::join!(app.ask.close(), app.runner.close(), app.catalog.close());
     // 쓰는 도중인 변경이 끝나기를 기다린 뒤 나간다. 반쯤 쓴 임시 파일을 두고 exit 하지 않는다.
     let _writes = app.store.quiesce().await;
     let _ = tmp.close();

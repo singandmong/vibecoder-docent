@@ -69,6 +69,7 @@ impl Sandbox {
             .env("OMP_BIN", omp_stub())
             .env("CLAUDE_BIN", "")
             .env("CODEX_BIN", "")
+            .env("DOCENT_FIND_AGENTS", "")
             .env("DOCENT_TEST_SERVICE_FAKE", self.runner_log())
             .env("DOCENT_TEST_PLATFORM", platform)
             .current_dir(self.dir.path());

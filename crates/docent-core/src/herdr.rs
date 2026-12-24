@@ -150,16 +150,23 @@ pub fn compare_sessions(a: &JsValue, b: &JsValue, host_order: impl Fn(&JsValue) 
         }
         (None, None) => {}
     }
-    match (a.get("updated").as_str(), b.get("updated").as_str()) {
-        (Some(x), Some(y)) => cmp_utf16(&y.to_utf8_lossy(), &x.to_utf8_lossy()),
-        _ => Ordering::Equal,
-    }
+    // 시각이 없는 세션은 맨 뒤다. 같다고 두면 순서가 서로 어긋나 정렬이 틀어진다(`sort_by` 가 멈출 수도 있다).
+    let updated = |s: &JsValue| s.get("updated").as_str().map(|u| u.to_utf8_lossy()).unwrap_or_default();
+    cmp_utf16(&updated(b), &updated(a))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::js::parse;
+
+    #[test]
+    fn sessions_without_a_time_go_last_and_the_order_is_total() {
+        let mut list: Vec<JsValue> = (0..60).map(|i| if i % 3 == 0 { parse("{}").unwrap() } else { parse(&format!(r#"{{"updated":"2026-12-24T00:00:{:02}Z"}}"#, (i * 7) % 60)).unwrap() }).collect();
+        list.sort_by(|a, b| compare_sessions(a, b, |_| 0.0));
+        let times: Vec<String> = list.iter().map(|s| s.get("updated").as_str().map(|u| u.to_utf8_lossy()).unwrap_or_default()).collect();
+        assert!(times.windows(2).all(|w| w[0] >= w[1]), "{times:?}");
+    }
 
     #[test]
     fn maps_panes_and_orders_sessions() {

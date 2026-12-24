@@ -1,5 +1,5 @@
 //! 세션 목록(`app/catalog.mjs`, `repo.mjs`, `session-file.mjs`, `session-open.mjs`, `herdr-workspaces.mjs` 의 실행 부분).
-//! 이 컴퓨터의 공급자 6종(omp, claude, codex, gemini, pi, antigravity) 뒤에 다른 컴퓨터(peers, `peers.rs`)가 붙는다.
+//! 이 컴퓨터의 공급자 6종(omp, claude, codex, gemini, pi, antigravity) 과 사용자가 등록한 에이전트(`acp.rs`) 뒤에 다른 컴퓨터(peers, `peers.rs`)가 붙는다.
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -17,6 +17,7 @@ use docent_core::session_view::is_auto;
 use docent_core::work_map::WorkFacts;
 use docent_transcripts::{Host, antigravity, paths};
 
+use crate::acp::{self, Acp};
 use crate::error::{Error, Result};
 use crate::jv::{is_str, s, spread, string_of};
 use crate::peers::PeerProvider;
@@ -42,6 +43,7 @@ const PLATFORM: &str = if cfg!(target_os = "macos") {
     "linux"
 };
 const ANTIGRAVITY: &str = "antigravity";
+pub(crate) const ACP: &str = "acp";
 
 /// 파일 하나가 세션 하나인 호스트. 파일은 `<home>/<dir>` 아래 `depth` 단계 폴더 안에 있고 이름이 `<prefix>*.jsonl` 이다.
 struct FileKind {
@@ -73,6 +75,8 @@ const FILE_KINDS: [FileKind; 5] = [
 enum Provider {
     File { kind: &'static FileKind, root: PathBuf },
     Antigravity,
+    /// 사용자가 등록한 에이전트 모두(ADR 0155).
+    Acp(Arc<Acp>),
 }
 
 impl Provider {
@@ -80,10 +84,14 @@ impl Provider {
         match self {
             Provider::File { kind, .. } => kind.host.id(),
             Provider::Antigravity => ANTIGRAVITY,
+            Provider::Acp(_) => ACP,
         }
     }
     fn owns(&self, sid: &str) -> bool {
-        sid.strip_prefix(self.id()).is_some_and(|rest| rest.starts_with(':'))
+        match self {
+            Provider::Acp(acp) => acp.owns(sid),
+            _ => sid.strip_prefix(self.id()).is_some_and(|rest| rest.starts_with(':')),
+        }
     }
 }
 
@@ -137,6 +145,7 @@ pub struct Catalog {
     herdr: tokio::sync::Mutex<Option<(Instant, Arc<OpenMap>)>>,
     herdr_bin: Mutex<Option<PathBuf>>,
     lsof: tokio::sync::Mutex<Option<(Instant, Option<Arc<HashSet<PathBuf>>>)>>,
+    acp: Arc<Acp>,
     /// 지금 언어. 화면에 가는 오류 글을 만들 때 읽는다.
     lang: LangOf,
 }
@@ -145,6 +154,7 @@ pub struct Catalog {
 pub enum WatchTarget {
     File { host: Host, path: PathBuf },
     Antigravity { db: PathBuf },
+    Acp(Arc<Acp>),
 }
 
 /// Node `path.resolve`: 절대 경로로 만들고 `.`, `..`, 끝 `/` 를 정리한다.
@@ -353,12 +363,15 @@ async fn blocking<T: Send + 'static>(lang: Lang, f: impl FnOnce() -> T + Send + 
 }
 
 impl Catalog {
-    /// `home` 은 세션 폴더의 홈(`HOME`), `config` 는 config.json(자동 실행 규칙 `sessionRules`).
-    pub fn new(home: &Path, config: &JsValue, lang: LangOf) -> Self {
+    /// `home` 은 세션 폴더의 홈(`HOME`), `config` 는 config.json(자동 실행 규칙 `sessionRules`). `docent_home` 의 config.json 에서 등록한 에이전트를 읽는다.
+    pub fn new(home: &Path, docent_home: &Path, config: &JsValue, lang: LangOf) -> Self {
         let rules = clean_session_rules(config.get("sessionRules"), |line| eprintln!("{line}"));
         let mut providers: Vec<Provider> = FILE_KINDS.iter().map(|kind| Provider::File { kind, root: resolve(&home.join(kind.dir)) }).collect();
         providers.push(Provider::Antigravity);
+        let acp = Acp::new(docent_home, lang.clone());
+        providers.push(Provider::Acp(acp.clone()));
         Self {
+            acp,
             inner: Arc::new(Inner { home: lossy(home), home_path: home.to_path_buf(), rules, providers, caches: Mutex::default() }),
             peers: std::sync::RwLock::default(),
             herdr: tokio::sync::Mutex::new(None),
@@ -391,7 +404,20 @@ impl Catalog {
         if let Some(peer) = self.peer_of(sid) {
             return Ok(peer.id());
         }
-        self.inner.provider_of(sid).map(|p| p.id().to_string())
+        self.inner.provider_of(sid).map(|p| match p {
+            Provider::Acp(_) => sid.split(':').next().unwrap_or(ACP).to_string(),
+            p => p.id().to_string(),
+        })
+    }
+
+    /// 서버가 끝날 때 등록한 에이전트의 프로세스를 정리한다.
+    pub async fn close(&self) {
+        self.acp.close().await;
+    }
+
+    /// 이 컴퓨터 제공자 `provider` 의 세션인가.
+    pub fn owns(&self, provider: &str, sid: &str) -> bool {
+        self.inner.providers.iter().any(|p| p.id() == provider && p.owns(sid))
     }
 
     /// 이 컴퓨터 제공자 id, 0.x 의 차례 그대로.
@@ -408,6 +434,7 @@ impl Catalog {
                 let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source).map_or("", |(_, d)| d);
                 Ok(WatchTarget::Antigravity { db: self.inner.home_path.join(dir).join("conversations").join(format!("{uuid}.db")) })
             }
+            Provider::Acp(acp) => Ok(WatchTarget::Acp(acp.clone())),
         }
     }
 
@@ -422,9 +449,9 @@ impl Catalog {
                 tokio::spawn(async move { p.list().await })
             })
             .collect();
-        let open = self.herdr_sessions().await;
+        let (open, agents) = tokio::join!(self.herdr_sessions(), self.acp.list());
         let inner = self.inner.clone();
-        let mut all = blocking((self.lang)(), move || inner.list_all(&open)).await??;
+        let mut all = blocking((self.lang)(), move || inner.list_all(&open, agents)).await??;
         let local = self.inner.providers.len();
         for (j, list) in lists.into_iter().enumerate() {
             all.extend(list.await.unwrap_or_default().into_iter().map(|s| (local + j, s)));
@@ -458,7 +485,16 @@ impl Catalog {
         let open_files = if needs_open { self.open_files().await } else { None };
         let inner = self.inner.clone();
         let mut described = blocking((self.lang)(), move || inner.describe_all(own, open_files.as_deref())).await?.into_iter();
-        Ok(out.into_iter().map(|session| session.or_else(|| described.next()).unwrap_or_default()).collect())
+        let out: Vec<JsValue> = out.into_iter().map(|session| session.or_else(|| described.next()).unwrap_or_default()).collect();
+        let mut seen: Vec<String> = Vec::new();
+        for session in out.iter().filter(|s| !s.get("host").truthy() && !s.get("closed").truthy()) {
+            if seen.len() >= acp::FOLDERS_MAX {
+                break;
+            }
+            seen.extend(cwd_of(session).filter(|cwd| !seen.contains(cwd)));
+        }
+        self.acp.saw(seen);
+        Ok(out)
     }
 
     /// 정규화 전사 markdown. 같은 파일(크기, 수정 시각, 서브에이전트 표시)이면 다시 쓴다.
@@ -471,7 +507,9 @@ impl Catalog {
         if let Some(peer) = self.peer_of(sid) {
             return peer.transcript(sid).await.map(|md| SessionText { md: Arc::new(md), facts: None, remote: true });
         }
-        self.inner.provider_of(sid)?;
+        if let Provider::Acp(acp) = self.inner.provider_of(sid)? {
+            return acp.transcript(sid).await.map(|md| SessionText { md: Arc::new(md), facts: None, remote: false });
+        }
         let (inner, sid) = (self.inner.clone(), sid.to_string());
         blocking((self.lang)(), move || inner.transcript(&sid)).await?
     }
@@ -566,6 +604,7 @@ impl Inner {
             Provider::Antigravity => {
                 antigravity::parse_sid(sid)?;
             }
+            Provider::Acp(_) => {}
         }
         Ok(provider)
     }
@@ -674,13 +713,14 @@ impl Inner {
         CwdFacts { place, head, gone }
     }
 
-    fn list_all(&self, open: &OpenMap) -> Result<Vec<(usize, JsValue)>> {
+    fn list_all(&self, open: &OpenMap, mut agents: Vec<(String, String, acp::Session)>) -> Result<Vec<(usize, JsValue)>> {
         let now = now_ms();
         let mut out = Vec::new();
         for (i, provider) in self.providers.iter().enumerate() {
             let listed = match provider {
                 Provider::File { kind, root } => self.list_files(kind, root, open, now)?,
                 Provider::Antigravity => self.list_antigravity(open, now),
+                Provider::Acp(_) => self.list_acp(std::mem::take(&mut agents), now),
             };
             out.extend(listed.into_iter().map(|s| (i, s)));
         }
@@ -807,6 +847,27 @@ impl Inner {
             .collect()
     }
 
+    fn list_acp(&self, agents: Vec<(String, String, acp::Session)>, now: f64) -> Vec<JsValue> {
+        let text = |v: &str| if v.is_empty() { JsValue::Null } else { s(v) };
+        agents
+            .into_iter()
+            .map(|(agent, sid, listed)| {
+                let mut session = JsObject::new();
+                session.set("id", s(&sid));
+                session.set("provider", s(&agent));
+                session.set("title", text(&listed.title));
+                session.set("project", s(&paths::basename(&listed.cwd, "")));
+                session.set("cwd", text(&listed.cwd));
+                session.set("started", JsValue::Null);
+                session.set("updated", listed.updated.as_deref().map_or(JsValue::Null, s));
+                session.set("first", JsValue::Null);
+                session.set("host", JsValue::Null);
+                session.set("home", s(&self.home));
+                self.with_auto(session, JsValue::Undefined, now)
+            })
+            .collect()
+    }
+
     /// 목록에 보일 세션에 저장소, 브랜치, 워크트리, 최근 작업, 닫힘, 지금 열림을 붙인다. 같은 차례로 돌려준다.
     fn describe_all(self: &Arc<Self>, top: Vec<(usize, JsValue)>, open: Option<&HashSet<PathBuf>>) -> Vec<JsValue> {
         let mut seen = HashSet::new();
@@ -816,6 +877,14 @@ impl Inner {
             .map(|(i, session)| match &self.providers[i] {
                 Provider::File { kind, root } => self.describe_file(kind, root, &session, open.filter(|_| kind.holds_open), &facts),
                 Provider::Antigravity => self.describe_antigravity(&session, &facts),
+                Provider::Acp(_) => {
+                    let mut out = spread(&session);
+                    self.place_fields(&mut out, &session, &facts);
+                    if gone(&session, &facts) {
+                        out.set("closed", JsValue::Bool(true));
+                    }
+                    JsValue::Object(out)
+                }
             })
             .collect()
     }
@@ -915,6 +984,8 @@ impl Inner {
                 let target = antigravity::Target { source, uuid: uuid.to_string(), root: lossy(&self.home_path.join(dir)) };
                 return Ok(SessionText { md: Arc::new(antigravity::transcript(&target)?), facts: None, remote: false });
             }
+            // `session_text` 가 먼저 맡는다.
+            Provider::Acp(_) => return Err(Error::new(400, "bad session id")),
         };
         let path = path_of(kind, root, sid)?;
         let st = stat(&path)?;

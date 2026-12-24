@@ -15,6 +15,7 @@ use docent_core::live::{REPLAY_JUDGE_MAX, REPLAY_MAX, is_candidate, is_kept, rep
 use docent_core::watch::{Sender, Stop, WatchProvider};
 use docent_transcripts::{Host, antigravity};
 
+use crate::acp::Acp;
 use crate::catalog::{Catalog, WatchTarget, node_io, read_range, read_tail};
 use crate::jev::{EVENT_QUESTIONS, Jev};
 use crate::jv::{now_iso, spread};
@@ -89,6 +90,89 @@ fn turn_result(ev: &JsValue) -> JsValue {
 enum Source {
     File { host: Host, path: PathBuf, offset: Option<u64>, remainder: Vec<u8> },
     Antigravity { db: PathBuf, last_idx: f64, last_stamp: Option<Stamp> },
+    Acp(AcpSource),
+}
+
+/// 등록한 에이전트의 세션(ADR 0155). 프로세스를 띄우는 일이라 목록의 시각이 바뀌었을 때만 대화를 다시 받는다.
+struct AcpSource {
+    acp: Arc<Acp>,
+    sid: String,
+    /// 이때까지는 보지 않는다.
+    wait: Option<Instant>,
+    updated: Option<String>,
+    /// 보낸 사건 수와 그 마지막 사건.
+    seen: usize,
+    last: Option<JsValue>,
+    /// 지난번에 받은 대화의 마지막 사건.
+    tail: Option<JsValue>,
+    /// 바뀐 뒤 한 번 더 받아도 같았다. 같은 시각 안에 이어 쓴 글을 놓치지 않는다.
+    settled: bool,
+}
+
+const ACP_CHECK: Duration = Duration::from_secs(5);
+/// 받지 못했거나 `updatedAt` 을 주지 않는 에이전트를 다시 보기까지.
+const ACP_SLOW: Duration = Duration::from_secs(30);
+
+impl AcpSource {
+    fn new(acp: Arc<Acp>, sid: &str) -> Self {
+        AcpSource { acp, sid: sid.to_string(), wait: None, updated: None, seen: 0, last: None, tail: None, settled: false }
+    }
+
+    fn waiting(&self) -> bool {
+        self.wait.is_some_and(|until| Instant::now() < until)
+    }
+
+    /// 목록의 시각과 사건 후보. 바뀌지 않았으면 사건은 None. `spawn_blocking` 안에서 부른다.
+    fn read(&mut self, again: bool) -> Result<(Option<String>, Option<Vec<JsValue>>), String> {
+        let result = tokio::runtime::Handle::current().block_on(async {
+            let updated = self.acp.updated(&self.sid).await?;
+            if updated.is_some() && updated == self.updated && self.settled {
+                return Ok((updated, None));
+            }
+            let events = self.acp.events(&self.sid, again).await?;
+            Ok::<_, crate::error::Error>((updated, Some(events)))
+        });
+        // 기다림은 끝난 때부터 센다. 오래 걸려 실패하는 에이전트를 쉬지 않고 다시 띄우지 않는다.
+        self.wait = Some(Instant::now() + if matches!(result, Ok((Some(_), _))) { ACP_CHECK } else { ACP_SLOW });
+        result.map_err(|e| e.message)
+    }
+
+    fn start(&mut self) -> Result<Option<Vec<JsValue>>, String> {
+        if self.waiting() {
+            return Ok(None);
+        }
+        let (updated, events) = self.read(false)?;
+        let events = events.unwrap_or_default();
+        (self.updated, self.seen, self.last, self.tail) = (updated, events.len(), events.last().cloned(), events.last().cloned());
+        Ok(Some(events.into_iter().filter(is_kept).collect()))
+    }
+
+    fn next(&mut self) -> Result<Vec<JsValue>, String> {
+        if self.waiting() {
+            return Ok(vec![]);
+        }
+        let (updated, Some(events)) = self.read(true)? else { return Ok(vec![]) };
+        let confirmed = updated == self.updated && events.last() == self.tail.as_ref();
+        (self.updated, self.tail, self.settled) = (updated, events.last().cloned(), confirmed);
+        Ok(self.fresh(events, confirmed))
+    }
+
+    /// 아직 보내지 않은 사건. 보낸 마지막 글이 길어졌으면 그것부터 다시 보낸다. 확인 전의 마지막 AI 글은 쓰는 중일 수 있어 남겨 둔다.
+    fn fresh(&mut self, events: Vec<JsValue>, confirmed: bool) -> Vec<JsValue> {
+        let grew = self.seen > 0 && events.get(self.seen - 1) != self.last.as_ref();
+        let from = if grew { self.seen - 1 } else { self.seen };
+        let hold = !confirmed && events.len() > from && events.last().is_some_and(|e| kind_is(e, "assistant"));
+        let to = events.len() - usize::from(hold);
+        // 되감거나 줄인 세션은 거기서부터 다시 본다.
+        if events.len() < self.seen {
+            (self.seen, self.last) = (events.len(), events.last().cloned());
+            return vec![];
+        }
+        if to > from {
+            (self.seen, self.last) = (to, events.get(to - 1).cloned());
+        }
+        events.into_iter().take(to).skip(from).collect()
+    }
 }
 
 type Stamp = (Option<SystemTime>, u64, Option<SystemTime>, u64);
@@ -142,6 +226,7 @@ impl Source {
                 *last_stamp = Some(stamp);
                 Ok(Some(events))
             }
+            Source::Acp(source) => source.start(),
         }
     }
 
@@ -177,6 +262,7 @@ impl Source {
                 *last_idx = last;
                 Ok(events)
             }
+            Source::Acp(source) => source.next(),
         }
     }
 }
@@ -360,7 +446,7 @@ impl WatchProvider for LocalProvider {
     }
 
     fn owns(&self, session_id: &str) -> bool {
-        session_id.strip_prefix(self.id).is_some_and(|rest| rest.starts_with(':'))
+        self.catalog.owns(self.id, session_id)
     }
 
     fn check(&self, session_id: &str) -> Result<(), HttpError> {
@@ -371,6 +457,7 @@ impl WatchProvider for LocalProvider {
         let source = match self.catalog.watch_target(session_id) {
             Ok(WatchTarget::File { host, path }) => Source::File { host, path, offset: None, remainder: Vec::new() },
             Ok(WatchTarget::Antigravity { db }) => Source::Antigravity { db, last_idx: -1.0, last_stamp: None },
+            Ok(WatchTarget::Acp(acp)) => Source::Acp(AcpSource::new(acp, session_id)),
             // 장부가 `check` 를 먼저 부른다. 여기 올 수 없다.
             Err(_) => return Box::new(|| {}),
         };
@@ -381,4 +468,30 @@ impl WatchProvider for LocalProvider {
 /// 이 컴퓨터 제공자들, 0.x 차례 그대로.
 pub fn local_providers(catalog: &Arc<Catalog>, jev: &Arc<Jev>) -> Vec<Arc<dyn WatchProvider>> {
     catalog.provider_ids().into_iter().map(|id| Arc::new(LocalProvider { id, catalog: catalog.clone(), jev: jev.clone() }) as Arc<dyn WatchProvider>).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 쓰는 중인 마지막 AI 글은 두 번 같게 읽힌 뒤 한 번만 나가고, 줄어든 대화는 아무것도 다시 보내지 않는다.
+    #[test]
+    fn acp_answers_go_out_once_when_they_stop_growing() {
+        let ev = |kind: &str, text: &str| JsValue::object([("kind", JsValue::str(kind)), ("text", JsValue::str(text))]);
+        let home = tempfile::tempdir().unwrap();
+        let mut src = AcpSource::new(Acp::new(home.path(), Arc::new(|| docent_core::i18n::Lang::Ko)), "foo:a");
+        let old = vec![ev("user", "1"), ev("assistant", "a")];
+        (src.seen, src.last) = (2, old.last().cloned());
+        let with = |more: &[JsValue]| old.iter().chain(more).cloned().collect::<Vec<_>>();
+        let (ask, half, full) = (ev("user", "2"), ev("assistant", "b"), ev("assistant", "bb"));
+        assert_eq!(src.fresh(with(&[ask.clone(), half]), false), vec![ask.clone()]);
+        assert_eq!(src.fresh(with(&[ask.clone(), full.clone()]), false), vec![]);
+        assert_eq!(src.fresh(with(&[ask.clone(), full.clone()]), true), vec![full.clone()]);
+        assert_eq!(src.fresh(with(&[ask, full]), true), vec![]);
+        assert_eq!(src.fresh(old.clone(), true), vec![]);
+        // 처음 볼 때 쓰는 중이던 글이 길어졌다.
+        let grown = vec![old[0].clone(), ev("assistant", "aa")];
+        assert_eq!(src.fresh(grown.clone(), false), vec![]);
+        assert_eq!(src.fresh(grown.clone(), true), vec![grown[1].clone()]);
+    }
 }

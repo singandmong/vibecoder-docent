@@ -99,6 +99,8 @@ docs/                     개념·범위·결정
 
 이 컴퓨터의 제공자는 호스트 adapter 하나를 감싼다. adapter 는 `{id, dir, depth, match, headBytes, meta(head, path), transcript(text, path), events(chunk), stamp?(path)}` 이고 줄 해석, 숨김·제목 규칙, 작업 폴더 찾기를 안에 가진다 (ADR 0054). 지금은 `omp`(`~/.omp/agent/sessions/*/*.jsonl`), `claude`(`~/.claude/projects/*/*.jsonl`, 서브에이전트 파일을 `stamp`로 캐시 기준에 포함), `codex`(`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`), `gemini`(`~/.gemini/tmp/*/chats/session-*.jsonl`, 작업 폴더는 `.project_root`), `pi`(`~/.pi/agent/sessions/*/*.jsonl`). 목록은 바뀐 파일의 머리만 다시 읽는다. 새 호스트는 adapter 모듈 하나 + 서버의 `localProviders` 배열 한 줄. 전사 출력 모양(`## user` / `## assistant` / `→ 도구(…) ⇒ ok·에러·사용자 답`, AI의 질문은 질문 문장·선택지 포함)은 호스트가 달라도 같아야 한다. 도슨트는 구분하지 않는다. 머리말의 작업 폴더를 모르면 `?` 로 적고, 학습 범위는 이를 작업 폴더 없음으로 읽는다.
 
+코드에 없는 에이전트는 `config.json` 의 `agents` 에 등록한 명령을 ACP 로 띄워 읽는다(`crates/docent-server/src/acp.rs`, 변환은 `crates/docent-transcripts/src/acp.rs`, ADR 0155). 목록은 받아 둔 것을 먼저 내고 뒤에서 새로 받으며, 대화는 `updatedAt` 이 바뀌었을 때만 새 프로세스로 다시 받는다. 읽기만 하고, 등록은 `docent agent` 명령으로만 한다.
+
 ## 웹앱 요청 흐름
 
 1. `GET /api/sessions` — 각 제공자의 세션 파일 머리만 읽어 제목·폴더·시각. 최신순 200개. 이 200개에는 저장소(`repo`), 지금 브랜치(`branch`, `detached`), 워크트리 폴더(`worktree`), 전사 꼬리에서 고른 최근 작업 한 줄(`recent`)을 붙인다(ADR 0045).

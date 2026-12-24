@@ -6,10 +6,12 @@ use std::time::{Duration, Instant};
 
 use docent_core::i18n::{t, t_with, tn};
 use docent_core::js::{JsObject, JsValue, stringify_indent};
+use docent_server::acp::{self, Check, Fail};
 use docent_server::models::omp_command;
 use docent_server::runner::{Explainer, Once, Runner};
 use docent_server::tools;
 
+use crate::agent;
 use crate::cli::{lang, parse_options};
 use crate::server_process::{get_json, port_from};
 
@@ -44,6 +46,8 @@ struct Report {
     chat_models: Option<usize>,
     /// omp 가 없거나 쓸 수 없을 때 설명을 만들 도구(ADR 0153).
     tools: Vec<tools::Tool>,
+    /// 등록한 에이전트와 읽어 본 결과(ADR 0155).
+    agents: Vec<(String, Result<Check, Fail>)>,
     server: Server,
     telegram: Option<Telegram>,
     probe: Option<Probe>,
@@ -148,6 +152,21 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
     });
     let tools = tools::found();
     let omp_usable = chat_models.is_some_and(|n| n > 0);
+    let agents = runtime.block_on(async {
+        let (agents, folders) = agent::configured().await;
+        let tasks: Vec<_> = agents
+            .into_iter()
+            .map(|a| {
+                let folders = folders.clone();
+                (a.id.clone(), tokio::spawn(async move { acp::check(&a, &folders).await }))
+            })
+            .collect();
+        let mut out = vec![];
+        for (id, task) in tasks {
+            out.push((id, task.await.unwrap_or(Err(Fail::Silent))));
+        }
+        out
+    });
     let server = server(port);
     let telegram = server.running.then(|| telegram(port));
     let (jev_server, secret_reason) = if server.running { secret_state(port) } else { (None, None) };
@@ -189,11 +208,14 @@ fn diagnose(port: u16, want_probe: bool) -> Result<Report, String> {
             next.push(t(lang, "cli.doctor.next.bot_unpaired").to_string());
         }
     }
+    if agents.iter().any(|(_, result)| result.is_err()) {
+        next.push(t(lang, "cli.doctor.next.agents").to_string());
+    }
     let ok = (omp_usable || !tools.is_empty()) && probe.as_ref().is_none_or(|p| matches!(p, Probe::Ok(_)));
     if secret_reason.is_some() {
         next.push(t(lang, "cli.doctor.next.secret_store").to_string());
     }
-    Ok(Report { omp_version, chat_models, tools, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
+    Ok(Report { omp_version, chat_models, tools, agents, server, telegram, probe, jev, jev_server, secret_reason, ok, next })
 }
 
 fn null_or(text: &Option<String>) -> JsValue {
@@ -234,6 +256,24 @@ impl Report {
                 ]),
             ),
             ("tools", JsValue::Array(self.tools.iter().map(|tool| JsValue::str(tool.name())).collect())),
+            (
+                "agents",
+                JsValue::Array(
+                    self.agents
+                        .iter()
+                        .map(|(id, result)| {
+                            let mut agent = JsObject::new();
+                            agent.set("id", JsValue::str(id));
+                            agent.set("ok", JsValue::Bool(result.is_ok()));
+                            match result {
+                                Ok(check) => agent.set("sessions", JsValue::Number(check.sessions as f64)),
+                                Err(fail) => agent.set("error", JsValue::str(&fail.text(lang(), id))),
+                            }
+                            JsValue::Object(agent)
+                        })
+                        .collect(),
+                ),
+            ),
             ("server", JsValue::Object(server)),
             ("telegram", telegram),
             ("probe", probe),
@@ -261,6 +301,10 @@ impl Report {
             let names = self.tools.iter().map(|tool| tool.name()).collect::<Vec<_>>().join(", ");
             lines.push(format!("[ok] {}", t_with(lang, "cli.doctor.tools", &[("tools", &names)])));
         }
+        lines.extend(self.agents.iter().map(|(id, result)| match result {
+            Ok(check) => agent::describe(id, check),
+            Err(fail) => format!("[!!] {}", fail.text(lang, id)),
+        }));
         lines.push(match &self.probe {
             Some(Probe::Ok(ms)) => t_with(lang, "cli.doctor.probe_ok", &[("seconds", &((*ms as f64 / 100.0).round() / 10.0).to_string())]),
             Some(Probe::Failed(_)) => t(lang, "cli.doctor.probe_failed").to_string(),

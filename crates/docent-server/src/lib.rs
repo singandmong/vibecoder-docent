@@ -1,6 +1,7 @@
 //! 도슨트 로컬 서버(`app/server.mjs`). 슬라이스 A: 뼈대와 저장, B: 세션 목록과 모델, C: 설명 엔진, D: 라이브, E: 다른 컴퓨터(peers)와 테일스케일 공유, P3: 비밀값, 업데이트, 텔레그램 봇.
 //! HTTP 계약은 0.x 와 같고 바깥 시험(`DOCENT_BIN serve`)으로 본다.
 pub mod about;
+pub mod acp;
 pub mod app_update;
 pub mod ask;
 mod assets;
@@ -104,7 +105,7 @@ impl App {
         update::remove_stale_old();
         let home = settings.sessions_home.clone().unwrap_or_default();
         let store = Arc::new(store);
-        let catalog = Arc::new(Catalog::new(&home, &settings.config, store.lang_of()));
+        let catalog = Arc::new(Catalog::new(&home, &settings.docent_home, &settings.config, store.lang_of()));
         let peers = Peers::new(settings.env_peers.clone(), settings.config.get("peers"), Arc::new(SshAliases::new(home)), store.lang_of());
         catalog.replace_peers(peers.providers(&[]));
         // 언어별 프롬프트를 모두 쓴다. 준비 줄에는 ko 도슨트 프롬프트(`docent.md`) 경로를 보인다.

@@ -42,6 +42,7 @@ AI에게 코딩을 맡겼는데, AI가 하는 말이 어렵나요?
 - macOS, Linux(x86_64, arm64), Windows(x86_64). Node.js는 필요 없다.
 - 설명을 만들 AI 도구 하나: [omp](https://omp.sh), Claude Code, Codex 중 하나를 설치하고 로그인한다. omp가 있으면 omp를 먼저 쓰고, 없거나 켜지지 않으면 Claude Code나 Codex로 설명한다 (ADR 0153).
 - Claude Code, Codex CLI, Antigravity(IDE와 CLI `agy`), Gemini CLI, pi 세션은 선택 사항이다. 읽을 수 있는 세션이 있으면 omp 세션과 함께 목록에 나온다. Antigravity 는 Node 의 내장 SQLite(`node:sqlite`)로 읽고, 본문 파일이 없는 옛 대화는 목록에만 보인다 (ADR 0086). 설명하는 모델은 설정에서 고른다. omp를 쓰면 omp에 로그인한 공급자(Anthropic, OpenAI Codex, GLM(zai) 등)의 모델, 아니면 Claude Code와 Codex의 모델이다.
+- 그 밖의 에이전트도 연결할 수 있다. [다른 에이전트 연결](#다른-에이전트-연결)을 본다.
 - 새 질문·결과·계획의 자동 선별은 선택 사항인 `TYPESAFE_API_KEY`가 있을 때 Jev를 사용한다. 키가 없으면 질문 도구로 보낸 질문과, 차례마다 AI가 마지막으로 남긴 답을 결과 카드로 보여 주며(ADR 0087), 수동 질문은 계속 사용할 수 있다.
 
 ## 설치
@@ -84,6 +85,25 @@ macOS는 `Vibecoder-Docent-<버전>-macos-universal.dmg`로 앱을 설치해도 
 | `DOCENT_SETUP=yes` | 설치 뒤 `docent setup --yes`까지 실행 |
 
 지울 때는 `docent uninstall`(기록 `~/.docent`까지 지우려면 `--purge`)을 쓴다.
+
+## 다른 에이전트 연결
+
+도슨트가 직접 읽지 않는 에이전트의 세션도 목록에 넣고 설명을 들을 수 있다 (ADR 0155). 쓰는 AI에게 아래 한 줄을 보내면 연결까지 맡아 준다. `<도구 이름>`만 바꾼다.
+
+```text
+https://github.com/singandmong/vibecoder-docent/tree/main/adapters/acp 를 읽고 <도구 이름>을 도슨트에 연결해줘
+```
+
+직접 할 때는 그 도구를 ACP(에이전트와 화면이 대화하는 공개 규격)로 띄우는 명령을 적는다.
+
+```sh
+docent agent list                          # 연결한 것과, 이 컴퓨터에서 찾은 것
+docent agent add my-agent -- my-agent acp  # 띄워서 읽어 보고, 되면 저장
+docent agent test my-agent                 # 다시 확인. 세션이 0개면 작업하던 프로젝트 폴더에서 실행
+docent agent remove my-agent               # 연결만 지움
+```
+
+도슨트는 읽기만 한다. 그 도구에 일을 시키거나 모델을 부르지 않는다. ACP가 없는 도구는 작은 연결 프로그램을 만들어 붙인다. 방법과 예제는 [adapters/acp](adapters/acp/README.md)에 있다.
 
 ## 업데이트
 

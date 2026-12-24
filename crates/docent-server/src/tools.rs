@@ -89,6 +89,11 @@ fn find(var: &str, name: &str) -> Option<PathBuf> {
     if only {
         return executable(&named).then_some(named);
     }
+    locate(&named.to_string_lossy())
+}
+
+/// 실행 파일을 찾는 폴더들: PATH, 그다음 흔한 설치 자리.
+fn search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect();
     if let Some(home) = std::env::home_dir() {
         dirs.extend([".local/bin", ".bun/bin", ".claude/local", ".volta/bin", ".npm-global/bin"].map(|d| home.join(d)));
@@ -99,8 +104,20 @@ fn find(var: &str, name: &str) -> Option<PathBuf> {
         }
     }
     dirs.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
+    dirs
+}
+
+/// 이름만 아는 실행 파일의 자리.
+pub fn locate(name: &str) -> Option<PathBuf> {
+    let named = PathBuf::from(name);
     let names = if cfg!(windows) { vec![named.with_extension("exe"), named.with_extension("cmd")] } else { vec![named] };
-    dirs.iter().flat_map(|dir| names.iter().map(|n| dir.join(n))).find(|file| executable(file))
+    search_dirs().iter().flat_map(|dir| names.iter().map(|n| dir.join(n))).find(|file| executable(file))
+}
+
+/// 이 실행 파일을 돌릴 PATH. 자기 폴더가 먼저고, 앱과 로그인 서비스의 좁은 PATH 에 흔한 설치 자리(node 등)를 더한다.
+pub fn path_with(bin: &Path) -> std::ffi::OsString {
+    let dirs = bin.parent().filter(|d| d.is_absolute()).map(Path::to_path_buf).into_iter().chain(search_dirs());
+    std::env::join_paths(dirs).unwrap_or_else(|_| std::env::var_os("PATH").unwrap_or_default())
 }
 
 /// 이 컴퓨터에 있는 도구. 쓰는 차례대로.

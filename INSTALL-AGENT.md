@@ -86,6 +86,10 @@ command -v docent       # 예전 npm 설치(0.x)가 PATH 앞에 있는지 (Windo
 - 지우고 새로 설치 (추천): `npm uninstall -g vibecoder-docent videcoder-docent`
 - 그대로 두기: PATH 순서에 따라 옛 `docent` 가 먼저 실행될 수 있다고 알린다.
 
+**`docent agent list` 가 이 컴퓨터에서 다른 에이전트를 찾았거나, 사용자가 다른 도구를 쓴다고 했을 때(6단계 뒤): "이 도구의 세션도 도슨트에서 볼까요?"**
+- 연결하기 (추천): `docent agent add <이름>`. 목록에 없는 도구는 [adapters/acp/README.md](adapters/acp/README.md) 를 읽고 그대로 한다.
+- 나중에: `docent agent add` 로 언제든 연결할 수 있다고 알린다.
+
 **도슨트 서버가 이미 켜져 있고 버전이 다를 때(5단계): "켜져 있는 예전 도슨트를 어떻게 할까요?"**
 - 새 버전으로 다시 켜기 (추천): `docent stop` 뒤 `docent start`. `docent stop`이 0.23.0 이전 서버라 끌 수 없다고 하면 사용자가 켜 둔 창에서 끄도록 안내한다.
 - 그대로 두기: 새 기능 일부가 안 보일 수 있다고 알린다.
@@ -136,6 +140,7 @@ docent doctor
 |---|---|
 | `omp.found`, `omp.chatModels` | omp가 있고 모델 목록을 읽을 수 있는지 |
 | `tools` | omp 없이 설명할 수 있는 도구(Claude Code, Codex). 하나라도 있으면 omp가 없어도 된다 |
+| `agents` | `docent agent add` 로 연결한 다른 에이전트와 읽히는지 여부 |
 | `server.running`, `server.version`, `server.sessions` | 서버가 켜져 있는지, 버전, 제공자별 세션 수 |
 | `probe.ok` | `--probe`일 때 모델을 실제로 한 번 불렀는지 |
 | `next` | 남은 할 일 |

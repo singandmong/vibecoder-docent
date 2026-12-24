@@ -378,6 +378,8 @@ impl<E: Explainer> Ask<E> {
             .iter()
             .filter(|entry| !is_str(entry.get("id"), id) && !is_auto(entry) && small(entry) && jv::strict_eq(entry.get(place), project) && string_of(entry.get("updated")) <= until)
             .collect();
+        // 등록한 에이전트의 대화는 프로세스를 띄워 받는다. 사용자가 열지 않은 세션 때문에 설명을 늦추지 않는다(ADR 0155).
+        past.retain(|entry| !self.catalog.owns(crate::catalog::ACP, &string_of(entry.get("id"))));
         past.sort_by_key(|entry| std::cmp::Reverse(string_of(entry.get("updated"))));
         if place == "repo" {
             // `repo` 는 폴더 이름뿐이라 이름이 같은 다른 저장소가 섞일 수 있다. 실제 경로로 한 번 더 거른다.

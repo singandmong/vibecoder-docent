@@ -451,6 +451,8 @@ fn question_tools(host: &str) -> &'static [&'static str] {
         "codex" => &["request_user_input", "request_user_input_async"],
         "gemini" => &["ask_user"],
         "antigravity" => &["ask_question"],
+        // 도구 이름을 모르는 에이전트(ADR 0155). 어댑터가 모양을 보고 이 이름으로 부른다.
+        "acp" => &["ask"],
         _ => &[],
     }
 }

@@ -42,6 +42,7 @@ It picks only the AI's questions, work results, and plans out of a session (the 
 - macOS, Linux (x86_64, arm64), Windows (x86_64). Node.js is not needed.
 - One AI tool to write explanations: [omp](https://omp.sh), Claude Code, or Codex, installed and signed in. The Docent uses omp first, and falls back to Claude Code or Codex when omp is missing or does not start (ADR 0153).
 - Sessions from Claude Code, Codex CLI, Antigravity (IDE and the `agy` CLI), Gemini CLI, and pi are optional. Any readable session shows up in the list next to omp sessions. Antigravity is read through Node's built-in SQLite (`node:sqlite`), and old conversations without a body file appear in the list only (ADR 0086). You choose the explaining model in settings: with omp, from the providers you are signed in to there (Anthropic, OpenAI Codex, GLM (zai), and others); otherwise from Claude Code and Codex models.
+- Any other agent can be connected too. See [Connect another agent](#connect-another-agent).
 - Automatic picking of new questions, results, and plans uses Jev when the optional `TYPESAFE_API_KEY` is set. Without a key, the Docent shows questions sent through the question tool and the last answer the AI leaves at the end of each turn as result cards (ADR 0087), and manual questions keep working.
 
 ## Install
@@ -84,6 +85,25 @@ The install script downloads the `docent-<version>-<target>.tar.gz` (`.zip` on W
 | `DOCENT_SETUP=yes` | Also run `docent setup --yes` after installing |
 
 To remove it, use `docent uninstall` (add `--purge` to also delete the records in `~/.docent`).
+
+## Connect another agent
+
+The Docent can also list and explain sessions of agents it does not read on its own (ADR 0155). Send this line to your AI and it does the connecting. Change only `<tool name>`.
+
+```text
+Read https://github.com/singandmong/vibecoder-docent/tree/main/adapters/acp and connect <tool name> to Vibecoder Docent
+```
+
+To do it yourself, give the command that starts the tool over ACP (the open Agent Client Protocol):
+
+```sh
+docent agent list                          # connected agents, and ones found on this computer
+docent agent add my-agent -- my-agent acp  # starts it, tries to read, saves only if that works
+docent agent test my-agent                 # checks again. If it shows 0 sessions, run it in the project folder you worked in
+docent agent remove my-agent               # removes the connection only
+```
+
+The Docent only reads: it never gives the tool work or calls a model through it. A tool without ACP needs a small bridge program. The guide and an example are in [adapters/acp](adapters/acp/README.md).
 
 ## Updates
 
