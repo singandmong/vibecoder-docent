@@ -219,3 +219,11 @@ fn transcript_cwd(md: &str) -> Option<&str> {
     let line = md.split(['\n', '\r', '\u{2028}', '\u{2029}']).find_map(|line| line.strip_prefix("- 작업 폴더: ").filter(|rest| !rest.is_empty()))?;
     Some(docent_core::js::trim(line)).filter(|cwd| !cwd.is_empty() && *cwd != "?")
 }
+
+/// 실행할 스크립트를 자식 셸이 쓰게 한다. 시험 프로세스가 직접 쓰면 그 순간 다른 시험이 띄운 자식이 쓰기 핸들을 물려받아
+/// 리눅스에서 바로 실행할 때 ETXTBSY 가 날 수 있다.
+#[cfg(all(test, unix))]
+fn write_test_script(path: &Path, text: &str) {
+    let status = std::process::Command::new("/bin/sh").args(["-c", r#"printf %s "$2" > "$1" && chmod 755 "$1""#, "sh"]).arg(path).arg(text).status().unwrap();
+    assert!(status.success());
+}
