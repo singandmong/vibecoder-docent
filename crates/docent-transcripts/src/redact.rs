@@ -267,7 +267,7 @@ fn named(line: &str) -> String {
         let mask = |c: &Captures<'_, str>| if value(&c[0][c[1].len()..]) { format!("{}{MASK}", &c[1]) } else { c[0].to_string() };
         regex.replace_all(s, mask).into_owned()
     };
-    let s = only(line, &FLAG_IN_TEXT, |v| v.is_ascii() && !v.starts_with(['-', '$', '<', '[']));
+    let s = only(line, &FLAG_IN_TEXT, |v| v.starts_with(['"', '\'', '\\']) || (v.is_ascii() && !v.starts_with(['-', '$', '<', '['])));
     let s = CURL_USER.replace_all(&s, mask1.as_str()).into_owned();
     let s = URL_CRED.replace_all(&s, format!("${{1}}{MASK}@").as_str()).into_owned();
     let s = only(&s, &AUTH_HEADER, |v| {
@@ -425,6 +425,8 @@ mod tests {
             ("Authorization: Bearer 7abcdefghij", "Authorization: ***"),
             (r#"cli --password "C:\secrets\""#, "cli --password ***"),
             ("cli --password 'unfinished pw", "cli --password ***"),
+            (r#"cli --password "비번 그리고 --token abc"#, "cli --password ***"),
+            ("--password 옵션 뒤의 --token hunter2", "--password 옵션 뒤의 --token ***"),
             (r#"{"command":"cli --password ab\\cd1 run"}"#, r#"{"command":"cli --password *** run"}"#),
             (r#"{"command":"cli --password \"ab\\\"cd\" run"}"#, r#"{"command":"cli --password *** run"}"#),
             (r#"{"command":"cli --token \"abc def\" run"}"#, r#"{"command":"cli --token *** run"}"#),
