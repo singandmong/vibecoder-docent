@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "bstr"
-version = "1.14.0"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a680398c10c7bc0488067c4612226ea905a85f607134b69f3068d505d58c4214"
 dependencies = [
@@ -1211,7 +1211,7 @@ dependencies = [
 
 [[package]]
 name = "docent"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "clap",
  "docent-core",
@@ -1226,7 +1226,7 @@ dependencies = [
 
 [[package]]
 name = "docent-app"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "docent-core",
  "libc",
@@ -1242,7 +1242,7 @@ dependencies = [
 
 [[package]]
 name = "docent-core"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "fancy-regex",
  "icu_collator",
@@ -1255,7 +1255,7 @@ dependencies = [
 
 [[package]]
 name = "docent-server"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -1291,7 +1291,7 @@ dependencies = [
 
 [[package]]
 name = "docent-transcripts"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "docent-core",
  "fancy-regex",
@@ -1300,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "docent-tui"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "comrak",
  "crossterm",
