@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use docent_core::conversations::{EXPLAIN_ACTIONS, FOLLOWUP_ACTIONS, explain_style};
-use docent_core::dialogue::EVENT_REQUEST;
+use docent_core::dialogue::event_request;
 use docent_core::i18n::{Lang, t, t_with};
 use docent_core::js::{JsObject, JsValue};
 use docent_core::telegram_format::{MAX_DEFAULT, answer_messages_in, answer_summary, source_text};
@@ -236,11 +236,7 @@ impl Bot {
             let ctx = Ctx { session_id, focus, reply_to, draft: false, draft_id: 0, epoch: self.epoch(), auto: None };
             return self.send_answer(&JsValue::Object(answer), &ctx).await;
         }
-        let question = EVENT_REQUEST[match button.get("sub").as_str().map(|v| v.to_utf8_lossy()).as_deref() {
-            Some("result") => 1,
-            Some("plan") => 2,
-            _ => 0,
-        }];
+        let question = event_request(button.get("sub"));
         self.ask_about(&session_id, &thread, question, Some("EASY".to_string()), None, reply_to).await;
     }
 

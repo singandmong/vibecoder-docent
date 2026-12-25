@@ -23,6 +23,8 @@ pub struct WorkFacts {
     pub edits: Vec<EditFact>,
     /// 읽기만 한 파일 경로(중복 없이). 지도에는 고친 파일을 뺀 개수만 쓴다.
     pub reads: Vec<String>,
+    /// 읽기 호출 하나씩의 경로와 시각. 알림 카드가 본다.
+    pub opened: Vec<(String, Option<String>)>,
     /// 명령 실행(등장 순서). 같은 명령의 마지막 결과만 남기는 일은 S1 이 한다.
     pub runs: Vec<RunFact>,
     /// 할 일, 계획 도구의 상태 하나씩(등장 순서). `open` 은 마지막 상태를 본다.
@@ -1301,6 +1303,7 @@ mod tests {
             plan: None,
         };
         let facts = WorkFacts {
+            opened: vec![],
             edits: vec![
                 edit(&ke, "/w/src/a.rs", Change::Modify),
                 edit("x", "/w/.env", Change::Create),

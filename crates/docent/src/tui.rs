@@ -206,11 +206,10 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn restart_runs_the_real_file_behind_an_alias_symlink_with_the_tui_subcommand() {
-        use std::os::unix::fs::{PermissionsExt, symlink};
+        use std::os::unix::fs::symlink;
         let dir = tempfile::tempdir().unwrap();
         let (real, link, record) = (dir.path().join("docent"), dir.path().join("docent-tui"), dir.path().join("args.txt"));
-        std::fs::write(&real, format!("#!/bin/sh\nprintf '%s\\n' \"$0\" \"$@\" > '{}'\nexit 7\n", record.display())).unwrap();
-        std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::write_test_script(&real, &format!("#!/bin/sh\nprintf '%s\\n' \"$0\" \"$@\" > '{}'\nexit 7\n", record.display()));
         symlink(&real, &link).unwrap();
         let canonical = super::canonical_exe_of(&link).unwrap();
         assert_eq!(canonical, real.canonicalize().unwrap());

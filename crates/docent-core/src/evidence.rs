@@ -214,11 +214,7 @@ impl SourceWriter {
             meta.set("legacy", JsValue::Bool(true));
         }
         let meta = JsValue::Object(meta);
-        let json = stringify(&meta)
-            .expect("object")
-            .replace('<', "\\u003c")
-            .replace('>', "\\u003e");
-        let block = format!("<!-- docent-source {json} -->\n{body}{CLOSE}");
+        let block = block_of(&meta, body);
         Some(SourceBlock {
             block,
             version,
@@ -368,6 +364,32 @@ pub fn frames(md: &str) -> Vec<Frame<'_>> {
             reference,
         });
     }
+    out
+}
+
+fn block_of(meta: &JsValue, body: &str) -> String {
+    let json = stringify(meta).expect("object").replace('<', "\\u003c").replace('>', "\\u003e");
+    format!("<!-- docent-source {json} -->\n{body}{CLOSE}")
+}
+
+/// 틀 본문과 틀 밖의 글을 `f` 로 바꾼다. 본문이 바뀐 틀은 길이와 해시를 새로 쓰고, `key` 는 그대로 둔다.
+pub fn rewrite_frames(md: &str, f: impl for<'t> Fn(&'t str) -> std::borrow::Cow<'t, str>) -> String {
+    let mut out = String::with_capacity(md.len());
+    let mut cursor = 0;
+    for frame in frames(md) {
+        out.push_str(&f(&md[cursor..frame.start]));
+        cursor = frame.end;
+        let body = f(frame.text);
+        let mut meta = frame.meta;
+        if body == frame.text {
+            out.push_str(&md[frame.start..frame.end]);
+        } else if let JsValue::Object(o) = &mut meta {
+            o.set("length", JsValue::Number(utf16_len(&body) as f64));
+            o.set("hash", JsValue::str(&source_hash(&body)));
+            out.push_str(&block_of(&meta, &body));
+        }
+    }
+    out.push_str(&f(&md[cursor..]));
     out
 }
 

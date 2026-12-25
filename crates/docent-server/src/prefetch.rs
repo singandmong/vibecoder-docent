@@ -191,7 +191,7 @@ impl Hub {
     }
 
     async fn handle(&self, session_id: &str, ev: JsValue) {
-        let carded = (kind_is(&ev, "question") || kind_is(&ev, "assistant")) && ev.get("sub").truthy() && ev.get("text").as_str().is_some_and(|t| !t.trim().is_empty());
+        let carded = (kind_is(&ev, "question") || kind_is(&ev, "assistant") || kind_is(&ev, "alert")) && ev.get("sub").truthy() && ev.get("text").as_str().is_some_and(|t| !t.trim().is_empty());
         if !carded {
             let mut st = lock(&self.state);
             let Some(entry) = st.sessions.get_mut(session_id) else { return };
@@ -233,6 +233,10 @@ impl Hub {
     async fn decorate(&self, profile_id: &str, session_id: &str, card: &JsValue, thread: &str) -> JsValue {
         if card.get("past").truthy() {
             return with(card, [("ask", JsValue::Null), ("autoState", s("past"))]);
+        }
+        // 알림은 잦을 수 있어 누를 때만 설명한다. 토큰과 시간당 한도를 쓰지 않는다.
+        if kind_is(card, "alert") {
+            return with(card, [("ask", JsValue::Null)]);
         }
         let auto_explain = learning::profile(&self.store, &s(profile_id)).await.is_ok_and(|p| p.get("autoExplain").truthy());
         if !auto_explain {

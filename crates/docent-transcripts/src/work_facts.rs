@@ -9,8 +9,9 @@ use docent_core::work_map::{
     ANCHOR_LINES, ANCHOR_MIN_CHARS, By, Change, DecisionFact, EditFact, REASON_MARKERS, Rule, RunFact,
     SNIPPET_MAX_BYTES, TodoFact, TodoItem, TodoStatus, WorkFacts, is_secret_path,
 };
-use fancy_regex::{Captures, Regex};
+use fancy_regex::Regex;
 
+use crate::redact::{redact_command, redact_common};
 use crate::val::{as_string, elem_str, is_s};
 
 /// 도구 호출 하나와 그 틀의 key. 결과가 없으면 `result`, `result_key` 가 None.
@@ -72,6 +73,7 @@ impl Collector {
                 f.reads.push(r);
             }
         }
+        f.opened.extend(sub.opened);
         f.runs.extend(sub.runs);
         f.todos.extend(sub.todos);
         f.decisions.extend(sub.decisions);
@@ -147,11 +149,12 @@ impl Collector {
         self.facts.edits.push(EditFact { key, ts: call.ts.clone(), agent: self.agent.clone(), path, change, anchors, snippet });
     }
 
-    fn read(&mut self, path: &str) {
+    fn read(&mut self, call: &Call<'_>, path: &str) {
         if path.trim().is_empty() || is_uri(path) {
             return;
         }
         let path = self.abs(&READ_SELECTOR.replace(path.trim(), ""), None);
+        self.facts.opened.push((path.clone(), call.ts.clone()));
         self.touched.insert(path.clone());
         if !self.facts.reads.contains(&path) {
             self.facts.reads.push(path);
@@ -224,7 +227,7 @@ impl Collector {
                 true
             }
             "read" => {
-                self.read(&elem_str(a.get("path")));
+                self.read(call, &elem_str(a.get("path")));
                 false
             }
             "bash" => {
@@ -272,7 +275,7 @@ impl Collector {
                 true
             }
             "Read" => {
-                self.read(&path());
+                self.read(call, &path());
                 false
             }
             "Bash" => {
@@ -548,65 +551,6 @@ fn sentences(text: &str) -> Vec<&str> {
     out
 }
 
-// ───────── 명령 가림(ADR 0094 2절 "가림") ─────────
-
-const MASK: &str = "***";
-/// 환경변수 이름을 `_` 로 나눈 조각 하나가 통째로 이것이면 값을 가린다.
-const SECRET_PIECES: [&str; 8] = ["KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "PAT", "APIKEY", "CREDENTIALS"];
-/// 값: 따옴표 조각(이스케이프 `\"` 를 넘어 닫는 따옴표까지, 없으면 끝까지)과 맨 글자 조각이 이어진 것. 공백이나 `;&|` 에서 멈춘다.
-const VALUE: &str = r#"(?:"(?:[^"\\]|\\.)*"?|'[^']*'?|[^\s;&|"']+)+"#;
-
-fn re(p: &str) -> Regex {
-    Regex::new(p).expect("regex")
-}
-
-/// 이름이 비밀 같은 환경변수. `PGPASSWORD`, `MYSQL_PWD` 처럼 끝이 붙은 꼴도 잡는다(`PWD`, `OLDPWD` 는 작업 폴더).
-fn secret_env(name: &str) -> bool {
-    name.split('_').any(|p| SECRET_PIECES.contains(&p))
-        || name.ends_with("PASSWORD")
-        || name.ends_with("PASSWD")
-        || (name.ends_with("PWD") && name != "PWD" && name != "OLDPWD")
-}
-
-static ENV_ASSIGN: LazyLock<Regex> = LazyLock::new(|| re(&format!(r"\b((?:export\s+)?([A-Z][A-Z0-9_]*)=){VALUE}")));
-static SECRET_FLAG: LazyLock<Regex> = LazyLock::new(|| {
-    re(&format!(r"(--(?:password|token|secret|auth-token|client-secret|api-key)(?:=|\s+)){VALUE}"))
-});
-static MYSQL_P: LazyLock<Regex> = LazyLock::new(|| re(&format!(r"(\bmysql(?:dump|admin)?\b[^;&|\n]*?\s-p){VALUE}")));
-static CURL_USER: LazyLock<Regex> =
-    LazyLock::new(|| re(r#"(\bcurl\b[^;&|\n]*?\s(?:-u\s*|--user(?:=|\s+))["']?[^\s:"']+:)[^\s"']+"#));
-/// 사용자 이름은 비어도 되고(`redis://:pw@host`), 비밀번호는 마지막 `@` 까지.
-static URL_CRED: LazyLock<Regex> = LazyLock::new(|| re(r#"(://[^\s/@:"']*:)[^\s"']*@"#));
-static AUTH_HEADER: LazyLock<Regex> =
-    LazyLock::new(|| re(r#"(?i)(["']?authorization["']?[ \t]*[:=][ \t]*["']?)[^"'\n]+"#));
-static BEARER: LazyLock<Regex> = LazyLock::new(|| re(r#"(?i)(\bBearer\s+)[^\s"']+"#));
-static PEM: LazyLock<Regex> = LazyLock::new(|| re(r"-----BEGIN [A-Z0-9 ]*-----(?s:.*?)(?:-----END [A-Z0-9 ]*-----|$)"));
-static KEY_PREFIX: LazyLock<Regex> = LazyLock::new(|| {
-    re(r"\b(?:sk-[A-Za-z0-9_\-]{16,}|gh[opsur]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_\-]{16,}|AIza[0-9A-Za-z_\-]{16,}|xox[abp]-[A-Za-z0-9\-]{8,}|AKIA[0-9A-Z]{16})")
-});
-
-/// 명령 글 가림: 비밀 같은 환경변수 대입, 비밀 플래그 값, mysql 의 `-p값`, curl 의 `-u 사용자:비밀`, 그리고 고신뢰 모양.
-pub fn redact_command(cmd: &str) -> String {
-    let s = ENV_ASSIGN.replace_all(cmd, |c: &Captures<'_, str>| {
-        if secret_env(&c[2]) { format!("{}{MASK}", &c[1]) } else { c[0].to_string() }
-    });
-    let mask1 = format!("${{1}}{MASK}");
-    let s = SECRET_FLAG.replace_all(&s, mask1.as_str()).into_owned();
-    let s = MYSQL_P.replace_all(&s, mask1.as_str()).into_owned();
-    let s = CURL_USER.replace_all(&s, mask1.as_str()).into_owned();
-    redact_common(&s)
-}
-
-/// 명령 글과 코드 줄이 같이 쓰는 고신뢰 모양 가림.
-pub fn redact_common(text: &str) -> String {
-    let mask1 = format!("${{1}}{MASK}");
-    let s = URL_CRED.replace_all(text, format!("${{1}}{MASK}@").as_str()).into_owned();
-    let s = AUTH_HEADER.replace_all(&s, mask1.as_str()).into_owned();
-    let s = BEARER.replace_all(&s, mask1.as_str()).into_owned();
-    let s = PEM.replace_all(&s, MASK).into_owned();
-    KEY_PREFIX.replace_all(&s, MASK).into_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -708,63 +652,6 @@ mod tests {
         assert_eq!(statuses(&f.todos[0]), [TodoStatus::Done, TodoStatus::InProgress]);
         assert_eq!(rule3(&f), [("캐시 기본값을 메모리로 바꾼다.", Some("느린 디스크 대신 메모리를 쓰기로 했다."), None)]);
         assert_eq!(plans(&f), 1);
-    }
-
-    #[test]
-    fn redact_command_masks_secrets() {
-        let cases = [
-            ("AWS_SECRET_ACCESS_KEY=abc123xyz aws s3 ls", "AWS_SECRET_ACCESS_KEY=*** aws s3 ls"),
-            ("export GH_PAT=foo123 && gh repo list", "export GH_PAT=*** && gh repo list"),
-            (r#"PASSWORD="a b c" ./run.sh"#, "PASSWORD=*** ./run.sh"),
-            ("login --password hunter2 --user me", "login --password *** --user me"),
-            ("cli --token=abc.def deploy", "cli --token=*** deploy"),
-            ("git clone https://user:pass@host/repo.git", "git clone https://user:***@host/repo.git"),
-            ("mysql -u root -phunter2 db", "mysql -u root -p*** db"),
-            ("curl -H 'Authorization: Bearer abc.def' x", "curl -H 'Authorization: ***' x"),
-            ("echo ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "echo ***"),
-            ("AKIAABCDEFGHIJKLMNOP is the id", "*** is the id"),
-            // M1: Authorization 따옴표 값, 사용자 없는 URL, 소문자 bearer.
-            (r#"curl -H "Authorization":"Basic dXNlcjpwYXNz" x"#, r#"curl -H "Authorization":"***" x"#),
-            (r#"node -e 'fetch(u,{headers:{Authorization: "Basic abc"}})'"#, r#"node -e 'fetch(u,{headers:{Authorization: "***"}})'"#),
-            (r#"curl -H 'Authorization: "Basic abc"' x"#, r#"curl -H 'Authorization: "***"' x"#),
-            ("redis-cli -u redis://:s3cretpw@localhost:6379", "redis-cli -u redis://:***@localhost:6379"),
-            ("curl -H 'X-Auth: bearer zzz' x", "curl -H 'X-Auth: bearer ***' x"),
-            // L1: 따옴표 값 통째로, URL 비밀번호는 마지막 @ 까지.
-            (r#"PASSWORD="a\"b c" ./run.sh"#, "PASSWORD=*** ./run.sh"),
-            (r#"DB_PASSWORD=abc"d e f" ./run.sh"#, "DB_PASSWORD=*** ./run.sh"),
-            ("mysql -uroot -p'pass word' db", "mysql -uroot -p*** db"),
-            (r#"mysql -uroot -p"pass word" db"#, "mysql -uroot -p*** db"),
-            ("psql postgres://app:p@ss/w0rd@db/app", "psql postgres://app:***@db/app"),
-            // L11: 끝이 붙은 비밀번호 변수, curl -u, 비밀 플래그, 키 접두.
-            ("PGPASSWORD=pw1 psql", "PGPASSWORD=*** psql"),
-            ("MYSQL_PWD=pw2 mysql", "MYSQL_PWD=*** mysql"),
-            ("curl -u admin:pw3 https://x", "curl -u admin:*** https://x"),
-            ("curl --user admin:pw3 https://x", "curl --user admin:*** https://x"),
-            ("cli --auth-token t1 --client-secret=s1 --api-key k1", "cli --auth-token *** --client-secret=*** --api-key ***"),
-            ("echo ghs_ABCDEFGHIJKLMNOPQRST ghu_ABCDEFGHIJKLMNOPQRST ghr_ABCDEFGHIJKLMNOPQRST", "echo *** *** ***"),
-            ("echo glpat-ABCDEFGHIJKLMNOPQRST", "echo ***"),
-        ];
-        for (input, want) in cases {
-            assert_eq!(redact_command(input), want, "{input}");
-        }
-    }
-
-    #[test]
-    fn redact_command_keeps_plain_text() {
-        for keep in [
-            "PATH=/usr/bin npm test",
-            "path = x",
-            "pattern: /a/",
-            r#""key": "id""#,
-            "const token = lexer.next()",
-            "mysql -u root -p db",
-            "MONKEY=banana make",
-            "git push origin rust",
-            "PWD=/tmp ls",
-            "OLDPWD=/tmp ls",
-        ] {
-            assert_eq!(redact_command(keep), keep);
-        }
     }
 
     #[test]

@@ -10,7 +10,8 @@ use crate::js::{JS_WS_CLASS, JsValue, collapse_whitespace, local_fields, trim, t
 use crate::session_view::{agent_label, host_label_in, lookup_t, session_place_in, split_title, text_of};
 use crate::slots::{Answer, parse_answer};
 
-const KIND: [(&str, &str); 3] = [("question", "tg.kind.question"), ("result", "tg.kind.result"), ("plan", "tg.kind.plan")];
+const KIND: [(&str, &str); 5] =
+    [("question", "tg.kind.question"), ("result", "tg.kind.result"), ("plan", "tg.kind.plan"), ("secret", "tg.kind.secret"), ("delete", "tg.kind.delete")];
 pub const MAX_DEFAULT: usize = 3800;
 /// 카드 알림의 요약 한 줄 길이. 넘으면 "…" 로 줄인다.
 const LINE_MAX: usize = 90;
@@ -487,6 +488,10 @@ pub fn focus_summary_in(focus: &JsValue, sub: &JsValue, lang: Lang) -> Vec<Strin
             });
             return std::iter::once(question).chain(shown).filter(|l| !l.is_empty()).collect();
         }
+    }
+    // 알림의 둘째 줄은 카드를 가르는 시각이다.
+    if sub.as_str().is_some_and(|s| s.eq_str("secret") || s.eq_str("delete")) {
+        return vec![label];
     }
     let bare = label.strip_suffix('…').unwrap_or(&label);
     let next = meaningful_lines(&text)

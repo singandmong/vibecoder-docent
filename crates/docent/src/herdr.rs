@@ -245,11 +245,7 @@ mod tests {
     use std::cell::RefCell;
     use std::io::Write;
     use std::net::TcpListener;
-    use std::os::unix::fs::PermissionsExt;
     use std::sync::{Arc, Mutex, PoisonError};
-
-    /// 스크립트를 쓰고 바로 실행하는 시험끼리 겹치면 리눅스에서 ETXTBSY 가 날 수 있어 한 번에 하나씩 돈다.
-    static SERIAL: Mutex<()> = Mutex::new(());
 
     const SESSION: &str = "claude:project/session.jsonl";
 
@@ -305,15 +301,13 @@ mod tests {
         let log = dir.path().join("calls.log");
         let bin = dir.path().join("herdr");
         std::fs::write(&log, "").unwrap();
-        std::fs::write(
+        crate::write_test_script(
             &bin,
-            format!(
+            &format!(
                 "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\037' \"$a\" >> '{log}'; done; printf '\\n' >> '{log}'\ncase \"$1 $2\" in\n  'agent list') echo '{{\"result\":{{\"agents\":{agents}}}}}';;\n  'pane split') echo '{{\"result\":{{\"pane\":{{\"pane_id\":\"w9:p2\"}}}}}}';;\n  *) echo '{{\"result\":{{\"type\":\"ok\"}}}}';;\nesac\n",
                 log = log.display()
             ),
-        )
-        .unwrap();
-        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        );
         FakeHerdr { bin: bin.to_string_lossy().into_owned(), log, _dir: dir }
     }
 
@@ -343,7 +337,6 @@ mod tests {
 
     #[test]
     fn outside_herdr_the_launcher_refuses_without_touching_anything() {
-        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let options = Options { port: 1, session: None, session_file: None, cwd: "/".to_string() };
         assert_eq!(launch_in_herdr(&|_| None, &options), Err(Failure::NotHerdr));
         // HERDR_ENV 가 1 이 아니거나 창 번호가 비어도 같다.
@@ -357,7 +350,6 @@ mod tests {
 
     #[test]
     fn the_agents_own_session_file_opens_beside_it_in_a_right_split() {
-        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let (server, herdr) = (fake_server(), fake_herdr("[]"));
         let mut options = options(&server, "/elsewhere");
         options.session_file = Some("/tmp/dir/../x y.jsonl".to_string());
@@ -373,7 +365,6 @@ mod tests {
 
     #[test]
     fn without_a_session_file_the_most_recent_session_of_the_working_folder_opens() {
-        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let (server, herdr) = (fake_server(), fake_herdr("[]"));
         *server.list.lock().unwrap() = format!(r#"[{{"id":"{SESSION}","cwd":"/project"}}]"#);
         assert_eq!(launch_in_herdr(&herdr.env(), &options(&server, "/project")).unwrap().session.as_deref(), Some(SESSION));
@@ -385,7 +376,6 @@ mod tests {
 
     #[test]
     fn an_existing_docent_pane_in_the_same_workspace_is_focused_instead_of_splitting_again() {
-        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let server = fake_server();
         let herdr = fake_herdr(r#"[{"agent":"docent","pane_id":"w8:p3","workspace_id":"w8"},{"agent":"docent","pane_id":"w9:p4","workspace_id":"w9"}]"#);
         let launched = launch_in_herdr(&herdr.env(), &options(&server, "/project")).unwrap();
@@ -409,7 +399,6 @@ mod tests {
 
     #[test]
     fn in_place_spawns_docent_tui_in_the_working_folder_and_returns_its_exit_code() {
-        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let server = fake_server();
         let mut options = options(&server, "/elsewhere");
         options.session_file = Some("/tmp/x.jsonl".to_string());
@@ -425,7 +414,6 @@ mod tests {
 
     #[test]
     fn in_the_same_folder_a_persons_session_wins_over_an_automatic_one_listed_earlier() {
-        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let server = fake_server();
         let pick = || {
             let seen = RefCell::new(Vec::new());

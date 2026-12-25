@@ -15,6 +15,7 @@ use docent_core::session_place::{auto_kind_of, clean_session_rules};
 use docent_core::session_recent::recent_line;
 use docent_core::session_view::is_auto;
 use docent_core::work_map::WorkFacts;
+use docent_transcripts::redact::{redact_fields, redact_text, redact_transcript};
 use docent_transcripts::{Host, antigravity, paths};
 
 use crate::acp::{self, Acp};
@@ -568,7 +569,8 @@ impl Catalog {
         let open_files = if needs_open { self.open_files().await } else { None };
         let inner = self.inner.clone();
         let mut described = blocking((self.lang)(), move || inner.describe_all(own, open_files.as_deref())).await?.into_iter();
-        let out: Vec<JsValue> = out.into_iter().map(|session| session.or_else(|| described.next()).unwrap_or_default()).collect();
+        let mut out: Vec<JsValue> = out.into_iter().map(|session| session.or_else(|| described.next()).unwrap_or_default()).collect();
+        out.iter_mut().for_each(|session| redact_fields(session, &["title", "first", "recent"]));
         let mut seen: Vec<String> = Vec::new();
         for session in out.iter().filter(|s| !s.get("host").truthy() && !s.get("closed").truthy()) {
             if seen.len() >= acp::FOLDERS_MAX {
@@ -587,11 +589,12 @@ impl Catalog {
 
     /// 전사와 어댑터 층 사실. 파일 읽기와 해석은 한 번이고 같은 캐시 항목에 둔다.
     pub async fn session_text(&self, sid: &str) -> Result<SessionText> {
+        let plain = |md: String, remote: bool| blocking((self.lang)(), move || SessionText { md: Arc::new(redact_transcript(md)), facts: None, remote });
         if let Some(peer) = self.peer_of(sid) {
-            return peer.transcript(sid).await.map(|md| SessionText { md: Arc::new(md), facts: None, remote: true });
+            return plain(peer.transcript(sid).await?, true).await;
         }
         if let Provider::Acp(acp) = self.inner.provider_of(sid)? {
-            return acp.transcript(sid).await.map(|md| SessionText { md: Arc::new(md), facts: None, remote: false });
+            return plain(acp.transcript(sid).await?, false).await;
         }
         let (inner, sid) = (self.inner.clone(), sid.to_string());
         blocking((self.lang)(), move || inner.transcript(&sid)).await?
@@ -1107,7 +1110,7 @@ impl Inner {
                 let (source, uuid) = antigravity::parse_sid(sid)?;
                 let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source).map_or("", |(_, d)| d);
                 let target = antigravity::Target { source, uuid: uuid.to_string(), root: lossy(&self.home_path.join(dir)) };
-                return Ok(SessionText { md: Arc::new(antigravity::transcript(&target)?), facts: None, remote: false });
+                return Ok(SessionText { md: Arc::new(redact_transcript(antigravity::transcript(&target)?)), facts: None, remote: false });
             }
             // `session_text` 가 먼저 맡는다.
             Provider::Acp(_) => return Err(Error::new(400, "bad session id")),
@@ -1125,7 +1128,15 @@ impl Inner {
         let bytes = fs::read(&path).map_err(|e| node_io(e, "open", &path))?;
         let text = String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
         let (md, facts) = kind.host.transcript_and_facts(&text, &lossy(&path)).map_err(|e| Error::internal(e.0))?;
-        let md = SessionText { md: Arc::new(md), facts: facts.map(Arc::new), remote: false };
+        // 모델로 가는 길과 화면이 모두 이 글을 쓴다(ADR 0162). 결정은 작업 지도에 전사와 따로 들어간다.
+        let facts = facts.map(|mut facts| {
+            for d in &mut facts.decisions {
+                d.what = redact_text(&d.what).into_owned();
+                d.why = d.why.take().map(|why| redact_text(&why).into_owned());
+            }
+            Arc::new(facts)
+        });
+        let md = SessionText { md: Arc::new(redact_transcript(md)), facts, remote: false };
         if let Ok(mut c) = self.caches.lock() {
             c.transcripts.retain(|(p, ..)| *p != path);
             c.transcripts.push((path, version, md.clone()));

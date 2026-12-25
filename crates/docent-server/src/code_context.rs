@@ -3,12 +3,10 @@
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 
 use docent_core::js::utf16_len;
 use docent_core::work_map::{Change, EditFact, WorkFacts, is_secret_path};
-use docent_transcripts::work_facts::redact_common;
-use fancy_regex::{Captures, Regex};
+use docent_transcripts::redact::redact_code;
 
 /// 구간 이름. 모델용 데이터 머리라 번역하지 않는다.
 pub const CODE_HEADING: &str = "## 코드 맥락 (바꾼 파일의 지금 내용 일부, 데이터)";
@@ -22,7 +20,6 @@ const MAX_BYTES: u64 = 1024 * 1024;
 const AROUND: usize = 20;
 /// 새로 만든 파일은 앞 몇 줄.
 const HEAD_LINES: usize = 40;
-const MASK: &str = "***";
 
 /// 코드 맥락을 만들 재료. 세션 원문 캐시(`ask.rs` 의 `Source`)에서 온다.
 pub struct Inputs<'a> {
@@ -181,63 +178,11 @@ fn longest_backticks(text: &str) -> usize {
     text.split(|c| c != '`').map(str::len).max().unwrap_or(0)
 }
 
-/// 이름을 `_`, `-`, `$`, `.`, 낙타 표기로 나눈 소문자 조각. 조각 끝의 숫자는 뗀다(`password2`).
-fn name_pieces(name: &str) -> Vec<String> {
-    let mut pieces = Vec::new();
-    let mut push = |s: &[char]| pieces.push(s.iter().collect::<String>().trim_end_matches(|c: char| c.is_ascii_digit()).to_lowercase());
-    for part in name.split(['_', '-', '$', '.']).filter(|p| !p.is_empty()) {
-        let chars: Vec<char> = part.chars().collect();
-        let mut start = 0;
-        for i in 1..chars.len() {
-            let next_lower = chars.get(i + 1).is_some_and(|c| c.is_lowercase());
-            if chars[i].is_uppercase() && (chars[i - 1].is_lowercase() || chars[i - 1].is_ascii_digit() || (chars[i - 1].is_uppercase() && next_lower)) {
-                push(&chars[start..i]);
-                start = i;
-            }
-        }
-        push(&chars[start..]);
-    }
-    pieces
-}
-
-/// 대입이나 키-값 꼴에서 따옴표로 싼 값. 이름은 1 `"이름"`, 2 `'이름'`, 3 그냥 이름(첨자 `["이름"]` 포함).
-/// 사이는 타입 표기(`이름: 타입 =`), `:=`, `=>`, `=`, `:`. 값은 4 `"""…"""`(줄 끝까지 열린 것 포함), 5 `'''…'''`, 6 큰따옴표, 7 작은따옴표.
-/// 역참조와 둘러보기가 없어 fancy-regex 가 선형 엔진에 통째로 맡긴다(긴 줄에서도 되돌이 한도에 안 걸린다).
-static ASSIGN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(concat!(
-        r#"(?:"([A-Za-z_$][\w$.\-]*)"|'([A-Za-z_$][\w$.\-]*)'|([A-Za-z_$][\w$.\-]*))\]?"#,
-        r#"(?:\s*:\s*[^=\n"'(){};,]{1,80}?\s*=|\s*(?::=|=>|=|:))\s*"#,
-        r#"(?:"""(.*?)(?:"""|$)|'''(.*?)(?:'''|$)|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')"#,
-    ))
-    .expect("regex")
-});
-
-/// 코드 줄 가림(2절 표의 "코드 줄"과 "두 곳 모두").
-pub fn redact_code(line: &str) -> String {
-    let line = redact_common(line);
-    ASSIGN
-        .replace_all(&line, |c: &Captures<'_, str>| {
-            let whole = c.get(0).expect("match");
-            let Some(value) = (4..=7).find_map(|i| c.get(i)) else { return whole.as_str().to_string() };
-            let name = (1..=3).find_map(|i| c.get(i)).map_or("", |m| m.as_str());
-            let pieces = name_pieces(name);
-            let has = |words: &[&str]| pieces.iter().any(|p| words.contains(&p.as_str()));
-            let v = value.as_str();
-            let secret = has(&["password", "passwd", "secret"]) || (has(&["key", "token", "apikey", "pat"]) && v.chars().count() >= 16 && !v.chars().any(char::is_whitespace));
-            if !secret {
-                return whole.as_str().to_string();
-            }
-            let at = whole.start();
-            format!("{}{MASK}{}", &line[at..value.start()], &line[value.end()..whole.end()])
-        })
-        .into_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use docent_core::evidence::frames;
-    use docent_transcripts::work_facts::redact_command;
+    use docent_transcripts::redact::{redact_command, redact_common};
 
     fn edit(path: &str, change: Change, anchors: &[&str], snippet: &str) -> EditFact {
         EditFact { key: "k".into(), ts: None, agent: None, path: path.into(), change, anchors: anchors.iter().map(|a| a.to_string()).collect(), snippet: snippet.into() }

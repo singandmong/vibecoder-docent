@@ -11,8 +11,10 @@ use std::time::{Duration, Instant, SystemTime};
 
 use docent_core::errors::HttpError;
 use docent_core::js::{JsValue, utf16_len};
-use docent_core::live::{REPLAY_JUDGE_MAX, REPLAY_MAX, is_candidate, is_kept, replay_without_classifier};
+use docent_core::live::{REPLAY_JUDGE_MAX, REPLAY_MAX, is_alert, is_candidate, is_kept, replay_tail, replay_without_classifier};
 use docent_core::watch::{Sender, Stop, WatchProvider};
+use docent_transcripts::alerts::with_alerts;
+use docent_transcripts::redact::redact_event;
 use docent_transcripts::{Host, antigravity};
 
 use crate::acp::Acp;
@@ -52,6 +54,9 @@ fn at() -> (&'static str, JsValue) {
 async fn filter_event(ev: &JsValue, jev: &Jev) -> (Option<JsValue>, bool) {
     if kind_is(ev, "question") {
         return (Some(with(ev, [("sub", JsValue::str("question"))])), false);
+    }
+    if is_alert(ev) {
+        return (Some(ev.clone()), false);
     }
     if !kind_is(ev, "assistant") {
         return (None, false);
@@ -178,7 +183,12 @@ impl AcpSource {
 type Stamp = (Option<SystemTime>, u64, Option<SystemTime>, u64);
 
 fn events_of(host: Host, chunk: &str) -> Result<Vec<JsValue>, String> {
-    host.events(chunk).map_err(|e| e.0)
+    host.events(chunk).map(|events| with_alerts(host, chunk, events)).map_err(|e| e.0)
+}
+
+/// 화면과 모델로 나가기 전에 비밀값을 가린다(ADR 0162).
+fn redacted(events: Vec<JsValue>) -> Vec<JsValue> {
+    events.into_iter().map(redact_event).collect()
 }
 
 fn io_message(e: std::io::Error, path: &Path) -> String {
@@ -342,16 +352,18 @@ impl Watcher {
 
     async fn step(&mut self) -> Result<(), String> {
         if !self.started {
-            let Some(events) = self.blocking(Source::start).await? else { return Ok(()) };
+            let Some(events) = self.blocking(|source| Ok(source.start()?.map(redacted))).await? else { return Ok(()) };
             self.started = true;
             self.send_replay(&events).await;
             self.emit(JsValue::object([("kind", JsValue::str("hello")), ("notice", JsValue::str("live.notice.watching")), at()]));
             return Ok(());
         }
-        for ev in self.blocking(Source::next).await? {
+        for ev in self.blocking(|source| source.next().map(redacted)).await? {
             if !self.classify {
                 if kind_is(&ev, "question") {
                     self.emit(with(&ev, [("sub", JsValue::str("question")), at()]));
+                } else if is_alert(&ev) {
+                    self.emit(with(&ev, [at()]));
                 } else if kind_is(&ev, "assistant") {
                     self.pending = Some((ev, Instant::now()));
                 } else if kind_is(&ev, "user") {
@@ -382,17 +394,19 @@ impl Watcher {
             return;
         }
         // 질문은 분류 비용이 없어 더 넓게 본다. AI 글만 8개로 제한하고, 원래 순서로 다시 늘어놓는다.
-        let candidates: Vec<&JsValue> = events.iter().filter(|e| is_candidate(e)).collect();
+        let candidates: Vec<usize> = (0..events.len()).filter(|&i| is_candidate(&events[i])).collect();
         let window = &candidates[candidates.len().saturating_sub(REPLAY_JUDGE_MAX * 4)..];
-        let assistants: Vec<usize> = (0..window.len()).filter(|&i| kind_is(window[i], "assistant")).collect();
+        let assistants: Vec<usize> = window.iter().copied().filter(|&i| kind_is(&events[i], "assistant")).collect();
         let assistants = &assistants[assistants.len().saturating_sub(REPLAY_JUDGE_MAX)..];
         let mut judging = tokio::task::JoinSet::new();
         for &index in assistants {
-            let (ev, jev) = (window[index].clone(), self.jev.clone());
+            let (ev, jev) = (events[index].clone(), self.jev.clone());
             judging.spawn(async move { (index, filter_event(&ev, &jev).await) });
         }
         let mut kept: Vec<(usize, JsValue)> =
-            (0..window.len()).filter(|&i| kind_is(window[i], "question")).map(|i| (i, with(window[i], [("sub", JsValue::str("question"))]))).collect();
+            window.iter().filter(|&&i| kind_is(&events[i], "question")).map(|&i| (i, with(&events[i], [("sub", JsValue::str("question"))]))).collect();
+        // 알림은 답 카드의 몫을 쓰지 않는다. 수는 `replay_tail` 이 줄인다.
+        kept.extend((0..events.len()).filter(|&i| is_alert(&events[i])).map(|i| (i, events[i].clone())));
         let mut reduced = false;
         while let Some(joined) = judging.join_next().await {
             let Ok((index, (selected, warn))) = joined else { continue };
@@ -404,8 +418,8 @@ impl Watcher {
         }
         kept.sort_by_key(|(index, _)| *index);
         let at = now_iso();
-        for (_, ev) in &kept[kept.len().saturating_sub(REPLAY_MAX)..] {
-            self.emit(with(ev, [("past", JsValue::Bool(true)), ("at", JsValue::str(&at))]));
+        for ev in replay_tail(kept.into_iter().map(|(_, ev)| ev).collect()) {
+            self.emit(with(&ev, [("past", JsValue::Bool(true)), ("at", JsValue::str(&at))]));
         }
     }
 }

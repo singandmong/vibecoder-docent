@@ -364,7 +364,7 @@ impl Ui {
         let kind = text_of(event.get("kind"));
         let sub = text_of(event.get("sub"));
         let usable = |value: &JsValue| value.as_str().is_some_and(|s| !docent_core::js::trim(&s.to_utf8_lossy()).is_empty());
-        if !["question", "assistant"].contains(&kind.as_str()) || category(&sub).is_none() || !usable(event.get("text")) {
+        if !["question", "assistant", "alert"].contains(&kind.as_str()) || category(&sub).is_none() || !usable(event.get("text")) {
             return None;
         }
         let (thread, focus) = (event.get("thread"), event.get("focus"));

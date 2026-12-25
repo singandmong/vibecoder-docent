@@ -5,12 +5,22 @@ use crate::errors::HttpError;
 use crate::js::{JsObject, JsStr, JsValue, slice16, stringify, to_js_string, trim, utf16_len};
 use crate::thread::thread_key;
 
-/// 사건 카드별 미리 설명 요청문(질문, 작업 결과, 계획). 화면에는 "쉽게 설명해줘" 로 보인다.
-pub const EVENT_REQUEST: [&str; 3] = [
+/// 사건 카드별 설명 요청문(질문, 작업 결과, 계획, 알림). 화면에는 "쉽게 설명해줘" 로 보인다.
+pub const EVENT_REQUEST: [&str; 4] = [
     "AI가 나에게 무엇을 물어보는지 쉬운 말로 설명해줘. 선택지가 있다면 뜻과 선택에 따른 차이, 내가 결정할 점을 알려줘.",
     "이 작업 결과가 무엇을 바꿨고 나에게 어떤 의미인지 쉽게 설명해줘. 실제로 끝난 것과 아직 안 된 것을 구분해줘.",
     "AI가 앞으로 무엇을 왜 하려는지, 어떤 순서이고 내가 확인할 점은 무엇인지 쉽게 설명해줘.",
+    "AI가 쓴 이 명령이나 연 파일이 무엇이고 왜 그랬는지 쉽게 설명해줘. 무엇이 없어졌거나 드러났을 수 있는지, 내가 확인할 점을 알려줘.",
 ];
+/// 카드의 `sub` 에 맞는 요청문.
+pub fn event_request(sub: &JsValue) -> &'static str {
+    EVENT_REQUEST[match sub.as_str().map(|v| v.to_utf8_lossy()).as_deref() {
+        Some("result") => 1,
+        Some("plan") => 2,
+        Some("secret" | "delete") => 3,
+        _ => 0,
+    }]
+}
 const EVENT_DISPLAY: &str = "쉽게 설명해줘";
 
 /// `String(question ?? "").trim()`.
@@ -131,6 +141,11 @@ pub fn focus_of_event(ev: &JsValue) -> (JsValue, String) {
         whole.push_str("\n\n선택지:\n");
         whole.extend(&options);
     }
+    // 알림의 글은 명령뿐이라 같은 명령을 또 쓰면 같은 카드가 된다. 시각을 붙여 따로 세고, 모델도 어느 때인지 안다.
+    if ev.get("kind").as_str().is_some_and(|k| k.eq_str("alert")) && ev.get("ts").truthy() {
+        whole.push_str("\n");
+        whole.extend(&text16(ev.get("ts")));
+    }
     let focus_text = excerpt16(&whole, FOCUS_MAX as i64);
     let title = block_title16(&body);
     let label = if title.is_empty() { event_label(ev.get("sub")) } else { JsValue::String(title) };
@@ -249,5 +264,14 @@ mod tests {
         let bad = JsValue::Array(vec![JsValue::object([("thread", JsValue::str("../x")), ("label", JsValue::str("a"))])]);
         assert_eq!(parse_cards(&bad).unwrap_err().status, 400);
         assert_eq!(parse_cards(&JsValue::Undefined).unwrap(), vec![]);
+    }
+
+    /// 같은 명령을 다시 쓰면 다른 카드다. 같은 사건을 다시 읽으면 같은 카드다.
+    #[test]
+    fn repeated_alerts_are_separate_cards() {
+        let alert = |ts: &str| JsValue::object([("kind", JsValue::str("alert")), ("sub", JsValue::str("delete")), ("text", JsValue::str("rm -rf data")), ("ts", JsValue::str(ts))]);
+        let thread = |ts| focus_of_event(&alert(ts)).1;
+        assert_ne!(thread("2026-01-01T00:00:00Z"), thread("2026-01-01T00:05:00Z"));
+        assert_eq!(thread("2026-01-01T00:00:00Z"), thread("2026-01-01T00:00:00Z"));
     }
 }

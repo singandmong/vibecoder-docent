@@ -104,6 +104,8 @@ pub(super) fn category(sub: &str) -> Option<&'static str> {
         "question" => Some(tr("tui.category.question")),
         "result" => Some(tr("tui.category.result")),
         "plan" => Some(tr("tui.category.plan")),
+        "secret" => Some(tr("tui.category.secret")),
+        "delete" => Some(tr("tui.category.delete")),
         _ => None,
     }
 }
