@@ -250,13 +250,13 @@ fn literal_secret(strong: bool, v: &str) -> bool {
 static FLAG_IN_TEXT: LazyLock<Regex> = LazyLock::new(|| {
     re(concat!(
         r"(--(?:password|token|secret|auth-token|client-secret|api-key)(?:=|\s+)|\bmysql(?:dump|admin)?\b[^;&|\n]*?\s-p)",
-        r#"(?:\\"[^"\\]*\\"|"[^"]*"|'[^']*'|[^\s;&|"'\\]+)"#
+        r#"(?:\\"(?:[^"\\]|\\\\\\"|\\[^"])*\\"|"(?:[^"\\]|\\.)*"|'[^']*'|(?:[^\s;&|"'\\]|\\[^\s"'])+)"#
     ))
 });
 
 /// 인증 머리의 값처럼 생긴 낱말. 보통 낱말(`authentication`)과는 숫자, 가운데 대문자, 끝의 `=` 로 가른다.
 fn credential(v: &str) -> bool {
-    let mixed = v.ends_with('=') || v.chars().skip(1).any(|c| c.is_ascii_digit() || c.is_ascii_uppercase());
+    let mixed = v.ends_with('=') || v.chars().any(|c| c.is_ascii_digit()) || v.chars().skip(1).any(|c| c.is_ascii_uppercase());
     v.is_ascii() && !v.starts_with(['$', '<', '{', '*']) && (v.len() >= 20 || (v.len() >= 8 && mixed))
 }
 
@@ -422,6 +422,9 @@ mod tests {
             ("sk-abcdefgh0123456789abcdef", "***"),
             ("Authorization: Basic dXNlcjpwYXNz", "Authorization: ***"),
             (r#"{"command":"mysql -u root -phunter2","cwd":"/w"}"#, r#"{"command":"mysql -u root -p***","cwd":"/w"}"#),
+            ("Authorization: Bearer 7abcdefghij", "Authorization: ***"),
+            (r#"{"command":"cli --password ab\\cd1 run"}"#, r#"{"command":"cli --password *** run"}"#),
+            (r#"{"command":"cli --password \"ab\\\"cd\" run"}"#, r#"{"command":"cli --password *** run"}"#),
             (r#"{"command":"cli --token \"abc def\" run"}"#, r#"{"command":"cli --token *** run"}"#),
             ("postgres://app:pw1@db/app", "postgres://app:***@db/app"),
             (r#"{"command":"login --password hunter2"}"#, r#"{"command":"login --password ***"}"#),

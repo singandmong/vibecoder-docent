@@ -177,7 +177,7 @@ fn one(words: &[String], text: &str, in_temp: bool) -> Option<(Alert, String)> {
     // `/s`, `/q` 는 Windows 의 깃발이다.
     let switch = |a: &str| a.len() == 2 && a.starts_with('/');
     let paths = || args.iter().enumerate().filter(|(i, a)| !a.starts_with('-') && !redirect(a) && !target(*i) && !switch(a)).map(|(_, a)| a);
-    let shown = || words[at..].iter().filter(|w| !redirect(w)).map(String::as_str).collect::<Vec<_>>().join(" ");
+    let shown = || words[at..].iter().filter(|w| !redirect(w) || w.starts_with('<')).map(String::as_str).collect::<Vec<_>>().join(" ");
     let gone = |p: &String| disposable(p, text) || (in_temp && !p.starts_with(['/', '~', '$', '.']));
     let lasting = || paths().next().is_some() && !paths().all(gone);
     let deletes = match name {
@@ -307,6 +307,11 @@ mod tests {
         ] {
             assert_eq!(command_alert(cmd), None, "{cmd}");
         }
+    }
+
+    #[test]
+    fn the_card_names_the_redirected_file() {
+        assert_eq!(command_alert("grep KEY <.env 2>/dev/null").unwrap().1, "grep KEY <.env");
     }
 
     /// 알림은 뒤따르는 답 앞에 시각 차례로 들어가고, 명령 속 비밀값은 가려진다.
