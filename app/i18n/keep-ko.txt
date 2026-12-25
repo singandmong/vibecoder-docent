@@ -176,6 +176,7 @@ crates/docent-server/src/models.rs	(모델:
 # 서버 로그 줄(`docent: …`, 진단과 검색 기준이 한 벌이어야 한다)
 crates/docent-server/src/ask.rs	docent: 학습 분류를 저장하지 못했어요 ({})
 crates/docent-server/src/catalog.rs	docent: 작업 폴더를 {}초 안에 읽지 못해 저장소 정보 없이 보여요 ({}). macOS 라면 그 컴퓨터 화면의 권한 창을 확인하세요.
+crates/docent-server/src/catalog.rs	docent: 원본 기록 {failed}개를 보관하지 못했어요 ({e})
 crates/docent-server/src/peers.rs	docent: {} 세션 목록을 못 받았어요 ({message})
 crates/docent-server/src/prefetch.rs	docent: 미리 설명을 예약하지 못했어요 ({})
 crates/docent-server/src/secret.rs	docent: 비밀 저장소가 제때 답하지 않아 {name} 없이 계속해요 (답이 오면 그때 켜요)
@@ -186,6 +187,7 @@ crates/docent-server/src/server.rs	docent: 도슨트 기록 폴더({})를 읽을
 crates/docent-server/src/server.rs	docent: 언어 설정을 저장하지 못했어요 ({}). 이번에는 한국어로 시작해요.
 crates/docent-server/src/server.rs	docent: 임시 폴더를 만들지 못했어요 ({e})
 crates/docent-server/src/server.rs	docent: 프롬프트를 쓰지 못했어요 ({e})
+crates/docent-server/src/server.rs	docent: 원본 기록을 보관하지 못했어요 ({})
 crates/docent-server/src/share.rs	docent: 테일스케일 공유를 켰어요 ({ip})
 crates/docent-server/src/share.rs	docent: 테일스케일 공유를 껐어요
 crates/docent-server/src/share.rs	docent: 테일스케일 공유를 아직 열 수 없어요. {wait}초 뒤부터 다시 시도해요 ({})
@@ -321,3 +323,4 @@ crates/docent-server/src/tools.rs	# 이번 질문\n\n
 crates/docent-core/src/dialogue.rs	자세히 쓰기: 사용자가 아래 답을 읽고 \"더 자세히\" 를 눌렀다. 이 답의 \"{head}\" 에 들어갈 내용만 쓴다.\n- 상태 표시, 한 줄 결론, 제목 줄 없이 본문부터 쓴다.\n- 이미 말한 것을 되풀이하지 않는다. 그 답이 줄인 이유, 순서, 기록에 있는 사실과 숫자를 더한다. 새 주제로 넓히지 않는다. 600자쯤을 목표로 한다.\n- 쉬운 말, 없는 말을 보태지 않는 규칙, 근거 푸터는 그대로 지킨다. 더할 것이 거의 없으면 한두 문장으로 끝낸다.\n앞선 질문(데이터): {question}\n앞선 답(데이터): {said}
 crates/docent-server/src/ask.rs	이번에 쓸 설명 깊이: {difficulty}\n{}\n{}
 crates/docent-server/src/ask.rs	이 답을 더 자세히 써 줘.
+crates/docent-server/src/usage.rs	docent: 토큰 사용량을 저장하지 못했어요 ({e})

@@ -161,7 +161,7 @@ unsafe extern "C" {
 
 /// UTC `utc_ms` 순간의 지역 오프셋(분, 동쪽이 +). TZ 환경 변수를 따른다.
 #[cfg(unix)]
-fn local_offset_at(utc_ms: f64) -> i64 {
+pub fn local_offset_at(utc_ms: f64) -> i64 {
     // SAFETY: localtime_r 는 우리가 준 tm 에만 쓴다.
     unsafe {
         static INIT: std::sync::Once = std::sync::Once::new();
@@ -174,7 +174,7 @@ fn local_offset_at(utc_ms: f64) -> i64 {
 
 /// Windows 는 `TZ` 가 아니라 OS 의 현재 시간대를 따른다. 그 시각이 속한 해의 서머타임 규칙(동적 시간대)으로 바꾼다.
 #[cfg(windows)]
-fn local_offset_at(utc_ms: f64) -> i64 {
+pub fn local_offset_at(utc_ms: f64) -> i64 {
     use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
     use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTimeEx};
     // FILETIME: 1601-01-01 부터 100ns 단위.

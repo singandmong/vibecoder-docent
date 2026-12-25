@@ -166,6 +166,7 @@ pub async fn serve() -> ExitCode {
         }
     };
     crate::tools::enable(tmp.path());
+    crate::usage::open(&settings.docent_home);
     let app = match App::new(settings, store, docent_core::VERSION, tmp.path()) {
         Ok(app) => Arc::new(app),
         Err(e) => {
@@ -223,6 +224,19 @@ pub async fn open(app: &Arc<App>, env: Env<'_>, store: Arc<dyn SecretStore>, dea
     if app.settings.config.get("relayEnabled") == &JsValue::Bool(true) {
         let _ = app.relay.start(app);
     }
+    // 원본 기록 보관을 켰으면 한 시간마다 새 기록을 남긴다. 도구들은 며칠 지난 기록만 지운다.
+    let keeper = Arc::downgrade(app);
+    tokio::spawn(async move {
+        while let Some(app) = keeper.upgrade() {
+            if app.store.config().await.get("archive") == &JsValue::Bool(true)
+                && let Err(e) = app.catalog.keep_originals().await
+            {
+                eprintln!("docent: 원본 기록을 보관하지 못했어요 ({})", e.message);
+            }
+            drop(app);
+            tokio::time::sleep(Duration::from_secs(3600)).await;
+        }
+    });
     boot.start(app, store, deadline);
     Ok(())
 }

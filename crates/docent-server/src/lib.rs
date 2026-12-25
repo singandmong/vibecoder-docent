@@ -3,6 +3,7 @@
 pub mod about;
 pub mod acp;
 pub mod app_update;
+mod archive;
 pub mod ask;
 mod assets;
 pub mod capacity;
@@ -35,6 +36,7 @@ pub mod store;
 pub mod telegram;
 pub mod tools;
 pub mod update;
+mod usage;
 pub mod wiki;
 
 use std::collections::HashMap;

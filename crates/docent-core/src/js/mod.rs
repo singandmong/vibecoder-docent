@@ -11,6 +11,7 @@ mod string;
 mod value;
 
 pub use collate::{locale_compare_ko, locale_compare_root};
+pub use date::local_offset_at;
 pub use date::{
     date_parse, iso_or_epoch, js_round, local_fields, local_offset_min, parse_iso_date,
     to_iso_string,
