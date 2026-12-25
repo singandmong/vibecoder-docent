@@ -246,11 +246,11 @@ fn literal_secret(strong: bool, v: &str) -> bool {
     plain && if strong { v.len() >= 4 } else { v.len() >= 16 && has(|c| c.is_ascii_digit()) && has(|c| c.is_ascii_alphabetic()) }
 }
 
-/// 전사 속 명령의 비밀 플래그. 명령이 JSON 글 안에 있으면 바로 뒤의 따옴표는 값이 아니라 JSON 의 것이라, 값 하나에서 멈춘다.
+/// 전사 속 명령의 비밀 플래그. 명령이 JSON 글 안에 있으면 바로 뒤의 따옴표는 값이 아니라 JSON 의 것이라, 값 하나에서 멈춘다. 닫는 따옴표가 없으면 줄 끝까지 가린다.
 static FLAG_IN_TEXT: LazyLock<Regex> = LazyLock::new(|| {
     re(concat!(
         r"(--(?:password|token|secret|auth-token|client-secret|api-key)(?:=|\s+)|\bmysql(?:dump|admin)?\b[^;&|\n]*?\s-p)",
-        r#"(?:\\"(?:[^"\\]|\\\\\\"|\\[^"])*\\"|"(?:[^"\\]|\\.)*"|'[^']*'|(?:[^\s;&|"'\\]|\\[^\s"'])+)"#
+        r#"(?:\\"(?:[^"\\]|\\\\\\"|\\[^"])*(?:\\")?|"(?:[^"\\]|\\.)*"?|'[^']*'?|(?:[^\s;&|"'\\]|\\[^\s"'])+)"#
     ))
 });
 
@@ -423,6 +423,8 @@ mod tests {
             ("Authorization: Basic dXNlcjpwYXNz", "Authorization: ***"),
             (r#"{"command":"mysql -u root -phunter2","cwd":"/w"}"#, r#"{"command":"mysql -u root -p***","cwd":"/w"}"#),
             ("Authorization: Bearer 7abcdefghij", "Authorization: ***"),
+            (r#"cli --password "C:\secrets\""#, "cli --password ***"),
+            ("cli --password 'unfinished pw", "cli --password ***"),
             (r#"{"command":"cli --password ab\\cd1 run"}"#, r#"{"command":"cli --password *** run"}"#),
             (r#"{"command":"cli --password \"ab\\\"cd\" run"}"#, r#"{"command":"cli --password *** run"}"#),
             (r#"{"command":"cli --token \"abc def\" run"}"#, r#"{"command":"cli --token *** run"}"#),
