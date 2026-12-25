@@ -30,13 +30,27 @@ pub const AUTO_LABEL: [(&str, &str); 4] =
 pub const AUTO_KINDS: [&str; 4] = ["bot", "worker", "orchestration", "probe"];
 /// 구동환경 순서. 많이 쓰는 코딩 에이전트가 먼저, 나머지는 이름순.
 pub const AGENT_ORDER: [&str; 6] = ["omp", "claude", "codex", "antigravity", "gemini", "pi"];
-const AGENT_LABEL: [(&str, &str); 6] = [
+const AGENT_LABEL: [(&str, &str); 20] = [
     ("omp", "OMP"),
     ("claude", "Claude Code"),
     ("codex", "Codex"),
     ("antigravity", "Antigravity"),
     ("gemini", "Gemini"),
     ("pi", "pi"),
+    ("opencode", "OpenCode"),
+    ("goose", "Goose"),
+    ("qwen", "Qwen Code"),
+    ("kimi", "Kimi"),
+    ("copilot", "GitHub Copilot"),
+    ("cursor", "Cursor"),
+    ("cline", "Cline"),
+    ("kiro", "Kiro"),
+    ("vibe", "Mistral Vibe"),
+    ("auggie", "Auggie"),
+    ("kilo", "Kilo Code"),
+    ("amp", "Amp"),
+    ("junie", "Junie"),
+    ("devin", "Devin"),
 ];
 pub const LOCAL_HOST_LABEL: &str = "이 컴퓨터";
 pub const NO_PROJECT_LABEL: &str = "프로젝트 없음";

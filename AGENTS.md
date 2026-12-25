@@ -154,5 +154,6 @@
 - [0159 AI 가 읽는 창구 하나, 사람이 누르는 창구 하나](docs/decisions/0159-one-door-for-agents-one-for-people.md)
 - [0161 원본 기록 보관과 토큰 사용량 표시](docs/decisions/0161-keep-originals-and-show-token-use.md)
 - [0162 비밀값 가림과 알림 카드](docs/decisions/0162-mask-secrets-and-alert-cards.md)
+- [0163 설정의 AI 에이전트 탭, ⓘ 설명, 상표 로고](docs/decisions/0163-settings-agents-tab-info-buttons-and-logos.md)
 - [0146 기본 색 테마 Docent-Purple, Tokyo Night 와 Gruvbox, 배치를 다시 하지 않는 접기, 화면째 내려오는 모바일 헤더](docs/decisions/0146-docent-purple-default-and-transform-only-fold.md)
 - [0145 겹친 드로어, 넓은 겹침 간격, 화면 움직임 끄기, 세션 칸 아래 버튼](docs/decisions/0145-stacked-drawers-wider-steps-and-motion-switch.md)

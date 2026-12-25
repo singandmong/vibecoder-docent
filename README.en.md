@@ -92,7 +92,7 @@ To remove it, use `docent uninstall` (add `--purge` to also delete the records i
 
 ## Connect another agent
 
-The Docent can also list and explain sessions of agents it does not read on its own (ADR 0155). Press **Connect** next to a found tool in **Settings > Connect > My AI tools** (ADR 0156). For a tool not listed there, type its name below the list, press **Copy the request**, and paste it to your AI. It does the connecting (ADR 0159).
+The Docent can also list and explain sessions of agents it does not read on its own (ADR 0155). Press **Connect** next to a found tool in **Settings > AI agents** (ADR 0156). For an agent not listed there, type its name under **Connect another agent**, press **Copy request**, and paste it to your AI. It does the connecting (ADR 0159).
 
 In a terminal, give the command that starts the tool over ACP (the open Agent Client Protocol), or a rule that says which field of its record files is what:
 
@@ -110,7 +110,7 @@ The Docent only reads: it never gives the tool work or calls a model through it.
 
 New versions come from GitHub Releases. From any screen, the server downloads the file, checks its sha256, installs it where the current copy lives, and restarts with the new file (ADR 0072).
 
-- Web and PWA: Settings > Connect > **Updates**: "Check for updates", "Install and restart". When the server is newer than the page, an "Apply new version" button appears at the bottom left (it reloads the page).
+- Web and PWA: Settings > General > **Updates**: "Check for updates", "Install and restart". When the server is newer than the page, an "Apply new version" button appears at the bottom left (it reloads the page).
 - Terminal: `/update` reopens this terminal in the same session on the new version after installing. If the server changed first, use `/restart`.
 - CLI: `docent update` (`docent update --check` only checks).
 - macOS app: **Check for Updates…** in the app menu. The app downloads the archive, checks sha256, signature, and version, quits itself, swaps the bundle, and reopens (ADR 0081).
@@ -159,7 +159,7 @@ On a phone, connect to the Docent on your computer. The phone does not run omp i
 
 ### Phone connection (QR)
 
-1. On the computer, open the Docent and turn on **Settings > Connect > Phone connection**.
+1. On the computer, open the Docent and turn on **Settings > Devices > Phone connection**.
 2. Scan the QR code with the phone's camera. The page that opens pairs with the computer and works right away.
 
 No login, account, Tailscale, or extra app is needed. The computer and the phone each open an outbound connection to a relay server, and the content is encrypted so that only the two devices can read it. Records and learning memory stay on the computer. Paired devices can be disconnected one by one from the same card (ADR 0118).
