@@ -18,6 +18,16 @@ use crate::error::{Error, Result};
 use crate::update::{self, Asset};
 
 pub const BUNDLE_ID: &str = "com.vibecoder.docent";
+/// 릴리스에 서명하는 고정 인증서(ADR 0098)의 요건. 서명이 있는지만 보면 아무나 만든 임시 서명도 통과한다(ADR 0160).
+const APP_SIGNER: &str = "-R=identifier \"com.vibecoder.docent\" and certificate root = H\"63a2806b136867947d6d0a23eb29475e79c5690e\"";
+#[cfg(target_os = "macos")]
+const CLI_SIGNER: &str = "-R=identifier docent and certificate root = H\"63a2806b136867947d6d0a23eb29475e79c5690e\"";
+
+/// 새 `docent` 실행 파일이 릴리스 인증서로 서명됐는지.
+#[cfg(target_os = "macos")]
+pub(crate) fn cli_signed(exe: &Path) -> bool {
+    Command::new("/usr/bin/codesign").args(["--verify", "--strict", CLI_SIGNER]).arg(exe).stdin(Stdio::null()).output().is_ok_and(|out| out.status.success())
+}
 /// DMG 안의 앱 이름.
 pub const BUNDLE_NAME: &str = "Vibecoder Docent.app";
 const DEFAULT_LABEL: &str = "com.vibecoder.docent";
@@ -157,7 +167,7 @@ fn verify(app: &Path, version: &str, tools: &Tools, lang: Lang) -> Result<()> {
     if !app.join("Contents/MacOS/docent").is_file() {
         return Err(refuse(t_with(lang, "server.app_update.no_bundle", &[("bundle", BUNDLE_NAME)])));
     }
-    tools.run("codesign", &[&"--verify", &"--deep", &"--strict", &app]).map_err(|_| refuse(t(lang, "server.app_update.no_signature").into()))?;
+    tools.run("codesign", &[&"--verify", &"--deep", &"--strict", &APP_SIGNER, &app]).map_err(|_| refuse(t(lang, "server.app_update.no_signature").into()))?;
     let plist = app.join("Contents/Info.plist");
     let read = |key: &str| tools.run("plutil", &[&"-extract", &key, &"raw", &"-o", &"-", &plist]).map(|v| v.trim().to_string()).map_err(|_| refuse(t_with(lang, "server.app_update.no_key", &[("key", key)])));
     let id = read("CFBundleIdentifier")?;
@@ -468,7 +478,7 @@ fn steps(plan: &Plan, tools: &Tools, os: &dyn Os, log: &Log) -> std::result::Res
     // 8: 복사, 서명 확인, 격리 속성 제거.
     let copied = tools
         .run("ditto", &[&plan.new_app, &plan.bundle])
-        .and_then(|_| tools.run("codesign", &[&"--verify", &"--deep", &"--strict", &plan.bundle]))
+        .and_then(|_| tools.run("codesign", &[&"--verify", &"--deep", &"--strict", &APP_SIGNER, &plan.bundle]))
         .and_then(|_| tools.run("xattr", &[&"-dr", &"com.apple.quarantine", &plan.bundle]));
     if let Err(why) = copied {
         return restore(why, false);

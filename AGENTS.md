@@ -144,6 +144,7 @@
 - [0150 묻히지 않는 버튼 면, 호버 글자색 하나, 칸 머리 설명](docs/decisions/0150-visible-button-faces-one-hover-ink-and-pane-tips.md)
 - [0151 목록은 고른 카드와 한 몸으로 움직인다](docs/decisions/0151-list-moves-with-picked-card.md)
 - [0152 맥락을 찾아 답하고, 없는 말을 보태지 않고, 사전의 뜻을 지우지 않는다](docs/decisions/0152-context-first-explanations-and-steady-glossary.md)
+- [0160 세션마다 대화 하나, 설명하는 모델에 도구 없음, 사용자의 모델 주소 따르기](docs/decisions/0160-one-talk-per-session-and-no-tools.md)
 - [0153 omp 없이도 설명하고, 생성기를 미리 띄우기](docs/decisions/0153-explain-without-omp.md)
 - [0154 "더 자세히"는 눌렀을 때만 쓴다](docs/decisions/0154-details-on-demand.md)
 - [0155 처음 보는 에이전트도 명령 하나로 연결 (ACP)](docs/decisions/0155-connect-any-agent-over-acp.md), [연결 안내](adapters/acp/README.md)

@@ -1,7 +1,8 @@
-//! 스레드 = 살아 있는 도슨트 대화(`app/conversation.mjs`, ADR 0028). 스레드마다 RPC 대화 하나를 두고,
-//! 전사는 처음 한 번 + 이후 새로 생기거나 바뀐 기록만 보낸다. 닫힌 스레드는 저장된 문답 전문으로 다시 연다.
+//! 살아 있는 도슨트 대화(ADR 0028·0160). 같은 세션의 카드(스레드)들이 대화 하나를 나눠 쓴다.
+//! 전사는 처음 한 번 + 이후 새로 생기거나 바뀐 기록만 보낸다. 이 대화에 없는 스레드의 앞 문답은 저장된 것을 보내 되살린다.
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
@@ -19,8 +20,11 @@ use crate::jv::{string_of, string_or_empty};
 use crate::runner::{Dialog, Explainer, Signal, TurnHooks};
 
 const MAX_LIVE: usize = 4;
-const IDLE: Duration = Duration::from_secs(10 * 60);
+/// 같은 세션을 다시 묻는 간격은 10분 안이 60%, 30분 안이 79% 였다(ADR 0160).
+const IDLE: Duration = Duration::from_secs(30 * 60);
 const REHYDRATE_MAX: usize = 40_000;
+/// 주고받은 글이 이만큼 쌓인 대화는 닫고 새로 연다. 모델의 한도를 넘거나 옛 기록을 계속 다시 읽지 않게 한다.
+const MAX_TALK: usize = 200_000;
 
 pub(crate) fn fit_transcript(text: &str) -> String {
     let trimmed = trim_transcript(text, MAX_CHARS);
@@ -89,18 +93,74 @@ struct ThreadData {
     indexed: Vec<Source>,
     /// 마지막으로 보낸 지도의 바꾼 파일, 실행, 남은 것.
     map_tail: String,
-    /// 코드 맥락을 한 번 시도했다(남는 자리가 0이라 못 넣었어도 참).
-    code_sent: bool,
+    /// 코드 맥락을 한 번 시도한 스레드(남는 자리가 0이라 못 넣었어도 든다)와 마지막으로 보낸 코드 맥락.
+    code_tried: HashSet<String>,
+    code: String,
     /// 이미 보낸 관련 기록과 지난 작업 줄. 같은 줄은 다시 보내지 않는다.
     shared: HashSet<String>,
+    /// 앞 문답이 이 대화에 들어 있는 스레드.
+    threads: HashSet<String>,
+    /// 바로 앞 문답의 스레드.
+    last: Option<String>,
+    /// 주고받은 글자 수.
+    size: usize,
     fresh: bool,
-    running: bool,
+    /// 이 대화를 쓰거나 차례를 기다리는 질문 수.
+    users: usize,
     last_used: Instant,
+}
+
+impl ThreadData {
+    fn new() -> Self {
+        Self {
+            sent_refs: HashSet::new(),
+            sent: String::new(),
+            sources: vec![],
+            indexed: vec![],
+            map_tail: String::new(),
+            code_tried: HashSet::new(),
+            code: String::new(),
+            shared: HashSet::new(),
+            threads: HashSet::new(),
+            last: None,
+            size: 0,
+            fresh: true,
+            users: 0,
+            last_used: Instant::now(),
+        }
+    }
 }
 
 struct Thread<D> {
     conversation: D,
     data: Mutex<ThreadData>,
+    /// 대화 하나는 한 번에 한 질문만 받는다.
+    turn: Arc<tokio::sync::Mutex<()>>,
+    /// 차례를 기다리는 사용자 질문 수. 미리 설명은 이들에게 차례를 넘긴다.
+    manual: AtomicUsize,
+}
+
+impl<D> Thread<D> {
+    async fn take_turn(&self, auto: bool) -> tokio::sync::OwnedMutexGuard<()> {
+        struct Waiting<'a>(&'a AtomicUsize);
+        impl Drop for Waiting<'_> {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, Ordering::SeqCst);
+            }
+        }
+        let _waiting = (!auto).then(|| {
+            self.manual.fetch_add(1, Ordering::SeqCst);
+            Waiting(&self.manual)
+        });
+        loop {
+            let guard = self.turn.clone().lock_owned().await;
+            if !auto || self.manual.load(Ordering::SeqCst) == 0 {
+                return guard;
+            }
+            drop(guard);
+            tokio::task::yield_now().await;
+        }
+    }
 }
 
 struct PoolState<D> {
@@ -143,14 +203,20 @@ pub struct Related {
     pub passages: Vec<String>,
 }
 
+/// 바로 앞 문답이 다른 카드의 것일 때 붙이는 안내.
+const MOVED: &str = "## 카드가 바뀌었다\n\n바로 앞 문답은 다른 카드의 대화다. 사용자는 그 답을 읽지 않았을 수 있다. 이번 답은 이 답만 읽어도 알 수 있게 쓰고, \"앞서 말한\" 처럼 다른 카드의 답을 가리키지 않는다. 이 카드에서 이미 나눈 대화가 있으면 바로 위에 적혀 있다. 짧은 질문은 그 대화와 질문 대상을 가리킨다.";
+
 /// 스레드에 보낼 질문 하나.
 pub struct Question<'a> {
+    /// 대화를 나눠 쓰는 단위(프로필, 세션, 모델, 언어).
     pub key: String,
+    /// 이 질문의 카드. 세션 전체 대화는 "".
+    pub thread: &'a str,
     pub model: &'a JsValue,
     pub prepared: &'a Prepared,
     /// 이 원문으로 렌더한 작업 지도.
     pub map: &'a WorkMap,
-    /// 자동 미리 설명. 코드 맥락을 붙이지 않는다.
+    /// 자동 미리 설명. 코드 맥락을 붙이지 않고, 기다리는 사용자 질문에 차례를 넘긴다.
     pub auto: bool,
     /// 코드 맥락 스위치가 켜져 있을 때만 Some.
     pub code: Option<CodeContext>,
@@ -164,6 +230,8 @@ pub struct Question<'a> {
     pub signal: &'a Signal,
     pub hooks: TurnHooks,
     pub register: &'a (dyn Fn(Option<SteerHandler>) + Send + Sync),
+    /// 차례를 기다리는 사이 온 바로잡기. 질문 끝에 붙인다.
+    pub late: &'a (dyn Fn() -> String + Send + Sync),
 }
 
 impl<E: Explainer> Pool<E> {
@@ -186,7 +254,7 @@ impl<E: Explainer> Pool<E> {
         let now = Instant::now();
         st.threads.retain(|_, thread| {
             let data = thread.data.lock().expect("thread");
-            let keep = thread.conversation.alive() && (data.running || now.duration_since(data.last_used) <= IDLE);
+            let keep = data.users > 0 || (thread.conversation.alive() && now.duration_since(data.last_used) <= IDLE);
             if !keep {
                 thread.conversation.close();
             }
@@ -195,24 +263,26 @@ impl<E: Explainer> Pool<E> {
     }
 
     /// 이 스레드의 대화를 잡는다. 있으면 그것을, 없으면 자리(최대 4)를 얻어 새로 연다. 0.x 는 이벤트 루프 하나라 검사와 삽입이 저절로 한 덩어리다.
-    /// 여기서는 조회, 퇴출, 자리 검사, 생성, 삽입, `running` 표시를 한 잠금 안에서 해서 한도를 넘거나 쓰는 중인 대화를 퇴출하지 않는다.
+    /// 여기서는 조회, 퇴출, 자리 검사, 생성, 삽입, `users` 표시를 한 잠금 안에서 해서 한도를 넘거나 쓰는 중인 대화를 퇴출하지 않는다.
     fn take_thread(&self, key: &str, model: &JsValue, lang: Lang) -> Result<std::result::Result<Arc<Thread<E::Dialog>>, oneshot::Receiver<()>>> {
         let mut st = self.st.lock().expect("pool");
         let mark = |thread: &Arc<Thread<E::Dialog>>| {
             let mut data = thread.data.lock().expect("thread");
-            data.running = true;
+            data.users += 1;
             data.last_used = Instant::now();
         };
-        match st.threads.get(key) {
-            Some(thread) if thread.conversation.alive() => {
+        let full = |thread: &Thread<E::Dialog>| {
+            let data = thread.data.lock().expect("thread");
+            data.users == 0 && data.size > MAX_TALK
+        };
+        if let Some(thread) = st.threads.get(key) {
+            if thread.conversation.alive() && !full(thread) {
                 let thread = thread.clone();
                 mark(&thread);
                 return Ok(Ok(thread));
             }
-            Some(_) => {
-                st.threads.remove(key);
-            }
-            None => {}
+            thread.conversation.close();
+            st.threads.remove(key);
         }
         self.evict_idle(&mut st);
         if st.threads.len() >= MAX_LIVE {
@@ -221,7 +291,7 @@ impl<E: Explainer> Pool<E> {
                 .iter()
                 .filter_map(|(key, thread)| {
                     let data = thread.data.lock().expect("thread");
-                    (!data.running).then(|| (data.last_used, key.clone()))
+                    (data.users == 0).then(|| (data.last_used, key.clone()))
                 })
                 .min();
             let Some((_, idle)) = idle else {
@@ -234,22 +304,31 @@ impl<E: Explainer> Pool<E> {
             }
         }
         let conversation = self.explainer.conversation(&self.systems[lang as usize], model, lang)?;
-        let data = ThreadData { sent_refs: HashSet::new(), sent: String::new(), sources: vec![], indexed: vec![], map_tail: String::new(), code_sent: false, shared: HashSet::new(), fresh: true, running: false, last_used: Instant::now() };
-        let thread = Arc::new(Thread { conversation, data: Mutex::new(data) });
+        let thread = Arc::new(Thread { conversation, data: Mutex::new(ThreadData::new()), turn: Arc::default(), manual: AtomicUsize::new(0) });
         mark(&thread);
         st.threads.insert(key.to_string(), thread.clone());
         Ok(Ok(thread))
     }
 
-    /// 곧 물어볼 스레드의 대화를 미리 띄운다. 질문을 준비하는 동안 생성기가 켜진다. 자리가 없으면 아무것도 하지 않는다.
+    /// 곧 물어볼 대화를 미리 띄운다. 질문을 준비하는 동안 생성기가 켜진다. 자리가 없으면 아무것도 하지 않는다.
     pub fn warm(&self, key: &str, model: &JsValue, lang: Lang) -> Result<()> {
         if let Ok(thread) = self.take_thread(key, model, lang)? {
-            thread.data.lock().expect("thread").running = false;
+            self.leave(&thread);
         }
         Ok(())
     }
 
-    fn release(&self) {
+    /// 다 쓴 대화를 놓고 자리를 기다리던 질문을 깨운다.
+    fn leave(&self, thread: &Thread<E::Dialog>) {
+        {
+            let mut data = thread.data.lock().expect("thread");
+            data.users -= 1;
+            data.last_used = Instant::now();
+        }
+        self.wake();
+    }
+
+    fn wake(&self) {
         let mut st = self.st.lock().expect("pool");
         while let Some(waiter) = st.waiting.pop_front() {
             if waiter.send(()).is_ok() {
@@ -258,28 +337,43 @@ impl<E: Explainer> Pool<E> {
         }
     }
 
-    /// 스레드에 질문 하나. 같은 스레드의 질문은 설명 요청(ask)이 하나씩 보낸다.
+    /// 질문 하나. 같은 대화를 쓰는 질문은 하나씩 보낸다.
     pub async fn ask(&self, mut q: Question<'_>) -> Result<Asked> {
-        let thread = loop {
-            match self.take_thread(&q.key, q.model, q.lang)? {
-                Ok(thread) => break thread,
+        let (thread, _turn) = loop {
+            let thread = match self.take_thread(&q.key, q.model, q.lang)? {
+                Ok(thread) => thread,
                 Err(free) => {
-                    let _ = free.await;
+                    if let Err(e) = q.signal.or_cancel(async { Ok(free.await) }).await {
+                        // 중단과 함께 자리가 났으면 다음 질문이 이어받게 한다.
+                        self.wake();
+                        return Err(e);
+                    }
+                    continue;
+                }
+            };
+            match q.signal.or_cancel(async { Ok(thread.take_turn(q.auto).await) }).await {
+                // 기다리는 사이 앞 질문이 실패해 닫힌 대화면 새로 잡는다.
+                Ok(turn) if self.st.lock().expect("pool").threads.get(&q.key).is_some_and(|now| Arc::ptr_eq(now, &thread)) => break (thread, turn),
+                Ok(_) => self.leave(&thread),
+                Err(e) => {
+                    self.leave(&thread);
+                    return Err(e);
                 }
             }
         };
         // seen: 보낸 것으로 칠 전사 범위(줄이거나 잘라 못 보낸 기록 포함). map: 보낼 지도 구간. tail: 보낸 뒤의 map_tail.
         let (fresh, seen, transcript, map, tail, code_sent) = {
             let data = thread.data.lock().expect("thread");
+            let code_sent = data.code_tried.contains(q.thread);
             if data.fresh {
-                (true, q.prepared.transcript.as_str(), fit_transcript(&q.prepared.transcript), q.map.render(), Some(q.map.tail()), data.code_sent)
+                (true, q.prepared.transcript.as_str(), fit_transcript(&q.prepared.transcript), q.map.render(), Some(q.map.tail()), code_sent)
             } else {
                 let delta = transcript_delta(&q.prepared.transcript, &data.sent_refs);
                 let tail = q.map.tail();
                 let update = !delta.is_empty() && !tail.is_empty() && tail != data.map_tail;
                 // 꼬리는 구간 상한(바꾼 파일, 실행, 남은 것) 합으로 ADR 의 4,000자 안에 든다.
                 let map = if update { format!("{UPDATE_HEADING}\n{tail}") } else { String::new() };
-                (false, delta, fit_transcript(delta), map, update.then_some(tail), data.code_sent)
+                (false, delta, fit_transcript(delta), map, update.then_some(tail), code_sent)
             }
         };
         // 코드 맥락은 남는 자리에서만: 첫 메시지는 MAX_CHARS − 전사(지도는 예산 밖), 후속은 MAX_CHARS − delta − 갱신.
@@ -290,7 +384,8 @@ impl<E: Explainer> Pool<E> {
             }
             None => None,
         };
-        let code_text = code.as_deref().unwrap_or_default();
+        // 다른 카드에서 보낸 코드와 같으면 다시 보내지 않는다.
+        let code_text = code.as_deref().filter(|code| thread.data.lock().expect("thread").code != **code).unwrap_or_default();
         let mut parts = Vec::new();
         if !map.is_empty() {
             parts.push(map.clone());
@@ -305,11 +400,17 @@ impl<E: Explainer> Pool<E> {
                 format!("## 전사 갱신 (앞서 보낸 전사 이후 새로 생기거나 바뀐 기록, 데이터)\n\n{transcript}")
             });
         }
-        if fresh {
-            let earlier = rehydration(q.records);
-            if !earlier.is_empty() {
-                parts.push(earlier);
-            }
+        let (known, moved) = {
+            let data = thread.data.lock().expect("thread");
+            (data.threads.contains(q.thread), !fresh && data.last.as_deref() != Some(q.thread))
+        };
+        // 이 대화에 없는 스레드는 문답 전체를, 다른 카드를 다녀온 스레드는 바로 앞 문답만 다시 보인다.
+        let earlier = if !known { rehydration(q.records) } else if moved { rehydration(&q.records[q.records.len().saturating_sub(1)..]) } else { String::new() };
+        if !earlier.is_empty() {
+            parts.push(earlier);
+        }
+        if moved {
+            parts.push(MOVED.to_string());
         }
         if !fresh && !code_text.is_empty() {
             parts.push(code_text.to_string());
@@ -329,12 +430,19 @@ impl<E: Explainer> Pool<E> {
         // ko 는 언어 줄이 비어 바이트가 그대로다(ADR 0095 2절).
         let language = answer_language_line(q.lang);
         let language = if language.is_empty() { String::new() } else { format!("\n\n{language}") };
-        parts.push(format!("## 이번 질문\n\n{}\n\n질문(데이터): {}{language}", q.instructions, q.question));
-        let steering = thread.clone();
+        // 바로잡기는 이 질문이 도는 동안만 받는다. 늦게 도착한 것이 다음 카드의 답을 끊지 않게 한다.
+        let mine = Arc::new(AtomicBool::new(true));
+        let (steering, open) = (thread.clone(), mine.clone());
         (q.register)(Some(Arc::new(move |message| {
-            steering.conversation.steer(message);
+            if open.load(Ordering::SeqCst) {
+                steering.conversation.steer(message);
+            }
         })));
-        let out = thread.conversation.ask(shorten_refs(&parts.join("\n\n")), q.thinking, q.hooks, q.signal).await;
+        parts.push(format!("## 이번 질문\n\n{}\n\n질문(데이터): {}{}{language}", q.instructions, q.question, (q.late)()));
+        let message = shorten_refs(&parts.join("\n\n"));
+        let asked = utf16_len(&message);
+        let out = thread.conversation.ask(message, q.thinking, q.hooks, q.signal).await;
+        mine.store(false, Ordering::SeqCst);
         let out = match out {
             Ok(raw) => {
                 let mut data = thread.data.lock().expect("thread");
@@ -360,9 +468,15 @@ impl<E: Explainer> Pool<E> {
                     data.map_tail = tail;
                 }
                 data.shared.extend(shared);
-                if code.is_some() {
-                    data.code_sent = true;
+                if let Some(code) = code {
+                    data.code_tried.insert(q.thread.to_string());
+                    if !code.is_empty() {
+                        data.code = code;
+                    }
                 }
+                data.threads.insert(q.thread.to_string());
+                data.last = Some(q.thread.to_string());
+                data.size += asked + utf16_len(&raw);
                 data.fresh = false;
                 let raw = expand_refs(&raw, q.prepared.sources.iter().chain(&data.sources).chain(&data.indexed).map(|s| s.id.as_str()));
                 Ok(Asked { raw, prepared: Prepared::new(data.sent.clone(), data.sources.clone()), indexed: data.indexed.clone() })
@@ -370,17 +484,16 @@ impl<E: Explainer> Pool<E> {
             Err(e) => {
                 // 중단·실패한 대화의 상태는 믿을 수 없으니 다음 질문은 새 대화로 다시 연다.
                 thread.conversation.close();
-                self.st.lock().expect("pool").threads.remove(&q.key);
+                let mut st = self.st.lock().expect("pool");
+                // 그사이 다른 질문이 같은 자리에 새 대화를 열었으면 그것은 두고 간다.
+                if st.threads.get(&q.key).is_some_and(|now| Arc::ptr_eq(now, &thread)) {
+                    st.threads.remove(&q.key);
+                }
                 Err(e)
             }
         };
-        {
-            let mut data = thread.data.lock().expect("thread");
-            data.running = false;
-            data.last_used = Instant::now();
-        }
         (q.register)(None);
-        self.release();
+        self.leave(&thread);
         out
     }
 }
@@ -438,11 +551,15 @@ mod tests {
         ask_with(pool, md, map, key, lang, false, None).await
     }
 
+    fn hooks() -> TurnHooks {
+        TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}), on_usage: Box::new(|_| {}) }
+    }
+
     async fn ask_with(pool: &Pool<Fake>, md: &str, map: &WorkMap, key: &str, lang: Lang, auto: bool, code: Option<CodeContext>) -> Asked {
         let prepared = prepare_evidence(md, "s1").unwrap();
         let (model, signal) = (JsValue::Null, Signal::never());
-        let hooks = TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}) };
-        let question = Question { key: key.into(), model: &model, prepared: &prepared, map, auto, code, related: Related::default(), records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang, signal: &signal, hooks, register: &|_| {} };
+        let hooks = hooks();
+        let question = Question { key: key.into(), thread: "t", model: &model, prepared: &prepared, map, auto, code, related: Related::default(), records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang, signal: &signal, hooks, register: &|_| {}, late: &String::new };
         pool.ask(question).await.unwrap()
     }
 
@@ -506,6 +623,63 @@ mod tests {
         assert!(!fake.last().contains("## 코드 맥락"));
         ask_with(&pool, &format!("{md}{}", turns(13, 14, 10)), &WorkMap::default(), "k", Lang::Ko, false, code_probe(&rooms)).await;
         assert_eq!(*rooms.lock().unwrap(), [0], "다시 시도하지 않는다");
+    }
+
+    /// 카드 여러 개가 대화 하나를 나눠 쓴다. 전사는 한 번만 가고, 카드를 옮기면 그 카드의 앞 문답을 알 수 있다.
+    #[tokio::test]
+    async fn cards_of_one_session_share_the_transcript() {
+        let fake = Fake::default();
+        let pool = Pool::new(Arc::new(fake.clone()), Default::default());
+        let md = format!("# 세션\n\n{}", turns(0, 2, 10));
+        let prepared = prepare_evidence(&md, "s1").unwrap();
+        async fn card(pool: &Pool<Fake>, prepared: &Prepared, thread: &str, records: &[&JsValue]) {
+            let question = Question { key: "k".into(), thread, model: &JsValue::Null, prepared, map: &WorkMap::default(), auto: false, code: None, related: Related::default(), records, instructions: String::new(), question: "q".into(), thinking: "low", lang: Lang::Ko, signal: &Signal::never(), hooks: hooks(), register: &|_| {}, late: &|| "\n(바로잡기) 늦은 보정".into() };
+            pool.ask(question).await.unwrap();
+        }
+        let row = |q: &str| JsValue::object([("question", JsValue::str(q)), ("answer", JsValue::object([("raw", JsValue::str("답"))]))]);
+        let (first, second) = (row("가 질문 1"), row("가 질문 2"));
+        let records = [&first, &second];
+        card(&pool, &prepared, "가", &[]).await;
+        assert!(fake.last().ends_with("질문(데이터): q\n(바로잡기) 늦은 보정"), "차례를 기다리는 사이 온 바로잡기도 간다");
+        assert!(fake.last().contains("A001") && !fake.last().contains("카드가 바뀌었다"));
+        card(&pool, &prepared, "나", &[]).await;
+        assert!(!fake.last().contains("A001") && fake.last().contains("카드가 바뀌었다"), "{}", fake.last());
+        // 돌아온 카드는 바로 앞 문답만, 이 대화에 없던 카드는 문답 전체를 받는다.
+        card(&pool, &prepared, "가", &records).await;
+        assert!(fake.last().contains("가 질문 2") && !fake.last().contains("가 질문 1"), "{}", fake.last());
+        card(&pool, &prepared, "가", &records).await;
+        assert!(!fake.last().contains("가 질문") && !fake.last().contains("카드가 바뀌었다"), "{}", fake.last());
+        card(&pool, &prepared, "다", &records).await;
+        assert!(fake.last().contains("가 질문 1") && fake.last().contains("가 질문 2"));
+        assert_eq!(fake.systems.lock().unwrap().len(), 1, "대화는 하나다");
+        // 너무 길어진 대화는 새로 연다.
+        pool.st.lock().unwrap().threads["k"].data.lock().unwrap().size = MAX_TALK + 1;
+        card(&pool, &prepared, "가", &records).await;
+        assert!(fake.last().contains("A001") && fake.last().contains("가 질문 1"));
+        assert_eq!(fake.systems.lock().unwrap().len(), 2);
+    }
+
+    /// 미리 설명은 기다리는 사용자 질문에 차례를 넘긴다.
+    #[tokio::test]
+    async fn a_waiting_user_question_goes_before_auto_explanations() {
+        let thread = Arc::new(Thread { conversation: (), data: Mutex::new(ThreadData::new()), turn: Arc::default(), manual: AtomicUsize::new(0) });
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let busy = thread.take_turn(true).await;
+        let wait = |auto: bool| {
+            let (thread, order) = (thread.clone(), order.clone());
+            tokio::spawn(async move {
+                let _turn = thread.take_turn(auto).await;
+                order.lock().unwrap().push(auto);
+            })
+        };
+        let auto = wait(true);
+        tokio::task::yield_now().await;
+        let manual = wait(false);
+        tokio::task::yield_now().await;
+        drop(busy);
+        auto.await.unwrap();
+        manual.await.unwrap();
+        assert_eq!(*order.lock().unwrap(), [false, true]);
     }
 
     /// 같은 카드에서 언어를 바꾸면 풀 키가 달라 새 대화가 그 언어의 시스템 프롬프트로 열리고, 질문 끝에 언어 줄이 붙는다. ko 는 언어 줄이 없다.
@@ -599,9 +773,9 @@ mod tests {
         let (model, signal, map) = (JsValue::Null, Signal::never(), WorkMap::default());
         let line = format!("- 12-01 09:00, AI, 이 세션: \"A001 앞부분\" [ref:{early}]");
         let ask = |passages: Vec<String>| {
-            let hooks = TurnHooks { on_delta: Box::new(|_| {}), on_restart: Box::new(|| {}) };
+            let hooks = hooks();
             let related = Related { past: vec!["- 12-01 09:00, \"옛 작업\": \"끝냈어요\"".into()], passages };
-            pool.ask(Question { key: "k".into(), model: &model, prepared: &prepared, map: &map, auto: false, code: None, related, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang: Lang::Ko, signal: &signal, hooks, register: &|_| {} })
+            pool.ask(Question { key: "k".into(), thread: "t", model: &model, prepared: &prepared, map: &map, auto: false, code: None, related, records: &[], instructions: String::new(), question: "q".into(), thinking: "low", lang: Lang::Ko, signal: &signal, hooks, register: &|_| {}, late: &String::new })
         };
         // 모델은 짧은 표식을 받고 짧은 표식으로 답한다. 받은 답에서는 원래 id 로 돌아온다.
         *fake.reply.lock().unwrap() = shorten_refs(&format!("설명\n근거: [ref:{early}]"));

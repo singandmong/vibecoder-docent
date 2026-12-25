@@ -227,8 +227,8 @@ impl Conn {
     async fn open(command: &[String]) -> std::result::Result<Conn, Fail> {
         let mut cmd = tokio::process::Command::new(&command[0]);
         cmd.args(&command[1..]).env("PATH", tools::path_with(Path::new(&command[0])));
-        // 도슨트의 비밀값은 넘기지 않는다. 작업 폴더가 홈이면 폴더 권한을 묻는 도구가 있어 임시 폴더에서 띄운다.
-        cmd.env_remove("DOCENT_TELEGRAM_TOKEN").env_remove("TYPESAFE_API_KEY").env("NO_COLOR", "1").current_dir(std::env::temp_dir());
+        // 도슨트의 비밀값은 넘기지 않는다. 작업 폴더가 홈이면 폴더 권한을 묻는 도구가 있어 우리만 쓰는 임시 폴더에서 띄운다.
+        cmd.env_remove("DOCENT_TELEGRAM_TOKEN").env_remove("TYPESAFE_API_KEY").env("NO_COLOR", "1").current_dir(tools::work_dir());
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
         // npx 같은 껍데기가 띄운 자식까지 한 묶음으로 끝낸다.
         #[cfg(unix)]

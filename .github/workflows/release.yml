@@ -1,13 +1,14 @@
 name: Release
 
-# v* 태그 → 초안 릴리스를 만들고 모든 자산과 SHA256SUMS 를 올린 뒤 공개한다 (ADR 0089 6절).
+# v* 태그 → 모든 자산을 만든 뒤 초안 릴리스에 SHA256SUMS 와 함께 올리고 공개한다 (ADR 0089 6절).
+# 릴리스를 쓸 수 있는 권한은 publish 작업에만 있다. 외부 코드를 돌리는 작업은 읽기만 한다. 외부 액션과 도구는 커밋과 해시로 고정한다 (ADR 0160).
 # 버전에 `-` 가 있으면(1.0.0-rc.1) 시험판(prerelease)이다.
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -15,20 +16,20 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  GH_REPO: ${{ github.repository }}
   RELEASE_TAG: ${{ github.ref_name }}
 
 jobs:
   prepare:
-    name: draft release
+    name: check version and assets
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       version: ${{ steps.check.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
@@ -58,23 +59,26 @@ jobs:
           writeFileSync('release-notes.md', `${lines.slice(start, next < 0 ? undefined : next).join('\n').trim()}\n`);
           appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
           NODE
-      - name: Create draft release and upload install scripts
+      - name: Stamp install scripts
         env:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
-          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            flags=()
-            case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
-            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --notes-file release-notes.md "${flags[@]}"
-          fi
-          [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true ] || { echo "::error::$RELEASE_TAG is already published"; exit 1; }
           # 설치 스크립트는 자기 버전을 안에 적어 둔다 (ADR 0089 4절).
           mkdir out
           sed "s|^DEFAULT_VERSION=\"\"\$|DEFAULT_VERSION=\"$VERSION\"|" install.sh > out/install.sh
           sed "s|^  \\\$DefaultVersion = ''\$|  \$DefaultVersion = '$VERSION'|" install.ps1 > out/install.ps1
           grep -qx "DEFAULT_VERSION=\"$VERSION\"" out/install.sh
           grep -qx "  \$DefaultVersion = '$VERSION'" out/install.ps1
-          gh release upload "$RELEASE_TAG" out/install.sh out/install.ps1 --clobber
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: asset-install
+          path: out/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
 
   build:
     name: docent / ${{ matrix.target }}
@@ -94,20 +98,26 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       TARGET: ${{ matrix.target }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ matrix.target }}
       # musl 대상은 C 컴파일러(번들 SQLite)와 링커가 필요하다. zig 가 둘 다 맡는다(저장소 의존성 아님).
       - if: matrix.zig
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - if: matrix.zig
-        run: pip install ziglang cargo-zigbuild
+        run: |
+          printf '%s\n' \
+            'ziglang==0.17.1 --hash=sha256:ea6cc5d87b033cf0aedfbc8f9549a908cae6c50ac31f1698188fa48a74524b54' \
+            'cargo-zigbuild==0.25.1 --hash=sha256:629980ec64a07528b21e0493efe88780fe7faec40a473e25fcbfcff65261b76d' > zig.txt
+          pip install --require-hashes --only-binary :all: --no-deps -r zig.txt
       - if: ${{ !matrix.zig }}
         run: cargo build --release --locked -p docent --target "$TARGET"
         shell: bash
@@ -125,21 +135,24 @@ jobs:
         run: |
           exe="target/$TARGET/release/docent"
           codesign --force --sign "$DOCENT_CODESIGN_IDENTITY" --keychain "$DOCENT_CODESIGN_KEYCHAIN" --identifier docent "$exe"
-          codesign --verify --strict "$exe"
-          grep -q 'certificate' <<< "$(codesign -d -r- "$exe")"
-      - name: Package and upload (tar.gz)
+          # 업데이트가 요구하는 것과 같은 요건(app_update.rs 의 CLI_SIGNER)으로 확인한다. 인증서가 바뀌면 여기서 멈춘다.
+          codesign --verify --strict -R='identifier docent and certificate root = H"63a2806b136867947d6d0a23eb29475e79c5690e"' "$exe"
+      - name: Package (tar.gz)
         if: runner.os != 'Windows'
         run: |
-          asset="docent-$VERSION-$TARGET.tar.gz"
-          tar -C "target/$TARGET/release" -czf "$asset" docent
-          gh release upload "$RELEASE_TAG" "$asset" --clobber
-      - name: Package and upload (zip)
+          mkdir out
+          tar -C "target/$TARGET/release" -czf "out/docent-$VERSION-$TARGET.tar.gz" docent
+      - name: Package (zip)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $asset = "docent-$env:VERSION-$env:TARGET.zip"
-          Compress-Archive -LiteralPath "target\$env:TARGET\release\docent.exe" -DestinationPath $asset
-          gh release upload "$env:RELEASE_TAG" $asset --clobber
+          New-Item -ItemType Directory out | Out-Null
+          Compress-Archive -LiteralPath "target\$env:TARGET\release\docent.exe" -DestinationPath "out\docent-$env:VERSION-$env:TARGET.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: asset-${{ matrix.target }}
+          path: out/
+          if-no-files-found: error
 
   macos-dmg:
     name: macOS universal DMG
@@ -147,14 +160,16 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: macos-dmg
       - name: Import code signing certificate
@@ -164,28 +179,37 @@ jobs:
         run: sh scripts/ci-macos-codesign.sh
       - name: Build signed universal app and DMG
         run: node scripts/build-macos.mjs --tag "$RELEASE_TAG"
-      - name: Upload DMG
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          dmg="dist/Vibecoder-Docent-$VERSION-macos-universal.dmg"
-          test -f "$dmg"
-          gh release upload "$RELEASE_TAG" "$dmg" --clobber
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: asset-dmg
+          path: dist/Vibecoder-Docent-${{ needs.prepare.outputs.version }}-macos-universal.dmg
+          if-no-files-found: error
 
   publish:
     name: SHA256SUMS and publish
     needs: [prepare, build, macos-dmg]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 저장소 코드도 외부 도구도 돌리지 않는 이 작업만 릴리스를 쓴다.
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Download every asset
-        run: gh release download "$RELEASE_TAG" --dir assets --clobber
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: asset-*
+          path: assets
+          merge-multiple: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-notes
       - name: Check asset set and write SHA256SUMS
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           cd assets
-          rm -f SHA256SUMS
           expected=(
             "Vibecoder-Docent-$VERSION-macos-universal.dmg"
             "docent-$VERSION-aarch64-apple-darwin.tar.gz"
@@ -199,9 +223,19 @@ jobs:
           [ "$(printf '%s\n' "${expected[@]}" | sort)" = "$(printf '%s\n' * | sort)" ] || { echo "::error::unexpected asset set"; printf '%s\n' *; exit 1; }
           sha256sum "${expected[@]}" > SHA256SUMS
           cat SHA256SUMS
-      - name: Upload SHA256SUMS and publish
+      - name: Create draft, upload every asset, publish
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          gh release upload "$RELEASE_TAG" assets/SHA256SUMS --clobber
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            flags=()
+            case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --notes-file release-notes.md "${flags[@]}"
+          fi
+          [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true ] || { echo "::error::$RELEASE_TAG is already published"; exit 1; }
+          gh release upload "$RELEASE_TAG" assets/* --clobber
+          # 앞서 실패한 실행이 초안에 남긴 다른 파일을 공개하지 않는다.
+          [ "$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | sort)" = "$(cd assets && printf '%s\n' * | sort)" ] || { echo "::error::the draft has unexpected assets"; exit 1; }
           gh release edit "$RELEASE_TAG" --draft=false
 
   # 휴대폰 화면(Cloudflare Pages)은 GitHub 릴리스와 따로 산다. 정식판이 나오면 같은 커밋으로 올려 휴대폰의 '모바일 웹앱 업데이트'가 새 버전을 찾게 한다.
@@ -213,8 +247,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
@@ -224,6 +260,8 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: '[ "$(node -p "require(\"./dist-pages/version.json\").version")" = "$VERSION" ] || { echo "::error::dist-pages/version.json is not $VERSION"; exit 1; }'
+      # 배포 도구는 잠금 파일의 버전과 해시로 깐다. 설치에는 토큰을 주지 않는다.
+      - run: npm ci --ignore-scripts --prefix .github/wrangler
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -231,7 +269,7 @@ jobs:
           WRANGLER_HIDE_BANNER: "true"
         run: |
           [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID repository secrets are missing"; exit 1; }
-          npx --yes wrangler@4.175.0 pages deploy dist-pages --project-name vibecoder-docent --branch main --commit-hash "$GITHUB_SHA" --commit-message "$RELEASE_TAG"
+          .github/wrangler/node_modules/.bin/wrangler pages deploy dist-pages --project-name vibecoder-docent --branch main --commit-hash "$GITHUB_SHA" --commit-message "$RELEASE_TAG"
       - name: Verify live version
         env:
           VERSION: ${{ needs.prepare.outputs.version }}

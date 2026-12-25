@@ -136,16 +136,29 @@ pub fn query_get(query: &str, name: &str) -> Option<String> {
 
 const LOOPBACK_HOSTS: [&str; 4] = ["127.0.0.1", "localhost", "::1", "[::1]"];
 
-/// 사설·테일넷 주소인가. 공인 이름으로 온 재바인딩 요청을 막는 데 쓴다.
-// 0.x 와 같게 `fc`, `fd` 로 시작하는 이름도 사설 IPv6 로 본다(`fcbook.example` 도 통과). 0.x 에 먼저 고친 뒤 여기서 고친다.
+/// 사설·테일넷 주소인가. 공인 이름으로 온 재바인딩 요청을 막는 데 쓴다. 글자가 비슷한 이름(`fcbook.example`)이 아니라 주소일 때만 참이다.
 fn private_address(value: &str) -> bool {
     let parts: Vec<&str> = value.split('.').collect();
     if parts.len() == 4 && parts.iter().all(|p| (1..=3).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit())) {
         let (a, b): (u32, u32) = (parts[0].parse().unwrap_or(0), parts[1].parse().unwrap_or(0));
         return a == 10 || a == 127 || (a == 172 && (16..=31).contains(&b)) || (a == 192 && b == 168) || (a == 100 && (64..=127).contains(&b)) || (a == 169 && b == 254);
     }
-    let lower = value.to_lowercase();
-    lower == "::1" || lower.starts_with("fc") || lower.starts_with("fd") || lower.starts_with("fe80:")
+    value.split('%').next().unwrap_or("").parse::<Ipv6Addr>().is_ok_and(|a| a == Ipv6Addr::LOCALHOST || a.segments()[0] & 0xfe00 == 0xfc00 || a.segments()[0] & 0xffc0 == 0xfe80)
+}
+
+/// 이 컴퓨터의 mDNS 이름(`<호스트 이름>.local`).
+fn is_own_local_name(name: &str) -> bool {
+    #[cfg(unix)]
+    let host = {
+        let mut buf = [0u8; 256];
+        // SAFETY: 버퍼와 그 길이를 넘긴다. 마지막 바이트는 0 으로 남긴다.
+        unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len() - 1) };
+        String::from_utf8_lossy(buf.split(|b| *b == 0).next().unwrap_or_default()).to_lowercase()
+    };
+    #[cfg(not(unix))]
+    let host = std::env::var("COMPUTERNAME").unwrap_or_default().to_lowercase();
+    let short = host.split('.').next().unwrap_or("");
+    !short.is_empty() && name.strip_suffix(".local") == Some(short)
 }
 
 /// `:포트` 한 겹을 뗀다(`/:\d+$/`).
@@ -156,14 +169,15 @@ fn strip_port(text: &str) -> &str {
     }
 }
 
-/// DNS 재바인딩 방어 (ADR 0075). 요청의 Host 가 이 컴퓨터의 주소나 우리가 아는 이름일 때만 받는다.
-pub fn known_host(value: Option<&str>, host: &str, config_host: Option<&str>) -> bool {
+/// DNS 재바인딩 방어 (ADR 0075). 요청의 Host 가 이 컴퓨터의 주소나 우리가 아는 이름일 때만 받는다. `loopback` 은 이 컴퓨터 안에서 온 연결인지다.
+pub fn known_host(value: Option<&str>, host: &str, config_host: Option<&str>, loopback: bool) -> bool {
     let lowered = trim(value.unwrap_or("")).to_lowercase();
     if lowered.is_empty() {
         return false;
     }
     let bare = match lowered.strip_prefix('[') {
         Some(rest) => rest.find(']').map_or(rest, |end| &rest[..end]),
+        None if lowered.parse::<Ipv6Addr>().is_ok() => &lowered,
         None => strip_port(&lowered),
     };
     if LOOPBACK_HOSTS.contains(&bare) {
@@ -173,7 +187,8 @@ pub fn known_host(value: Option<&str>, host: &str, config_host: Option<&str>) ->
         return true;
     }
     // 테일스케일 이름(ts.net), 같은 사설망의 mDNS 이름(.local)은 우리가 아는 이름이다.
-    bare.ends_with(".ts.net") || bare.ends_with(".local") || private_address(bare)
+    // 같은 망의 누군가가 `x.local` 을 127.0.0.1 로 돌릴 수 있으므로, 이 컴퓨터 안에서 온 연결이면 자기 이름만 받는다.
+    bare.ends_with(".ts.net") || (bare.ends_with(".local") && (!loopback || is_own_local_name(bare))) || private_address(bare)
 }
 
 /// `new URL(origin).hostname`. 읽지 못하면 None. IPv6 는 대괄호를 붙인 채다.
@@ -278,17 +293,20 @@ mod tests {
 
     #[test]
     fn known_hosts_match_the_guard_table() {
-        let ok = |h: &str| known_host(Some(h), "127.0.0.1", None);
+        let ok = |h: &str| known_host(Some(h), "127.0.0.1", None, false);
         for host in ["127.0.0.1:4747", "localhost", "[::1]:4747", "[::1]", "100.101.102.103:4747", "192.168.0.9:4747", "10.0.0.5", "mac-mini.tail79fba7.ts.net", "mini.local", "172.20.1.1", "FD00::1", "fe80::1"] {
             assert!(ok(host), "{host}");
         }
         for host in ["evil.example", "attacker.test:4747", "example.com", "172.32.0.1", "100.128.0.1", "8.8.8.8", ""] {
             assert!(!ok(host), "{host}");
         }
-        assert!(!known_host(None, "127.0.0.1", None));
-        assert!(known_host(Some("box.example:1"), "0.0.0.0", Some("Box.Example")));
-        // 0.x 와 같다: fc/fd 로 시작하는 공인 이름도 사설 주소로 읽는다.
-        assert!(ok("fcbook.example"));
+        assert!(!known_host(None, "127.0.0.1", None, true));
+        assert!(known_host(Some("box.example:1"), "0.0.0.0", Some("Box.Example"), true));
+        // 사설 IPv6 처럼 시작하는 공인 이름은 주소가 아니다.
+        for host in ["fcbook.example", "fdnews.example:4747", "fe80.example", "fd", "[2606:4700::1]:4747"] {
+            assert!(!ok(host), "{host}");
+        }
+        assert!(!known_host(Some("evil.local:4747"), "127.0.0.1", None, true), "이 컴퓨터로 돌린 남의 .local 이름");
     }
 
     #[test]

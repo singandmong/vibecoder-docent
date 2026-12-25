@@ -84,7 +84,7 @@ async fn probe(server: Option<u16>) -> Probe {
         // 서버가 꺼져 있거나 이 길을 모르는 예전 서버다.
         None => {
             async {
-                let tmp = tempfile::Builder::new().prefix("docent-doctor-").tempdir().map_err(|e| e.to_string())?;
+                let tmp = tools::private_dir().map_err(|e| e.to_string())?;
                 tools::enable(tmp.path());
                 let runner = Runner::new(tmp.path(), Duration::from_secs(90)).map_err(|e| e.to_string())?;
                 let answer = acp::probe(&runner, lang()).await;

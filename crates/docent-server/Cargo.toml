@@ -20,8 +20,9 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 rust-embed = { version = "8", features = ["debug-embed", "include-exclude"] }
 sha2 = "0.11.3"
 tar = { version = "0.4", default-features = false }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 tempfile = "3"
+toml = { version = "1.2.3", default-features = false, features = ["std", "parse", "serde", "display"] }
 tower = { version = "0.5", default-features = false }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 uuid = { version = "1", features = ["v4"] }

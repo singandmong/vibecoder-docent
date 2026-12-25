@@ -397,7 +397,7 @@ pub fn summary_rows(path: &Path) -> Vec<SummaryRow> {
     let read = || -> rusqlite::Result<Vec<SummaryRow>> {
         let db = open(path)?;
         let mut stmt = db.prepare("SELECT * FROM conversation_summaries")?;
-        let names: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
+        let names: Vec<String> = stmt.column_names().map(str::to_string).collect();
         let mut rows = stmt.query([])?;
         let mut out = Vec::new();
         while let Some(row) = rows.next()? {
