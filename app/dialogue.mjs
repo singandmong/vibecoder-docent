@@ -18,6 +18,7 @@ export const EVENT_REQUEST = {
 	question: "AI가 나에게 무엇을 물어보는지 쉬운 말로 설명해줘. 선택지가 있다면 뜻과 선택에 따른 차이, 내가 결정할 점을 알려줘.",
 	result: "이 작업 결과가 무엇을 바꿨고 나에게 어떤 의미인지 쉽게 설명해줘. 실제로 끝난 것과 아직 안 된 것을 구분해줘.",
 	plan: "AI가 앞으로 무엇을 왜 하려는지, 어떤 순서이고 내가 확인할 점은 무엇인지 쉽게 설명해줘.",
+	alert: "AI가 쓴 이 명령이나 연 파일이 무엇이고 왜 그랬는지 쉽게 설명해줘. 무엇이 없어졌거나 드러났을 수 있는지, 내가 확인할 점을 알려줘.",
 };
 const EVENT_DISPLAY = "쉽게 설명해줘";
 const DISPLAY = new Map([...Object.values(EVENT_REQUEST).map((request) => [request, EVENT_DISPLAY]), ...FOLLOWUP_ACTIONS.map((action) => [action.prompt, action.name])]);

@@ -308,7 +308,7 @@ impl Bot {
         if !shared.alive.load(Ordering::SeqCst) || self.stopped() {
             return;
         }
-        let is_card = is_str(event.get("kind"), "question") || is_str(event.get("kind"), "assistant");
+        let is_card = is_str(event.get("kind"), "question") || is_str(event.get("kind"), "assistant") || is_str(event.get("kind"), "alert");
         let thread = event.get("thread").as_str().map(|t| t.to_utf8_lossy()).filter(|t| !t.is_empty());
         let has_text = event.get("focus").get("text").as_str().is_some_and(|t| !t.trim().is_empty());
         let (true, true, true, Some(thread)) = (is_card, event.get("sub").truthy(), has_text, thread) else { return };

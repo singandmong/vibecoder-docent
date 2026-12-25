@@ -1,6 +1,7 @@
 //! 호스트 어댑터(S2): omp, pi, claude, codex, gemini 세션 파일 → 전사 markdown, 목록 메타, 사건 카드 후보.
 //! 0.x 의 `scripts/transcript-*.mjs` 와 바이트 단위로 같은 결과를 낸다. 글을 만지는 곳은 `docent_core::js` 만 쓴다.
 pub mod acp;
+pub mod alerts;
 pub mod antigravity;
 pub mod claude;
 pub mod codex;
@@ -9,6 +10,7 @@ pub mod gemini;
 pub mod jsonl;
 pub mod omp;
 pub mod paths;
+pub mod redact;
 pub mod source;
 pub mod val;
 pub mod work_facts;

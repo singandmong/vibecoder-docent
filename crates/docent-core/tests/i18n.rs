@@ -318,7 +318,7 @@ console.log(JSON.stringify(out));
 
     let rust_actions: Vec<Option<String>> = questions.iter().map(|q| action_of(&JsValue::str(q)).map(str::to_string)).collect();
     assert_eq!(strings(js.get("actions")), rust_actions);
-    assert_eq!(strings(js.get("dialogue")), vec![Some("explain".to_string()); 3], "dialogue.mjs EVENT_REQUEST");
+    assert_eq!(strings(js.get("dialogue")), vec![Some("explain".to_string()); 4], "dialogue.mjs EVENT_REQUEST");
     for (i, lang) in Lang::ALL.into_iter().enumerate() {
         let rust_labels: Vec<Option<String>> = parse(entries).unwrap().as_array().unwrap().iter().map(|e| Some(source_label_in(e, lang))).collect();
         let rust_meta: Vec<Option<String>> = parse(records).unwrap().as_array().unwrap().iter().map(|r| Some(answer_meta_in(r, lang))).collect();

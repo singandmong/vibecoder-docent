@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use docent_core::conversations::{FOLLOWUP_ACTIONS, explain_style};
 use docent_core::i18n::{Lang, t, t_with};
-use docent_core::dialogue::EVENT_REQUEST;
+use docent_core::dialogue::event_request;
 use docent_core::js::{JsObject, JsValue, date_parse, trim};
 use docent_core::telegram_format::{MAX_DEFAULT, source_text};
 use tokio::sync::Mutex as AsyncMutex;
@@ -601,15 +601,11 @@ impl Bot {
         let reply_to = safe_int(query.get("message").get("message_id"));
         let session_id = string_or_empty(button.get("sessionId"));
         let thread = string_or_empty(button.get("thread"));
-        let event_request = || EVENT_REQUEST[match button.get("sub").as_str().map(|v| v.to_utf8_lossy()).as_deref() {
-            Some("result") => 1,
-            Some("plan") => 2,
-            _ => 0,
-        }];
+        let request = event_request(button.get("sub"));
         match kind {
             's' => self.pick(&button).await,
             'e' => self.explain_easy(&button, reply_to).await,
-            'x' => self.ask_about(&session_id, &thread, event_request(), Some("EASY".to_string()), Some("context".to_string()), reply_to).await,
+            'x' => self.ask_about(&session_id, &thread, request, Some("EASY".to_string()), Some("context".to_string()), reply_to).await,
             'v' => self.show_sessions().await,
             'f' => {
                 let action = safe_int(button.get("action")).and_then(|i| usize::try_from(i).ok()).and_then(|i| FOLLOWUP_ACTIONS.get(i));

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use docent_core::i18n::Lang;
 use docent_core::js::parse;
-use docent_server::app_update::{self, BUNDLE_NAME, Os, Plan, Prepared, Row, Service, Tools, Watch, app_pids, bundle_of, launch, owns_definition, prepare, replace, spawn_detached, target_ok, trash_check};
+use docent_server::app_update::{BUNDLE_NAME, Os, Plan, Prepared, Row, Service, Tools, Watch, app_pids, bundle_of, launch, owns_definition, prepare, replace, spawn_detached, target_ok, trash_check};
 use docent_server::update::{app_asset_name, parse_release};
 use sha2::{Digest, Sha256};
 
