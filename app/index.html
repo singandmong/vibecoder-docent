@@ -745,9 +745,8 @@
   /* 둘러보기의 다음 버튼은 이미 강조색이라 호버는 한 단계 진한 강조색(대비는 --on-accent 그대로, check:palette 가 잰다). */
   #tourNext { background:var(--accent); color:var(--on-accent) }
   @media (hover:hover) { #tourNext:hover { background:var(--accent-strong) !important } }
-  /* 내 AI 연결 묶음(ADR 0159): 설정 연결 탭과 첫 안내가 같은 요소를 옮겨 쓴다. */
-  #aiBox { display:flex; flex-direction:column; gap:6px; min-width:0 } #welcome .lead { margin:0 0 14px; line-height:1.6 }
-  #aiBox .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit } #aiBox .set-part .peer-row { padding:0 }
+  /* AI 에이전트 묶음(ADR 0159, 0163): 설정 AI 에이전트 탭과 첫 안내가 같은 요소를 옮겨 쓴다. */
+  #aiBox { display:flex; flex-direction:column; gap:18px; min-width:0 } #aiBox .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit } #welcome .lead { margin:0 0 14px; line-height:1.6 }
   .side-empty + .control { display:block; margin:0 auto }
   /* 스크롤바가 자리를 차지하면(고전형, --sbw) 그만큼 오른쪽 여백에서 빼 카드가 창 가운데에 선다. */
   .settings-cards { display:flex; flex-direction:column; gap:18px; padding:16px max(0px, calc(20px - var(--sbw, 0px))) 24px 20px }
@@ -784,8 +783,19 @@
   /* iOS / Android Inset Grouped List 블록 */
   .set-sec { display:flex; flex-direction:column; gap:6px; min-width:0 }
   .set-sec[hidden] { display:none }
-  .set-sec-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:0 6px; font-size:var(--fs-label); font-weight:600; line-height:1.35; color:var(--mute) }
+  .set-sec-head { display:flex; align-items:center; gap:8px; margin:0; padding:0 6px; font-size:var(--fs-label); font-weight:600; line-height:1.35; color:var(--mute) }
   .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit; color:inherit }
+  .set-sec-head > .control { margin-left:auto }
+  /* 섹션 설명(ADR 0163): 제목 옆 ⓘ 를 누르면 뜨는 작은 창. 누르는 자리는 28px 이고 음수 여백으로 제목 줄 높이를 늘리지 않는다. popover 를 모르는 브라우저에서는 글이 그대로 보인다. */
+  .info-btn { flex:none; display:grid; place-items:center; width:28px; height:28px; margin:-6px 0 -6px -6px; padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer }
+  .info-btn svg { width:15px; height:15px; display:block }
+  .info-btn:has(+ .set-info:popover-open) { color:var(--ink) }
+  /* ⓘ 가 든 줄은 줄 전체를 label 로 감쌀 수 없어(설명 글을 눌러도 켜진다) 라벨의 누르는 자리를 줄 전체로 넓힌다. 설명이 떠 있을 때는 넓히지 않아, 줄을 눌러 설명을 닫아도 설정이 바뀌지 않는다. */
+  .set-lead > label:has(+ .info-btn + .set-info:not(:popover-open))::before { content:""; position:absolute; inset:0; cursor:pointer } .set-lead > .info-btn { position:relative; z-index:1 }
+  .info-head { display:flex; align-items:center; gap:8px }
+  .set-info p { margin:0; white-space:pre-line; overflow-wrap:anywhere } .set-info p + p { margin-top:8px }
+  .set-info:not(:popover-open) { display:none }
+  .set-info:popover-open { position:fixed; inset:auto; box-sizing:border-box; width:max-content; max-width:min(340px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; margin:0; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--pop-face); color:var(--ink); box-shadow:0 12px 36px rgb(0 0 0 / .28); font-size:var(--fs-sub, 13px); font-weight:400; line-height:1.6 }
   .set-sec-foot { margin:0; padding:2px 6px 0; font-size:var(--fs-sub); line-height:1.55; color:var(--mute) }
   .set-sec-foot:empty, :is(#settings, #aiBox) .notice:empty { display:none }
   :is(#settings, #aiBox) .set-card { border:1px solid transparent; border-radius:14px; padding:0; background:var(--panel); box-shadow:var(--shadow-xs); overflow:hidden }
@@ -828,11 +838,11 @@
   /* 색 테마 견본: 고른 테마의 브랜드 노랑, 옅은 대비색(--tint), 진한 대비색(질문 칩 글자 --cq-ink) 세 점(ADR 0144). 글자 없는 장식이라 보조 기술에는 숨긴다. */
   .palette-swatch { flex:none; display:inline-flex; gap:4px } .palette-swatch i { width:12px; height:12px; border-radius:50% }
   .palette-swatch i:nth-child(1) { background:var(--accent) } .palette-swatch i:nth-child(2) { background:var(--tint) } .palette-swatch i:nth-child(3) { background:var(--cq-ink) }
-  /* 설정 연결 탭: 다른 컴퓨터 연결 */
+  /* 설정 기기 연결 탭: 다른 컴퓨터 연결 */
   .peer-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px }
   .peer-list:empty { display:none }
   .peer-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:var(--bg) }
-  /* 설정 연결 탭의 목록은 한 대씩 가로선으로 나눈다. 다른 컴퓨터 연결은 목록, 찾은 컴퓨터, 입력칸 사이에도 같은 선을 둔다. */
+  /* 설정 기기 연결 탭의 목록은 한 대씩 가로선으로 나눈다. 다른 컴퓨터 연결은 목록, 찾은 컴퓨터, 입력칸 사이에도 같은 선을 둔다. */
   :is(#settings, #welcome) .peer-list { gap:0; margin:0 }
   :is(#settings, #welcome) .peer-row { padding:12px 0; border:0; border-radius:0; background:none }
   :is(#settings, #welcome) .peer-row + .peer-row, #peerList:not(:empty) ~ :is(#peerFound:not(:empty), #peerForm) { border-top:1px solid var(--line) }
@@ -843,14 +853,17 @@
   .peer-name { font-size:var(--fs-body); font-weight:550 }
   .peer-sub { font-size:var(--fs-sub); color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   /* 연결 실패 이유는 끝까지 읽혀야 한다. */
-  #agentList .peer-sub { white-space:normal }
-  .peer-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--bad) }
-  .peer-dot.on { background:var(--ok) }
-  .peer-tag { flex:none; font-size:var(--fs-sub); color:var(--mute) }
+  :is(#agentList, #peerList) .peer-sub { white-space:normal; overflow-wrap:anywhere }
+  /* 연결 상태는 줄 오른쪽 끝, 연결 버튼이 서는 자리에 글자로 보인다(ADR 0163). 버튼 안쪽 여백만큼 띄워 버튼 글자와 끝이 맞는다. */
+  .peer-tag { flex:none; margin-right:14px; font-size:var(--fs-body); font-weight:500; color:var(--mute) }
+  .peer-tag.on { color:var(--ok) } .peer-tag.bad { color:var(--bad) }
+  /* 상표 로고는 색을 바꾸지 않으므로 어느 테마에서나 보이게 흰 칸에 둔다. */
+  .agent-logo { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:#fff; color:#111; box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08); color-scheme:light }
+  .agent-logo svg { width:20px; height:20px; display:block }
   .peer-empty { font-size:var(--fs-sub); color:var(--mute) }
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .peer-form input { flex:1 1 140px; min-width:0 }
-  /* 설정 연결 탭: 모바일 연결(릴레이). QR 은 어두운 테마에서도 흰 바탕이어야 카메라가 읽는다. */
+  /* 설정 기기 연결 탭: 모바일 연결(릴레이). QR 은 어두운 테마에서도 흰 바탕이어야 카메라가 읽는다. */
   .relay-offer { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:12px }
   .relay-qr { flex:none; padding:8px; border-radius:8px; background:#fff; line-height:0 }
   .relay-qr svg { width:184px; height:184px }
@@ -1038,17 +1051,14 @@
   #headerTools { display:contents }
   .chat-head .header-status { flex:0 1 auto; min-width:0; overflow:hidden }
   .resizer { position:absolute; top:0; right:0; bottom:0; width:8px; z-index:3; cursor:col-resize; touch-action:none }
-  /* 노란 표시선은 칸의 오른쪽 끝 안쪽에 둔다. 세션 칸과 작업 칸은 넘치는 것을 잘라, 칸 밖에 두면 보이지 않는다. */
-  .resizer::after { content:""; position:absolute; top:0; bottom:0; right:0; width:2px; background:transparent; transition:background .15s }
-  .resizer:hover::after, .resizer:focus-visible::after, #workspace.resizing .resizer::after { background:var(--accent) }
+  /* 노란 표시선은 오른쪽 장의 테두리를 따라간다(ADR 0163): 왼쪽 변을 타고 올라가 둥근 모서리에서 꺾이고, 위쪽 변에서 옅어지며 사라진다. 손잡이 자체에는 선이 없다. */
+  :is(#workspace, #chatPane)::before { content:""; position:absolute; z-index:9; inset:0 auto 0 0; box-sizing:border-box; width:min(120px, 100%); border:solid var(--accent); border-width:2px 0 0 2px; border-top-left-radius:14px; opacity:0; transition:opacity .15s; pointer-events:none; -webkit-mask-image:linear-gradient(90deg, #000 14px, transparent); mask-image:linear-gradient(90deg, #000 14px, transparent) }
+  body:has(#sideResizer:is(:hover, :focus-visible)) #workspace::before, body.side-resizing #workspace::before,
+  #workspace:has(#workResizer:is(:hover, :focus-visible)) #chatPane::before, #workspace.resizing #chatPane::before { opacity:1 }
   body.side-resizing { transition:none; cursor:col-resize; user-select:none }
-  body.side-resizing #sideResizer::after { background:var(--accent) }
   body.side-collapsed aside .resizer { display:none }
   .resizer:focus-visible { outline:none }
   #workspace[data-stage="none"] .resizer { display:none }
-  /* 작업 내용 칸은 overflow:hidden 이라 테두리 위에 얹은 선이 잘린다. 끄는 자리 오른쪽 안쪽에 2px 선을 둔다. */
-  #workResizer::after { content:none }
-  #flowPane:has(> #workResizer:is(:hover, :focus-visible)) #workResizer, #workspace.resizing #workResizer { box-shadow:inset -2px 0 0 var(--accent) }
   #chatPane { background:var(--surface); overflow:hidden }
   .pane-title h2 { margin:0; font:inherit; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pane-title { gap:8px }
@@ -1088,7 +1098,7 @@
   /* 글을 쓰기 전의 보내기 버튼은 회색이다. 답을 멈추는 버튼(type=button)은 그대로 노랗다. */
   .composer:has(textarea:placeholder-shown) .send[type="submit"] { background:var(--btn-in); color:var(--ink-soft); opacity:1 }
   /* 한국어는 낱말 중간에서 줄을 바꾸지 않는다. 한 줄보다 긴 낱말(주소, 경로)은 넘치지 않게 끊는다. */
-  :lang(ko) :is(#log, #flow) { word-break:keep-all; overflow-wrap:anywhere }
+  :lang(ko) :is(#log, #flow, .set-info) { word-break:keep-all; overflow-wrap:anywhere }
   /* 고대비(forced-colors): 투명 선이 시스템 선으로 돌아오므로 선택 상태만 Highlight 로 구분하고, 선 없던 칩에는 윤곽을 준다. 다색 마크는 단색판으로. */
   @media (forced-colors: active) {
     .cat, .badge, .option > summary, .sess-code { border:1px solid transparent }
@@ -1266,10 +1276,11 @@
       <button class="tabs-more prev" type="button" tabindex="-1" aria-hidden="true" hidden><i data-icon="chevron-left" data-size="16"></i></button>
       <div class="settings-tabs" role="tablist" aria-label="{{t:settings.tabs}}">
         <button id="tabGeneral" type="button" role="tab" aria-selected="true" aria-controls="paneGeneral"><i data-icon="sliders" data-size="14"></i><span>{{t:settings.tab.general}}</span></button>
-        <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1"><i data-icon="bot" data-size="14"></i><span>{{t:settings.tab.docent}}</span></button>
+        <button id="tabDocent" type="button" role="tab" aria-selected="false" aria-controls="paneDocent" tabindex="-1"><i data-icon="message-circle-question" data-size="14"></i><span>{{t:settings.tab.docent}}</span></button>
         <button id="tabSession" type="button" role="tab" aria-selected="false" aria-controls="paneSession" tabindex="-1"><i data-icon="square-terminal" data-size="14"></i><span>{{t:web.pane.sessions}}</span></button>
         <button id="tabWork" type="button" role="tab" aria-selected="false" aria-controls="paneWork" tabindex="-1"><i data-icon="clipboard-list" data-size="14"></i><span>{{t:web.pane.work}}</span></button>
         <button id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="paneChat" tabindex="-1"><i data-icon="message-circle" data-size="14"></i><span>{{t:web.pane.chat}}</span></button>
+        <button id="tabAgents" data-pc-only type="button" role="tab" aria-selected="false" aria-controls="paneAgents" tabindex="-1"><i data-icon="bot" data-size="14"></i><span>{{t:settings.tab.agents}}</span></button>
         <button id="tabLink" type="button" role="tab" aria-selected="false" aria-controls="paneLink" tabindex="-1"><i data-icon="link-2" data-size="14"></i><span>{{t:settings.tab.link}}</span></button>
       </div>
       <button class="tabs-more next" type="button" tabindex="-1" aria-hidden="true" hidden><i data-icon="chevron-right" data-size="16"></i></button>
@@ -1293,7 +1304,7 @@
   </div>
   <section id="paneGeneral" class="settings-cards" role="tabpanel" aria-labelledby="tabGeneral">
     <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.language.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.language.title}}</h3><div class="set-info"><p>{{t:settings.language.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="languages" data-size="15"></i></span><label for="language">{{t:settings.language.label}}</label></span>
@@ -1305,11 +1316,10 @@
           </select></span>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.language.notice}}</p>
       <p id="languageNotice" class="notice set-sec-foot" role="status"></p>
     </div>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.font.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.font.title}}</h3><div class="set-info"><p>{{t:settings.font.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row size-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="text-size" data-size="15"></i></span><label for="contentSize">{{t:settings.font.body}}</label></span>
@@ -1322,10 +1332,9 @@
           </select></span>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.font.notice}}</p>
     </div>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.look.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.look.title}}</h3><div class="set-info"><p>{{t:settings.look.notice}}</p><p>{{t:settings.look.motion_notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="sun-moon" data-size="15"></i></span><label for="theme">{{t:settings.look.theme}}</label></span>
@@ -1337,19 +1346,16 @@
         </div>
         <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="layers" data-size="15"></i></span><span>{{t:settings.look.motion}}</span></span><input type="checkbox" class="switch" id="motion"></label>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.look.notice}}</p>
-      <p class="notice set-sec-foot">{{t:settings.look.motion_notice}}</p>
     </div>
     <!-- 화면 둘러보기 다시 보기(ADR 0130): 일반 탭, 휴대폰 화면에서도 보인다. -->
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:web.tour.again_title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:web.tour.again_title}}</h3><div class="set-info"><p>{{t:web.tour.again_notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="compass" data-size="15"></i></span><span>{{t:web.tour.again_title}}</span></span>
           <span class="set-trail"><button id="tourAgain" class="control" type="button">{{t:web.tour.again}}</button></span>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:web.tour.again_notice}}</p>
     </div>
     <div class="set-sec">
       <div class="set-sec-head"><h3>{{t:settings.update.title}}</h3></div>
@@ -1373,7 +1379,7 @@
   </section>
   <section id="paneSession" class="settings-cards" role="tabpanel" aria-labelledby="tabSession" hidden>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.list.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.list.title}}</h3><div class="set-info"><p>{{t:settings.list.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="arrow-up-down" data-size="15"></i></span><label for="setSortMode">{{t:web.list.sort}}</label></span>
@@ -1386,10 +1392,9 @@
         <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="circle-check" data-size="15"></i></span><span>{{t:web.list.hide_ended}}</span></span><input type="checkbox" class="switch" id="setHideEnded" data-pref="sessionHideEnded"></label>
         <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="circle-dot" data-size="15"></i></span><span>{{t:web.list.show_auto}}</span></span><input type="checkbox" class="switch" id="setShowAuto" data-pref="sessionShowAuto"></label>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.list.notice}}</p>
     </div>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.card.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.card.title}}</h3><div class="set-info"><p>{{t:settings.card.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="layout-list" data-size="15"></i></span><span id="cardLayoutSetLabel">{{t:web.card.layout}}</span></span>
@@ -1413,10 +1418,9 @@
           </fieldset>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.card.notice}}</p>
     </div>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.shape.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.shape.title}}</h3><div class="set-info"><p>{{t:settings.shape.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="rows" data-size="15"></i></span><label for="density">{{t:settings.shape.density}}</label></span>
@@ -1427,10 +1431,9 @@
           <span class="set-trail"><select id="sideFont"><option value="14">{{t:settings.shape.side_font.normal}}</option><option value="15">{{t:settings.shape.side_font.large}}</option><option value="16">{{t:settings.shape.side_font.xlarge}}</option></select></span>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.shape.notice}}</p>
     </div>
     <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.archive.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.archive.title}}</h3><div class="set-info"><p>{{t:settings.archive.notice}}</p></div></div>
       <section class="set-card">
         <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="archive" data-size="15"></i></span><span>{{t:settings.archive.switch}}</span></span><input type="checkbox" class="switch" id="archiveOn" disabled></label>
         <div class="set-pad">
@@ -1438,12 +1441,11 @@
           <button id="archiveDrop" class="control" type="button" hidden>{{t:settings.archive.drop}}</button>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.archive.notice}}</p>
     </div>
   </section>
   <section id="paneWork" class="settings-cards" role="tabpanel" aria-labelledby="tabWork" hidden>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.work.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.work.title}}</h3><div class="set-info"><p>{{t:settings.work.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="clipboard-list" data-size="15"></i></span><label for="workTitle">{{t:settings.card.first}}</label></span>
@@ -1454,19 +1456,17 @@
           <span class="set-trail"><select id="workLines"><option value="0">{{t:settings.work.lines.n0}}</option><option value="2">{{t:settings.work.lines.n2}}</option><option value="4">{{t:settings.work.lines.n4}}</option></select></span>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.work.notice}}</p>
     </div>
   </section>
   <section id="paneChat" class="settings-cards" role="tabpanel" aria-labelledby="tabChat" hidden>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.chat.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.chat.title}}</h3><div class="set-info"><p>{{t:settings.chat.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-row">
           <span class="set-lead"><span class="set-ico"><i data-icon="message-square-quote" data-size="15"></i></span><label for="questionView">{{t:settings.chat.view}}</label></span>
           <span class="set-trail"><select id="questionView"><option value="short">{{t:settings.chat.view.short}}</option><option value="full">{{t:settings.chat.view.full}}</option></select></span>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.chat.notice}}</p>
     </div>
   </section>
   <section id="paneDocent" class="settings-cards" role="tabpanel" aria-labelledby="tabDocent" hidden>
@@ -1482,10 +1482,9 @@
               <tr><th scope="row">HARD</th><td>{{t:settings.mode.hard}}</td></tr>
             </tbody>
           </table>
-          <p class="notice" style="margin:0">{{t:settings.mode.notice}}</p>
           <form id="preferencesForm">
             <label class="preference" for="defaultDifficulty"><span>{{t:settings.mode.default}}</span><select id="defaultDifficulty" disabled><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
-            <h4>{{t:settings.mode.domains}}</h4>
+            <div class="info-head"><h4>{{t:settings.mode.domains}}</h4><div class="set-info"><p>{{t:settings.mode.notice}}</p></div></div>
             <div id="domainPreferences"></div>
             <button id="preferencesSave" type="submit" disabled>{{t:settings.mode.save}}</button>
           </form>
@@ -1494,26 +1493,18 @@
       </details>
     </div>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.auto.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.auto.title}}</h3><div class="set-info"><p>{{t:settings.auto.li3}}</p><p>{{t:settings.auto.li1}}</p><p>{{t:settings.auto.li2}}</p><p>{{t:settings.auto.li4}}</p><p>{{t:settings.auto.li5}}</p></div></div>
       <section class="set-card">
         <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="zap" data-size="15"></i></span><span>{{t:settings.auto.switch}}</span></span><input type="checkbox" class="switch" id="auto"></label>
         <div class="set-pad">
-          <ul class="set-list">
-            <li>{{t:settings.auto.li1}}</li>
-            <li>{{t:settings.auto.li2}}</li>
-            <li>{{t:settings.auto.li3}}</li>
-            <li>{{t:settings.auto.li4}}</li>
-            <li>{{t:settings.auto.li5}}</li>
-          </ul>
           <p id="autoStatus" class="notice" role="status" style="margin:0"></p>
         </div>
-        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="code" data-size="15"></i></span><span>{{t:settings.docent.code_context}}</span></span><input type="checkbox" class="switch" id="codeContext" disabled></label>
+        <div class="set-row"><span class="set-lead"><span class="set-ico"><i data-icon="code" data-size="15"></i></span><label for="codeContext">{{t:settings.docent.code_context}}</label><div class="set-info"><p>{{t:settings.docent.code_context_hint}}</p></div></span><input type="checkbox" class="switch" id="codeContext" disabled></div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.docent.code_context_hint}}</p>
       <p id="codeContextStatus" class="notice set-sec-foot" role="status"></p>
     </div>
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.model.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.model.title}}</h3><div class="set-info"><p>{{t:settings.model.scope_notice}}</p></div></div>
       <section class="set-card">
         <div class="set-pad">
           <form id="modelForm">
@@ -1524,7 +1515,6 @@
             <select id="docentModel" data-own-hit data-boxed disabled><option value="">{{t:settings.model.session_default}}</option></select>
             <details id="modelScopeBox">
               <summary>{{t:settings.model.scope}} <small id="modelScopeCount"></small></summary>
-              <p class="notice">{{t:settings.model.scope_notice}}</p>
               <div id="modelScopeList" role="region" aria-label="{{t:settings.model.scope}}" tabindex="0"></div>
               <div id="modelScopeActions"><button id="modelScopeClear" class="control" type="button" hidden>{{t:settings.model.scope_clear}}</button></div>
               <div id="modelScopeNotice" class="notice" role="status"></div>
@@ -1537,7 +1527,7 @@
       </section>
     </div>
     <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.usage.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.usage.title}}</h3><div class="set-info"><p>{{t:settings.usage.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-pad">
           <table class="mode-table">
@@ -1547,48 +1537,56 @@
           <p id="usageStatus" class="notice" role="status" style="margin:0" hidden></p>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.usage.notice}}</p>
+    </div>
+  </section>
+  <!-- AI 에이전트 탭(ADR 0159, 0163). 첫 안내(#welcome)를 여는 동안 #aiBox 는 그 창으로 옮겨 간다. -->
+  <section id="paneAgents" class="settings-cards" role="tabpanel" aria-labelledby="tabAgents" hidden>
+    <div id="aiHome">
+      <div id="aiBox">
+        <div class="set-sec">
+          <div class="set-sec-head"><h3>{{t:settings.agents.title}}</h3><div class="set-info"><p>{{t:settings.agents.notice}}</p></div><button id="agentRefresh" class="control" type="button">{{t:settings.agents.refresh}}</button></div>
+          <section class="set-card">
+            <div class="set-pad">
+              <ul id="agentList" class="peer-list" aria-label="{{t:settings.agents.title}}"></ul>
+              <form id="agentFolderForm" class="peer-form" style="margin:0" hidden>
+                <input id="agentFolder" placeholder="{{t:settings.agents.folder_placeholder}}" aria-label="{{t:settings.agents.folder}}" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button class="control" type="submit">{{t:settings.agents.folder_find}}</button>
+              </form>
+              <p id="agentNotice" class="notice" role="status" style="margin:0"></p>
+              <span id="agentLive" class="visually-hidden" role="status"></span>
+            </div>
+          </section>
+        </div>
+        <div class="set-sec">
+          <div class="set-sec-head"><h3>{{t:settings.explain.title}}</h3><div class="set-info"><p>{{t:settings.explain.notice}}</p></div><button id="explainCheck" class="control" type="button" aria-label="{{t:settings.explain.check_label}}" hidden>{{t:settings.explain.check}}</button></div>
+          <section class="set-card">
+            <div class="set-pad">
+              <ul id="explainList" class="peer-list" aria-label="{{t:settings.explain.title}}"></ul>
+              <p id="explainState" class="notice" role="status" style="margin:0"></p>
+              <a id="explainHow" class="set-link" href="https://github.com/singandmong/vibecoder-docent#readme" target="_blank" rel="noreferrer" hidden>{{t:settings.explain.how}}</a>
+            </div>
+          </section>
+        </div>
+        <div class="set-sec">
+          <div class="set-sec-head"><h3>{{t:settings.agents.other}}</h3><div class="set-info"><p>{{t:settings.agents.other_notice}}</p></div></div>
+          <section class="set-card">
+            <div class="set-pad">
+              <form id="agentAsk" class="peer-form" style="margin:0">
+                <input id="agentAskName" placeholder="{{t:settings.agents.other_placeholder}}" aria-label="{{t:settings.agents.other_name}}" maxlength="60" autocomplete="off" autocapitalize="off">
+                <button class="control" type="submit">{{t:settings.agents.copy}}</button>
+              </form>
+              <p id="agentAskNotice" class="notice" role="status" style="margin:0"></p>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   </section>
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
     <!-- data-pc-only: 서버를 켠 컴퓨터의 화면에서만 쓰는 카드. 모바일 릴레이 화면에서는 숨긴다. -->
-    <!-- 내 AI 연결(ADR 0159). 첫 안내(#welcome)를 여는 동안 #aiBox 는 그 창으로 옮겨 간다. -->
-    <div id="aiHome" data-pc-only>
-      <div id="aiBox">
-        <div class="set-sec-head"><h3>{{t:settings.agents.title}}</h3><button id="agentRefresh" class="control" type="button">{{t:settings.agents.refresh}}</button></div>
-        <section class="set-card">
-          <div class="set-pad">
-            <ul id="agentList" class="peer-list" aria-label="{{t:settings.agents.title}}"></ul>
-            <form id="agentFolderForm" class="peer-form" style="margin:0" hidden>
-              <input id="agentFolder" placeholder="{{t:settings.agents.folder_placeholder}}" aria-label="{{t:settings.agents.folder}}" autocomplete="off" autocapitalize="off" spellcheck="false">
-              <button class="control" type="submit">{{t:settings.agents.folder_find}}</button>
-            </form>
-            <p id="agentNotice" class="notice" role="status" style="margin:0"></p>
-          </div>
-          <div class="set-pad set-part">
-            <div class="peer-list"><div class="peer-row">
-              <span class="set-ico"><i data-icon="message-circle" data-size="15"></i></span>
-              <div class="peer-main"><span class="peer-name">{{t:settings.explain.title}}</span><span id="explainState" class="notice" role="status"></span></div>
-              <button id="explainCheck" class="control" type="button" aria-label="{{t:settings.explain.check_label}}" hidden>{{t:settings.explain.check}}</button>
-              <a id="explainHow" class="set-link" href="https://github.com/singandmong/vibecoder-docent#readme" target="_blank" rel="noreferrer" hidden>{{t:settings.explain.how}}</a>
-            </div></div>
-          </div>
-          <div class="set-pad set-part">
-            <div class="set-lead"><span class="set-ico"><i data-icon="bot" data-size="15"></i></span><h4 style="margin:0">{{t:settings.agents.other}}</h4></div>
-            <p class="notice" style="margin:0">{{t:settings.agents.other_notice}}</p>
-            <form id="agentAsk" class="peer-form" style="margin:0">
-              <input id="agentAskName" placeholder="{{t:settings.agents.other_placeholder}}" aria-label="{{t:settings.agents.other_name}}" maxlength="60" autocomplete="off" autocapitalize="off">
-              <button class="control" type="submit">{{t:settings.agents.copy}}</button>
-            </form>
-            <p id="agentAskNotice" class="notice" role="status" style="margin:0"></p>
-          </div>
-        </section>
-        <p class="notice set-sec-foot">{{t:settings.agents.notice}}</p>
-      </div>
-    </div>
     <!-- 모바일 연결과 모바일에 설치하기는 한 섹션이다. 컴퓨터 화면은 스위치와 QR, 모바일 화면은 연결된 컴퓨터를 보이고, 설치 안내는 둘 다 보인다. -->
     <div class="set-sec">
-      <div class="set-sec-head"><h3>{{t:settings.relay.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.relay.title}}</h3><div class="set-info"><p>{{t:settings.relay.notice}}</p></div></div>
       <section class="set-card">
         <div id="relayPairedCard" class="set-pad" hidden>
           <div class="set-lead"><span class="set-ico"><i data-icon="smartphone" data-size="15"></i></span><h4>{{t:settings.relay.paired_title}}</h4></div>
@@ -1598,7 +1596,6 @@
         <div id="relayPc" data-pc-only>
           <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="qr-code" data-size="15"></i></span><span>{{t:settings.relay.switch}}</span></span><input type="checkbox" class="switch" id="relayEnabled" disabled></label>
           <div class="set-pad">
-            <p class="notice" style="margin:0">{{t:settings.relay.notice}}</p>
             <p id="relayStatus" class="notice" role="status" style="margin:0"></p>
             <div id="relayOffer" class="relay-offer" hidden>
               <div id="relayQr" class="relay-qr" role="img" aria-label="{{t:settings.relay.qr}}"></div>
@@ -1612,15 +1609,15 @@
             <p id="relayNotice" class="notice" role="status" style="margin:0"></p>
           </div>
         </div>
-        <div class="set-pad set-part">
-          <div class="set-lead"><span class="set-ico"><i data-icon="arrow-down-to-line" data-size="15"></i></span><h4 style="margin:0">{{t:settings.install.title}}</h4></div>
-          <p id="installHelp" class="notice" style="margin:0"></p>
-          <button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button>
+        <div class="set-row">
+          <!-- 이 아이콘은 그림이 좁아 1px 더 당겨야 다른 줄과 왼쪽 끝이 맞는다. --><span class="set-lead"><span class="set-ico" style="margin-left:-2px"><i data-icon="arrow-down-to-line" data-size="15"></i></span><span>{{t:settings.install.title}}</span><div class="set-info"><p id="installHelp"></p></div></span>
+          <span class="set-trail"><button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button></span>
         </div>
+        <p id="installStatus" class="notice set-pad" role="status" style="margin:0"></p>
       </section>
     </div>
     <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:web.machine.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:web.machine.title}}</h3><div class="set-info"><p>{{t:web.machine.notice}}</p></div></div>
       <section class="set-card">
         <div class="set-pad">
           <form id="machineForm" class="peer-form" style="margin:0">
@@ -1631,24 +1628,18 @@
           <p id="machineStatus" class="notice" role="status" style="margin:0"></p>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:web.machine.notice}}</p>
     </div>
     <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.share.title}}</h3></div>
+      <div class="set-sec-head"><h3>{{t:settings.share.title}}</h3><div class="set-info"><p>{{t:settings.share.li1}}</p><p>{{t:settings.share.li2}}</p><p>{{t:settings.share.li3}}</p></div></div>
       <section class="set-card">
         <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="wifi" data-size="15"></i></span><span>{{t:settings.share.switch}}</span></span><input type="checkbox" class="switch" id="tailscaleShare"></label>
         <div class="set-pad">
-          <ul class="set-list">
-            <li>{{t:settings.share.li1}}</li>
-            <li>{{t:settings.share.li2}}</li>
-            <li>{{t:settings.share.li3}}</li>
-          </ul>
           <p id="tailscaleStatus" class="notice" role="status" style="margin:0"></p>
         </div>
       </section>
     </div>
     <div class="set-sec" data-pc-only>
-      <div class="set-sec-head"><h3>{{t:settings.peers.title}}</h3><button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button></div>
+      <div class="set-sec-head"><h3>{{t:settings.peers.title}}</h3><div class="set-info"><p>{{t:settings.peers.notice}}</p></div><button id="peerDiscover" class="control" type="button">{{t:settings.peers.discover}}</button></div>
       <section class="set-card">
         <div class="set-pad">
           <ul id="peerList" class="peer-list" aria-label="{{t:settings.peers.list}}"></ul>
@@ -1661,7 +1652,6 @@
           <p id="peerNotice" class="notice" role="status" style="margin:0"></p>
         </div>
       </section>
-      <p class="notice set-sec-foot">{{t:settings.peers.notice}}</p>
     </div>
   </section>
   </div>
@@ -1726,7 +1716,7 @@
   <div id="evidenceBody" aria-live="polite"></div>
 </section>
 <script type="module">
-import { icon, mountMarkdown, unmountMarkdown } from "/assets/docent-markdown.js";
+import { agentLogo, icon, mountMarkdown, unmountMarkdown } from "/assets/docent-markdown.js";
 import { initMobile } from "/mobile.mjs";
 import { DOMAINS, EXPLAIN_ACTIONS, actionOf, answerFocus, answerMeta, cardDisplay, conversationList, excerpt, inThread, sourceLabel, summarySentences } from "/conversations.mjs";
 import { HttpTransport } from "/transport.mjs";
@@ -1899,8 +1889,8 @@ const branchChip = (s) => {
 
 /** 서버와 주고받는 일은 터미널과 같은 transport 가 한다. 오류에는 서버가 준 문구가 실린다 (ADR 0055). */
 const server = new HttpTransport(location.origin, RELAY ? await relayConnect() : undefined, t);
-async function copyText(text, status) {
-  try { await navigator.clipboard.writeText(text); status.textContent = t("settings.relay.copied"); }
+async function copyText(text, status, done = t("settings.relay.copied")) {
+  try { await navigator.clipboard.writeText(text); status.textContent = done; }
   catch (e) { status.textContent = t("settings.relay.copy_failed", { message: e.message }); }
 }
 /** 페어링한 컴퓨터로 가는 fetch. 없으면 페어링 창을 띄우고 페어링할 때까지 기다린다. PC 가 암호화 채널로 해지하면 저장을 지우고 페어링 창으로 돌아간다. */
@@ -4485,28 +4475,30 @@ async function loadUsage() {
     status.textContent = t("web.usage.failed", { message: e.message });
   }
 }
-/** 내 AI 연결 (ADR 0156, 0159). 화면은 이름만 보내고 명령은 서버가 안다. 서버를 켠 컴퓨터의 화면에서만 된다. */
-let agentFolderFor = null, agentInfo = null, agentsShown = "";
-/** 연결하지 않아도 읽는 도구. 세션이 있는 것만 보인다. */
+/** AI 에이전트 연결 (ADR 0156, 0159, 0163). 화면은 이름만 보내고 명령은 서버가 안다. 서버를 켠 컴퓨터의 화면에서만 된다. */
+let agentFolderFor = null, agentInfo = null, agentsShown = "", agentSaving = false;
+/** 연결하지 못한 까닭(에이전트 id 별). 다시 시도하거나 다시 찾을 때까지 그 줄에 남는다. */
+const agentFailed = new Map();
+/** 연결하지 않아도 읽는 에이전트. 세션이 있는 것만 보인다. */
 const BUILT_IN = ["claude", "codex", "omp", "gemini", "antigravity", "pi"];
 const ownSessions = () => sessions.filter((s) => !s.host && !isAuto(s));
-function builtInRow({ id, n }) {
-  const row = el("li", "peer-row"), main = el("div", "peer-main"), dot = el("span", "peer-dot on"), state = t("web.agent.auto", { n });
-  dot.setAttribute("aria-hidden", "true");
-  main.append(el("span", "peer-name", agentLabel(id)), el("span", "peer-sub", state));
-  row.append(dot, main);
+const peerTag = (text, kind = "") => el("span", `peer-tag${kind && ` ${kind}`}`, text);
+/** [로고] 이름과 아랫줄 [오른쪽 끝]. 이름이 옆에 있어 로고는 보조 기술에 숨긴다. */
+function agentRow(id, sub, ...trail) {
+  const row = el("li", "peer-row"), logo = el("span", "agent-logo"), main = el("div", "peer-main");
+  logo.setAttribute("aria-hidden", "true"); logo.innerHTML = agentLogo(id) ?? agentIcon(id);
+  main.append(el("span", "peer-name", agentLabel(id)));
+  if (sub) main.append(el("span", "peer-sub", sub));
+  row.dataset.row = id;
+  row.append(logo, main, ...trail);
   return row;
 }
-function agentRow(agent) {
-  const row = el("li", "peer-row"), main = el("div", "peer-main");
-  const state = !agent.connected ? t("web.agent.found") : agent.error ?? (agent.sessions == null ? t("web.checking") : t("web.agent.connected", { n: agent.sessions }));
-  const sub = el("span", "peer-sub", state); sub.title = state;
-  main.append(el("span", "peer-name", agentLabel(agent.id)), sub);
-  if (agent.connected) { const dot = el("span", `peer-dot${agent.error ? "" : " on"}`); dot.setAttribute("aria-hidden", "true"); row.append(dot); }
+function foundAgentRow(agent) {
   const act = button(t(agent.connected ? "web.peer.remove" : "settings.peers.connect"), () => saveAgent(agent, !agent.connected));
   act.setAttribute("aria-label", `${agentLabel(agent.id)} ${act.textContent}`);
-  row.append(main, act);
-  return row;
+  if (!agent.connected) return agentRow(agent.id, agentFailed.get(agent.id) ?? t("web.agent.found"), act);
+  const sub = agentFailed.get(agent.id) ?? agent.error ?? (agent.sessions == null ? t("web.checking") : t("web.agent.connected", { n: agent.sessions }));
+  return agentRow(agent.id, sub, act, agent.error ? peerTag(t("web.agent.failed"), "bad") : peerTag(t("web.peer.connected"), "on"));
 }
 /** 목록을 받을 때마다 불리므로 보이는 값이 그대로면 다시 그리지 않는다(버튼의 초점을 지킨다). */
 function renderAgents(info = agentInfo) {
@@ -4515,16 +4507,19 @@ function renderAgents(info = agentInfo) {
   const own = ownSessions(), built = BUILT_IN.map((id) => ({ id, n: own.filter((s) => s.provider === id).length })).filter(({ n }) => n);
   const key = JSON.stringify([built, info.agents, info.explain]);
   // 불러 보는 동안에는 그 안내를 덮지 않는다. 끝나면 새 값으로 그린다.
-  if (key === agentsShown || explainBusy) return;
+  if (key === agentsShown || explainBusy || agentSaving) return;
   agentsShown = key;
-  const rows = [...built.map(builtInRow), ...info.agents.map(agentRow)];
+  const rows = [...built.map(({ id, n }) => agentRow(id, t("web.agent.connected", { n }), peerTag(t("web.peer.connected"), "on"))), ...info.agents.map(foundAgentRow)];
   $("#agentList").replaceChildren(...(rows.length ? rows : [el("li", "peer-empty", t("web.agent.none"))]));
-  const { tools, checked } = info.explain, names = tools.join(", ");
-  $("#explainState").textContent = !tools.length ? t("web.explain.none") : !checked ? t("web.explain.found", { tools: names }) : checked.ok ? t("web.explain.ok", { tools: names }) : t("web.explain.failed", { message: checked.error });
+  const { tools, checked } = info.explain;
+  $("#explainList").replaceChildren(...tools.map((name) => agentRow(EXPLAIN_ID[name] ?? name)));
+  $("#explainState").textContent = !tools.length ? t("web.explain.none") : !checked ? "" : checked.ok ? t("web.explain.ok") : t("web.explain.failed", { message: checked.error });
   $("#explainCheck").hidden = !tools.length; $("#explainHow").hidden = tools.length > 0;
 }
 function setAgentsBusy(busy) { for (const b of [$("#agentRefresh"), $("#explainCheck"), ...document.querySelectorAll("#agentList button, #agentFolderForm button")]) b.disabled = busy; }
-/** 설명할 AI 를 짧게 한 번 불러 로그인까지 본다. 누를 때만 부른다. */
+/** 서버가 알리는 설명 도구 이름(tools.rs `names`)과 화면이 쓰는 에이전트 id. */
+const EXPLAIN_ID = { "Claude Code": "claude", Codex: "codex" };
+/** 설명을 만드는 AI 를 짧게 한 번 불러 로그인까지 본다. 누를 때만 부른다. */
 let explainBusy = false;
 $("#explainCheck").onclick = async () => {
   explainBusy = true; setAgentsBusy(true);
@@ -4547,21 +4542,33 @@ async function loadAgents() {
 /** 연결하기 전에 서버가 그 도구를 띄워 세션을 읽어 본다. 폴더를 알려 줘야 하는 도구가 0개를 주면 폴더 칸을 연다. */
 async function saveAgent(agent, connect, folder) {
   const name = agentLabel(agent.id), notice = $("#agentNotice");
-  setAgentsBusy(true);
-  notice.textContent = connect ? t("web.agent.connecting", { name }) : t("web.peer.removing");
+  // 목록이 길면 카드 아래 안내가 화면 밖이라, 진행과 실패는 누른 줄에 적고 보조 기술에는 #agentLive 로 알린다. 성공은 카드 아래에 알린다.
+  const line = document.querySelector(`#agentList [data-row="${CSS.escape(agent.id)}"] .peer-sub`), held = $("#agentList").contains(document.activeElement) || $("#agentFolderForm").contains(document.activeElement);
+  const doing = connect ? t("web.agent.connecting", { name }) : t("web.peer.removing");
+  agentSaving = true; setAgentsBusy(true); agentFailed.delete(agent.id);
+  notice.textContent = "";
+  if (line) line.textContent = doing;
+  $("#agentLive").textContent = doing;
+  let info = agentInfo, empty = false;
   try {
-    const info = await server.json("/api/agents", { method: "POST", body: { id: agent.id, connect, ...(folder && { folder }) } });
-    renderAgents(info);
-    const empty = connect && !info.sessions && info.byFolder;
+    info = await server.json("/api/agents", { method: "POST", body: { id: agent.id, connect, ...(folder && { folder }) } });
+    empty = !!connect && !info.sessions && info.byFolder;
     agentFolderFor = empty ? agent : null;
     $("#agentFolderForm").hidden = !empty;
     if (!empty) $("#agentFolder").value = "";
+    $("#agentLive").textContent = "";
     notice.textContent = !connect ? t(agent.known ? "web.agent.removed" : "web.agent.removed_custom", { name }) : empty ? t("web.agent.empty", { name }) : t("web.agent.added", { name, n: info.sessions });
     void loadSessions();
-  } catch (e) { notice.textContent = e.message; }
-  finally { setAgentsBusy(false); }
+  } catch (e) { agentFailed.set(agent.id, e.message); $("#agentLive").textContent = ""; (folder ? notice : $("#agentLive")).textContent = e.message; }
+  agentSaving = false; agentsShown = "";
+  renderAgents(info); setAgentsBusy(false);
+  if (empty) { $("#agentFolderForm").scrollIntoView({ block: "nearest" }); $("#agentFolder").focus(); }
+  // 폴더를 잘못 적었으면 까닭은 입력칸 아래에 나온다. 고쳐 적을 수 있게 입력칸에 남는다.
+  else if (folder && agentFailed.has(agent.id)) $("#agentFolder").focus();
+  // 줄을 다시 그리면 누른 버튼이 없어진다. 그사이 다른 곳으로 옮기지 않았으면 같은 줄의 버튼으로 초점을 돌려준다.
+  else if (held && [document.body, null].includes(document.activeElement)) (document.querySelector(`#agentList [data-row="${CSS.escape(agent.id)}"] button`) ?? $("#agentRefresh")).focus({ preventScroll: true });
 }
-$("#agentRefresh").onclick = () => { $("#agentNotice").textContent = ""; void loadAgents(); };
+$("#agentRefresh").onclick = () => { $("#agentNotice").textContent = agentsShown = ""; agentFailed.clear(); void loadAgents(); };
 $("#agentFolderForm").onsubmit = (event) => {
   event.preventDefault();
   const folder = $("#agentFolder").value.trim();
@@ -4571,21 +4578,21 @@ $("#agentAsk").onsubmit = (event) => {
   event.preventDefault();
   const name = $("#agentAskName").value.trim();
   if (!name) { $("#agentAskNotice").textContent = t("web.agent.need_name"); return; }
-  void copyText(t("web.agent.ask", { name, command: agentInfo?.guide ?? "docent guide" }), $("#agentAskNotice"));
+  void copyText(t("web.agent.ask", { name, command: agentInfo?.guide ?? "docent guide" }), $("#agentAskNotice"), t("web.agent.copied"));
 };
 /** 다른 컴퓨터 연결 (ADR 0080). 붙이고 떼고 찾는 것은 서버를 켠 컴퓨터의 화면에서만 된다. */
 function peerRow(peer, editable) {
   const row = el("li", "peer-row");
-  const dot = el("span", `peer-dot${peer.online ? " on" : ""}`); dot.setAttribute("aria-hidden", "true");
   const main = el("div", "peer-main");
   const state = peer.online
     ? (peer.sessions != null ? t("web.peer.online_sessions", { version: peer.version, n: peer.sessions }) : t("web.peer.online", { version: peer.version }))
-    : (peer.error ? t("web.peer.offline_error", { error: peer.error }) : t("web.peer.offline"));
-  const sub = el("span", "peer-sub", `${peer.url}${t("punct.list_sep")}${state}`); sub.title = sub.textContent;
+    : peer.error;
+  // 오류 글에 주소가 있으면 두 번 쓰지 않는다.
+  const sub = el("span", "peer-sub", [state?.includes(peer.url) ? "" : peer.url, state, peer.source === "env" ? t("web.peer.env") : ""].filter(Boolean).join(t("punct.list_sep")));
   main.append(el("span", "peer-name", peer.name), sub);
-  row.append(dot, main);
-  if (peer.source === "env") row.append(el("span", "peer-tag", t("web.peer.env")));
-  else if (editable) { const off = button(t("web.peer.remove"), () => savePeer(peer.name, null, off)); row.append(off); }
+  row.append(main);
+  if (editable && peer.source !== "env") { const off = button(t("web.peer.remove"), () => savePeer(peer.name, null, off)); row.append(off); }
+  row.append(peer.online ? peerTag(t("web.peer.connected"), "on") : peerTag(t("web.peer.offline"), "bad"));
   return row;
 }
 function renderPeers(info) {
@@ -4618,7 +4625,7 @@ $("#peerForm").onsubmit = async (event) => {
   if (!name || !url) { $("#peerNotice").textContent = t("web.peer.need_both"); return; }
   if (await savePeer(name, url, $("#peerForm button"))) { $("#peerName").value = ""; $("#peerUrl").value = ""; }
 };
-/** Tailscale 에서 찾은 컴퓨터 목록(설정 연결 탭과 첫 실행 안내가 같이 쓴다). 그 컴퓨터가 알린 이름(machine)을 먼저 보이고, 연결하면 목록을 다시 그려 연결됨을 보인다. */
+/** Tailscale 에서 찾은 컴퓨터 목록(설정 기기 연결 탭과 첫 실행 안내가 같이 쓴다). 그 컴퓨터가 알린 이름(machine)을 먼저 보이고, 연결하면 목록을 다시 그려 연결됨을 보인다. */
 async function discoverPeers(find, found, notice) {
   find.disabled = true; found.replaceChildren();
   notice.textContent = t("web.peer.discovering");
@@ -4629,7 +4636,7 @@ async function discoverPeers(find, found, notice) {
       const sub = [p.machine && p.machine !== p.host ? p.host : "", p.url, `v${p.version}`].filter(Boolean).join(t("punct.list_sep"));
       main.append(el("span", "peer-name", p.machine || p.host), el("span", "peer-sub", sub));
       row.append(main);
-      if (p.connected) row.append(el("span", "peer-tag", t("web.peer.connected")));
+      if (p.connected) row.append(peerTag(t("web.peer.connected"), "on"));
       else {
         const add = button(t("settings.peers.connect"), async () => {
           if (!await savePeer(p.name, p.url, add, notice)) return;
@@ -4714,8 +4721,8 @@ $("#relayEnabled").onchange = () => relayAction($("#relayEnabled"), () => server
 $("#relayNewCode").onclick = () => relayAction($("#relayNewCode"), () => server.json("/api/relay/code", { method: "POST" }));
 $("#relayCopy").onclick = () => copyText(relayInfo?.offerUrl ?? "", $("#relayNotice"));
 /**
- * 내 AI 연결(ADR 0159): 읽을 도구와 설명할 AI, 최근 작업의 두 장. 서버를 켠 컴퓨터의 화면에서 처음 열 때 한 번 뜨고, 읽은 작업이 없으면 빈 목록의 버튼으로도 연다.
- * 첫 장은 설정 연결 탭의 #aiBox 를 옮겨 온 것이다. 닫으면 제자리로 돌려놓는다.
+ * AI 에이전트 연결(ADR 0159): 읽을 에이전트와 설명을 만드는 AI, 최근 작업의 두 장. 서버를 켠 컴퓨터의 화면에서 처음 열 때 한 번 뜨고, 읽은 작업이 없으면 빈 목록의 버튼으로도 연다.
+ * 첫 장은 설정 AI 에이전트 탭의 #aiBox 를 옮겨 온 것이다. 닫으면 제자리로 돌려놓는다.
  */
 const welcome = $("#welcome"), welcomeSteps = [...welcome.querySelectorAll("[data-step]")];
 let welcomeStep = 0;
@@ -4753,11 +4760,11 @@ $("#welcomeSkip").onclick = $("#welcomeClose").onclick = () => welcome.close();
 welcome.addEventListener("close", () => {
   $("#aiHome").append($("#aiBox"));
   try { localStorage.setItem("docent.welcomeDone", "1"); } catch {}
-  // 연 버튼(빈 목록의 "내 AI 연결")은 그사이 다시 그려졌을 수 있다.
+  // 연 버튼(빈 목록의 "AI 에이전트 연결")은 그사이 다시 그려졌을 수 있다.
   if (document.activeElement === document.body) (document.querySelector('[data-focus="connect"]') ?? $("#sideToggle")).focus({ preventScroll: true });
 });
 /**
- * 처음 열 때(ADR 0129, 0130, 0159): 내 AI 연결이 먼저고, 화면 둘러보기는 첫 작업을 연 뒤에 한다. 둘러보기는 어느 화면(휴대폰 포함)에서나 처음 한 번이고 완료 표시는 1.9.0 의 세 단계 장과 같은
+ * 처음 열 때(ADR 0129, 0130, 0159): AI 에이전트 연결이 먼저고, 화면 둘러보기는 첫 작업을 연 뒤에 한다. 둘러보기는 어느 화면(휴대폰 포함)에서나 처음 한 번이고 완료 표시는 1.9.0 의 세 단계 장과 같은
  * docent.stepsGuideDone 이다(이미 세 단계 장을 본 사용자에게는 다시 뜨지 않는다). 설정 일반 탭에서 다시 볼 수 있다.
  */
 let tourPending = false;
@@ -4960,8 +4967,8 @@ async function followLanguage() {
 $("#reloadLang").onclick = () => location.reload();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void followLanguage(); });
 
-/** 설정창 탭(ADR 0093, 0111): 일반, 도슨트, 세션, 작업 내용, 대화, 연결. 고른 탭은 탭 줄을 옆으로 밀어서라도 보이게 한다. 방향 키로도 옮겨 간다. */
-const SETTINGS_TAB_IDS = ["tabGeneral", "tabDocent", "tabSession", "tabWork", "tabChat", "tabLink"];
+/** 설정창 탭(ADR 0093, 0111): 일반, 도슨트, 세션, 작업, 대화, AI 에이전트, 기기 연결(ADR 0163). 고른 탭은 탭 줄을 옆으로 밀어서라도 보이게 한다. 방향 키로도 옮겨 간다. */
+const SETTINGS_TAB_IDS = ["tabGeneral", "tabDocent", "tabSession", "tabWork", "tabChat", "tabAgents", "tabLink"];
 const revealSettingsTab = () => $(".settings-tabs [aria-selected=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
 // 탭 줄이 넘칠 때만 가려진 쪽의 꺾쇠를 보인다. 탭은 방향 키로도 옮기므로 꺾쇠는 보조 기술과 탭 순서에서 뺀다.
 {
@@ -4997,7 +5004,29 @@ function arrowTabs(tabs, pick) {
   });
 }
 for (const tab of document.querySelectorAll(".settings-tabs [role=tab]")) tab.addEventListener("click", () => showSettingsTab(tab.id));
-arrowTabs(SETTINGS_TAB_IDS.map((id) => document.getElementById(id)), (tab) => showSettingsTab(tab.id));
+arrowTabs(SETTINGS_TAB_IDS.map((id) => document.getElementById(id)).filter((tab) => !tab.hidden), (tab) => showSettingsTab(tab.id));
+
+/** 섹션 설명(ADR 0163): `.set-info` 글마다 앞에 ⓘ 버튼을 붙인다. 여닫기, 바깥 누르기, 보조 기술에 알리는 펼침 상태는 브라우저의 popover 가 맡고 여기서는 자리만 잡는다. */
+if (HTMLElement.prototype.showPopover) {
+  for (const tip of document.querySelectorAll(".set-info")) {
+    const open = el("button", "info-btn"), name = tip.previousElementSibling.textContent.trim();
+    open.type = "button"; open.innerHTML = icon("info", 15); open.setAttribute("aria-label", t("settings.info", { name }));
+    tip.popover = "auto"; open.popoverTargetElement = tip; tip.before(open);
+    const place = () => {
+      if (!tip.matches(":popover-open")) return;
+      const at = open.getBoundingClientRect(), box = tip.getBoundingClientRect(), below = at.bottom + 4;
+      tip.style.left = `${Math.max(12, Math.min(at.left - 8, innerWidth - box.width - 12))}px`;
+      tip.style.top = `${below + box.height <= innerHeight - 12 ? below : Math.max(12, at.top - 4 - box.height)}px`;
+    };
+    tip.addEventListener("toggle", place);
+    window.addEventListener("resize", place);
+  }
+  const shut = () => { const tip = document.querySelector(".set-info:popover-open"); tip?.hidePopover(); return !!tip; };
+  // 제목을 품은 칸이 움직이거나 창이 닫히면 제목과 떨어지므로 닫는다. 뒤 화면(대화, 작업)이 저절로 스크롤될 때는 그대로 둔다.
+  for (const move of ["scroll", "close"]) window.addEventListener(move, (event) => { if (event.target.querySelector?.(".set-info:popover-open")) shut(); }, true);
+  // WebKit 은 Esc 로 뒤의 대화상자부터 닫는다. 설명 창만 닫고 설정창은 남긴다.
+  window.addEventListener("keydown", (event) => { if (event.key === "Escape" && shut()) { event.preventDefault(); event.stopPropagation(); } }, true);
+}
 
 /** 작업 내용 카드 설정(ADR 0093, 이 기기에만): 첫 줄(요약, 출력 첫 문장)과 흐린 출력 줄 수(0, 2, 4). 첫 값이 기본이고 ADR 0092 그대로다. */
 const WORK_PREFS = { workTitle: ["summary", "first"], workLines: ["2", "0", "4"] };

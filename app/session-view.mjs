@@ -14,7 +14,7 @@ export const AUTO_KINDS = Object.keys(AUTO_LABEL);
 
 /** 구동환경 순서. 많이 쓰는 코딩 에이전트가 먼저, 나머지는 이름순. */
 export const AGENT_ORDER = ["omp", "claude", "codex", "antigravity", "gemini", "pi"];
-const AGENT_LABEL = { omp: "OMP", claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", gemini: "Gemini", pi: "pi" };
+const AGENT_LABEL = { omp: "OMP", claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", gemini: "Gemini", pi: "pi", opencode: "OpenCode", goose: "Goose", qwen: "Qwen Code", kimi: "Kimi", copilot: "GitHub Copilot", cursor: "Cursor", cline: "Cline", kiro: "Kiro", vibe: "Mistral Vibe", auggie: "Auggie", kilo: "Kilo Code", amp: "Amp", junie: "Junie", devin: "Devin" };
 export const agentLabel = (id) => AGENT_LABEL[id] ?? String(id ?? "");
 
 export const LOCAL_HOST_LABEL = "이 컴퓨터";

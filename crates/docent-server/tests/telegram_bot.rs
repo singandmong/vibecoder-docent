@@ -839,7 +839,7 @@ async fn the_settings_screens_show_the_share_state_and_the_connected_computers()
     rig.send(id).await;
     let (_, settings) = rig.fake.shown().unwrap();
     let text = text_of(settings.get("text"));
-    assert!(text.starts_with("설정\n다른 기기에서 열기: 꺼짐\n붙인 컴퓨터: 1대 book\n따라가는 세션: 검색 상태를 설명해줘"), "{text}");
+    assert!(text.starts_with("설정\n다른 기기에서 열기: 꺼짐\n연결한 컴퓨터: 1대 book\n따라가는 세션: 검색 상태를 설명해줘"), "{text}");
     let labels: Vec<String> = buttons_of(settings.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
     assert_eq!(labels, ["다른 기기에서 열기 켜기", "다른 컴퓨터 연결", "세션 고르기", "설명 방식", "언어", "카드 설정"]);
     let id = rig.tap("다른 컴퓨터 연결");
@@ -847,7 +847,7 @@ async fn the_settings_screens_show_the_share_state_and_the_connected_computers()
     let (_, peers) = rig.fake.shown().unwrap();
     assert_eq!(text_of(peers.get("text")), "다른 컴퓨터 연결\nbook: 연결됨 v0.30.0, 환경변수로 정함");
     let labels: Vec<String> = buttons_of(peers.get("reply_markup")).into_iter().map(|(t, _)| t).collect();
-    assert_eq!(labels, ["Tailscale에서 찾기"], "환경변수로 붙인 컴퓨터에는 해제 버튼이 없다");
+    assert_eq!(labels, ["Tailscale에서 찾기"], "환경변수로 연결한 컴퓨터에는 해제 버튼이 없다");
     // 세션 고르기와 설명 방식 버튼은 설정 화면에서도 같은 화면을 연다.
     let id = rig.fake.say(OWNER, "/settings");
     rig.send(id).await;
@@ -899,7 +899,7 @@ async fn a_peer_can_be_connected_and_disconnected_with_buttons() {
     assert!(buttons_of(shown.get("reply_markup")).iter().any(|(t, _)| t == "office 해제"));
     let id = rig.tap("office 해제");
     rig.send(id).await;
-    until("해제", || rig.fake.texts().iter().any(|t| t.starts_with("office 연결을 해제했어요.\n\n다른 컴퓨터 연결\n붙인 컴퓨터가 없어요."))).await;
+    until("해제", || rig.fake.texts().iter().any(|t| t.starts_with("office 연결을 해제했어요.\n\n다른 컴퓨터 연결\n연결한 컴퓨터가 없어요."))).await;
     assert_eq!(rig.config().get("peers"), &docent_server::jv::object([]));
     // 답하지 않는 컴퓨터는 붙이지 않고 이유를 알린다.
     let state = r#"{"buttons":{"7":{"kind":"a","name":"ghost","url":"http://127.0.0.1:1"}},"next":8}"#;
