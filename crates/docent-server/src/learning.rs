@@ -5,11 +5,13 @@ use std::collections::HashMap;
 
 use docent_core::ask_request::fingerprint;
 use docent_core::depth::{DIFFICULTIES, DOMAINS};
+use docent_core::dialogue::action_of;
 use docent_core::i18n::{Lang, fill_slots, t};
 use docent_core::js::{JsObject, JsStr, JsValue, cmp_utf16, locale_compare_root, parse, stringify, trim, trim_end, trim_start, utf16_len};
+use docent_core::related::closeness;
 
 use crate::error::{Error, Result};
-use crate::jv::{self, arr, is_str, map_key, now_iso, object, s, string_of};
+use crate::jv::{self, arr, is_str, map_key, now_iso, object, s, string_of, string_or_empty};
 use crate::models::{selected_model, valid_model_scope};
 use crate::store::{Store, profile_from, profile_mut};
 use crate::wiki::parse_keywords;
@@ -225,8 +227,9 @@ pub async fn feedback(store: &Store, id: &JsValue, profile_id: &JsValue, status:
 
 const TARGETS: [&str; 4] = ["ai-process", "language", "dev-process", "code"];
 const KINDS: [&str; 7] = ["what", "error", "why", "next", "file", "choice", "other"];
-const MAX_CATALOG_CHARS: usize = 24_000;
-const HINTS_MAX_CHARS: usize = 6000;
+/// 관련 있는 것부터 담으므로 최근 순으로 채우던 때(24,000자, 6,000자)보다 적게 보낸다(ADR 0160).
+const MAX_CATALOG_CHARS: usize = 8_000;
+const HINTS_MAX_CHARS: usize = 2_400;
 const PLANNING_TEMPLATE: &str = include_str!("prompts/learning-planner.txt");
 
 /// 학습 분류와 용어 추출 프롬프트의 출력 언어 자리표시(ADR 0095 2절). 값은 모델용 글이라 한국어다. `note` 는 그 파일의 `{{LANGUAGE_NOTE}}` 문장이고 ko 는 빈 글.
@@ -275,7 +278,7 @@ fn json_len(v: &JsValue) -> usize {
     utf16_len(&stringify(v).unwrap_or_default())
 }
 
-/// 범위와 용량만으로 후보를 좁힌다. 실제 관련성·동일 개념 판정은 답 뒤의 모델 분류 단계가 한다.
+/// 범위와 용량으로 후보를 좁힌다. 질문과 카드에 겹치는 말이 많은 것부터, 그다음 최근 것이다. 동일 개념 판정은 답 뒤의 모델 분류 단계가 한다.
 pub async fn planning_context(store: &Store, profile_id: &JsValue, source: &JsValue, question: &JsValue, auto: bool, focus: &JsValue) -> Result<JsValue> {
     let state = store.read_state().await?;
     let current = profile_from(&state, profile_id, store.lang())?.clone();
@@ -293,6 +296,13 @@ pub async fn planning_context(store: &Store, profile_id: &JsValue, source: &JsVa
         .collect();
     let last_seen = |i: &JsValue| string_of(i.get("lastSeen"));
     candidates.sort_by(|a, b| locale_compare_root(&last_seen(b), &last_seen(a)));
+    // 앱이 만든 요청문의 낱말은 찾는 데 도움이 되지 않는다.
+    let asked = if action_of(question).is_some() { String::new() } else { string_or_empty(question) };
+    let about = format!("{asked}\n{}\n{}", string_or_empty(focus.get("label")), string_or_empty(focus.get("text")));
+    let texts: Vec<String> = candidates.iter().map(|item| ["concept", "unresolved", "lastDoubt"].map(|key| string_or_empty(item.get(key))).join("\n")).collect();
+    let mut ranked: Vec<(f64, &JsValue)> = closeness(&about, &texts).into_iter().zip(candidates).collect();
+    ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let candidates: Vec<&JsValue> = ranked.into_iter().map(|(_, item)| item).collect();
     let mut selected = Vec::new();
     let mut chars = 0;
     for item in &candidates {

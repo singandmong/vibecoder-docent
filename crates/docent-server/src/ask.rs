@@ -37,6 +37,7 @@ use crate::models;
 use crate::review;
 use crate::runner::{Explainer, Once, Signal, TurnHooks};
 use crate::store::{Begun, Settled, Store, has_details};
+use crate::tools::{self, Tool};
 use crate::wiki;
 
 const MANUAL_GRACE: Duration = Duration::from_millis(1500);
@@ -485,7 +486,8 @@ impl<E: Explainer> Ask<E> {
         let (source, records) = (source?, records?);
         let (model, model_source) = explaining_model(chosen, &source, &provider).await;
         let selector = model.get("selector");
-        let key = pool_key(&input.profile_id, &session_id, &input.thread, &model, lang);
+        let current = learning::profile(store, &input.profile_id).await?;
+        let key = pool_key(&current, &session_id, &input.thread, &model, lang);
         // 준비하는 동안 생성기를 켜 둔다(1초 남짓). 못 띄우면 아래에서 물을 때 같은 오류를 만난다.
         let _ = self.threads.warm(&key, &model, lang);
         // 0.x `sourceScope(id, provider.host, …)`: 다른 컴퓨터 세션은 `project:<peer>:<cwd>`, 이 컴퓨터는 `project:local:<cwd>`.
@@ -504,9 +506,12 @@ impl<E: Explainer> Ask<E> {
         let steers = job.steers();
         let early: String = steers.iter().map(|m| format!("\n(바로잡기) {m}")).collect();
         let (on_delta, on_restart) = (job.clone(), job.clone());
+        let used = Arc::new(Mutex::new(None));
+        let on_usage = used.clone();
         let hooks = TurnHooks {
             on_delta: Box::new(move |text| on_delta.emit(object([("type", s("delta")), ("text", s(text))]))),
             on_restart: Box::new(move || on_restart.emit(object([("type", s("reset"))]))),
+            on_usage: Box::new(move |usage| *on_usage.lock().expect("usage") = Some(usage)),
         };
         let related = job.signal.or_cancel(async { Ok(self.related(&session_id, &source, ask).await) }).await?;
         let asked_about = format!("{}\n{}", ask.question.to_utf8_lossy(), ask.focus.as_ref().map_or_else(String::new, |f| f.text.to_utf8_lossy()));
@@ -519,6 +524,7 @@ impl<E: Explainer> Ask<E> {
             .threads
             .ask(Question {
                 key,
+                thread: &input.thread,
                 model: &model,
                 prepared: &source.prepared,
                 map: &source.map,
@@ -534,6 +540,7 @@ impl<E: Explainer> Ask<E> {
                 signal: &job.signal,
                 hooks,
                 register: &register,
+                late: &|| job.steers().iter().skip(steers.len()).map(|m| format!("\n(바로잡기) {m}")).collect(),
             })
             .await?;
         let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
@@ -551,6 +558,9 @@ impl<E: Explainer> Ask<E> {
         answer.set("requestId", input.request_id.clone());
         answer.set("model", if selector.is_nullish() { JsValue::Null } else { selector.clone() });
         answer.set("modelSource", s(model_source));
+        if let Some(usage) = *used.lock().expect("usage") {
+            answer.set("usage", usage.to_js());
+        }
         answer.set("thread", thread.clone());
         let cwd = scope.get("cwd");
         let project = if cwd.truthy() { s(Path::new(&string_of(cwd)).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().as_str()) } else { JsValue::Null };
@@ -625,7 +635,7 @@ impl<E: Explainer> Ask<E> {
         let provider = self.catalog.provider_id(&session_id)?;
         let source = self.session_source(&session_id).await?;
         let (model, _) = explaining_model(chosen, &source, &provider).await;
-        let key = pool_key(profile_id, &session_id, &thread, &model, lang);
+        let key = pool_key(current, &session_id, &thread, &model, lang);
         let _ = self.threads.warm(&key, &model, lang);
         let related = job.signal.or_cancel(async { Ok(self.related(&session_id, &source, &ask).await) }).await?;
         let rows = thread_rows(&records, &s(&thread));
@@ -636,11 +646,13 @@ impl<E: Explainer> Ask<E> {
         let hooks = TurnHooks {
             on_delta: Box::new(move |text| on_delta.emit(object([("type", s("delta")), ("text", s(text))]))),
             on_restart: Box::new(move || on_restart.emit(object([("type", s("reset"))]))),
+            on_usage: Box::new(|_| {}),
         };
         let asked = self
             .threads
             .ask(Question {
                 key,
+                thread: &thread,
                 model: &model,
                 prepared: &source.prepared,
                 map: &source.map,
@@ -655,6 +667,7 @@ impl<E: Explainer> Ask<E> {
                 signal: &job.signal,
                 hooks,
                 register: &|_| {},
+                late: &String::new,
             })
             .await?;
         let cited = extract_citations_indexed(&asked.raw, &asked.prepared, &asked.indexed);
@@ -974,10 +987,14 @@ async fn explaining_model(chosen: JsValue, source: &Source, provider: &str) -> (
     (from_session, by)
 }
 
-/// 살아 있는 대화의 키. 언어가 바뀌면 키가 달라 새 스레드가 새 언어 프롬프트로 열린다. 카드의 스레드 id(저장 키)는 그대로다.
-fn pool_key(profile_id: &JsValue, session_id: &str, thread: &str, model: &JsValue, lang: Lang) -> String {
+/// 살아 있는 대화의 키. 같은 세션의 카드들이 대화 하나를 나눠 써 전사를 한 번만 보낸다(ADR 0160). 언어가 바뀌면 키가 달라 새 대화가 새 언어 프롬프트로 열린다.
+/// 코드 맥락 스위치를 바꾸면 새 대화를 열어, 끄기 전에 보낸 파일 내용이 다시 가지 않게 한다.
+/// Codex 는 앞에 보낸 글을 캐시에서 읽지 못하고 매번 다시 보내므로 카드마다 따로 둔다.
+fn pool_key(profile: &JsValue, session_id: &str, thread: &str, model: &JsValue, lang: Lang) -> String {
     let selector = model.get("selector");
-    format!("{}\n{session_id}\n{thread}\n{}\n{}", string_of(profile_id), if selector.is_nullish() { String::new() } else { string_of(selector) }, lang.tag())
+    let thread = if tools::first(model) == Some(Tool::Codex) { thread } else { "" };
+    let code = profile.get("codeContext").truthy();
+    format!("{}\n{session_id}\n{thread}\n{}\n{}\n{code}", string_of(profile.get("id")), if selector.is_nullish() { String::new() } else { string_of(selector) }, lang.tag())
 }
 
 /// 프로필 스위치(`codeContext`, 기본 켬)가 참일 때만 코드 맥락을 만든다.

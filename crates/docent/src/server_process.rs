@@ -62,7 +62,8 @@ pub fn health_of(port: u16) -> Option<Health> {
         return None;
     }
     let pid = match health.get("pid") {
-        JsValue::Number(n) if n.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(n) => Some(*n as u32),
+        // 0 과 i32 를 넘는 값은 kill(2) 에서 프로세스 묶음 전체를 뜻한다.
+        JsValue::Number(n) if n.fract() == 0.0 && (2.0..=f64::from(i32::MAX)).contains(n) => Some(*n as u32),
         _ => None,
     };
     Some(Health { pid })
@@ -197,10 +198,23 @@ fn pid_alive(pid: u32) -> bool {
     Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/NH"]).output().is_ok_and(|o| String::from_utf8_lossy(&o.stdout).split_whitespace().any(|w| w == pid.to_string()))
 }
 
+/// 이 프로세스가 도슨트인지. 다른 계정이 포트를 먼저 잡고 엉뚱한 프로세스 번호를 알려 줄 수 있다.
+/// 0.x 는 node 로 도는 `docent.mjs` 라 명령줄 전체를 본다. Windows 는 실행 파일 이름만 본다.
+fn is_docent(pid: u32) -> bool {
+    #[cfg(target_os = "linux")]
+    let line = fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+    #[cfg(all(unix, not(target_os = "linux")))]
+    let line = Command::new("/bin/ps").args(["-p", &pid.to_string(), "-o", "args="]).output().map(|out| out.stdout).unwrap_or_default();
+    #[cfg(windows)]
+    let line = Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"]).output().map(|out| out.stdout).unwrap_or_default();
+    let line = String::from_utf8_lossy(&line).to_lowercase();
+    line.contains("docent") || (cfg!(windows) && line.contains("node.exe"))
+}
+
 /// 그 포트의 서버를 끈다. 프로세스 번호는 `/api/health` 에서 읽는다.
 pub fn stop_server(port: u16) -> Result<Stopped, String> {
     let Some(health) = server_at(port) else { return Ok(Stopped::NotRunning) };
-    let Some(pid) = health.pid else { return Ok(Stopped::NoPid) };
+    let Some(pid) = health.pid.filter(|pid| is_docent(*pid)) else { return Ok(Stopped::NoPid) };
     terminate(pid)?;
     wait_stopped(port, pid)
 }

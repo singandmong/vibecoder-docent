@@ -152,8 +152,13 @@ pub async fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    // 로그와 잠금 파일까지 다른 계정이 보지 못하게 우리 폴더를 닫는다. 사용자가 따로 정한 폴더의 권한은 건드리지 않는다.
+    #[cfg(unix)]
+    if let Some(home) = std::env::home_dir().map(|home| home.join(".docent")).filter(|dir| dir.is_dir()) {
+        let _ = std::fs::set_permissions(home, std::os::unix::fs::PermissionsExt::from_mode(0o700));
+    }
     // 프롬프트와 omp 격리 설정은 시작할 때 임시 폴더에 쓴다(계획 §2).
-    let tmp = match tempfile::Builder::new().prefix("docent-").tempdir() {
+    let tmp = match crate::tools::private_dir() {
         Ok(dir) => dir,
         Err(e) => {
             eprintln!("docent: 임시 폴더를 만들지 못했어요 ({e})");

@@ -41,4 +41,4 @@ Status: Accepted, 구현됨(2026-12-24). [ADR 0028](0028-isolated-runner-and-liv
 - 도구로 설명할 때는 질문마다 새로 띄우고 앞 대화를 다시 보내므로 omp 보다 느리다. Codex 는 답을 조각으로 내주지 않아 한꺼번에 나온다.
 - Codex 는 `~/.codex/AGENTS.md` 와 스킬 목록을 읽지 않게 하는 방법이 없다. 명령 실행, 계정 커넥터, 브라우저 같은 기능은 끈다.
 - 한 번 묻고 끝나는 호출(학습 분류, 단어 풀이)은 omp 가 켜졌는지 미리 알 수 없어, 꺼진 omp 를 처음 만났을 때 30초까지 기다린다. 그 뒤 5분은 바로 도구로 간다.
-- Claude Code 를 사용자 설정(`settings.json`)의 환경변수로만 로그인해 쓰는 경우는 이 경로로 쓸 수 없다.
+- Claude Code 를 사용자 설정(`settings.json`)의 환경변수로만 로그인해 쓰는 경우는 이 경로로 쓸 수 없다. (2026-12-25 [ADR 0160](0160-one-talk-per-session-and-no-tools.md) 에서 고침)

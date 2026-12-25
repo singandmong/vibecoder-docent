@@ -236,7 +236,7 @@ fn git_location(cwd: &str) -> Option<Place> {
             if st.is_dir() {
                 return Some(Place { repo: paths::basename(&dir, ""), worktree: None, gitdir: Some(git) });
             }
-            let text = fs::read(&git).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+            let text = read_small(&git);
             let pointer = text.split('\n').find_map(|line| {
                 let rest = trim(trim_start(line.strip_prefix("gitdir:")?));
                 (!rest.is_empty()).then(|| rest.to_string())
@@ -255,12 +255,35 @@ fn git_location(cwd: &str) -> Option<Place> {
     None
 }
 
+/// 작은 글 파일. 받은 폴더의 `.git`, `HEAD` 는 남이 만든 파일일 수 있어 끝까지 읽지 않는다.
+fn read_small(path: &Path) -> String {
+    let read = |file: fs::File| {
+        let mut buf = Vec::new();
+        file.take(4096).read_to_end(&mut buf).map(|_| buf)
+    };
+    fs::File::open(path).and_then(read).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default()
+}
+
 /// 작업 폴더가 속한 저장소의 실제 경로(워크트리는 원래 저장소). 이름이 같은 다른 저장소를 구분한다.
+/// `.git` 이 다른 곳을 가리키는 파일이면 그쪽도 이 폴더를 가리킬 때만 믿는다. 받은 폴더가 남의 저장소인 척하면 그 저장소의 지난 세션이 섞인다.
 pub(crate) fn repo_root(cwd: &str) -> Option<PathBuf> {
     let place = git_location(cwd)?;
-    let gitdir = place.gitdir?;
-    let common = if place.worktree.is_some() { PathBuf::from(worktree_common(&lossy(&gitdir))?) } else { gitdir };
-    fs::canonicalize(common).ok()
+    let gitdir = fs::canonicalize(place.gitdir?).ok()?;
+    let own = Path::new(cwd).ancestors().map(|dir| dir.join(".git")).find(|git| git.exists())?;
+    if own.is_symlink() {
+        return None;
+    }
+    let own = fs::canonicalize(own).ok()?;
+    if own == gitdir {
+        return Some(gitdir);
+    }
+    if place.worktree.is_some() {
+        let back = fs::canonicalize(gitdir.join(trim(&read_small(&gitdir.join("gitdir"))))).ok()?;
+        return (back == own).then(|| worktree_common(&lossy(&gitdir)).and_then(|common| fs::canonicalize(common).ok())).flatten();
+    }
+    // 서브모듈: 바깥 저장소의 `.git/modules` 안이다.
+    let outer = own.parent()?.ancestors().skip(1).map(|dir| dir.join(".git/modules")).any(|modules| gitdir.starts_with(modules));
+    outer.then_some(gitdir)
 }
 
 /// `/^(.+)[\\/]worktrees[\\/][^\\/]+[\\/]?$/` 의 앞부분.
@@ -278,7 +301,7 @@ fn worktree_common(gitdir: &str) -> Option<String> {
 
 /// gitdir 의 HEAD 에서 지금 브랜치(`headOf`). 커밋을 가리키면 짧은 커밋 id 와 detached.
 fn head_of(gitdir: &Path) -> JsValue {
-    let text = fs::read(gitdir.join("HEAD")).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let text = read_small(&gitdir.join("HEAD"));
     let head = trim(&text);
     let branch = head
         .strip_prefix("ref:")
@@ -1068,6 +1091,22 @@ mod tests {
             fs::create_dir_all(at(p)).unwrap();
         }
         fs::write(at("trees/fix/.git"), format!("gitdir: {}\n", at("a/web/.git/worktrees/fix").display())).unwrap();
+        fs::write(at("a/web/.git/worktrees/fix/gitdir"), format!("{}\n", at("trees/fix/.git").display())).unwrap();
+        // 받은 폴더가 남의 저장소나 그 워크트리인 척해도 같은 저장소로 보지 않는다. 서브모듈은 그대로 알아본다.
+        for (dir, target) in [("fake/web", "a/web/.git"), ("fake2/web", "a/web/.git/worktrees/fix"), ("a/web/sub", "a/web/.git/modules/sub")] {
+            fs::create_dir_all(at(dir)).unwrap();
+            fs::create_dir_all(at(target)).unwrap();
+            fs::write(at(dir).join(".git"), format!("gitdir: {}\n", at(target).display())).unwrap();
+        }
+        #[cfg(unix)]
+        {
+            fs::create_dir_all(at("fake3/web")).unwrap();
+            std::os::unix::fs::symlink(at("a/web/.git"), at("fake3/web/.git")).unwrap();
+            assert_eq!(repo_root(&lossy(&at("fake3/web"))), None);
+        }
+        assert_eq!(repo_root(&lossy(&at("fake/web"))), None);
+        assert_eq!(repo_root(&lossy(&at("fake2/web"))), None);
+        assert!(repo_root(&lossy(&at("a/web/sub"))).is_some_and(|root| root.ends_with("modules/sub")));
         let root = |p: &str| repo_root(at(p).to_str().unwrap());
         assert!(root("a/web/src").is_some());
         assert_eq!(root("a/web/src"), root("trees/fix"));

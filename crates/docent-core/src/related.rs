@@ -163,6 +163,17 @@ pub fn pick<'a>(question: &str, focus: &str, all: &'a [Passage]) -> Vec<&'a Pass
     out
 }
 
+/// `about` 과 겹치는 정도. 드문 말이 겹칠수록 크고, 겹치는 말이 `MIN_SHARED` 개보다 적으면 0 이다.
+pub fn closeness(about: &str, texts: &[String]) -> Vec<f64> {
+    let asked = grams(about);
+    let shared: Vec<HashSet<String>> = texts.iter().map(|text| grams(text).into_iter().filter(|g| asked.contains(g)).collect()).collect();
+    let mut seen_in: HashMap<&str, f64> = HashMap::new();
+    for gram in shared.iter().flatten() {
+        *seen_in.entry(gram).or_default() += 1.0;
+    }
+    shared.iter().map(|text| if text.len() < MIN_SHARED { 0.0 } else { text.iter().map(|g| (1.0 + texts.len() as f64 / seen_in[g.as_str()]).ln()).sum() }).collect()
+}
+
 /// `YYYY-MM-DD HH:MM`(이 컴퓨터 시각). 해를 넘긴 세션도 앞뒤를 알 수 있게 해를 쓴다.
 pub fn stamp(ts: Option<&str>, offset_min: i64) -> Option<String> {
     let iso = to_iso_string(date_parse(ts?)? + offset_min as f64 * 60_000.0)?;
@@ -205,6 +216,13 @@ mod tests {
         assert_eq!(pick("购物车运费以前是怎么算的", "", &zh).len(), 1);
         assert!(line(&zh[0], 0).starts_with("- 2025-12-31 23:00, AI, 지난 세션 \"旧\""));
         assert!(pick("", "", &[]).is_empty());
+    }
+
+    #[test]
+    fn closeness_prefers_rare_shared_words() {
+        let texts = ["로그인 토큰 만료 시간".to_string(), "로그인 화면 버튼 크기".to_string(), "메일".to_string()];
+        let got = closeness("로그인 토큰 만료가 왜 짧아?", &texts);
+        assert!(got[0] > 0.0 && got[1] == 0.0 && got[2] == 0.0, "{got:?}");
     }
 
     #[test]

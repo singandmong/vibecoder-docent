@@ -6,14 +6,20 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
-/// 받은 인자와 입력을 `calls` 에 남기고 Claude Code 의 stream-json 으로 답한다.
+/// 받은 인자, 접속 환경변수, 입력을 `calls` 에 남기고 Claude Code 의 stream-json 으로 답한다. 켜 둔 대화(`--input-format`)면 한 줄마다 답한다.
 const CLAUDE: &str = r#"#!/bin/sh
 n=$(ls "$CALLS" | wc -l | tr -d ' ')
 printf '%s\n' "$@" > "$CALLS/$n.args"
-cat > "$CALLS/$n.in"
-echo '{"type":"system","subtype":"init"}'
+echo "$ANTHROPIC_BASE_URL $ANTHROPIC_AUTH_TOKEN $UNRELATED" > "$CALLS/$n.env"
+answer() {
 echo '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"도구가 낸 답"}}}'
-echo '{"type":"result","subtype":"success","is_error":false,"result":"도구가 낸 답"}'
+echo '{"type":"result","subtype":"success","is_error":false,"result":"도구가 낸 답","usage":{"input_tokens":2,"cache_creation_input_tokens":30,"cache_read_input_tokens":400,"output_tokens":5}}'
+}
+echo '{"type":"system","subtype":"init"}'
+case "$*" in
+*--input-format*) while IFS= read -r line; do printf '%s\n' "$line" >> "$CALLS/$n.in"; answer; [ -e "$CALLS/../die" ] && exit 0; done ;;
+*) cat > "$CALLS/$n.in"; answer ;;
+esac
 "#;
 
 struct Server(Child, u16);
@@ -95,10 +101,32 @@ fn claude_code_explains_with_the_session_model_when_omp_is_missing() {
     assert!(first.contains("도구가 낸 답") && first.contains("anthropic/claude-opus-5-6"), "{first}");
     assert!(calls(home.path(), "args").iter().any(|args| args.contains("--model\nclaude-opus-5-6\n") && args.contains("--no-session-persistence")));
     assert!(calls(home.path(), "in").iter().any(|input| input.contains("로그인을 고쳤어요") && input.contains("q-one")), "전사와 질문을 받는다");
-    // 이어 묻기는 앞 문답을 다시 받는다.
+    assert!(first.contains(r#""usage":{"input":2,"cacheWrite":30,"cacheRead":400,"output":5}"#), "{first}");
+    // 이어 묻기는 켜 둔 프로세스에 새 질문만 보낸다.
+    std::fs::write(home.path().join("die"), "").unwrap();
     ask(server.1, "q-two");
-    let input = calls(home.path(), "in").into_iter().find(|input| input.contains("q-two") && input.contains("# 이번 질문")).expect("이어 묻기");
-    assert!(input.contains("q-one") && input.contains("도구가 낸 답"));
+    let talk = calls(home.path(), "in").into_iter().find(|input| input.contains("이번 질문") && input.contains("q-one")).expect("대화");
+    let lines: Vec<&str> = talk.lines().collect();
+    assert!(lines.len() == 2 && lines[1].contains("q-two") && !lines[1].contains("로그인을 고쳤어요"), "{talk}");
+    // 그사이 프로세스가 꺼졌으면 새로 띄워 앞 문답을 함께 보낸다.
+    assert!(ask(server.1, "q-three").contains("도구가 낸 답"));
+    let again = calls(home.path(), "in").into_iter().find(|input| input.contains("q-three") && input.contains("# 이번 질문")).expect("다시 띄운 대화");
+    assert!(again.contains("q-one") && again.contains("q-two") && again.contains("로그인을 고쳤어요"));
+}
+
+/// 설정 파일에 다른 회사 모델 주소를 적어 둔 사람도 설명을 받는다(ADR 0160).
+#[test]
+fn claude_settings_with_another_endpoint_reach_claude_code() {
+    let home = tempfile::tempdir().unwrap();
+    let claude = home.path().join("claude");
+    script(&claude, CLAUDE);
+    std::fs::create_dir_all(home.path().join(".claude")).unwrap();
+    std::fs::write(home.path().join(".claude/settings.json"), r#"{"env":{"ANTHROPIC_BASE_URL":"https://example.test/a","ANTHROPIC_AUTH_TOKEN":"tok-1","UNRELATED":"no"},"model":"glm-5","hooks":{"Stop":[]}}"#).unwrap();
+    let server = start(home.path(), "/nonexistent/omp", claude.to_str().unwrap());
+    assert!(ask(server.1, "q-one").contains("도구가 낸 답"));
+    assert!(calls(home.path(), "env").iter().all(|env| env.trim() == "https://example.test/a tok-1"), "접속 정보만 간다");
+    let args = calls(home.path(), "args").join("\n");
+    assert!(args.contains("--settings\n") && !args.contains("tok-1"), "토큰은 명령줄에 없다: {args}");
 }
 
 #[test]
@@ -125,7 +153,10 @@ fn without_any_tool_sessions_open_and_the_error_says_what_to_install() {
 fn details_are_written_once_when_asked_and_kept_with_the_answer() {
     let home = tempfile::tempdir().unwrap();
     let claude = home.path().join("claude");
-    let detail = CLAUDE.replace("cat > \"$CALLS/$n.in\"", "cat > \"$CALLS/$n.in\"\nif grep -q '자세히 쓰기: ' \"$CALLS/$n.in\"; then\nprintf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"더 자세히:\\n세부 첫 줄\\n\\n세부 둘째 줄\"}'\nexit 0\nfi");
+    let detail = CLAUDE.replace(
+        "\"$CALLS/$n.in\"; answer; [",
+        "\"$CALLS/$n.in\"\ncase \"$line\" in *'자세히 쓰기: '*) printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"더 자세히:\\n세부 첫 줄\\n\\n세부 둘째 줄\"}' ;; *) answer ;; esac\n[",
+    );
     script(&claude, &detail);
     let server = start(home.path(), "/nonexistent/omp", claude.to_str().unwrap());
     let answer = ask(server.1, "q-one");
@@ -134,11 +165,12 @@ fn details_are_written_once_when_asked_and_kept_with_the_answer() {
     let body = format!(r#"{{"profileId":"default","recordId":"{record}"}}"#);
     let written = post(server.1, "/api/ask/detail", &body);
     assert!(written.contains(r#""details":["세부 첫 줄\n\n세부 둘째 줄"]"#) && written.contains("도구가 낸 답"), "{written}");
-    let asked = calls(home.path(), "in").into_iter().filter(|input| input.contains("자세히 쓰기: ")).collect::<Vec<_>>();
+    let details = || calls(home.path(), "in").iter().flat_map(|input| input.lines().map(str::to_string).collect::<Vec<_>>()).filter(|line| line.contains("자세히 쓰기: ")).collect::<Vec<_>>();
+    let asked = details();
     assert!(asked.len() == 1 && asked[0].contains("q-one") && asked[0].contains("도구가 낸 답"), "{asked:?}");
     let again = post(server.1, "/api/ask/detail", &body);
     assert!(again.contains("세부 둘째 줄"), "{again}");
-    assert_eq!(calls(home.path(), "in").iter().filter(|input| input.contains("자세히 쓰기: ")).count(), 1, "두 번째는 저장된 것을 준다");
+    assert_eq!(details().len(), 1, "두 번째는 저장된 것을 준다");
     let history = std::fs::read_to_string(home.path().join(".docent/learning.json")).unwrap();
     assert_eq!(history.matches(&format!("\"id\": \"{record}\"")).count().max(history.matches(&format!("\"id\":\"{record}\"")).count()), 1, "새 문답을 만들지 않는다");
     assert!(post(server.1, "/api/ask/detail", r#"{"profileId":"default","recordId":"none"}"#).starts_with("HTTP/1.1 404"));

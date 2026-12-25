@@ -1,6 +1,7 @@
 //! omp 없이 설명하는 길(ADR 0153). omp 가 없거나 켜지지 않으면 이 컴퓨터의 Claude Code 나 Codex 로 같은 프롬프트를 돌린다.
-//! 어느 쪽이든 그 도구의 로그인을 그대로 쓴다. 사용자 설정, 확장, 도구, 세션 저장은 끈다.
-//! ponytail: 질문마다 프로세스 하나를 새로 띄우고 앞 대화를 다시 보낸다. 이어 묻기가 느리면 살아 있는 대화(stream-json, app-server)로 바꾼다.
+//! 어느 쪽이든 그 도구의 로그인을 그대로 쓴다. 사용자 설정에서는 모델 주소, 인증, 기본 모델만 읽고(ADR 0160), 확장, 도구, 세션 저장은 끈다.
+//! Claude Code 는 대화 하나에 프로세스 하나를 켜 두고 이어 묻는다. Codex 는 질문마다 새로 띄우고 앞 대화를 다시 보낸다.
+//! ponytail: Codex 도 이어 물으려면 `codex app-server` 로 바꾼다.
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -8,11 +9,12 @@ use std::time::{Duration, Instant};
 use docent_core::i18n::{Lang, t_with};
 use docent_core::js::{JsValue, parse, trim};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::process::{ChildStdin, ChildStdout};
 use tokio::sync::mpsc;
 
 use crate::error::{Error, Result};
 use crate::jv::{is_str, object, s, string_of, string_or_empty};
-use crate::runner::{Runner, Signal, TurnHooks};
+use crate::runner::{Kill, Runner, Signal, TurnHooks, Usage};
 
 /// omp 가 켜지지 않은 것을 본 뒤 다시 시도하기까지.
 const RETRY: Duration = Duration::from_secs(5 * 60);
@@ -55,6 +57,20 @@ impl Tool {
 
 pub fn enable(cwd: &Path) {
     let _ = ON.set(cwd.to_path_buf());
+}
+
+/// 우리만 볼 수 있는 임시 폴더(0700). 접속 설정을 두므로 umask 에 맡기지 않는다.
+pub fn private_dir() -> std::io::Result<tempfile::TempDir> {
+    let mut builder = tempfile::Builder::new();
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+    builder.prefix("docent-").tempdir()
+}
+
+/// 다른 사람이 설정 파일을 미리 둘 수 없는 빈 폴더. 공용 `/tmp` 에서 도구를 띄우면 남이 둔 설정을 읽을 수 있다.
+pub fn work_dir() -> PathBuf {
+    static OWN: std::sync::LazyLock<Option<tempfile::TempDir>> = std::sync::LazyLock::new(|| private_dir().ok());
+    ON.get().cloned().or_else(|| OWN.as_ref().map(|dir| dir.path().to_path_buf())).unwrap_or_else(std::env::temp_dir)
 }
 
 /// omp 를 대신할 도구가 있는지.
@@ -233,6 +249,77 @@ pub async fn models() -> Vec<JsValue> {
     out
 }
 
+// ───────── 사용자 설정에서 가져오는 것 ─────────
+
+/// 모델 주소와 인증을 정하는 Claude Code 환경변수. 훅, 권한, 플러그인처럼 설명과 상관없는 설정은 가져오지 않는다.
+fn is_claude_access(name: &str) -> bool {
+    ["ANTHROPIC_", "AWS_", "VERTEX_", "CLAUDE_CODE_USE_", "CLAUDE_CODE_SKIP_", "CLAUDE_CODE_CLIENT_"].iter().any(|head| name.starts_with(head))
+        || ["CLAUDE_CODE_OAUTH_TOKEN", "CLOUD_ML_REGION", "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "API_TIMEOUT_MS"].contains(&name)
+}
+
+/// 명령줄에 두면 다른 사용자가 볼 수 있어 파일로 넘기는 설정.
+const CLAUDE_KEYS: [&str; 4] = ["model", "apiKeyHelper", "awsAuthRefresh", "awsCredentialExport"];
+
+/// Claude Code 사용자 설정(`settings.json`)에서 접속에 필요한 환경변수와 나머지 설정. 저장소 안의 설정은 남이 쓴 것일 수 있어 읽지 않는다.
+fn claude_access(text: &str) -> (Vec<(String, String)>, JsValue) {
+    let settings = parse(text).unwrap_or(JsValue::Null);
+    let env = settings.get("env").as_object().into_iter().flat_map(|env| env.iter()).map(|(name, value)| (name.to_utf8_lossy(), string_or_empty(value)));
+    let mut keep = docent_core::js::JsObject::new();
+    for key in CLAUDE_KEYS {
+        if settings.get(key).as_str().is_some() {
+            keep.set(key, settings.get(key).clone());
+        }
+    }
+    (env.filter(|(name, _)| is_claude_access(name)).collect(), JsValue::Object(keep))
+}
+
+fn config_file(var: &str, folder: &str, file: &str) -> Option<String> {
+    let dir = std::env::var_os(var).filter(|d| !d.is_empty()).map(PathBuf::from).or_else(|| Some(std::env::home_dir()?.join(folder)))?;
+    std::fs::read_to_string(dir.join(file)).ok()
+}
+
+fn add_claude_access(cmd: &mut tokio::process::Command) {
+    let Some((env, keep)) = config_file("CLAUDE_CONFIG_DIR", ".claude", "settings.json").map(|text| claude_access(&text)) else { return };
+    cmd.envs(env);
+    let Some(dir) = ON.get().filter(|_| keep.as_object().is_some_and(|k| !k.is_empty())) else { return };
+    // 이 폴더는 `private_dir` 이다. 다른 호출이 읽는 중에 비워지지 않게 다 쓴 파일로 바꿔 끼운다.
+    let file = dir.join("claude-settings.json");
+    let text = docent_core::js::stringify(&keep).unwrap_or_default();
+    let written = std::fs::read_to_string(&file).is_ok_and(|now| now == text)
+        || tempfile::NamedTempFile::new_in(dir).and_then(|mut tmp| std::io::Write::write_all(&mut tmp, text.as_bytes()).map(|()| tmp)).is_ok_and(|tmp| tmp.persist(&file).is_ok());
+    if written {
+        cmd.arg("--settings").arg(file);
+    }
+}
+
+/// 토큰을 명령줄 대신 넘기는 환경변수.
+const CODEX_TOKEN: &str = "DOCENT_CODEX_TOKEN";
+
+/// Codex 설정(`config.toml`)에서 다른 회사 모델 주소에 필요한 인자와 토큰, 기본 모델.
+fn codex_access(text: &str) -> (Vec<String>, Option<String>, Option<String>) {
+    let Ok(config) = text.parse::<toml::Table>() else { return Default::default() };
+    let model = config.get("model").and_then(|m| m.as_str()).map(str::to_string);
+    let Some(id) = config.get("model_provider").and_then(|p| p.as_str()).filter(|id| id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')) else { return (vec![], None, model) };
+    let mut args = vec![format!("model_provider={}", serde_quote(id))];
+    let provider = config.get("model_providers").and_then(|p| p.get(id));
+    // 명령줄은 다른 계정이 볼 수 있다. 주소나 쿼리에 인증값을 넣는 공급자는 쓰지 않는다. `api-version` 은 비밀이 아니다.
+    let open = |key: &str, value: &toml::Value| match key {
+        "base_url" => value.as_str().is_some_and(|url| !url.contains(['@', '?'])),
+        "query_params" => value.as_table().is_some_and(|q| q.keys().all(|name| name == "api-version")),
+        _ => true,
+    };
+    for key in ["name", "base_url", "env_key", "wire_api", "query_params", "requires_openai_auth"] {
+        if let Some(value) = provider.and_then(|p| p.get(key)).filter(|value| open(key, value)) {
+            args.push(format!("model_providers.{id}.{key}={value}"));
+        }
+    }
+    let token = provider.and_then(|p| p.get("experimental_bearer_token")).and_then(|t| t.as_str()).map(str::to_string);
+    if token.is_some() {
+        args.push(format!("model_providers.{id}.env_key=\"{CODEX_TOKEN}\""));
+    }
+    (args.into_iter().flat_map(|arg| ["-c".to_string(), arg]).collect(), token, model)
+}
+
 fn command(tool: Tool) -> tokio::process::Command {
     let bin = tool.find().unwrap_or_else(|| PathBuf::from("/nonexistent"));
     let mut cmd = tokio::process::Command::new(&bin);
@@ -246,15 +333,19 @@ fn command(tool: Tool) -> tokio::process::Command {
     if let Some(cwd) = ON.get() {
         cmd.current_dir(cwd);
     }
-    // Claude Code 안에서 켠 서버도 새 실행으로 돌게 한다.
-    cmd.env_remove("CLAUDECODE").env_remove("CLAUDE_CODE_ENTRYPOINT");
+    // Claude Code 안에서 켠 서버도 새 실행으로 돌게 한다. 도슨트의 비밀값은 넘기지 않는다.
+    cmd.env_remove("CLAUDECODE").env_remove("CLAUDE_CODE_ENTRYPOINT").env_remove("DOCENT_TELEGRAM_TOKEN").env_remove("TYPESAFE_API_KEY");
     cmd
+}
+
+fn effort_of(thinking: &str) -> &'static str {
+    if thinking == "medium" { "medium" } else { "low" }
 }
 
 /// 한 번 실행할 명령. `system` 은 프롬프트 파일 경로다. 질문은 stdin 으로 간다.
 fn turn_command(tool: Tool, system: &str, model: &JsValue, thinking: &str) -> tokio::process::Command {
     let mut cmd = command(tool);
-    let effort = if thinking == "medium" { "medium" } else { "low" };
+    let effort = effort_of(thinking);
     let id = string_or_empty(model.get("selector")).split_once('/').map(|(_, id)| id.to_string());
     match tool {
         Tool::Claude => {
@@ -263,6 +354,7 @@ fn turn_command(tool: Tool, system: &str, model: &JsValue, thinking: &str) -> to
             if thinking == "off" {
                 cmd.env("MAX_THINKING_TOKENS", "0");
             }
+            add_claude_access(&mut cmd);
             cmd.args(id.iter().flat_map(|id| ["--model", id]));
         }
         Tool::Codex => {
@@ -270,7 +362,9 @@ fn turn_command(tool: Tool, system: &str, model: &JsValue, thinking: &str) -> to
             // `--ignore-user-config` 는 설정 파일만 건너뛴다. 계정 커넥터(메일, 드라이브 등)와 도구는 기본으로 켜져 있어 하나씩 끈다.
             cmd.args(CODEX_OFF.iter().flat_map(|name| ["-c".to_string(), format!("features.{name}=false")]));
             cmd.args(["-c", &format!("model_reasoning_effort={effort}"), "-c", &format!("model_instructions_file={}", serde_quote(system))]);
-            cmd.args(id.iter().flat_map(|id| ["-m", id]));
+            let (args, token, own) = config_file("CODEX_HOME", ".codex", "config.toml").map(|text| codex_access(&text)).unwrap_or_default();
+            cmd.args(args).envs(token.map(|token| (CODEX_TOKEN, token)));
+            cmd.args(id.or(own).iter().flat_map(|id| ["-m", id]));
             cmd.arg("-");
         }
     }
@@ -308,6 +402,20 @@ fn read_line(tool: Tool, frame: &JsValue) -> Line {
     }
 }
 
+/// 이 줄에 적힌 사용량.
+fn read_usage(tool: Tool, frame: &JsValue) -> Option<Usage> {
+    let kind = frame.get("type");
+    match tool {
+        Tool::Claude if is_str(kind, "result") => Some(Usage::read(frame.get("usage"), ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"])),
+        Tool::Codex if is_str(kind, "turn.completed") => {
+            // Codex 의 입력 수에는 캐시에서 읽은 것이 들어 있다.
+            let all = Usage::read(frame.get("usage"), ["input_tokens", "cache_write_input_tokens", "cached_input_tokens", "output_tokens"]);
+            Some(Usage { input: (all.input - all.cache_read - all.cache_write).max(0.0), ..all })
+        }
+        _ => None,
+    }
+}
+
 fn failed(tool: Tool, lang: Lang) -> Error {
     Error::new(502, t_with(lang, "server.runner.tool_failed", &[("tool", tool.name())]))
 }
@@ -322,10 +430,82 @@ pub struct Call<'a> {
     pub signal: &'a Signal,
 }
 
+type Lines = tokio::io::Split<BufReader<ChildStdout>>;
+
+/// 한 턴을 읽은 결과.
+enum End {
+    Answer(String),
+    /// 바로잡기가 왔다. 돌던 것은 끊었다.
+    Steer(String),
+    /// 아무 답 없이 끝났다. 켜 둔 프로세스가 그사이 꺼졌을 수 있다.
+    Closed,
+}
+
+/// 답 하나를 끝까지 읽는다. `live` 면 답이 나온 줄에서 멈추고 프로세스를 남긴다. 답을 받지 못하면 프로세스를 끝낸다.
+async fn read_turn(call: &Call<'_>, lines: &mut Lines, kill: &Kill, live: bool, hooks: Option<&TurnHooks>, steers: &mut mpsc::UnboundedReceiver<String>, late: impl Future<Output = Error>) -> Result<End> {
+    let (mut streamed, mut text, mut bad) = (false, String::new(), false);
+    tokio::pin!(late);
+    let out = loop {
+        tokio::select! {
+            line = lines.next_segment() => {
+                let Ok(Some(line)) = line else { break Ok(None) };
+                let Ok(frame) = parse(&String::from_utf8_lossy(&line)) else { continue };
+                if let (Some(hooks), Some(used)) = (hooks, read_usage(call.tool, &frame)) {
+                    (hooks.on_usage)(used);
+                }
+                match read_line(call.tool, &frame) {
+                    Line::Delta(delta) => {
+                        streamed = true;
+                        if let Some(hooks) = hooks {
+                            (hooks.on_delta)(&delta);
+                        }
+                    }
+                    Line::Text(all) => {
+                        text = all;
+                        if live {
+                            break Ok(None);
+                        }
+                    }
+                    Line::Failed => {
+                        bad = true;
+                        if live {
+                            break Ok(None);
+                        }
+                    }
+                    Line::Other => {}
+                }
+            }
+            Some(message) = steers.recv() => break Ok(Some(message)),
+            () = call.signal.wait() => break Err(Error::cancelled()),
+            error = &mut late => break Err(error),
+        }
+    };
+    let text = trim(&text).to_string();
+    let end = match out {
+        Err(e) => Err(e),
+        Ok(Some(message)) => {
+            if let Some(hooks) = hooks {
+                (hooks.on_restart)();
+            }
+            Ok(End::Steer(message))
+        }
+        Ok(None) if bad || (text.is_empty() && streamed) => Err(failed(call.tool, call.lang)),
+        Ok(None) if text.is_empty() => Ok(End::Closed),
+        Ok(None) => {
+            // Codex 는 답을 조각으로 내주지 않는다.
+            if let Some(hooks) = hooks.filter(|_| !streamed) {
+                (hooks.on_delta)(&text);
+            }
+            return Ok(End::Answer(text));
+        }
+    };
+    kill.stop();
+    end
+}
+
 /// 질문 하나를 돌려 답 전문을 받는다. `steers` 로 온 바로잡기는 돌던 것을 끊고 질문에 더해 처음부터 다시 돌린다.
 pub async fn run(runner: &Runner, call: &Call<'_>, mut prompt: String, hooks: Option<&TurnHooks>, steers: &mut mpsc::UnboundedReceiver<String>) -> Result<String> {
-    let limit = tokio::time::sleep(runner.timeout());
-    tokio::pin!(limit);
+    let until = tokio::time::Instant::now() + runner.timeout();
     loop {
         if call.signal.aborted() {
             return Err(Error::cancelled());
@@ -335,58 +515,41 @@ pub async fn run(runner: &Runner, call: &Call<'_>, mut prompt: String, hooks: Op
         tokio::spawn(async move {
             let _ = stdin.write_all(&input).await;
         });
-        let (mut lines, mut streamed, mut text, mut bad) = (BufReader::new(proc.stdout).split(b'\n'), false, String::new(), false);
-        let steer = loop {
-            tokio::select! {
-                line = lines.next_segment() => {
-                    let Ok(Some(line)) = line else { break None };
-                    let Ok(frame) = parse(&String::from_utf8_lossy(&line)) else { continue };
-                    match read_line(call.tool, &frame) {
-                        Line::Delta(delta) => {
-                            streamed = true;
-                            if let Some(hooks) = hooks {
-                                (hooks.on_delta)(&delta);
-                            }
-                        }
-                        Line::Text(all) => text = all,
-                        Line::Failed => bad = true,
-                        Line::Other => {}
-                    }
-                }
-                Some(message) = steers.recv() => break Some(message),
-                () = call.signal.wait() => {
-                    proc.kill.stop();
-                    return Err(Error::cancelled());
-                }
-                () = &mut limit => {
-                    proc.kill.stop();
-                    return Err(runner.timed_out(call.lang));
-                }
+        let mut lines = BufReader::new(proc.stdout).split(b'\n');
+        match read_turn(call, &mut lines, &proc.kill, false, hooks, steers, late(runner, call.lang, until)).await? {
+            End::Answer(text) => return Ok(text),
+            End::Closed => return Err(failed(call.tool, call.lang)),
+            End::Steer(message) => {
+                prompt.push_str("\n\n");
+                prompt.push_str(&message);
             }
-        };
-        if let Some(message) = steer {
-            proc.kill.stop();
-            prompt.push_str("\n\n");
-            prompt.push_str(&message);
-            if let Some(hooks) = hooks {
-                (hooks.on_restart)();
-            }
-            continue;
         }
-        let text = trim(&text).to_string();
-        if bad || text.is_empty() {
-            return Err(failed(call.tool, call.lang));
-        }
-        // Codex 는 답을 조각으로 내주지 않는다.
-        if let Some(hooks) = hooks.filter(|_| !streamed) {
-            (hooks.on_delta)(&text);
-        }
-        return Ok(text);
     }
 }
 
-/// 도구로 이어 가는 대화. 앞 문답을 쥐고 있다가 다음 질문에 다시 보낸다.
+async fn late(runner: &Runner, lang: Lang, until: tokio::time::Instant) -> Error {
+    tokio::time::sleep_until(until).await;
+    runner.timed_out(lang)
+}
+
+/// 켜 둔 Claude Code. 같은 프로세스에 이어 물으면 앞에 보낸 기록을 캐시에서 읽는다(ADR 0160).
+struct Live {
+    stdin: ChildStdin,
+    lines: Lines,
+    kill: Kill,
+    effort: &'static str,
+}
+
+/// stream-json 입력 한 줄.
+fn user_line(text: &str) -> String {
+    let block = object([("type", s("text")), ("text", s(text))]);
+    let message = object([("role", s("user")), ("content", crate::jv::arr(vec![block]))]);
+    docent_core::js::stringify(&object([("type", s("user")), ("message", message)])).unwrap_or_default() + "\n"
+}
+
+/// 도구로 이어 가는 대화. 앞 문답을 쥐고 있다가 새로 띄울 때 다시 보낸다.
 pub struct Chat {
+    live: Mutex<Option<Live>>,
     runner: Runner,
     tool: Tool,
     system: String,
@@ -394,28 +557,93 @@ pub struct Chat {
     lang: Lang,
     turns: Mutex<Vec<(String, String)>>,
     steer: Mutex<Option<mpsc::UnboundedSender<String>>>,
+    /// 이번 질문에 온 바로잡기. 다시 띄울 때 보낼 문답에 함께 남긴다.
+    steered: Mutex<Vec<String>>,
 }
 
 impl Chat {
     pub fn new(runner: Runner, tool: Tool, system: &str, model: &JsValue, lang: Lang) -> Arc<Self> {
-        Arc::new(Self { runner, tool, system: system.to_string(), model: model.clone(), lang, turns: Mutex::default(), steer: Mutex::default() })
+        Arc::new(Self { live: Mutex::default(), runner, tool, system: system.to_string(), model: model.clone(), lang, turns: Mutex::default(), steer: Mutex::default(), steered: Mutex::default() })
+    }
+
+    /// 켜 둔 프로세스에 묻는다. 없거나 깊이가 바뀌었으면 새로 띄우고 앞 문답을 함께 보낸다.
+    async fn ask_live(&self, call: &Call<'_>, mut message: String, hooks: &TurnHooks, steers: &mut mpsc::UnboundedReceiver<String>) -> Result<String> {
+        let until = tokio::time::Instant::now() + self.runner.timeout();
+        let effort = effort_of(call.thinking);
+        loop {
+            if call.signal.aborted() {
+                return Err(Error::cancelled());
+            }
+            let kept = self.live.lock().expect("live").take().filter(|live| live.effort == effort);
+            let resumed = kept.is_some();
+            let (mut live, line) = match kept {
+                Some(live) => (live, user_line(&message)),
+                None => {
+                    let mut cmd = turn_command(call.tool, call.system, call.model, call.thinking);
+                    cmd.args(["--input-format", "stream-json"]);
+                    let proc = self.runner.spawn(cmd, call.lang)?;
+                    let line = user_line(&with_history(&self.turns.lock().expect("turns"), &message));
+                    (Live { stdin: proc.stdin, lines: BufReader::new(proc.stdout).split(b'\n'), kill: proc.kill, effort }, line)
+                }
+            };
+            let late = late(&self.runner, call.lang, until);
+            let end = {
+                let write = live.stdin.write_all(line.as_bytes());
+                let read = read_turn(call, &mut live.lines, &live.kill, true, Some(hooks), steers, late);
+                tokio::pin!(write, read);
+                // 읽기가 끝나면(중단, 시간 초과) 남은 쓰기는 버린다. 입력을 읽지 않는 프로세스가 이 대화를 붙잡지 못한다.
+                tokio::select! {
+                    end = &mut read => end,
+                    _ = &mut write => read.await,
+                }
+            };
+            match end? {
+                End::Answer(text) => {
+                    *self.live.lock().expect("live") = Some(live);
+                    return Ok(text);
+                }
+                End::Closed if resumed => {}
+                End::Closed => return Err(failed(call.tool, call.lang)),
+                End::Steer(steer) => {
+                    message.push_str("\n\n");
+                    message.push_str(&steer);
+                }
+            }
+        }
+    }
+
+    /// 켜 둔 프로세스를 끝낸다.
+    pub fn close(&self) {
+        if let Some(live) = self.live.lock().expect("live").take() {
+            live.kill.stop();
+        }
     }
 
     pub async fn ask(&self, message: String, thinking: &str, hooks: &TurnHooks, signal: &Signal) -> Result<String> {
         let (tx, mut rx) = mpsc::unbounded_channel();
         *self.steer.lock().expect("steer") = Some(tx);
-        let prompt = with_history(&self.turns.lock().expect("turns"), &message);
         let call = Call { tool: self.tool, system: &self.system, model: &self.model, thinking, lang: self.lang, signal };
-        let out = run(&self.runner, &call, prompt, Some(hooks), &mut rx).await;
+        let out = match self.tool {
+            Tool::Claude => self.ask_live(&call, message.clone(), hooks, &mut rx).await,
+            Tool::Codex => {
+                let prompt = with_history(&self.turns.lock().expect("turns"), &message);
+                run(&self.runner, &call, prompt, Some(hooks), &mut rx).await
+            }
+        };
         *self.steer.lock().expect("steer") = None;
+        let asked = std::iter::once(message).chain(self.steered.lock().expect("steered").drain(..)).collect::<Vec<_>>().join("\n\n");
         if let Ok(answer) = &out {
-            self.turns.lock().expect("turns").push((message, answer.clone()));
+            self.turns.lock().expect("turns").push((asked, answer.clone()));
         }
         out
     }
 
     pub fn steer(&self, message: String) -> bool {
-        self.steer.lock().expect("steer").as_ref().is_some_and(|tx| tx.send(message).is_ok())
+        let sent = self.steer.lock().expect("steer").as_ref().is_some_and(|tx| tx.send(message.clone()).is_ok());
+        if sent {
+            self.steered.lock().expect("steered").push(message);
+        }
+        sent
     }
 }
 
@@ -444,6 +672,22 @@ mod tests {
         assert_eq!(line(Tool::Codex, r#"{"type":"item.completed","item":{"type":"error","message":"w"}}"#), Line::Other, "경고는 실패가 아니다");
         assert_eq!(line(Tool::Codex, r#"{"type":"item.completed","item":{"type":"agent_message","text":"답"}}"#), Line::Text("답".into()));
         assert_eq!(line(Tool::Codex, r#"{"type":"turn.failed","error":{}}"#), Line::Failed);
+    }
+
+    /// 다른 회사 모델 주소를 쓰는 사람도 설명을 받는다. 훅, 권한, 관계없는 환경변수는 가져오지 않는다.
+    #[test]
+    fn only_access_settings_are_taken_from_the_user() {
+        let (env, keep) = claude_access(r#"{"env":{"ANTHROPIC_BASE_URL":"https://example.test/anthropic","ANTHROPIC_AUTH_TOKEN":"t","GH_CONFIG_DIR":"/x","PATH":"/evil"},"model":"glm-5","hooks":{"Stop":[]},"permissions":{},"apiKeyHelper":"~/key.sh"}"#);
+        assert_eq!(env, [("ANTHROPIC_BASE_URL".to_string(), "https://example.test/anthropic".to_string()), ("ANTHROPIC_AUTH_TOKEN".to_string(), "t".to_string())]);
+        assert_eq!(docent_core::js::stringify(&keep).unwrap(), r#"{"model":"glm-5","apiKeyHelper":"~/key.sh"}"#);
+        assert!(claude_access("not json").0.is_empty());
+
+        let (args, token, model) = codex_access("model = \"m\"\nmodel_provider = \"acme\"\n[model_providers.acme]\nname = \"Acme\"\nbase_url = \"https://example.test/v1\"\nexperimental_bearer_token = \"secret\"\nhttp_headers = { a = \"b\" }\n[mcp_servers.x]\ncommand = \"y\"\n");
+        let args = args.join(" ");
+        assert!(args.contains("model_provider=\"acme\"") && args.contains("model_providers.acme.base_url=\"https://example.test/v1\"") && args.contains("env_key=\"DOCENT_CODEX_TOKEN\""), "{args}");
+        assert!(!args.contains("secret") && !args.contains("mcp"), "토큰은 명령줄에 두지 않는다");
+        assert_eq!((token.as_deref(), model.as_deref()), (Some("secret"), Some("m")));
+        assert_eq!(codex_access("model = \"gpt-6\"").0, Vec::<String>::new());
     }
 
     #[test]

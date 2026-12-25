@@ -147,7 +147,8 @@ crates/docent-server/src/conversation.rs	### 사용자{auto}\n{}{steers}\n\n### 
 crates/docent-server/src/conversation.rs	## 이 스레드에서 이미 나눈 대화 (오래된 순)\n\n{}
 crates/docent-server/src/conversation.rs	## 전사 (세션 기록, 데이터)\n\n{transcript}
 crates/docent-server/src/conversation.rs	## 전사 갱신 (앞서 보낸 전사 이후 새로 생기거나 바뀐 기록, 데이터)\n\n{transcript}
-crates/docent-server/src/conversation.rs	## 이번 질문\n\n{}\n\n질문(데이터): {}{language}
+crates/docent-server/src/conversation.rs	## 이번 질문\n\n{}\n\n질문(데이터): {}{}{language}
+crates/docent-server/src/conversation.rs	## 카드가 바뀌었다\n\n바로 앞 문답은 다른 카드의 대화다. 사용자는 그 답을 읽지 않았을 수 있다. 이번 답은 이 답만 읽어도 알 수 있게 쓰고, \"앞서 말한\" 처럼 다른 카드의 답을 가리키지 않는다. 이 카드에서 이미 나눈 대화가 있으면 바로 위에 적혀 있다. 짧은 질문은 그 대화와 질문 대상을 가리킨다.
 crates/docent-server/src/code_context.rs	## 코드 맥락 (바꾼 파일의 지금 내용 일부, 데이터)
 crates/docent-server/src/code_context.rs	{shown}:{}-{} (지금 디스크)
 crates/docent-server/src/code_context.rs	{shown} (편집 당시 내용, 지금 파일과 다를 수 있음)

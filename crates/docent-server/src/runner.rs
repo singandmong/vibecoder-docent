@@ -2,10 +2,10 @@
 //! 사용자 전역 설정(기억 recall/retain, 확장·스킬·규칙 탐색, auto thinking)은 docent 호출에 적용하지 않는다.
 //! `Explainer` 는 설명 생성기의 경계다(계획 §10). omp 프로세스를 먼저 쓰고, 없거나 켜지지 않으면 `tools` 의 도구로 간다(ADR 0153).
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use docent_core::i18n::{Lang, t, t_with};
@@ -19,7 +19,10 @@ use crate::models::omp_command;
 use crate::tools::{self, Chat, Tool};
 
 const ISOLATION: &str = "memory:\n  backend: off\nautolearn:\n  enabled: false\n";
-const ISOLATION_FLAGS: [&str; 6] = ["--no-session", "--no-title", "--no-extensions", "--no-skills", "--no-rules", "--no-lsp"];
+/// `--no-tools` 는 내장 도구와 함께 사용자가 연결한 MCP 도구도 막는다. 기록 속 악성 지시가 도구를 부르지 못하게 하고, 도구 설명이 쓰는 토큰도 없앤다(ADR 0160).
+const ISOLATION_FLAGS: [&str; 7] = ["--no-session", "--no-title", "--no-extensions", "--no-skills", "--no-rules", "--no-lsp", "--no-tools"];
+/// 사용자의 작업 지침 파일(AGENTS.md 등)을 싣지 않는다. 이 옵션을 모르는 옛 omp 는 켜지지 않으므로 있는지 보고 붙인다.
+const NO_CONTEXT: &str = "--no-context-files";
 const KILL_AFTER: Duration = Duration::from_secs(2);
 const ABORT_GRACE: Duration = Duration::from_secs(3);
 /// 대신할 도구가 있을 때 omp 가 켜지기를 기다리는 시간. 보통 1초 남짓이다.
@@ -118,10 +121,31 @@ impl<'a> Once<'a> {
     }
 }
 
+/// 답 하나에 쓴 토큰. `input` 은 캐시를 쓰지 않은 입력, `cache_write` 는 새로 저장한 입력, `cache_read` 는 싸게 다시 읽은 입력이다.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct Usage {
+    pub input: f64,
+    pub cache_write: f64,
+    pub cache_read: f64,
+    pub output: f64,
+}
+
+impl Usage {
+    /// 도구마다 다른 이름을 차례대로 받아 읽는다.
+    pub(crate) fn read(usage: &JsValue, [input, cache_write, cache_read, output]: [&str; 4]) -> Usage {
+        let n = |key: &str| if let JsValue::Number(n) = usage.get(key) { *n } else { 0.0 };
+        Usage { input: n(input), cache_write: n(cache_write), cache_read: n(cache_read), output: n(output) }
+    }
+    pub fn to_js(self) -> JsValue {
+        crate::jv::object([("input", JsValue::Number(self.input)), ("cacheWrite", JsValue::Number(self.cache_write)), ("cacheRead", JsValue::Number(self.cache_read)), ("output", JsValue::Number(self.output))])
+    }
+}
+
 /// 설명 한 턴이 화면에 흘려보내는 것.
 pub struct TurnHooks {
     pub on_delta: Box<dyn Fn(&str) + Send + Sync>,
     pub on_restart: Box<dyn Fn() + Send + Sync>,
+    pub on_usage: Box<dyn Fn(Usage) + Send + Sync>,
 }
 
 /// 설명 생성기(계획 §10 `Explainer`). 2.0 에서 세션 맡기가 이 경계 뒤의 구현을 바꾼다.
@@ -166,8 +190,14 @@ impl Kill {
     fn send(&self, sig: Sig) {
         let _ = self.0.send(sig);
     }
+    /// 끝내 달라고 하고, 듣지 않으면 2초 뒤 강제로 끝낸다. 이미 끝난 프로세스에는 아무 일도 하지 않는다.
     pub(crate) fn stop(&self) {
         self.send(Sig::Term);
+        let kill = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(KILL_AFTER).await;
+            kill.send(Sig::Kill);
+        });
     }
 }
 
@@ -184,6 +214,9 @@ fn model_flags(model: &JsValue) -> Vec<String> {
 
 struct Inner {
     base: Vec<String>,
+    /// omp 를 돌릴 폴더. 서버를 켠 폴더의 `.omp` 설정을 읽지 않게 한다.
+    cwd: PathBuf,
+    no_context: Arc<OnceLock<bool>>,
     timeout: Duration,
     children: Mutex<HashMap<u64, (Kill, watch::Receiver<Option<Option<i32>>>)>>,
     next: AtomicU64,
@@ -201,7 +234,16 @@ impl Runner {
         std::fs::write(&isolation, ISOLATION)?;
         let mut base = vec!["--config".to_string(), isolation.to_string_lossy().into_owned()];
         base.extend(ISOLATION_FLAGS.iter().map(|f| f.to_string()));
-        Ok(Self(Arc::new(Inner { base, timeout, children: Mutex::default(), next: AtomicU64::new(0), closed: AtomicBool::new(false) })))
+        // 뒤에서 한 번 본다. 그 전에 부르면 옵션 없이 부른다(토큰만 더 쓴다).
+        let no_context = Arc::new(OnceLock::new());
+        let known = no_context.clone();
+        if tools::omp_found() {
+            std::thread::spawn(move || {
+                let help = omp_command(&["--help"]).as_std_mut().stdin(Stdio::null()).stderr(Stdio::null()).output();
+                let _ = known.set(help.is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains(NO_CONTEXT)));
+            });
+        }
+        Ok(Self(Arc::new(Inner { base, cwd: tmp_root.to_path_buf(), no_context, timeout, children: Mutex::default(), next: AtomicU64::new(0), closed: AtomicBool::new(false) })))
     }
 
     pub(crate) fn timeout(&self) -> Duration {
@@ -213,7 +255,14 @@ impl Runner {
     }
 
     fn launch(&self, args: &[String], lang: Lang) -> Result<Proc> {
-        self.spawn(omp_command(args), lang)
+        let mut cmd = omp_command(args);
+        cmd.current_dir(&self.0.cwd);
+        self.spawn(cmd, lang)
+    }
+
+    /// 모든 호출에 붙는 인자.
+    fn base(&self) -> impl Iterator<Item = String> {
+        self.0.base.iter().cloned().chain(self.0.no_context.get().is_some_and(|known| *known).then(|| NO_CONTEXT.to_string()))
     }
 
     pub(crate) fn spawn(&self, mut cmd: tokio::process::Command, lang: Lang) -> Result<Proc> {
@@ -222,8 +271,8 @@ impl Runner {
         if self.0.closed.load(Ordering::SeqCst) {
             return Err(Error::cancelled());
         }
-        // 설명 대화에는 read 도구가 있다. 봇 토큰은 자식에게 넘기지 않는다.
-        cmd.env("TERM", "dumb").env_remove("DOCENT_TELEGRAM_TOKEN").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        // 도슨트의 비밀값은 자식에게 넘기지 않는다.
+        cmd.env("TERM", "dumb").env_remove("DOCENT_TELEGRAM_TOKEN").env_remove("TYPESAFE_API_KEY").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         let mut child = cmd.spawn().map_err(|e| spawn_error(&e, lang))?;
         let (stdin, stdout) = (child.stdin.take().expect("piped stdin"), child.stdout.take().expect("piped stdout"));
         let (kill, mut kill_rx) = mpsc::unbounded_channel();
@@ -307,8 +356,8 @@ impl Runner {
             return Err(Error::cancelled());
         }
         let mut args: Vec<String> = vec!["-p".into()];
-        args.extend(self.0.base.iter().cloned());
-        args.extend(["--no-tools", "--thinking", call.thinking, "--system-prompt", call.system].map(String::from));
+        args.extend(self.base());
+        args.extend(["--thinking", call.thinking, "--system-prompt", call.system].map(String::from));
         args.extend(model_flags(call.model));
         args.push(call.task.to_string());
         let Proc { mut stdin, mut stdout, kill, exit } = self.launch(&args, call.lang)?;
@@ -343,8 +392,8 @@ impl Runner {
 
     fn omp_conversation(&self, system: &str, model: &JsValue, lang: Lang) -> Result<Conversation> {
         let mut args: Vec<String> = vec!["--mode".into(), "rpc".into()];
-        args.extend(self.0.base.iter().cloned());
-        args.extend(["--tools", "read", "--system-prompt", system].map(String::from));
+        args.extend(self.base());
+        args.extend(["--system-prompt", system].map(String::from));
         args.extend(model_flags(model));
         match self.launch(&args, lang) {
             Ok(proc) => Ok(Conversation::start(proc, self.0.timeout, lang)),
@@ -370,7 +419,7 @@ impl Explainer for Runner {
             Some(tool) => Via::Tool(Chat::new(self.clone(), tool, system, model, lang)),
             None => Via::Omp(self.omp_conversation(system, model, lang)?),
         };
-        Ok(Talk { runner: self.clone(), system: system.to_string(), model: model.clone(), lang, via: Mutex::new(via), steers: Mutex::default() })
+        Ok(Talk { runner: self.clone(), system: system.to_string(), model: model.clone(), lang, via: Mutex::new(via), steers: Mutex::default(), spent: AtomicBool::new(false) })
     }
 }
 
@@ -414,6 +463,8 @@ pub struct Talk {
     via: Mutex<Via>,
     /// omp 에 보낸 바로잡기. 도구로 갈아탈 때 질문에 붙인다.
     steers: Mutex<Vec<String>>,
+    /// 여러 카드가 나눠 쓰다가 Codex 로 갈아탔다. Codex 는 앞 문답을 매번 다시 보내므로 이 답까지만 쓰고 닫는다.
+    spent: AtomicBool,
 }
 
 impl Talk {
@@ -424,6 +475,7 @@ impl Talk {
     /// 도구로 갈아타 같은 질문을 다시 묻는다.
     async fn switch(&self, tool: Tool, mut message: String, thinking: &str, hooks: &TurnHooks, signal: &Signal) -> Result<String> {
         let chat = Chat::new(self.runner.clone(), tool, &self.system, &self.model, self.lang);
+        self.spent.store(tool == Tool::Codex, Ordering::SeqCst);
         *self.via.lock().expect("talk") = Via::Tool(chat.clone());
         for steer in self.steers.lock().expect("steers").drain(..) {
             message.push_str("\n\n");
@@ -437,7 +489,7 @@ impl Dialog for Talk {
     fn alive(&self) -> bool {
         match self.via() {
             Via::Omp(conversation) => conversation.alive(),
-            Via::Tool(_) => true,
+            Via::Tool(_) => !self.spent.load(Ordering::SeqCst),
         }
     }
 
@@ -460,8 +512,9 @@ impl Dialog for Talk {
     }
 
     fn close(&self) {
-        if let Via::Omp(omp) = self.via() {
-            omp.close();
+        match self.via() {
+            Via::Omp(omp) => omp.close(),
+            Via::Tool(chat) => chat.close(),
         }
     }
 }
@@ -482,13 +535,14 @@ impl Talk {
         }
         let started = Instant::now();
         let (hooks, spoke) = (Arc::new(hooks), Arc::new(AtomicBool::new(false)));
-        let (delta, restart, said) = (hooks.clone(), hooks.clone(), spoke.clone());
+        let (delta, restart, usage, said) = (hooks.clone(), hooks.clone(), hooks.clone(), spoke.clone());
         let relay = TurnHooks {
             on_delta: Box::new(move |text| {
                 said.store(true, Ordering::SeqCst);
                 (delta.on_delta)(text);
             }),
             on_restart: Box::new(move || (restart.on_restart)()),
+            on_usage: Box::new(move |used| (usage.on_usage)(used)),
         };
         match omp.ask(message.clone(), thinking, relay, signal).await {
             Err(e) if !e.cancelled && !spoke.load(Ordering::SeqCst) && started.elapsed() < self.runner.timeout() => {
@@ -668,6 +722,12 @@ impl Conv {
             if turn.aborting {
                 return st.end_turn(Err(Error::cancelled()));
             }
+            let mut used = Usage::default();
+            for message in frame.get("messages").as_array().into_iter().flatten().filter(|m| is_str(m.get("role"), "assistant")) {
+                let one = Usage::read(message.get("usage"), ["input", "cacheWrite", "cacheRead", "output"]);
+                used = Usage { input: used.input + one.input, cache_write: used.cache_write + one.cache_write, cache_read: used.cache_read + one.cache_read, output: used.output + one.output };
+            }
+            (turn.hooks.on_usage)(used);
             let mut text = last_assistant_text(frame.get("messages"));
             if text.is_empty() {
                 text = trim(&turn.text).to_string();

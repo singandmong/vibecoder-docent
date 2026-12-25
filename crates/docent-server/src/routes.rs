@@ -291,7 +291,7 @@ async fn guarded(app: &App, ctx: &Ctx, body: Body) -> Reply {
     let lang = app.store.lang();
     // 다른 사이트가 DNS 를 자기 도메인으로 돌린 뒤 이 컴퓨터로 요청을 보내는 것을 막는다(ADR 0075).
     let host = ctx.headers.get(header::HOST).map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned());
-    if !known_host(host.as_deref(), &app.settings.host, app.share.config_host(app)) {
+    if !known_host(host.as_deref(), &app.settings.host, app.share.config_host(app), ctx.remote.ip().to_canonical().is_loopback()) {
         return error_reply(&Error::new(403, t(lang, "server.routes.unknown_host")));
     }
     // 다른 사이트의 페이지가 보낸 요청은 받지 않는다(CSRF). 브라우저가 붙이는 표시라 Host·Content-Type 과 별개로 한 겹 더 막는다.
@@ -453,8 +453,9 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
         }
         "/api/bot" if get => return ok(app.bot_status()),
         "/api/host" if get => return ok(app.share.status(app.settings.port)),
-        // 0.x 결함 그대로(장부): 테일스케일 공유 켜고 끄기에는 localRequest 가드가 없다. 고칠 일은 0.x main 이 먼저다.
+        // 공유 켜고 끄기는 서버를 켠 컴퓨터의 화면에서만 한다(다른 컴퓨터 연결과 같은 규칙).
         "/api/host" if post => {
+            peers::require_local(ctx.local(), lang)?;
             let input = read_json_object(&ctx.headers, body, lang).await?;
             let JsValue::Bool(on) = input.get("tailscale") else { return Err(Error::new(400, t(lang, "server.routes.tailscale_bool"))) };
             return ok(app.share.set(app, *on).await?);

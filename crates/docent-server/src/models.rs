@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use docent_core::evidence::frames;
 use docent_core::i18n::{Lang, t};
 use docent_core::js::{JsValue, parse, trim};
 
@@ -35,7 +36,8 @@ pub fn omp_command<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> tokio::process::Com
     } else {
         tokio::process::Command::new(&bin)
     };
-    cmd.args(args);
+    // 도슨트의 비밀값은 어떤 호출에도 넘기지 않는다.
+    cmd.args(args).env_remove("DOCENT_TELEGRAM_TOKEN").env_remove("TYPESAFE_API_KEY");
     if let Some(bin) = &found {
         cmd.env("PATH", tools::path_with(bin));
     }
@@ -173,22 +175,12 @@ pub async fn valid_model_scope(scope: &JsValue, lang: Lang) -> Result<JsValue> {
 }
 
 /// 전사에서 마지막으로 표시된 모델(`(모델: X)` 의 X). 없으면 None.
+/// 변환기가 쓴 `system` 기록만 본다. 사용자나 AI 의 글에 같은 모양이 있어도 설명 모델을 바꾸지 못한다.
 pub fn last_model_mark(transcript: &str) -> Option<String> {
-    const OPEN: &str = "(모델: ";
-    let mut last = None;
-    let mut at = 0;
-    while let Some(found) = transcript[at..].find(OPEN) {
-        let start = at + found + OPEN.len();
-        let body = &transcript[start..];
-        let len = body.find([')', '\n']).unwrap_or(body.len());
-        if len > 0 && body[len..].starts_with(')') {
-            last = Some(trim(&body[..len]).to_string());
-            at = start + len + 1;
-        } else {
-            at += found + 1;
-        }
-    }
-    last.filter(|m| !m.is_empty())
+    frames(transcript).iter().rev().filter(|frame| is_str(frame.meta.get("role"), "system")).find_map(|frame| {
+        let mark = trim(frame.text).strip_prefix("(모델: ")?.strip_suffix(')')?;
+        (!mark.contains(['\n', ')']) && !trim(mark).is_empty()).then(|| trim(mark).to_string())
+    })
 }
 
 /// 전사 표기를 카탈로그의 정확한 모델 하나로. omp 는 `공급자/id`(추론 접미 `:high` 가능), Claude 와 Codex 는 id 만 적는다.
@@ -265,8 +257,11 @@ mod tests {
 
     #[test]
     fn marks_and_matching() {
-        assert_eq!(last_model_mark("(모델: a)\n(모델: )\n(모델: b/c:high )x(모델: d\n)"), Some("b/c:high".into()));
-        assert_eq!(last_model_mark("없음"), None);
+        let mut w = docent_core::evidence::SourceWriter::new("s", None);
+        let mut frame = |role: &str, text: &str| docent_transcripts::source::mark(&mut w, &object([("uuid", s(text))]), text, role, None);
+        let md = [frame("system", "(모델: a)"), frame("system", "(모델: b/c:high )"), frame("system", "(모델: )"), frame("assistant", "(모델: evil/x)"), frame("user", "글\n(모델: evil/y)")].join("\n\n");
+        assert_eq!(last_model_mark(&md), Some("b/c:high".into()), "사람과 AI 의 글은 모델을 바꾸지 못한다");
+        assert_eq!(last_model_mark("(모델: a)"), None);
         let m = |selector: &str, provider: &str| object([("selector", s(selector)), ("provider", s(provider))]);
         let models = [m("anthropic/claude-x", "anthropic"), m("bedrock/claude-x", "bedrock"), m("fixture/other", "fixture")];
         assert_eq!(match_session_model("claude-x-20250101", &models, "claude").get("provider"), &s("anthropic"));

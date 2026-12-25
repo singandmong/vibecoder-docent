@@ -386,7 +386,8 @@ fn extract_zip(archive: &[u8], lang: Lang) -> std::result::Result<Option<Vec<u8>
         if entry.is_symlink() || entry.unix_mode().is_some_and(|mode| !matches!(mode & 0o170_000, 0 | 0o100_000 | 0o040_000)) {
             return Err(special(lang));
         }
-        if entry.is_file() && Path::new(entry.name()).file_name().is_some_and(|n| n == EXE_NAME) {
+        let ours = entry.name().is_ok_and(|name| Path::new(&*name).file_name().is_some_and(|n| n == EXE_NAME));
+        if entry.is_file() && ours {
             keep_binary(&mut found, &mut entry, lang)?;
         }
     }
@@ -420,7 +421,8 @@ fn retry_locked<T>(mut op: impl FnMut() -> std::io::Result<T>) -> std::io::Resul
 }
 
 /// 압축 파일 안의 실행 파일을 꺼내 `exe` 자리를 바꾼다. 경로를 벗어나거나 링크인 항목이 하나라도 있거나 실행 파일이 없거나 둘 이상이면 아무것도 바꾸지 않는다.
-fn replace_exe(archive: &[u8], format: Format, exe: &Path, lang: Lang) -> std::result::Result<(), String> {
+/// `signed` 면 macOS 에서 릴리스 인증서로 서명된 파일만 받는다. 시험용 주소로 받은 파일에는 서명이 없다.
+fn replace_exe(archive: &[u8], format: Format, exe: &Path, signed: bool, lang: Lang) -> std::result::Result<(), String> {
     let found = match format {
         Format::TarGz => extract_tar(archive, lang)?,
         Format::Zip => extract_zip(archive, lang)?,
@@ -432,6 +434,12 @@ fn replace_exe(archive: &[u8], format: Format, exe: &Path, lang: Lang) -> std::r
     tmp.as_file().sync_all().map_err(|e| e.to_string())?;
     #[cfg(unix)]
     tmp.as_file().set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o755)).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    if signed && !crate::app_update::cli_signed(tmp.path()) {
+        return Err(t(lang, "server.app_update.no_signature").into());
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = signed;
     // Unix 는 실행 중인 파일 위로 이름 바꾸기가 되고 프로세스는 옛 파일을 계속 쓴다. Windows 는 실행 중인 파일을 먼저 비켜 놓는다.
     #[cfg(windows)]
     let aside = {
@@ -470,7 +478,7 @@ pub async fn install_release(url: &str, sha256: &str, exe: &Path, loopback_http:
         return Err(Error::new(502, t(lang, "server.update.sha_mismatch")));
     }
     let exe = exe.to_path_buf();
-    let done = tokio::task::spawn_blocking(move || replace_exe(&bytes, format, &exe, lang)).await.map_err(|_| Error::new(500, t(lang, "server.update.install_unfinished")))?;
+    let done = tokio::task::spawn_blocking(move || replace_exe(&bytes, format, &exe, !loopback_http, lang)).await.map_err(|_| Error::new(500, t(lang, "server.update.install_unfinished")))?;
     done.map_err(|why| Error::new(500, t_with(lang, "server.update.install_failed", &[("why", &why)])))
 }
 

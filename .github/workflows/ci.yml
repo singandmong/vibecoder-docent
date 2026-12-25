@@ -21,12 +21,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo test --workspace --no-fail-fast
 
   web:
@@ -34,8 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
@@ -43,7 +47,7 @@ jobs:
       - run: npm run build
       - name: Check committed assets
         run: git diff --exit-code -- app/assets
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: npm run build:pages
       - run: node --test tests/*.test.mjs app/*.test.mjs
       - run: bun test core.test.ts
@@ -56,7 +60,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Import code signing certificate
         env:
           MACOS_CODESIGN_P12: ${{ secrets.MACOS_CODESIGN_P12 }}
@@ -69,5 +75,5 @@ jobs:
           cp /usr/bin/true "$exe"
           codesign --remove-signature "$exe"
           codesign --force --sign "$DOCENT_CODESIGN_IDENTITY" --keychain "$DOCENT_CODESIGN_KEYCHAIN" --identifier docent "$exe"
-          codesign --verify --strict "$exe"
-          grep -q 'certificate' <<< "$(codesign -d -r- "$exe")"
+          # 업데이트가 요구하는 것과 같은 요건(app_update.rs 의 CLI_SIGNER)이다.
+          codesign --verify --strict -R='identifier docent and certificate root = H"63a2806b136867947d6d0a23eb29475e79c5690e"' "$exe"
