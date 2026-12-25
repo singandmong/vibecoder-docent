@@ -746,7 +746,7 @@
   #tourNext { background:var(--accent); color:var(--on-accent) }
   @media (hover:hover) { #tourNext:hover { background:var(--accent-strong) !important } }
   /* AI 에이전트 묶음(ADR 0159, 0163): 설정 AI 에이전트 탭과 첫 안내가 같은 요소를 옮겨 쓴다. */
-  #aiBox { display:flex; flex-direction:column; gap:18px; min-width:0 } #welcome .lead { margin:0 0 14px; line-height:1.6 }
+  #aiBox { display:flex; flex-direction:column; gap:18px; min-width:0 } #aiBox .set-sec-head h3 { margin:0; font-size:inherit; font-weight:inherit } #welcome .lead { margin:0 0 14px; line-height:1.6 }
   .side-empty + .control { display:block; margin:0 auto }
   /* 스크롤바가 자리를 차지하면(고전형, --sbw) 그만큼 오른쪽 여백에서 빼 카드가 창 가운데에 선다. */
   .settings-cards { display:flex; flex-direction:column; gap:18px; padding:16px max(0px, calc(20px - var(--sbw, 0px))) 24px 20px }
