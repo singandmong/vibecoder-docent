@@ -1381,7 +1381,7 @@
   "web.pair.scan": "여기서 QR 찍기",
   "web.pair.scan_failed": "카메라를 열지 못했어요: {message}",
   "web.pair.step1": "컴퓨터에서 도슨트를 열어요",
-  "web.pair.step1_detail": "설정의 연결 탭에서 모바일 연결을 켜면 QR이 보여요.",
+  "web.pair.step1_detail": "설정의 기기 연결 탭에서 모바일 연결을 켜면 QR이 보여요.",
   "web.pair.step2": "휴대폰 카메라로 그 QR을 찍어요",
   "web.pair.step2_detail": "화면에 뜨는 링크를 누르면 바로 연결돼요.",
   "web.pair.storage_failed": "이 브라우저 저장소에 연결 정보를 저장하지 못했어요. 일반 창이나 홈 화면 앱에서 다시 시도해 주세요.",

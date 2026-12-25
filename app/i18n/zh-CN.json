@@ -1381,7 +1381,7 @@
   "web.pair.scan": "在这里扫描二维码",
   "web.pair.scan_failed": "无法打开相机：{message}",
   "web.pair.step1": "在电脑上打开 Docent",
-  "web.pair.step1_detail": "在设置的“连接”页打开手机连接，就会显示二维码。",
+  "web.pair.step1_detail": "在设置的“设备连接”页打开手机连接，就会显示二维码。",
   "web.pair.step2": "用手机相机扫描该二维码",
   "web.pair.step2_detail": "点击出现的链接即可连接。",
   "web.pair.storage_failed": "无法在浏览器存储中保存配对信息。请在普通窗口或主屏幕应用中重试。",

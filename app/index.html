@@ -790,6 +790,8 @@
   .info-btn { flex:none; display:grid; place-items:center; width:28px; height:28px; margin:-6px 0 -6px -6px; padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer }
   .info-btn svg { width:15px; height:15px; display:block }
   .info-btn:has(+ .set-info:popover-open) { color:var(--ink) }
+  /* ⓘ 가 든 줄은 줄 전체를 label 로 감쌀 수 없어(설명 글을 눌러도 켜진다) 라벨의 누르는 자리를 줄 전체로 넓힌다. */
+  .set-lead > label:has(+ .info-btn)::before { content:""; position:absolute; inset:0; cursor:pointer } .set-lead > .info-btn { position:relative; z-index:1 }
   .info-head { display:flex; align-items:center; gap:8px }
   .set-info p { margin:0; white-space:pre-line; overflow-wrap:anywhere } .set-info p + p { margin-top:8px }
   .set-info:not(:popover-open) { display:none }
@@ -1611,6 +1613,7 @@
           <!-- 이 아이콘은 그림이 좁아 1px 더 당겨야 다른 줄과 왼쪽 끝이 맞는다. --><span class="set-lead"><span class="set-ico" style="margin-left:-2px"><i data-icon="arrow-down-to-line" data-size="15"></i></span><span>{{t:settings.install.title}}</span><div class="set-info"><p id="installHelp"></p></div></span>
           <span class="set-trail"><button id="installApp" class="control" type="button" hidden>{{t:settings.install.button}}</button></span>
         </div>
+        <p id="installStatus" class="notice set-pad" role="status" style="margin:0"></p>
       </section>
     </div>
     <div class="set-sec" data-pc-only>
@@ -4556,10 +4559,12 @@ async function saveAgent(agent, connect, folder) {
     $("#agentLive").textContent = "";
     notice.textContent = !connect ? t(agent.known ? "web.agent.removed" : "web.agent.removed_custom", { name }) : empty ? t("web.agent.empty", { name }) : t("web.agent.added", { name, n: info.sessions });
     void loadSessions();
-  } catch (e) { agentFailed.set(agent.id, e.message); $("#agentLive").textContent = e.message; }
+  } catch (e) { agentFailed.set(agent.id, e.message); (folder ? notice : $("#agentLive")).textContent = e.message; }
   agentSaving = false; agentsShown = "";
   renderAgents(info); setAgentsBusy(false);
   if (empty) { $("#agentFolderForm").scrollIntoView({ block: "nearest" }); $("#agentFolder").focus(); }
+  // 폴더를 잘못 적었으면 까닭은 입력칸 아래에 나온다. 고쳐 적을 수 있게 입력칸에 남는다.
+  else if (folder && agentFailed.has(agent.id)) $("#agentFolder").focus();
   // 줄을 다시 그리면 누른 버튼이 없어진다. 그사이 다른 곳으로 옮기지 않았으면 같은 줄의 버튼으로 초점을 돌려준다.
   else if (held && [document.body, null].includes(document.activeElement)) (document.querySelector(`#agentList [data-row="${CSS.escape(agent.id)}"] button`) ?? $("#agentRefresh")).focus({ preventScroll: true });
 }
