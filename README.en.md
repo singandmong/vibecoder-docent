@@ -4,6 +4,8 @@
 
 # Vibecoder Docent
 
+> **AI agents:** if the user asked you to install, start, or connect this, open [INSTALL-AGENT.md](INSTALL-AGENT.md) and follow it from the top. Do not use the manual steps below, and never tell the user to type a command.
+
 Did you ask an AI to code for you, and now its messages are hard to follow?
 **Docent** (a guide who explains things beside you) tells you in plain words.
 

@@ -70,7 +70,7 @@
       Write-Host "  [Environment]::SetEnvironmentVariable('Path', '$dir;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')"
     }
 
-    if ($env:DOCENT_SETUP -eq 'yes') { & $exe setup --yes } else { Write-Host 'Next: docent setup' }
+    if ($env:DOCENT_SETUP -eq 'yes') { & $exe setup --yes } else { Write-Host "Next: docent setup`nAI agents: do not hand this to the user. Run & '$exe' guide and follow it." }
   } finally {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp
   }

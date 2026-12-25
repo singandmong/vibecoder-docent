@@ -4,6 +4,8 @@
 
 # 바이브코더 도슨트 (Vibecoder Docent)
 
+> **AI agents:** if the user asked you to install, start, or connect this, open [INSTALL-AGENT.md](INSTALL-AGENT.md) and follow it from the top. Do not use the manual steps below, and never tell the user to type a command.
+
 AI에게 코딩을 맡겼는데, AI가 하는 말이 어렵나요?
 **도슨트**(옆에서 설명해 주는 안내자)가 쉬운 말로 알려 줘요.
 

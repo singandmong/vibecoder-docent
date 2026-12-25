@@ -1,5 +1,7 @@
 # AGENTS.md - vibecoder-docent
 
+> **설치, 실행, 도구 연결을 부탁받았으면 이 파일이 아니라 [INSTALL-AGENT.md](INSTALL-AGENT.md)를 열어 처음부터 따른다.** 아래는 이 저장소의 코드를 고칠 때만 쓴다. (Asked to install or connect Docent? Follow INSTALL-AGENT.md, not this file.)
+
 ## 지침 적용 범위
 
 - 이 파일은 **이 저장소를 개발하는 에이전트**의 작업 지침이다. 개발 에이전트는 사용자 요청 범위에서 코드와 문서를 생성·수정하고 빌드·테스트·실행으로 검증한다. 커밋·푸시·배포는 별도 요청이 있을 때만 한다.
