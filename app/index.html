@@ -1429,6 +1429,17 @@
       </section>
       <p class="notice set-sec-foot">{{t:settings.shape.notice}}</p>
     </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.archive.title}}</h3></div>
+      <section class="set-card">
+        <label class="set-row auto"><span class="set-lead"><span class="set-ico"><i data-icon="archive" data-size="15"></i></span><span>{{t:settings.archive.switch}}</span></span><input type="checkbox" class="switch" id="archiveOn" disabled></label>
+        <div class="set-pad">
+          <p id="archiveStatus" class="notice" role="status" style="margin:0"></p>
+          <button id="archiveDrop" class="control" type="button" hidden>{{t:settings.archive.drop}}</button>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.archive.notice}}</p>
+    </div>
   </section>
   <section id="paneWork" class="settings-cards" role="tabpanel" aria-labelledby="tabWork" hidden>
     <div class="set-sec">
@@ -1524,6 +1535,19 @@
           </form>
         </div>
       </section>
+    </div>
+    <div class="set-sec" data-pc-only>
+      <div class="set-sec-head"><h3>{{t:settings.usage.title}}</h3></div>
+      <section class="set-card">
+        <div class="set-pad">
+          <table class="mode-table">
+            <thead><tr><th scope="col">{{t:settings.usage.period}}</th><th scope="col">{{t:settings.usage.fresh}}</th><th scope="col">{{t:settings.usage.cached}}</th><th scope="col">{{t:settings.usage.output}}</th></tr></thead>
+            <tbody id="usageRows"></tbody>
+          </table>
+          <p id="usageStatus" class="notice" role="status" style="margin:0" hidden></p>
+        </div>
+      </section>
+      <p class="notice set-sec-foot">{{t:settings.usage.notice}}</p>
     </div>
   </section>
   <section id="paneLink" class="settings-cards" role="tabpanel" aria-labelledby="tabLink" hidden>
@@ -1742,6 +1766,8 @@ $("#settingsBtn").onclick = $("#mobileSettings").onclick = () => {
   if (RELAY) return;
   loadMachine();
   loadTailscale();
+  loadArchive();
+  loadUsage();
   loadPeers();
   loadAgents();
   loadRelay();
@@ -4415,6 +4441,49 @@ $("#tailscaleShare").onchange = async () => {
     setShareBusy(false);
   }
 };
+/** 원본 기록 보관(ADR 0161). 바꾸는 것은 서버를 켠 컴퓨터의 화면에서만 된다. */
+async function loadArchive(change) {
+  const box = $("#archiveOn"), drop = $("#archiveDrop"), was = !box.checked;
+  box.disabled = drop.disabled = true;
+  delete drop.dataset.sure;
+  try {
+    const { on, any, sessions: n, bytes } = await server.json("/api/archive", change);
+    box.checked = on;
+    drop.hidden = !any;
+    $("#archiveStatus").textContent = n ? t("web.archive.kept", { n, size: megabytes.format(Math.max(bytes / 1e6, 0.1)) }) : t("web.archive.none");
+    if (change) await loadSessions();
+  } catch (e) {
+    if (change?.method === "POST") box.checked = was;
+    $("#archiveStatus").textContent = t("web.archive.failed", { message: e.message });
+  }
+  box.disabled = drop.disabled = false;
+}
+$("#archiveOn").onchange = (event) => loadArchive({ method: "POST", body: { on: event.target.checked } });
+// 한 번 누르면 무엇이 없어지는지 묻고, 다시 누르면 지운다. 앱의 웹 화면에서는 브라우저 확인 창이 뜨지 않을 수 있다.
+$("#archiveDrop").onclick = ({ currentTarget: drop }) => {
+  if (drop.dataset.sure) return loadArchive({ method: "DELETE" });
+  drop.dataset.sure = "1";
+  $("#archiveStatus").textContent = t("web.archive.confirm");
+};
+const megabytes = new Intl.NumberFormat(LOCALE, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
+const compact = new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 1 });
+const tokenCounts = (u) => ({ fresh: compact.format(u.input + u.cacheWrite), cached: compact.format(u.cacheRead), output: compact.format(u.output) });
+async function loadUsage() {
+  const status = $("#usageStatus");
+  try {
+    const usage = await server.json("/api/usage");
+    $("#usageRows").replaceChildren(...["today", "week", "month"].map((period) => {
+      const row = el("tr"), name = el("th", null, t(`settings.usage.${period}`)), counts = tokenCounts(usage[period]);
+      name.scope = "row";
+      row.append(name, el("td", null, counts.fresh), el("td", null, counts.cached), el("td", null, counts.output));
+      return row;
+    }));
+    status.hidden = true;
+  } catch (e) {
+    status.hidden = false;
+    status.textContent = t("web.usage.failed", { message: e.message });
+  }
+}
 /** 내 AI 연결 (ADR 0156, 0159). 화면은 이름만 보내고 명령은 서버가 안다. 서버를 켠 컴퓨터의 화면에서만 된다. */
 let agentFolderFor = null, agentInfo = null, agentsShown = "";
 /** 연결하지 않아도 읽는 도구. 세션이 있는 것만 보인다. */
@@ -5077,6 +5146,7 @@ function renderAnswer(r, c = capture(), compact = false) {
   if (suggested) actions.append(button(t("web.answer.move", { label: r.suggest.label || suggested.displayTitle || suggested.focus.label }), () => { if (isCurrent(c)) openThread(suggested.focus); }));
   if (actions.childElementCount) a.append(actions);
   a.append(el("div", "meta", answerMeta(r, UI)));
+  if (r.usage) a.append(el("div", "meta", t("web.answer.tokens", tokenCounts(r.usage))));
   return a;
 }
 

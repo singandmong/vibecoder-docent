@@ -450,8 +450,11 @@ async fn read_turn(call: &Call<'_>, lines: &mut Lines, kill: &Kill, live: bool, 
             line = lines.next_segment() => {
                 let Ok(Some(line)) = line else { break Ok(None) };
                 let Ok(frame) = parse(&String::from_utf8_lossy(&line)) else { continue };
-                if let (Some(hooks), Some(used)) = (hooks, read_usage(call.tool, &frame)) {
-                    (hooks.on_usage)(used);
+                if let Some(used) = read_usage(call.tool, &frame) {
+                    crate::usage::record(used);
+                    if let Some(hooks) = hooks {
+                        (hooks.on_usage)(used);
+                    }
                 }
                 match read_line(call.tool, &frame) {
                     Line::Delta(delta) => {

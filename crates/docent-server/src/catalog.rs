@@ -131,6 +131,8 @@ pub struct SessionText {
 }
 
 struct Inner {
+    /// 원본 기록을 보관하는 폴더(ADR 0161). 안의 모양은 홈 아래 원본과 같다.
+    kept: PathBuf,
     home: String,
     home_path: PathBuf,
     rules: Vec<JsValue>,
@@ -145,6 +147,8 @@ pub struct Catalog {
     herdr: tokio::sync::Mutex<Option<(Instant, Arc<OpenMap>)>>,
     herdr_bin: Mutex<Option<PathBuf>>,
     lsof: tokio::sync::Mutex<Option<(Instant, Option<Arc<HashSet<PathBuf>>>)>>,
+    /// 보관하기와 지우기가 겹치지 않게 한다.
+    keeping: tokio::sync::Mutex<()>,
     acp: Arc<Acp>,
     /// 지금 언어. 화면에 가는 오류 글을 만들 때 읽는다.
     lang: LangOf,
@@ -317,27 +321,50 @@ fn head_of(gitdir: &Path) -> JsValue {
     JsValue::Null
 }
 
-/// 본 파일 밖에서 Claude 전사에 들어가는 서브에이전트 파일들의 변경 표시. 전사 캐시 기준에 들어간다.
-fn subagent_stamp(session: &Path) -> String {
-    let name = session.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let root = session.with_file_name(paths::basename(&name, ".jsonl")).join("subagents");
-    fn walk(root: &Path, dir: &Path, parts: &mut Vec<String>) {
+/// 본 파일 밖에서 Claude 전사에 들어가는 서브에이전트 파일들.
+fn subagent_files(session: &Path) -> Vec<PathBuf> {
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
         for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-            let path = entry.path();
             if entry.file_type().is_ok_and(|t| t.is_dir()) {
-                walk(root, &path, parts);
-            } else if entry.file_name().to_str().is_some_and(|n| n.starts_with("agent-") && (n.ends_with(".jsonl") || n.ends_with(".meta.json")))
-                && let Ok(st) = fs::metadata(&path)
-            {
-                let rel = path.strip_prefix(root).map(lossy).unwrap_or_default();
-                parts.push(format!("{rel}:{}:{:?}", st.len(), st.modified().ok()));
+                walk(&entry.path(), out);
+            } else if entry.file_name().to_str().is_some_and(|n| n.starts_with("agent-") && (n.ends_with(".jsonl") || n.ends_with(".meta.json"))) {
+                out.push(entry.path());
             }
         }
     }
-    let mut parts = Vec::new();
-    walk(&root, &root, &mut parts);
-    parts.sort();
-    parts.join("|")
+    let name = session.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut out = Vec::new();
+    walk(&session.with_file_name(paths::basename(&name, ".jsonl")).join("subagents"), &mut out);
+    out.sort();
+    out
+}
+
+/// 서브에이전트 파일들의 변경 표시. 전사 캐시 기준에 들어간다.
+fn subagent_stamp(session: &Path) -> String {
+    let part = |path: &PathBuf| fs::metadata(path).ok().map(|st| format!("{}:{}:{:?}", path.display(), st.len(), st.modified().ok()));
+    subagent_files(session).iter().filter_map(part).collect::<Vec<_>>().join("|")
+}
+
+/// 이 호스트의 세션 파일들.
+fn session_files(kind: &FileKind, root: &Path) -> Vec<PathBuf> {
+    fn walk(kind: &FileKind, dir: &Path, level: usize, out: &mut Vec<PathBuf>) {
+        // Node 의 readdir 은 이름 바이트순이다. 수정 시각이 같은 세션의 목록 차례가 여기서 정해진다.
+        let mut entries: Vec<_> = fs::read_dir(dir).into_iter().flatten().flatten().collect();
+        entries.sort_by_key(fs::DirEntry::file_name);
+        for entry in entries {
+            let Ok(ft) = entry.file_type() else { continue };
+            if level < kind.depth {
+                if ft.is_dir() {
+                    walk(kind, &entry.path(), level + 1, out);
+                }
+            } else if ft.is_file() && entry.file_name().to_str().is_some_and(|n| kind.matches(n)) {
+                out.push(entry.path());
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(kind, root, 0, &mut out);
+    out
 }
 
 /// 명령 하나를 기다린다. 시간이 넘으면 끝내고, 표준 출력이 `max` 를 넘으면 실패다(Node `execFile` 의 timeout, maxBuffer).
@@ -395,11 +422,12 @@ impl Catalog {
         providers.push(Provider::Acp(acp.clone()));
         Self {
             acp,
-            inner: Arc::new(Inner { home: lossy(home), home_path: home.to_path_buf(), rules, providers, caches: Mutex::default() }),
+            inner: Arc::new(Inner { kept: resolve(&docent_home.join("archive")), home: lossy(home), home_path: home.to_path_buf(), rules, providers, caches: Mutex::default() }),
             peers: std::sync::RwLock::default(),
             herdr: tokio::sync::Mutex::new(None),
             herdr_bin: Mutex::new(None),
             lsof: tokio::sync::Mutex::new(None),
+            keeping: tokio::sync::Mutex::new(()),
             lang,
         }
     }
@@ -412,6 +440,34 @@ impl Catalog {
     /// 다른 컴퓨터 제공자만 바꾼다. 이 컴퓨터 제공자는 그대로 앞에 있어 정렬 순서가 바뀌지 않는다.
     pub fn replace_peers(&self, next: Vec<Arc<PeerProvider>>) {
         *self.peers.write().unwrap_or_else(std::sync::PoisonError::into_inner) = next;
+    }
+
+    /// 지금 있는 세션 파일을 모두 보관한다.
+    pub async fn keep_originals(&self) -> Result<()> {
+        let _one = self.keeping.lock().await;
+        let inner = self.inner.clone();
+        blocking((self.lang)(), move || inner.keep_originals()).await
+    }
+
+    /// 보관본을 모두 지운다. 원본은 그대로다.
+    pub async fn drop_kept(&self) -> Result<()> {
+        let _one = self.keeping.lock().await;
+        let inner = self.inner.clone();
+        blocking((self.lang)(), move || match fs::remove_dir_all(&inner.kept) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(node_io(e, "rmdir", &inner.kept)),
+            _ => Ok(()),
+        })
+        .await?
+    }
+
+    /// 원본이 지워져 보관본만 남은 세션 수와 크기.
+    pub async fn kept_only(&self) -> Result<(usize, u64)> {
+        let inner = self.inner.clone();
+        blocking((self.lang)(), move || {
+            let gone = inner.file_kinds().flat_map(|(kind, root)| inner.kept_without_original(kind, root, &session_files(kind, root)));
+            gone.fold((0, 0), |(n, bytes), path| (n + 1, bytes + fs::metadata(path).map_or(0, |st| st.len())))
+        })
+        .await
     }
 
     /// 이 세션을 가진 다른 컴퓨터. 이 컴퓨터 제공자가 먼저다(0.x 의 `providers.find`).
@@ -455,7 +511,7 @@ impl Catalog {
     /// 라이브 감시가 읽을 곳(`pathOf(sid)`, Antigravity 는 `dbOf(source, uuid)`). 모르는 제공자, 나쁜 id 는 400.
     pub fn watch_target(&self, sid: &str) -> Result<WatchTarget> {
         match self.inner.provider_of(sid)? {
-            Provider::File { kind, root } => Ok(WatchTarget::File { host: kind.host, path: path_of(kind, root, sid)? }),
+            Provider::File { kind, root } => Ok(WatchTarget::File { host: kind.host, path: self.inner.file_of(kind, root, sid)? }),
             Provider::Antigravity => {
                 let (source, uuid) = antigravity::parse_sid(sid)?;
                 let dir = antigravity::SOURCES.iter().find(|(s, _)| *s == source).map_or("", |(_, d)| d);
@@ -636,6 +692,61 @@ impl Inner {
         Ok(provider)
     }
 
+    fn file_kinds(&self) -> impl Iterator<Item = (&'static FileKind, &PathBuf)> {
+        self.providers.iter().filter_map(|p| if let Provider::File { kind, root } = p { Some((*kind, root)) } else { None })
+    }
+
+    fn kept_root(&self, kind: &FileKind) -> PathBuf {
+        self.kept.join(kind.dir)
+    }
+
+    /// 세션 id → 읽을 파일. 원본이 지워졌고 보관본이 있으면 보관본이다.
+    fn file_of(&self, kind: &FileKind, root: &Path, sid: &str) -> Result<PathBuf> {
+        let path = path_of(kind, root, sid)?;
+        if !path.exists() {
+            let kept = path_of(kind, &self.kept_root(kind), sid)?;
+            if kept.is_file() {
+                return Ok(kept);
+            }
+        }
+        Ok(path)
+    }
+
+    /// `originals` 는 방금 본 원본들. 다시 확인하지 않아야 그사이 지워진 세션이 목록에 두 번 나오지 않는다.
+    fn kept_without_original(&self, kind: &FileKind, root: &Path, originals: &[PathBuf]) -> Vec<PathBuf> {
+        let kept = self.kept_root(kind);
+        let originals: HashSet<&Path> = originals.iter().filter_map(|path| path.strip_prefix(root).ok()).collect();
+        session_files(kind, &kept).into_iter().filter(|path| path.strip_prefix(&kept).is_ok_and(|rel| !originals.contains(rel))).collect()
+    }
+
+    /// 세션 파일과 함께 전사에 들어가는 파일(Claude 서브에이전트, Gemini 의 작업 폴더 표시)도 남긴다. 하나가 실패해도 나머지는 남긴다.
+    fn keep_originals(&self) {
+        let (mut failed, mut last) = (0, None);
+        for (kind, root) in self.file_kinds() {
+            let kept = self.kept_root(kind);
+            let mut keep = |path: &Path| {
+                if let Ok(rel) = path.strip_prefix(root)
+                    && let Err(e) = crate::archive::keep(path, &kept.join(rel))
+                    && e.kind() != io::ErrorKind::NotFound
+                {
+                    failed += 1;
+                    last = Some(e);
+                }
+            };
+            for path in session_files(kind, root) {
+                keep(&path);
+                match kind.host {
+                    Host::Claude => subagent_files(&path).iter().for_each(|p| keep(p)),
+                    Host::Gemini => path.ancestors().skip(2).take(2).map(|dir| dir.join(".project_root")).filter(|p| p.is_file()).for_each(|p| keep(&p)),
+                    _ => {}
+                }
+            }
+        }
+        if let Some(e) = last {
+            eprintln!("docent: 원본 기록 {failed}개를 보관하지 못했어요 ({e})");
+        }
+    }
+
     /// 작업 폴더별 git 위치. 폴더 구조는 잘 바뀌지 않아 기억한다.
     // ponytail: 넘치면 통째로 비운다(0.x 는 오래된 것부터). 목록 결과는 같고 넘친 직후 한 번 다시 읽을 뿐이다.
     fn place_of(&self, cwd: &str) -> Option<Place> {
@@ -766,28 +877,15 @@ impl Inner {
 
     /// 머리 읽기는 파일이 바뀐 것만. 이어 쓰는 세션은 머리가 한 번 다 찼으면 다시 읽지 않는다.
     fn list_files(&self, kind: &FileKind, root: &Path, open: &OpenMap, now: f64) -> Result<Vec<JsValue>> {
-        fn walk(kind: &FileKind, dir: &Path, level: usize, out: &mut Vec<PathBuf>) {
-            // Node 의 readdir 은 이름 바이트순이다. 수정 시각이 같은 세션의 목록 차례가 여기서 정해진다.
-            let mut entries: Vec<_> = fs::read_dir(dir).into_iter().flatten().flatten().collect();
-            entries.sort_by_key(fs::DirEntry::file_name);
-            for entry in entries {
-                let Ok(ft) = entry.file_type() else { continue };
-                if level < kind.depth {
-                    if ft.is_dir() {
-                        walk(kind, &entry.path(), level + 1, out);
-                    }
-                } else if ft.is_file() && entry.file_name().to_str().is_some_and(|n| kind.matches(n)) {
-                    out.push(entry.path());
-                }
-            }
-        }
-        let mut paths = Vec::new();
-        walk(kind, root, 0, &mut paths);
+        let mut paths = session_files(kind, root);
+        paths.extend(self.kept_without_original(kind, root, &paths));
+        let kept = self.kept_root(kind);
         // 사라진 파일의 기억은 지운다.
         if let Ok(mut caches) = self.caches.lock() {
             let seen: HashSet<&PathBuf> = paths.iter().collect();
-            caches.metas.retain(|path, _| !path.starts_with(root) || seen.contains(path));
-            caches.recents.retain(|path, _| !path.starts_with(root) || seen.contains(path));
+            let ours = |path: &PathBuf| path.starts_with(root) || path.starts_with(&kept);
+            caches.metas.retain(|path, _| !ours(path) || seen.contains(path));
+            caches.recents.retain(|path, _| !ours(path) || seen.contains(path));
         }
         let mut out = Vec::new();
         for path in paths {
@@ -815,7 +913,7 @@ impl Inner {
             if !m.truthy() {
                 continue;
             }
-            let rel = rel_of(root, &path);
+            let rel = rel_of(if path.starts_with(root) { root } else { &kept }, &path);
             let cwd = m.get("cwd").clone();
             let project = if cwd.truthy() { paths::basename(&string_of(&cwd), "") } else { rel.split('/').next().unwrap_or("").to_string() };
             let mut session = JsObject::new();
@@ -946,7 +1044,7 @@ impl Inner {
             out.set("closed", JsValue::Bool(true));
         }
         if let Some(set) = open {
-            let real = path_of(kind, root, &sid).ok().and_then(|p| fs::canonicalize(p).ok());
+            let real = self.file_of(kind, root, &sid).ok().and_then(|p| fs::canonicalize(p).ok());
             out.set("open", JsValue::Bool(real.is_some_and(|r| set.contains(&r))));
         }
         JsValue::Object(out)
@@ -981,7 +1079,7 @@ impl Inner {
 
     /// 최근 작업 한 줄. 파일이 바뀌었을 때만 꼬리를 다시 읽는다.
     fn recent(&self, kind: &FileKind, root: &Path, sid: &str) -> Result<String> {
-        let path = path_of(kind, root, sid)?;
+        let path = self.file_of(kind, root, sid)?;
         let st = fs::metadata(&path)?;
         let mtime = st.modified().ok();
         if let Some(line) = self.caches.lock().ok().and_then(|c| c.recents.get(&path).filter(|(t, _)| *t == mtime).map(|(_, l)| l.clone())) {
@@ -1014,7 +1112,7 @@ impl Inner {
             // `session_text` 가 먼저 맡는다.
             Provider::Acp(_) => return Err(Error::new(400, "bad session id")),
         };
-        let path = path_of(kind, root, sid)?;
+        let path = self.file_of(kind, root, sid)?;
         let st = stat(&path)?;
         if st.len() > MAX_SESSION_BYTES {
             return Err(Error::new(413, "session too large"));
@@ -1130,6 +1228,39 @@ mod tests {
         assert!(FILE_KINDS[2].matches("rollout-.jsonl") && !FILE_KINDS[2].matches("x.jsonl"));
     }
 
+    /// 도구가 원본을 지워도 보관한 세션은 같은 id 로 목록에 남고 서브에이전트까지 읽힌다. 보관본을 지우면 사라진다.
+    #[tokio::test]
+    async fn a_kept_session_outlives_its_original() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join(".claude/projects/p");
+        fs::create_dir_all(project.join("s1/subagents")).unwrap();
+        let line = |text: &str| format!("{{\"type\":\"user\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/w\",\"message\":{{\"role\":\"user\",\"content\":\"{text}\"}}}}\n");
+        fs::write(project.join("s1.jsonl"), line("보관할 질문")).unwrap();
+        fs::write(project.join("s1/subagents/agent-a.jsonl"), line("하위 작업")).unwrap();
+        fs::write(project.join("s2.jsonl"), line("남는 세션")).unwrap();
+        let catalog = Catalog::new(dir.path(), &dir.path().join("state"), &JsValue::Undefined, Arc::new(|| Lang::Ko));
+        let ids = async || {
+            let mut ids: Vec<String> = catalog.list(true).await.unwrap().iter().map(|s| string_of(s.get("id"))).collect();
+            ids.sort();
+            ids
+        };
+        let both = ["claude:p/s1.jsonl", "claude:p/s2.jsonl"];
+        catalog.keep_originals().await.unwrap();
+        assert_eq!(ids().await, both);
+        assert_eq!(catalog.kept_only().await.unwrap(), (0, 0));
+
+        fs::remove_file(project.join("s1.jsonl")).unwrap();
+        fs::remove_dir_all(project.join("s1")).unwrap();
+        assert_eq!(ids().await, both);
+        assert_eq!(catalog.kept_only().await.unwrap().0, 1);
+        assert!(catalog.transcript(both[0]).await.unwrap().contains("보관할 질문"));
+        assert_eq!(subagent_files(&dir.path().join("state/archive/.claude/projects/p/s1.jsonl")).len(), 1);
+
+        catalog.drop_kept().await.unwrap();
+        assert_eq!(ids().await, both[1..]);
+        assert!(catalog.transcript(both[0]).await.is_err() && project.join("s2.jsonl").exists());
+    }
+
     /// 권한 창처럼 open() 이 끝나지 않는 작업 폴더(.git 자리에 FIFO)가 있어도 목록 꾸미기는 시간 안에 끝나고,
     /// 다른 폴더는 읽히며, 막힌 폴더는 풀린 뒤 다시 읽힌다.
     #[cfg(unix)]
@@ -1145,7 +1276,7 @@ mod tests {
         let fifo = slow.join(".git");
         let c = std::ffi::CString::new(fifo.as_os_str().as_bytes()).unwrap();
         assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
-        let inner = Arc::new(Inner { home: String::new(), home_path: dir.path().to_path_buf(), rules: vec![], providers: vec![], caches: Mutex::default() });
+        let inner = Arc::new(Inner { kept: dir.path().join("archive"), home: String::new(), home_path: dir.path().to_path_buf(), rules: vec![], providers: vec![], caches: Mutex::default() });
         let (slow, fast) = (lossy(&slow), lossy(&fast));
         let long = Duration::from_secs(5);
 

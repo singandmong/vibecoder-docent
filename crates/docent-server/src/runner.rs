@@ -136,6 +136,9 @@ impl Usage {
         let n = |key: &str| if let JsValue::Number(n) = usage.get(key) { *n } else { 0.0 };
         Usage { input: n(input), cache_write: n(cache_write), cache_read: n(cache_read), output: n(output) }
     }
+    pub(crate) fn plus(self, other: Usage) -> Usage {
+        Usage { input: self.input + other.input, cache_write: self.cache_write + other.cache_write, cache_read: self.cache_read + other.cache_read, output: self.output + other.output }
+    }
     pub fn to_js(self) -> JsValue {
         crate::jv::object([("input", JsValue::Number(self.input)), ("cacheWrite", JsValue::Number(self.cache_write)), ("cacheRead", JsValue::Number(self.cache_read)), ("output", JsValue::Number(self.output))])
     }
@@ -339,9 +342,17 @@ fn send_signal(child: &mut tokio::process::Child, sig: Sig) {
     let _ = child.start_kill();
 }
 
-/// print 모드가 앞에 붙이는 진행 표시줄(`Working...`, 빈 줄)을 떼고 다듬는다.
+/// 한 번 부른 답. JSON 출력의 마지막 `agent_end` 에서 답과 사용량을 읽는다.
+/// 그 줄 없이 끝난 JSON 출력은 답이 없는 것이다. JSON 출력이 아니면 앞에 붙은 진행 표시줄(`Working...`, 빈 줄)을 떼고 다듬는다.
 fn print_output(stdout: &[u8]) -> String {
     let text = String::from_utf8_lossy(stdout);
+    if let Some(end) = text.lines().rev().filter_map(|line| parse(line).ok()).find(|frame| is_str(frame.get("type"), "agent_end")) {
+        crate::usage::record(used_by(end.get("messages")));
+        return last_assistant_text(end.get("messages"));
+    }
+    if text.lines().any(|line| parse(line).is_ok_and(|frame| is_str(frame.get("type"), "agent_start"))) {
+        return String::new();
+    }
     let mut lines: Vec<&str> = text.split('\n').collect();
     let skip = lines.iter().take_while(|line| **line == "Working..." || trim(line).is_empty()).count();
     lines.drain(..skip);
@@ -355,7 +366,7 @@ impl Runner {
         if signal.aborted() {
             return Err(Error::cancelled());
         }
-        let mut args: Vec<String> = vec!["-p".into()];
+        let mut args: Vec<String> = ["-p", "--mode", "json"].map(String::from).into();
         args.extend(self.base());
         args.extend(["--thinking", call.thinking, "--system-prompt", call.system].map(String::from));
         args.extend(model_flags(call.model));
@@ -598,6 +609,12 @@ fn rejected(lang: Lang) -> Error {
     Error::new(502, t(lang, "server.runner.rejected"))
 }
 
+/// 한 턴의 메시지들에 적힌 사용량의 합.
+fn used_by(messages: &JsValue) -> Usage {
+    let answers = messages.as_array().into_iter().flatten().filter(|m| is_str(m.get("role"), "assistant"));
+    answers.map(|m| Usage::read(m.get("usage"), ["input", "cacheWrite", "cacheRead", "output"])).fold(Usage::default(), Usage::plus)
+}
+
 /// 마지막 assistant 메시지의 text 조각을 이어 붙여 다듬은 것.
 fn last_assistant_text(messages: &JsValue) -> String {
     let Some(message) = messages.as_array().and_then(|list| list.iter().rev().find(|m| is_str(m.get("role"), "assistant"))) else {
@@ -722,11 +739,8 @@ impl Conv {
             if turn.aborting {
                 return st.end_turn(Err(Error::cancelled()));
             }
-            let mut used = Usage::default();
-            for message in frame.get("messages").as_array().into_iter().flatten().filter(|m| is_str(m.get("role"), "assistant")) {
-                let one = Usage::read(message.get("usage"), ["input", "cacheWrite", "cacheRead", "output"]);
-                used = Usage { input: used.input + one.input, cache_write: used.cache_write + one.cache_write, cache_read: used.cache_read + one.cache_read, output: used.output + one.output };
-            }
+            let used = used_by(frame.get("messages"));
+            crate::usage::record(used);
             (turn.hooks.on_usage)(used);
             let mut text = last_assistant_text(frame.get("messages"));
             if text.is_empty() {

@@ -427,6 +427,14 @@ fn health(app: &App) -> JsValue {
     ])
 }
 
+/// 원본 기록 보관이 켜졌는지, 보관본이 있는지, 원본이 지워져 보관본만 남은 세션 수와 그 크기.
+async fn archive_status(app: &App) -> Result<JsValue> {
+    let on = app.store.config().await.get("archive") == &JsValue::Bool(true);
+    let (sessions, bytes) = app.catalog.kept_only().await?;
+    let any = app.settings.docent_home.join("archive").is_dir();
+    Ok(object([("on", JsValue::Bool(on)), ("any", JsValue::Bool(any)), ("sessions", JsValue::Number(sessions as f64)), ("bytes", JsValue::Number(bytes as f64))]))
+}
+
 async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
     if let Some(res) = static_reply(ctx, app) {
         return Ok(Some(res));
@@ -459,6 +467,24 @@ async fn route(app: &App, ctx: &Ctx, body: Body) -> Result<Option<Reply>> {
             let input = read_json_object(&ctx.headers, body, lang).await?;
             let JsValue::Bool(on) = input.get("tailscale") else { return Err(Error::new(400, t(lang, "server.routes.tailscale_bool"))) };
             return ok(app.share.set(app, *on).await?);
+        }
+        "/api/usage" if get => return ok(crate::usage::status()),
+        "/api/archive" if get => return ok(archive_status(app).await?),
+        // 켜고 끄기, 지우기는 서버를 켠 컴퓨터의 화면에서만 한다.
+        "/api/archive" if post => {
+            peers::require_local(ctx.local(), lang)?;
+            let input = read_json_object(&ctx.headers, body, lang).await?;
+            let JsValue::Bool(on) = input.get("on") else { return Err(Error::new(400, "on must be a boolean")) };
+            store.save_config(&object([("archive", JsValue::Bool(*on))])).await?;
+            if *on {
+                app.catalog.keep_originals().await?;
+            }
+            return ok(archive_status(app).await?);
+        }
+        "/api/archive" if ctx.method == Method::DELETE => {
+            peers::require_local(ctx.local(), lang)?;
+            app.catalog.drop_kept().await?;
+            return ok(archive_status(app).await?);
         }
         "/api/machine" if get => return ok(crate::machine::status(app, ctx.local()).await),
         // 이름 바꾸기는 서버를 켠 컴퓨터의 화면에서만 한다(다른 컴퓨터 연결과 같은 규칙).
