@@ -790,8 +790,8 @@
   .info-btn { flex:none; display:grid; place-items:center; width:28px; height:28px; margin:-6px 0 -6px -6px; padding:0; border:0; border-radius:50%; background:none; color:var(--mute); cursor:pointer }
   .info-btn svg { width:15px; height:15px; display:block }
   .info-btn:has(+ .set-info:popover-open) { color:var(--ink) }
-  /* ⓘ 가 든 줄은 줄 전체를 label 로 감쌀 수 없어(설명 글을 눌러도 켜진다) 라벨의 누르는 자리를 줄 전체로 넓힌다. */
-  .set-lead > label:has(+ .info-btn)::before { content:""; position:absolute; inset:0; cursor:pointer } .set-lead > .info-btn { position:relative; z-index:1 }
+  /* ⓘ 가 든 줄은 줄 전체를 label 로 감쌀 수 없어(설명 글을 눌러도 켜진다) 라벨의 누르는 자리를 줄 전체로 넓힌다. 설명이 떠 있을 때는 넓히지 않아, 줄을 눌러 설명을 닫아도 설정이 바뀌지 않는다. */
+  .set-lead > label:has(+ .info-btn + .set-info:not(:popover-open))::before { content:""; position:absolute; inset:0; cursor:pointer } .set-lead > .info-btn { position:relative; z-index:1 }
   .info-head { display:flex; align-items:center; gap:8px }
   .set-info p { margin:0; white-space:pre-line; overflow-wrap:anywhere } .set-info p + p { margin-top:8px }
   .set-info:not(:popover-open) { display:none }
@@ -4559,7 +4559,7 @@ async function saveAgent(agent, connect, folder) {
     $("#agentLive").textContent = "";
     notice.textContent = !connect ? t(agent.known ? "web.agent.removed" : "web.agent.removed_custom", { name }) : empty ? t("web.agent.empty", { name }) : t("web.agent.added", { name, n: info.sessions });
     void loadSessions();
-  } catch (e) { agentFailed.set(agent.id, e.message); (folder ? notice : $("#agentLive")).textContent = e.message; }
+  } catch (e) { agentFailed.set(agent.id, e.message); $("#agentLive").textContent = ""; (folder ? notice : $("#agentLive")).textContent = e.message; }
   agentSaving = false; agentsShown = "";
   renderAgents(info); setAgentsBusy(false);
   if (empty) { $("#agentFolderForm").scrollIntoView({ block: "nearest" }); $("#agentFolder").focus(); }
