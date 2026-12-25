@@ -207,7 +207,9 @@ fn one(words: &[String], text: &str, in_temp: bool) -> Option<(Alert, String)> {
     }
     // 검색 도구의 첫 낱말은 찾을 말이지 파일이 아니다.
     let files = paths().skip(usize::from(["grep", "rg", "sed", "awk"].contains(&name)));
-    (READERS.contains(&name) && files.into_iter().any(|p| !p.contains(char::is_whitespace) && secret_file(p))).then(|| (Alert::Secret, shown()))
+    // `cat < .env` 는 넘겨받은 파일을 읽는다.
+    let input = args.iter().enumerate().filter_map(|(i, a)| if i > 0 && args[i - 1] == "<" { Some(a.as_str()) } else { a.strip_prefix('<') });
+    (READERS.contains(&name) && files.map(String::as_str).chain(input).any(|p| !p.contains(char::is_whitespace) && secret_file(p))).then(|| (Alert::Secret, shown()))
 }
 
 fn card(alert: Alert, text: &str, ts: Option<&str>) -> JsValue {
@@ -271,7 +273,7 @@ mod tests {
 
     #[test]
     fn commands_that_open_secret_files() {
-        for cmd in ["cat .env", "cd app && grep KEY .env.local", "head -3 certs/server.pem", "cat config/credentials.json", "type C:\\proj\\.env"] {
+        for cmd in ["cat .env", "cd app && grep KEY .env.local", "head -3 certs/server.pem", "cat config/credentials.json", "cat < .env", "grep KEY <.env", "type C:\\proj\\.env"] {
             assert_eq!(command_alert(cmd).map(|a| a.0), Some(Alert::Secret), "{cmd}");
         }
     }

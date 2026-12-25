@@ -246,9 +246,18 @@ fn literal_secret(strong: bool, v: &str) -> bool {
     plain && if strong { v.len() >= 4 } else { v.len() >= 16 && has(|c| c.is_ascii_digit()) && has(|c| c.is_ascii_alphabetic()) }
 }
 
-/// 인증 머리의 값처럼 생긴 낱말.
+/// 전사 속 명령의 비밀 플래그. 명령이 JSON 글 안에 있으면 바로 뒤의 따옴표는 값이 아니라 JSON 의 것이라, 값 하나에서 멈춘다.
+static FLAG_IN_TEXT: LazyLock<Regex> = LazyLock::new(|| {
+    re(concat!(
+        r"(--(?:password|token|secret|auth-token|client-secret|api-key)(?:=|\s+)|\bmysql(?:dump|admin)?\b[^;&|\n]*?\s-p)",
+        r#"(?:\\"[^"\\]*\\"|"[^"]*"|'[^']*'|[^\s;&|"'\\]+)"#
+    ))
+});
+
+/// 인증 머리의 값처럼 생긴 낱말. 보통 낱말(`authentication`)과는 숫자, 가운데 대문자, 끝의 `=` 로 가른다.
 fn credential(v: &str) -> bool {
-    v.is_ascii() && !v.starts_with(['$', '<', '{', '*']) && (v.len() >= 20 || (v.len() >= 8 && v.chars().any(|c| c.is_ascii_digit())))
+    let mixed = v.ends_with('=') || v.chars().skip(1).any(|c| c.is_ascii_digit() || c.is_ascii_uppercase());
+    v.is_ascii() && !v.starts_with(['$', '<', '{', '*']) && (v.len() >= 20 || (v.len() >= 8 && mixed))
 }
 
 fn named(line: &str) -> String {
@@ -258,8 +267,7 @@ fn named(line: &str) -> String {
         let mask = |c: &Captures<'_, str>| if value(&c[0][c[1].len()..]) { format!("{}{MASK}", &c[1]) } else { c[0].to_string() };
         regex.replace_all(s, mask).into_owned()
     };
-    let s = only(line, &SECRET_FLAG, |v| v.is_ascii() && !v.starts_with(['-', '$', '<', '[']));
-    let s = MYSQL_P.replace_all(&s, mask1.as_str()).into_owned();
+    let s = only(line, &FLAG_IN_TEXT, |v| v.is_ascii() && !v.starts_with(['-', '$', '<', '[']));
     let s = CURL_USER.replace_all(&s, mask1.as_str()).into_owned();
     let s = URL_CRED.replace_all(&s, format!("${{1}}{MASK}@").as_str()).into_owned();
     let s = only(&s, &AUTH_HEADER, |v| {
@@ -412,8 +420,11 @@ mod tests {
             ("password: hunter22", "password: ***"),
             ("-H 'Authorization: Bearer abcd1234efgh'", "-H 'Authorization: ***'"),
             ("sk-abcdefgh0123456789abcdef", "***"),
+            ("Authorization: Basic dXNlcjpwYXNz", "Authorization: ***"),
+            (r#"{"command":"mysql -u root -phunter2","cwd":"/w"}"#, r#"{"command":"mysql -u root -p***","cwd":"/w"}"#),
+            (r#"{"command":"cli --token \"abc def\" run"}"#, r#"{"command":"cli --token *** run"}"#),
             ("postgres://app:pw1@db/app", "postgres://app:***@db/app"),
-            (r#"{"command":"login --password hunter2"}"#, r#"{"command":"login --password ***"#),
+            (r#"{"command":"login --password hunter2"}"#, r#"{"command":"login --password ***"}"#),
             (r#""body":"{\"client_secret\":\"abcd1234\"}""#, r#""body":"{\"client_secret\":\"***\"}""#),
             (r#"const dbPassword = "hunter2";"#, r#"const dbPassword = "***";"#),
             (&format!("결제 키는 {stripe}예요"), "결제 키는 ***예요"),
@@ -436,6 +447,7 @@ mod tests {
             r#"key: "settings.archive.title.long""#,
             "Bearer 토큰을 헤더에 넣어요",
             "uses a bearer token for auth",
+            "Authorization: Basic authentication is required",
             "Authorization: 헤더가 없으면 401을 돌려줘요",
             "--password 옵션을 추가했어요",
             "http://localhost:5173/@vite/client",
