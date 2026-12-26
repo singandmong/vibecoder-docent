@@ -1034,10 +1034,10 @@ This software is provided by the copyright holders and contributors “as is” 
 
 ## OMP(oh-my-pi) 마크와 pi 마크
 
-- 화면의 구동환경 아이콘 중 OMP 와 pi 는 아래 두 프로젝트의 로고 도형을 `app/index.html` 에 인라인 SVG 로 넣었다(색은 화면 테마에 맞게 CSS 변수로 보정하고, 호버와 고대비에서는 `currentColor` 단색판).
+- 화면의 구동환경 아이콘 중 OMP 와 pi 는 아래 두 프로젝트의 로고 도형을 `app/index.html` 에 인라인 SVG 로 넣었다(색은 화면 테마에 맞게 CSS 변수로 보정하고, 고대비에서는 `currentColor` 단색판).
 - OMP: https://omp.sh/favicon.svg 의 π 도형(타일 제외), 저장소 https://github.com/can1357/oh-my-pi , MIT.
 - pi: https://pi.dev/logo.svg 의 3색 블록 도형, 저장소 https://github.com/badlogic/pi-mono , MIT.
-- Claude, Codex, Antigravity, Gemini 의 아이콘은 위 로고가 아니라 이 프로젝트가 그린 단순 표식이고, 구동환경을 식별하려는 목적으로만 쓰며 해당 회사의 제휴나 보증을 뜻하지 않는다(ADR 0106).
+- Claude, Codex, Antigravity, Gemini 를 비롯한 다른 에이전트의 로고는 아래 "AI 에이전트 로고" 항목을 따른다(ADR 0163, 0164).
 
 ```text
 MIT License
