@@ -1,93 +1,77 @@
 name: 버그 제보
-description: 도슨트가 예상과 다르게 동작할 때
+description: 도슨트가 이상하게 동작할 때
 title: "[버그] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        보안 문제는 여기가 아니라 Security 탭의 **Report a vulnerability**로 알려 주세요.
+        아는 만큼만 적어도 됩니다. 별표(*)가 있는 칸만 꼭 채워 주세요.
 
-        로그와 화면 캡처에 비밀값, 토큰, 실제 세션 전사, 개인 폴더 경로가 들어가지 않게 지워 주세요.
+        이 글은 누구나 볼 수 있습니다. 비밀번호, API 키, AI와 나눈 대화, 내 이름이 들어간 폴더 경로는 지우고 올려 주세요.
+        보안 문제는 여기에 쓰지 말고 Security 탭의 **Report a vulnerability**로 알려 주세요.
   - type: textarea
     id: what
     attributes:
-      label: 무슨 일이 있었나
-      description: 실제로 본 것과 기대한 것을 구분해 적어 주세요.
-      placeholder: 세션을 골랐는데 작업 내용이 비어 있었어요. 이전 세션에서는 카드가 보였습니다.
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: 재현 단계
+      label: 무슨 일이 있었나요
+      description: 무엇을 했을 때, 어떻게 되길 바랐는데, 실제로는 어떻게 됐는지 적어 주세요. 화면 사진을 끌어다 놓아도 됩니다.
       placeholder: |
-        1. `docent` 실행
-        2. 왼쪽 목록에서 세션 선택
-        3. ...
+        세션을 골랐는데 작업 칸이 비어 있어요.
+        어제는 카드가 보였고, 새로 고쳐도 똑같아요.
     validations:
       required: true
-  - type: textarea
-    id: expected
+  - type: dropdown
+    id: where
     attributes:
-      label: 기대한 결과
+      label: 어디에서 생겼나요
+      options:
+        - 컴퓨터 화면 (브라우저)
+        - macOS 앱
+        - 휴대폰 화면
+        - 터미널
+        - 텔레그램
+        - 설치하거나 업데이트하는 중
+        - 잘 모르겠어요
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 도슨트를 설치한 컴퓨터
+      options:
+        - Mac
+        - Windows
+        - Linux
+        - 잘 모르겠어요
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: 도슨트 버전
-      description: 터미널에서 `docent --version` 실행 결과
-      placeholder: "0.15.0"
+      description: 설정 > 일반 맨 아래 도슨트 정보에 있습니다. 화면이 안 열리면 터미널에서 `docent --version`을 실행하거나 비워 두세요.
+      placeholder: "1.17.2"
     validations:
-      required: true
+      required: false
   - type: dropdown
     id: install
     attributes:
-      label: 설치 방법
+      label: 설치한 방법
       options:
-        - 릴리스 tgz (npm install -g https://github.com/singandmong/vibecoder-docent/releases/latest/download/vibecoder-docent.tgz)
-        - GitHub 저장소에서 설치 (npm install -g github:singandmong/vibecoder-docent)
-        - 저장소를 클론해서 npm start
-    validations:
-      required: true
-  - type: input
-    id: os
-    attributes:
-      label: 운영체제
-      placeholder: "macOS 15.5 (Apple Silicon) / Windows 11 / Ubuntu 24.04"
-    validations:
-      required: true
-  - type: input
-    id: node
-    attributes:
-      label: Node.js 버전
-      description: "`node -v`"
-      placeholder: "v22.14.0"
-    validations:
-      required: true
-  - type: input
-    id: omp
-    attributes:
-      label: omp 버전
-      description: "`omp --version` (로그인 여부도 함께 적어 주세요)"
-      placeholder: "1.2.3, 로그인됨"
-    validations:
-      required: true
-  - type: input
-    id: browser
-    attributes:
-      label: 브라우저
-      description: 작은 창(PiP) 문제라면 꼭 적어 주세요. 열리지 않으면 브라우저가 Document PiP를 지원하지 않을 수 있습니다.
-      placeholder: "Chrome 140 / Safari 19 / Firefox 145"
+        - AI에게 링크를 주고 맡겼어요
+        - 터미널에 설치 명령을 넣었어요 (install.sh)
+        - PowerShell에 설치 명령을 넣었어요 (install.ps1)
+        - macOS 앱 파일을 받았어요 (DMG)
+        - 소스 코드를 직접 빌드했어요
+        - 잘 모르겠어요
     validations:
       required: false
   - type: textarea
     id: logs
     attributes:
-      label: 로그와 오류 문구
-      description: 서버 콘솔 출력이나 화면에 뜬 오류를 붙여 주세요. 비밀값·토큰·실제 전사·개인 경로는 지우고 붙여 주세요.
-      render: shell
+      label: 오류 문구나 점검 결과
+      description: 화면에 뜬 오류나 터미널에서 `docent doctor`를 실행한 결과를 붙여 주세요. 없으면 비워 두세요. 비밀값과 개인 경로는 지워 주세요.
+      render: text
     validations:
       required: false
   - type: checkboxes
@@ -95,7 +79,5 @@ body:
     attributes:
       label: 확인
       options:
-        - label: 비밀값, 개인 경로, 실제 세션 기록을 지웠습니다.
-          required: true
-        - label: 보안 문제가 아닙니다(보안 문제는 Security 탭의 비공개 제보를 씁니다).
+        - label: 비밀값, 개인 경로, AI와 나눈 대화를 지웠고, 보안 문제가 아닙니다.
           required: true

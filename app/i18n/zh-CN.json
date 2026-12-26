@@ -621,7 +621,7 @@
   "settings.peers.notice": "连接其他电脑的讲解员后，也能在左侧列表中查看并询问那台电脑的会话。回答由这台电脑的 AI 生成。\n请在那台电脑上打开“允许通过 Tailscale 地址访问”。",
   "settings.peers.title": "连接其他电脑",
   "settings.peers.url": "电脑地址",
-  "settings.peers.url_placeholder": "地址（例：q-book、100.x.x.x）",
+  "settings.peers.url_placeholder": "地址（例：my-mac、100.x.x.x）",
   "settings.profile": "学习档案",
   "settings.profile.add": "添加",
   "settings.profile.create": "创建档案",

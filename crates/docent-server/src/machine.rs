@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn names_are_trimmed_and_checked() {
-        assert_eq!(clean("  q-pc "), Ok(Some("q-pc".to_string())));
+        assert_eq!(clean("  my-pc "), Ok(Some("my-pc".to_string())));
         assert_eq!(clean("   "), Ok(None));
         assert_eq!(clean(&"가".repeat(41)), Err("server.machine.too_long"));
         assert_eq!(clean("a\nb"), Err("server.machine.bad"));

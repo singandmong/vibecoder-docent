@@ -5,8 +5,8 @@ Status: Accepted (주인 요청 2026-11-30). [0011](0011-peers-over-tailscale.md
 
 ## 문제
 
-1. peers 는 `config.json`이나 `DOCENT_PEERS`에 손으로 적어야 하고, 연결이 되는지 볼 곳이 없다. 맥미니의 `book` peer 는 `http://mac-book:4747`로 적혀 있었는데, 테일스케일 기기 이름은 `q-book`이라 주소가 풀리지 않았고 아무 표시 없이 세션이 0개였다.
-2. 짧은 테일스케일 이름(`http://q-book:4747`)을 적어도 받는 쪽 도슨트가 Host 검사(DNS 리바인딩 방어)에서 거절한다. 받는 이름은 IP, `.ts.net`, `.local` 뿐이다. README 예시도 짧은 이름을 썼다.
+1. peers 는 `config.json`이나 `DOCENT_PEERS`에 손으로 적어야 하고, 연결이 되는지 볼 곳이 없다. 맥미니의 `book` peer 는 `http://mac-book:4747`로 적혀 있었는데, 테일스케일 기기 이름은 `my-mac`이라 주소가 풀리지 않았고 아무 표시 없이 세션이 0개였다.
+2. 짧은 테일스케일 이름(`http://my-mac:4747`)을 적어도 받는 쪽 도슨트가 Host 검사(DNS 리바인딩 방어)에서 거절한다. 받는 이름은 IP, `.ts.net`, `.local` 뿐이다. README 예시도 짧은 이름을 썼다.
 3. 세션 목록 상한이 전체 200개라서 다른 컴퓨터를 붙이면 그쪽 세션이 이 컴퓨터 세션을 밀어낸다.
 
 ## 결정

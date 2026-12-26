@@ -621,7 +621,7 @@
   "settings.peers.notice": "다른 컴퓨터의 도슨트를 연결하면 그 컴퓨터의 세션도 왼쪽 목록에서 보고 질문할 수 있어요. 답은 이 컴퓨터의 AI가 만들어요.\n연결할 컴퓨터에서 'Tailscale 주소로 접속 허용하기'를 켜 두세요.",
   "settings.peers.title": "다른 컴퓨터 연결",
   "settings.peers.url": "컴퓨터 주소",
-  "settings.peers.url_placeholder": "주소 (예: q-book, 100.x.x.x)",
+  "settings.peers.url_placeholder": "주소 (예: my-mac, 100.x.x.x)",
   "settings.profile": "학습 프로필",
   "settings.profile.add": "추가",
   "settings.profile.create": "프로필 만들기",

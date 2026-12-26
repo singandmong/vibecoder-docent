@@ -294,7 +294,7 @@ mod tests {
     #[test]
     fn known_hosts_match_the_guard_table() {
         let ok = |h: &str| known_host(Some(h), "127.0.0.1", None, false);
-        for host in ["127.0.0.1:4747", "localhost", "[::1]:4747", "[::1]", "100.101.102.103:4747", "192.168.0.9:4747", "10.0.0.5", "mac-mini.tail79fba7.ts.net", "mini.local", "172.20.1.1", "FD00::1", "fe80::1"] {
+        for host in ["127.0.0.1:4747", "localhost", "[::1]:4747", "[::1]", "100.101.102.103:4747", "192.168.0.9:4747", "10.0.0.5", "my-mini.tail1234.ts.net", "mini.local", "172.20.1.1", "FD00::1", "fe80::1"] {
             assert!(ok(host), "{host}");
         }
         for host in ["evil.example", "attacker.test:4747", "example.com", "172.32.0.1", "100.128.0.1", "8.8.8.8", ""] {

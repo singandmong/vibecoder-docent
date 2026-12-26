@@ -310,7 +310,7 @@ Run the Docent on both computers and connect them with a [Tailscale](https://tai
 docent --host tailscale
 ```
 
-On your computer, connect in the web app settings under the **Connect** tab, **Connect other computers**. Press **Find on Tailscale** to see the Tailscale devices running the Docent, and **Connect** attaches directly. You can also type the name and address yourself. The address can be a Tailscale device name (`q-book`), the full name (`q-book.tailxxxx.ts.net`), or `100.x.x.x`, and without a port it is 4747. Before attaching, it checks that the Docent there responds, and the sessions join the list without restarting the server. You can also see each computer's connection state (connected, version, session count, no response and why) there. Attaching and detaching work only from a page opened on the computer running the server (ADR 0080).
+On your computer, connect in the web app settings under the **Devices** tab, **Connect other computers**. Press **Find on Tailscale** to see the Tailscale devices running the Docent, and **Connect** attaches directly. You can also type the name and address yourself. The address can be a Tailscale device name (`my-mac`), the full name (`my-mac.tailxxxx.ts.net`), or `100.x.x.x`, and without a port it is 4747. Before attaching, it checks that the Docent there responds, and the sessions join the list without restarting the server. You can also see each computer's connection state (connected, version, session count, no response and why) there. Attaching and detaching work only from a page opened on the computer running the server (ADR 0080).
 
 You can also attach with a command or write it in `~/.docent/config.json`. The receiving Docent accepts only IPs and `.ts.net` or `.local` names, so do not use short names (`http://my-laptop:4747`):
 
@@ -350,7 +350,7 @@ Commands (the Korean names work too):
 | `/update` | `/업데이트` | Check for a new version. If there is one, a notice and an [Install and restart] button |
 | `/help` | `/도움말` | Command list |
 
-Plain text you send is a question about the followed session, and replying to a notification or answer the bot sent continues about that card or answer. No card notifications arrive before you choose a session. A new card notification arrives as one message per event. The first line is the session name in bold followed by a small session code tag (an omp prefix such as `GW` or `T19R2`), the second line is `Channel <device> <runtime> / Project <repo> (<work folder>) / Branch <branch>`, the third line is the kind (question, result, plan) and time, and below it a callout (quote box) holds an output summary of up to four lines. Icon glyphs that show as boxes on a phone are removed from the session name, and the device is the name of the computer running the server (such as `q-mini`) instead of "This computer". For a question, the question and up to three options; for a result or plan, the title and first sentence. If pre-explanation is on, the same message's summary slot is rewritten with the conclusion and first sentence as soon as it finishes, so long explanation messages do not pile up separately. The three buttons under a card are [Explain easily] (shows an existing pre-explanation as is without calling a model), [See with context], and [Change session] (ADR 0079, 0085, 0099, 0101).
+Plain text you send is a question about the followed session, and replying to a notification or answer the bot sent continues about that card or answer. No card notifications arrive before you choose a session. A new card notification arrives as one message per event. The first line is the session name in bold followed by a small session code tag (an omp prefix such as `GW` or `T19R2`), the second line is `Channel <device> <runtime> / Project <repo> (<work folder>) / Branch <branch>`, the third line is the kind (question, result, plan) and time, and below it a callout (quote box) holds an output summary of up to four lines. Icon glyphs that show as boxes on a phone are removed from the session name, and the device is the name of the computer running the server (such as `my-mini`) instead of "This computer". For a question, the question and up to three options; for a result or plan, the title and first sentence. If pre-explanation is on, the same message's summary slot is rewritten with the conclusion and first sentence as soon as it finishes, so long explanation messages do not pile up separately. The three buttons under a card are [Explain easily] (shows an existing pre-explanation as is without calling a model), [See with context], and [Change session] (ADR 0079, 0085, 0099, 0101).
 
 **Card settings**: `/settings` > Card settings chooses the notification scope and the card header. The scope is All activity (default) or Questions only. With Questions only, only cards where the AI asks you something (with choices) arrive; result and plan cards do not. The header items are session name, session code, channel, project, and branch, and each tap turns one on or off (all on by default). The values live in `notify` and `show` in `~/.docent/telegram.json` (ADR 0099, 0101).
 
@@ -380,9 +380,9 @@ For the security model and how to report a vulnerability, see [SECURITY.md](SECU
 cargo build --release -p docent   # target/release/docent
 cargo test --workspace
 npm ci
-npm run build
-npm start
-node --test tests/*.test.mjs
+npm run build                     # web bundle in app/assets/
+DOCENT_HOME=/tmp/docent-dev cargo run -p docent -- --no-open --port 4803
+node --test tests/*.test.mjs app/*.test.mjs
 ```
 
 The build produces the React and Streamdown display assets locally. The release package includes the assets, so no CDN is needed at run time. The core explanation rules are in [prompt/docent.md](prompt/docent.md), the design is in [docs/architecture.md](docs/architecture.md), and the decision history is in [docs/decisions/](docs/decisions/). For how to contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). The development docs stay in Korean.

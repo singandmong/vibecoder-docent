@@ -387,7 +387,7 @@ fn ipv4_shape(host: &str) -> bool {
 }
 
 /// 사람이 적은 주소를 `http://호스트:포트` 로 고친다. 스킴이 없으면 http, 포트가 없으면 4747.
-/// 받는 쪽 도슨트는 IP, `.ts.net`, `.local` 이름만 받는다. 짧은 이름(q-book)은 `short_name` 이 테일스케일 전체 이름으로 바꿔 준다.
+/// 받는 쪽 도슨트는 IP, `.ts.net`, `.local` 이름만 받는다. 짧은 이름(my-mac)은 `short_name` 이 테일스케일 전체 이름으로 바꿔 준다.
 pub fn clean_peer_url(value: &str, short_name: impl Fn(&str) -> Option<String>, lang: Lang) -> std::result::Result<String, String> {
     let mut text = trim(value).to_string();
     if text.is_empty() {
@@ -439,7 +439,7 @@ fn dns_name(peer: &JsValue) -> Option<String> {
     Some(dns.strip_suffix('.').unwrap_or(&dns).to_lowercase())
 }
 
-/// 테일스케일 status JSON 에서 짧은 이름(q-book)을 전체 이름(q-book.xxx.ts.net)으로. 없으면 None.
+/// 테일스케일 status JSON 에서 짧은 이름(my-mac)을 전체 이름(my-mac.xxx.ts.net)으로. 없으면 None.
 pub fn tailnet_name(status: Option<&JsValue>, short: &str) -> Option<String> {
     for peer in values(status.map_or(&JsValue::Undefined, |s| s.get("Peer"))) {
         let dns = dns_name(peer).unwrap_or_default();
@@ -545,9 +545,9 @@ fn local_hostname() -> String {
     String::from_utf8_lossy(&buf[..end]).into_owned()
 }
 
-/// 화면에 보일 이 컴퓨터 이름(ADR 0102). 테일스케일 기기 이름(`q-pc.xxx.ts.net` 의 `q-pc`)이 있으면 그것을 쓴다.
+/// 화면에 보일 이 컴퓨터 이름(ADR 0102). 테일스케일 기기 이름(`my-pc.xxx.ts.net` 의 `my-pc`)이 있으면 그것을 쓴다.
 /// 기기를 고르는 이름이 테일스케일 이름이라, Windows 의 COMPUTERNAME(`SINGANDMONG`)처럼 다른 이름보다 낫다.
-/// 테일스케일이 없으면 호스트 이름이고 macOS 의 `.local` 은 뗀다(`q-mini.local` → `q-mini`).
+/// 테일스케일이 없으면 호스트 이름이고 macOS 의 `.local` 은 뗀다(`my-mini.local` → `my-mini`).
 pub async fn machine_name() -> String {
     let status = crate::share::tailscale_status().await;
     if let Some(name) = status.as_ref().and_then(|s| dns_name(s.get("Self"))).and_then(|dns| dns.split('.').next().map(str::to_string)).filter(|n| !n.is_empty()) {
@@ -754,9 +754,9 @@ mod tests {
         assert!(clean_peer_url("ftp://1.2.3.4", none, ko).is_err());
         assert!(clean_peer_url("http://u:p@1.2.3.4", none, ko).is_err());
         assert!(clean_peer_url("1.2.3.4/x", none, ko).is_err());
-        assert!(clean_peer_url("q-book", none, ko).unwrap_err().contains("'q-book'"));
-        let status = parse(r#"{"Self":{"TailscaleIPs":["100.9.9.9"],"DNSName":"me.t.ts.net."},"Peer":{"a":{"DNSName":"q-book.t.ts.net.","HostName":"Q-Book"}}}"#).unwrap();
-        assert_eq!(clean_peer_url("q-book", |short| tailnet_name(Some(&status), short), ko).unwrap(), "http://q-book.t.ts.net:4747");
+        assert!(clean_peer_url("my-mac", none, ko).unwrap_err().contains("'my-mac'"));
+        let status = parse(r#"{"Self":{"TailscaleIPs":["100.9.9.9"],"DNSName":"me.t.ts.net."},"Peer":{"a":{"DNSName":"my-mac.t.ts.net.","HostName":"My-Mac"}}}"#).unwrap();
+        assert_eq!(clean_peer_url("my-mac", |short| tailnet_name(Some(&status), short), ko).unwrap(), "http://my-mac.t.ts.net:4747");
         assert!(self_address("http://127.0.0.1:4747", 4747, None, ""));
         assert!(!self_address("http://127.0.0.1:4748", 4747, None, ""));
         assert!(self_address("http://100.9.9.9:4747", 4747, Some(&status), ""));
@@ -808,9 +808,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let lang: LangOf = Arc::new(|| Lang::Ko);
         let ssh = Arc::new(SshAliases::new(dir.path().to_path_buf()));
-        let named = PeerProvider::new("book", &fake_docent(Some("q-book")).await, ssh.clone(), lang.clone());
+        let named = PeerProvider::new("book", &fake_docent(Some("my-mac")).await, ssh.clone(), lang.clone());
         let list = named.list().await;
-        assert_eq!((list[0].get("host"), list[0].get("id")), (&JsValue::str("q-book"), &JsValue::str("@book/omp:a/s.jsonl")), "기기 이름은 컴퓨터 이름, 세션 id 는 붙인 이름");
+        assert_eq!((list[0].get("host"), list[0].get("id")), (&JsValue::str("my-mac"), &JsValue::str("@book/omp:a/s.jsonl")), "기기 이름은 컴퓨터 이름, 세션 id 는 붙인 이름");
         let old = PeerProvider::new("mini", &fake_docent(None).await, ssh, lang);
         assert_eq!(old.list().await[0].get("host"), &JsValue::str("mini"), "알리지 않는 옛 버전은 붙인 이름");
     }

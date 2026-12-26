@@ -1540,7 +1540,7 @@ test("표식을 쓰지 못해도 이전 표식은 지워지지 않는다", { ski
 test("/설정은 다른 기기에서 열기와 컴퓨터 연결을 버튼으로 다룬다", async (t) => {
 	const h = await setup(t);
 	await h.startBot();
-	h.ports.peerStatusRows = [{ name: "book", url: "http://q-book.tail:4747", version: "0.36.1", online: true, sessions: 200, error: null, source: "config" }];
+	h.ports.peerStatusRows = [{ name: "book", url: "http://my-mac.tail:4747", version: "0.36.1", online: true, sessions: 200, error: null, source: "config" }];
 
 	await h.send(h.msg("/설정"));
 	const settings = (await h.api.of("sendMessage")).at(-1);
@@ -1560,14 +1560,14 @@ test("/설정은 다른 기기에서 열기와 컴퓨터 연결을 버튼으로 
 	await h.text("book 연결을 해제했어요.");
 	assert.deepEqual(h.ports.peerCalls, [{ name: "book", url: null }]);
 
-	h.ports.discovered = [{ host: "q-book", name: "q-book", url: "http://q-book.tail:4747", version: "0.36.1", connected: false, ips: ["100.119.191.83"] }];
+	h.ports.discovered = [{ host: "my-mac", name: "my-mac", url: "http://my-mac.tail:4747", version: "0.36.1", connected: false, ips: ["100.64.0.10"] }];
 	const peersAgain = (await h.api.of("sendMessage")).at(-1);
 	await h.send(h.cb(dataOf(peersAgain, "Tailscale에서 찾기")));
 	const found = (await h.api.of("sendMessage")).at(-1);
-	assert.match(found.params.text, /q-book: v0\.36\.1/);
-	await h.send(h.cb(dataOf(found, "q-book 연결")));
-	await h.text("q-book 연결했어요.");
-	assert.deepEqual(h.ports.peerCalls.at(-1), { name: "q-book", url: "http://q-book.tail:4747" });
+	assert.match(found.params.text, /my-mac: v0\.36\.1/);
+	await h.send(h.cb(dataOf(found, "my-mac 연결")));
+	await h.text("my-mac 연결했어요.");
+	assert.deepEqual(h.ports.peerCalls.at(-1), { name: "my-mac", url: "http://my-mac.tail:4747" });
 });
 
 test("옛 서버와 묶인 봇은 /설정 대신 웹앱을 안내한다", async (t) => {
