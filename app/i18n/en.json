@@ -621,7 +621,7 @@
   "settings.peers.notice": "Connect another computer's Docent to see and ask about its sessions in the list on the left. Answers come from this computer's AI.\nTurn on 'Allow access through the Tailscale address' on that computer.",
   "settings.peers.title": "Connect other computers",
   "settings.peers.url": "Computer address",
-  "settings.peers.url_placeholder": "Address (e.g. q-book, 100.x.x.x)",
+  "settings.peers.url_placeholder": "Address (e.g. my-mac, 100.x.x.x)",
   "settings.profile": "Learning profile",
   "settings.profile.add": "Add",
   "settings.profile.create": "Create profile",

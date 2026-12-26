@@ -23,5 +23,8 @@ existing=$(security list-keychains -d user | sed 's/^ *"//; s/"$//')
 security list-keychains -d user -s "$kc" $existing
 id=$(security find-certificate -a -Z "$kc" | awk '/^SHA-1 hash:/ { print $3; exit }')
 [ -n "$id" ] || { echo "no certificate in $kc" >&2; exit 1; }
+# 공개 로그에 인증서 지문이 남지 않게 대문자와 소문자 표기를 모두 가린다.
+echo "::add-mask::$id"
+echo "::add-mask::$(printf %s "$id" | tr 'A-F' 'a-f')"
 echo "DOCENT_CODESIGN_IDENTITY=$id" >> "$GITHUB_ENV"
 echo "DOCENT_CODESIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"

@@ -103,10 +103,10 @@ test("설정창에서 적은 이름은 세션 id 앞부분에 쓸 수 있는 글
 });
 
 test("주소는 테일스케일에서 받는 모양으로 고치고, 받는 쪽이 거절할 주소는 미리 막는다", () => {
-	const shortName = (name) => (name === "q-book" ? "q-book.tail79fba7.ts.net" : null);
-	assert.equal(cleanPeerUrl("100.119.191.83"), "http://100.119.191.83:4747");
-	assert.equal(cleanPeerUrl("q-book", { shortName }), "http://q-book.tail79fba7.ts.net:4747", "짧은 이름은 테일스케일 전체 이름으로 바꾼다");
-	assert.equal(cleanPeerUrl("http://Q-Book.tail79fba7.ts.net:4800/"), "http://q-book.tail79fba7.ts.net:4800");
+	const shortName = (name) => (name === "my-mac" ? "my-mac.tail1234.ts.net" : null);
+	assert.equal(cleanPeerUrl("100.64.0.10"), "http://100.64.0.10:4747");
+	assert.equal(cleanPeerUrl("my-mac", { shortName }), "http://my-mac.tail1234.ts.net:4747", "짧은 이름은 테일스케일 전체 이름으로 바꾼다");
+	assert.equal(cleanPeerUrl("http://My-Mac.tail1234.ts.net:4800/"), "http://my-mac.tail1234.ts.net:4800");
 	assert.equal(cleanPeerUrl("https://mini.local"), "https://mini.local:4747");
 	assert.throws(() => cleanPeerUrl("mac-book", { shortName }), /찾지 못했어요/, "테일스케일에 없는 짧은 이름");
 	assert.throws(() => cleanPeerUrl("evil.example"), /Tailscale 주소/, "받는 쪽 도슨트가 거절할 도메인");
@@ -117,40 +117,40 @@ test("주소는 테일스케일에서 받는 모양으로 고치고, 받는 쪽�
 });
 
 test("테일스케일 짧은 이름을 전체 이름으로 찾는다", () => {
-	const status = { Peer: { a: { HostName: "Q-Book", DNSName: "q-book.tail79fba7.ts.net." }, b: { HostName: "nas", DNSName: "nas.tail79fba7.ts.net." } } };
-	assert.equal(tailnetName(status, "q-book"), "q-book.tail79fba7.ts.net");
-	assert.equal(tailnetName(status, "nas"), "nas.tail79fba7.ts.net");
+	const status = { Peer: { a: { HostName: "My-Mac", DNSName: "my-mac.tail1234.ts.net." }, b: { HostName: "nas", DNSName: "nas.tail1234.ts.net." } } };
+	assert.equal(tailnetName(status, "my-mac"), "my-mac.tail1234.ts.net");
+	assert.equal(tailnetName(status, "nas"), "nas.tail1234.ts.net");
 	assert.equal(tailnetName(status, "mac-book"), null);
-	assert.equal(tailnetName(null, "q-book"), null);
+	assert.equal(tailnetName(null, "my-mac"), null);
 });
 
 test("도슨트 찾기는 온라인인 컴퓨터에만 묻고, 도슨트가 답한 컴퓨터만 돌려준다", async () => {
 	const status = { Peer: {
-		book: { Online: true, OS: "macOS", DNSName: "q-book.tail79fba7.ts.net.", TailscaleIPs: ["100.119.191.83"] },
-		nas: { Online: true, OS: "linux", DNSName: "nas.tail79fba7.ts.net." },
-		pc: { Online: false, OS: "windows", DNSName: "pc.tail79fba7.ts.net." },
-		phone: { Online: true, OS: "iOS", DNSName: "iphone.tail79fba7.ts.net." },
+		book: { Online: true, OS: "macOS", DNSName: "my-mac.tail1234.ts.net.", TailscaleIPs: ["100.64.0.10"] },
+		nas: { Online: true, OS: "linux", DNSName: "nas.tail1234.ts.net." },
+		pc: { Online: false, OS: "windows", DNSName: "pc.tail1234.ts.net." },
+		phone: { Online: true, OS: "iOS", DNSName: "iphone.tail1234.ts.net." },
 	} };
 	const asked = [];
 	const fetch = async (url) => {
 		asked.push(url);
-		return url.includes("q-book") ? new Response(JSON.stringify({ app: "vibecoder-docent", version: "0.35.1" })) : new Response("no", { status: 404 });
+		return url.includes("my-mac") ? new Response(JSON.stringify({ app: "vibecoder-docent", version: "0.35.1" })) : new Response("no", { status: 404 });
 	};
-	assert.deepEqual(await discoverPeers(status, { fetch }), [{ name: "q-book", host: "q-book", url: "http://q-book.tail79fba7.ts.net:4747", version: "0.35.1", ips: ["100.119.191.83"] }]);
-	assert.deepEqual(asked.sort(), ["http://nas.tail79fba7.ts.net:4747/api/health", "http://q-book.tail79fba7.ts.net:4747/api/health"], "꺼진 컴퓨터와 휴대폰에는 묻지 않는다");
+	assert.deepEqual(await discoverPeers(status, { fetch }), [{ name: "my-mac", host: "my-mac", url: "http://my-mac.tail1234.ts.net:4747", version: "0.35.1", ips: ["100.64.0.10"] }]);
+	assert.deepEqual(asked.sort(), ["http://my-mac.tail1234.ts.net:4747/api/health", "http://nas.tail1234.ts.net:4747/api/health"], "꺼진 컴퓨터와 휴대폰에는 묻지 않는다");
 	assert.deepEqual(await discoverPeers(null, { fetch }), []);
 });
 
 test("이 도슨트 자신을 가리키는 주소는 막고, 같은 컴퓨터의 다른 포트는 붙일 수 있다", () => {
-	const status = { Self: { TailscaleIPs: ["100.112.68.113"], DNSName: "q-mini.tail79fba7.ts.net." } };
-	const self = (url) => selfAddress(url, { port: 4747, status, localName: "q-mini.local" });
+	const status = { Self: { TailscaleIPs: ["100.64.0.20"], DNSName: "my-mini.tail1234.ts.net." } };
+	const self = (url) => selfAddress(url, { port: 4747, status, localName: "my-mini.local" });
 	assert.equal(self("http://127.0.0.1:4747"), true);
 	assert.equal(self("http://localhost:4747"), true);
-	assert.equal(self("http://100.112.68.113:4747"), true);
-	assert.equal(self("http://q-mini.tail79fba7.ts.net:4747"), true);
-	assert.equal(self("http://q-mini.local:4747"), true);
+	assert.equal(self("http://100.64.0.20:4747"), true);
+	assert.equal(self("http://my-mini.tail1234.ts.net:4747"), true);
+	assert.equal(self("http://my-mini.local:4747"), true);
 	assert.equal(self("http://127.0.0.1:4793"), false, "같은 컴퓨터의 다른 도슨트");
-	assert.equal(self("http://100.119.191.83:4747"), false);
+	assert.equal(self("http://100.64.0.10:4747"), false);
 });
 
 test("peer 는 마지막 목록 결과를 기억해 연결 상태로 보여 준다", async () => {

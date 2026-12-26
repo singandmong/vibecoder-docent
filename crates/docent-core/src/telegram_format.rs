@@ -670,10 +670,10 @@ mod card_place_tests {
     #[test]
     fn card_place_labels_parts_and_follows_the_head_settings() {
         // 서버가 정한 컴퓨터 이름이 host 없는 세션의 기기 이름이다.
-        crate::session_view::set_local_host("q-mini");
+        crate::session_view::set_local_host("my-mini");
         let worker = session(r#"{"host":null,"provider":"omp","repo":"KISSMARK","worktree":"win-c19r2","branch":"main"}"#);
         let head = CardHead::default();
-        assert_eq!(card_place(&worker, head, Lang::Ko), ["채널 q-mini OMP", "프로젝트 KISSMARK (win-c19r2)", "브랜치 main"]);
+        assert_eq!(card_place(&worker, head, Lang::Ko), ["채널 my-mini OMP", "프로젝트 KISSMARK (win-c19r2)", "브랜치 main"]);
         // 레포가 없으면 폴더 이름, 다른 컴퓨터는 그 이름, 작업 폴더가 레포와 같으면 한 번만.
         let peer = session(r#"{"host":"book","provider":"claude","project":"tmp","worktree":"tmp"}"#);
         assert_eq!(card_place(&peer, head, Lang::Ko), ["채널 book Claude Code", "프로젝트 tmp"]);

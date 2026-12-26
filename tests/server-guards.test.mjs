@@ -20,7 +20,7 @@ function getWithHost(port, host, extraHeaders = {}) {
 test("Host 가 이 컴퓨터의 주소나 아는 이름일 때만 받는다", async (t) => {
 	const f = await fixture(t);
 	const port = new URL(f.address).port;
-	const allowed = [`127.0.0.1:${port}`, "localhost", "100.101.102.103:4747", "192.168.0.9:4747", "10.0.0.5", "mac-mini.tail79fba7.ts.net", "mini.local"];
+	const allowed = [`127.0.0.1:${port}`, "localhost", "100.101.102.103:4747", "192.168.0.9:4747", "10.0.0.5", "my-mini.tail1234.ts.net", "mini.local"];
 	for (const host of allowed) {
 		assert.equal((await getWithHost(port, host)).status, 200, `${host} 는 받는다`);
 	}

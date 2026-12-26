@@ -36,13 +36,14 @@ body:
       label: 관련 영역
       multiple: true
       options:
-        - 설명 품질(답변·깊이·용어)
-        - 작업 내용 카드와 라이브 따라가기
+        - 설명 품질 (답변, 깊이, 용어)
+        - 작업 카드와 실시간 알림
         - 대화와 이어 묻기
-        - 배운 내용 다시보기
-        - 작은 창(PiP)
+        - 바이브코딩 사전
         - 설정과 학습 프로필
-        - 다른 컴퓨터(peer)
+        - AI 에이전트 연결
+        - 휴대폰과 다른 컴퓨터 연결
+        - 터미널과 텔레그램
         - 설치와 배포
         - 문서
     validations:
@@ -51,6 +52,6 @@ body:
     id: context
     attributes:
       label: 그 밖에
-      description: 버전(`docent --version`), OS, 브라우저 등 참고할 것이 있으면 적어 주세요. 비밀값과 개인 경로는 쓰지 마세요.
+      description: 버전(설정 > 일반 맨 아래), 컴퓨터 종류처럼 참고할 것이 있으면 적어 주세요. 비밀값과 개인 경로는 쓰지 마세요.
     validations:
       required: false

@@ -70,7 +70,6 @@ jobs:
         run: sh scripts/ci-macos-codesign.sh
       - name: Sign a sample binary like the release does
         run: |
-          security find-identity "$DOCENT_CODESIGN_KEYCHAIN" | sed -n '1,6p'
           exe="$RUNNER_TEMP/docent"
           cp /usr/bin/true "$exe"
           codesign --remove-signature "$exe"

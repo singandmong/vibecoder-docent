@@ -181,7 +181,7 @@ const IPV4 = /^(\d{1,3})(\.\d{1,3}){3}$/;
 
 /**
  * 사람이 적은 주소를 `http://호스트:포트` 로 고친다. 스킴이 없으면 http, 포트가 없으면 4747.
- * 받는 쪽 도슨트는 IP, `.ts.net`, `.local` 이름만 받는다(knownHost). 짧은 이름(q-book)은 `shortName(name)` 이 테일스케일 전체 이름으로 바꿔 준다.
+ * 받는 쪽 도슨트는 IP, `.ts.net`, `.local` 이름만 받는다(knownHost). 짧은 이름(my-mac)은 `shortName(name)` 이 테일스케일 전체 이름으로 바꿔 준다.
  */
 export function cleanPeerUrl(value, { shortName = () => null } = {}) {
 	let text = String(value ?? "").trim();
@@ -231,7 +231,7 @@ function suggestName(label) {
 	return label.toLowerCase().replace(/[^a-z0-9_-]/g, "-").replace(/^[^a-z0-9]+/, "").slice(0, NAME_MAX) || "peer";
 }
 
-/** 테일스케일 status JSON 에서 짧은 이름(q-book)을 전체 이름(q-book.xxx.ts.net)으로. 없으면 null. */
+/** 테일스케일 status JSON 에서 짧은 이름(my-mac)을 전체 이름(my-mac.xxx.ts.net)으로. 없으면 null. */
 export function tailnetName(status, short) {
 	for (const peer of Object.values(status?.Peer ?? {})) {
 		const dns = typeof peer?.DNSName === "string" ? peer.DNSName.replace(/\.$/, "").toLowerCase() : "";
