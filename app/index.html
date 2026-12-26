@@ -20,6 +20,8 @@
      Docent-Purple 은 브랜드 노랑과 보라, Tokyo Night 와 Gruvbox 는 공식 색값을 바탕으로 대비 기준에 맞춘 값이다. 테마 블록은 color-scheme 만 정한다. --tint 는 면에 섞는 옅은 대비색.
      칩 4종(--cat-*)은 면과 깊은 글자색(--c?-ink) 쌍이다: 계획과 현재는 노랑, 결과는 무채색, 질문은 대비색. */
   :root { color-scheme:light }
+  /* OMP 와 pi 마크: 늘 흰 칸 위라 테마와 무관한 한 벌이다(ADR 0164). */
+  :root { --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00 }
   html[data-theme="dark"] { color-scheme:dark }
   @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { color-scheme:dark } }
   /* light-dark() 를 모르는 브라우저(Safari 17.5 미만 등)용 최소 기본 화면: docent-purple 토큰을 16진 값으로 둔다. 라이트가 기본이고 다크는 data-theme="dark" 를 고를 때만, 다른 색 테마도 docent-purple 로 보인다(ADR 0106, 0144). */
@@ -32,7 +34,6 @@
       --cat-plan:#ffecad; --cp-ink:#493500; --cat-result:#d6d6d6; --cr-ink:#262626; --cat-question:#e0d4f1; --cq-ink:#39265b; --cat-current:#fff3cd; --cc-ink:#493500;
       --done:#4d4657; --run:#654600; --activity:#654600;
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
-      --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00;
       --veil:rgb(41 37 48 / .09); --sel-face:#f3f0f9; --pick-face:#e8e1f3; --side-pick:#e0d7ef; --hover-face:#f6f6f7; --err-face:#f1d8d7;
     }
     html[data-theme="dark"] {
@@ -43,7 +44,6 @@
       --cat-plan:#5a481b; --cp-ink:#fff0b7; --cat-result:#4a4a4a; --cr-ink:#f6f6f6; --cat-question:#4e3e67; --cq-ink:#f3e9ff; --cat-current:#423614; --cc-ink:#fff0b7;
       --done:#d3cfdc; --run:#ffd866; --activity:#ffd866;
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
-      --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
       --veil:rgb(240 237 244 / .09); --sel-face:#423b52; --pick-face:#514865; --side-pick:#514865; --hover-face:#3f3a4d; --err-face:#513e4f;
     }
   }
@@ -88,8 +88,6 @@
   :root {
     --errfill:light-dark(#ff9aa2, #8a1c24); --errink:light-dark(#560508, #ffe0e3); --blk:light-dark(#b3261e, #ff8f87);
     --ok:light-dark(#1f8a4c, #65bd87); --bad:light-dark(#c62828, #f18080);
-    --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#087079, #00dbe4);
-    --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
     --veil:color-mix(in srgb, var(--ink) 9%, transparent);
     --sel-face:light-dark(color-mix(in srgb, var(--tint) 15%, var(--panel)), color-mix(in srgb, var(--tint) 8%, var(--panel)));
     --hover-face:light-dark(color-mix(in srgb, var(--ink) 4%, var(--panel)), color-mix(in srgb, var(--ink) 3.5%, var(--panel)));

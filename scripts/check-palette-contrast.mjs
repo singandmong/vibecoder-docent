@@ -131,8 +131,10 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	const veilOverCard = face("panel").map((bg) => over(one("veil"), bg));
 	text("ink on 칩 면(현재 세션 카드)", one("ink"), veilOverCard, 4.5);
 	text("ink on 세션 코드(현재 세션 카드)", one("ink"), face("panel").map((bg) => over(resolve("color-mix(in srgb, var(--ink) 16%, transparent)", env, dark), bg)), 4.5);
-	// OMP 와 pi 마크: 어느 테마에서나 라이트 색으로 흰 칸 위에 그린다(ADR 0164). 상표 로고의 색은 우리가 정하지 않으므로 재지 않는다.
-	if (!dark) for (const mark of ["omp-a", "omp-b", "omp-c", "pi-a", "pi-b", "pi-c"]) text(`${mark} on 흰 칸`, one(mark), [resolve("#fff", env, dark)], 3);
+	// OMP 와 pi 마크: 테마와 무관한 한 벌이고 늘 흰 칸 위에 그린다(ADR 0164). 상표 로고의 색은 우리가 정하지 않으므로 재지 않는다.
+	const marks = [...html.matchAll(/--((?:omp|pi)-[abc]):(#[0-9a-f]{6})/g)];
+	if (marks.length !== 6) failures.push(`OMP 와 pi 마크 색이 ${marks.length}개 (필요 6개)`);
+	for (const [, mark, hex] of marks) text(`${mark} on 흰 칸`, resolve(hex, env, dark), [resolve("#fff", env, dark)], 3);
 	// 의미색: 오류는 어느 팔레트에서나 빨강(색상각 350~8도)
 	for (const token of ["errfill", "errink", "blk"]) { const h = hue(one(token)); if (h > 8 && h < 350) failures.push(`${label} ${token} 색상각 ${h.toFixed(1)} (350~8도여야 함)`); }
 	// 세 장의 깊이(ADR 0144): 이웃한 장끼리 밝기비 1.08 이상, 다크의 세션 칸 바탕은 상대 휘도 0.015 이상.
