@@ -32,7 +32,6 @@
       --cat-plan:#ffecad; --cp-ink:#493500; --cat-result:#d6d6d6; --cr-ink:#262626; --cat-question:#e0d4f1; --cq-ink:#39265b; --cat-current:#fff3cd; --cc-ink:#493500;
       --done:#4d4657; --run:#654600; --activity:#654600;
       --errfill:#ff9aa2; --errink:#560508; --blk:#b3261e; --ok:#1f8a4c; --bad:#c62828;
-      --agent-claude:#b24724; --agent-codex:#292530; --agent-antigravity:#185abc; --agent-gemini:#3b4cca;
       --omp-a:#c0189a; --omp-b:#6a3fd8; --omp-c:#087079; --pi-a:#b83a27; --pi-b:#1f6f8b; --pi-c:#855a00;
       --veil:rgb(41 37 48 / .09); --sel-face:#f3f0f9; --pick-face:#e8e1f3; --side-pick:#e0d7ef; --hover-face:#f6f6f7; --err-face:#f1d8d7;
     }
@@ -44,7 +43,6 @@
       --cat-plan:#5a481b; --cp-ink:#fff0b7; --cat-result:#4a4a4a; --cr-ink:#f6f6f6; --cat-question:#4e3e67; --cq-ink:#f3e9ff; --cat-current:#423614; --cc-ink:#fff0b7;
       --done:#d3cfdc; --run:#ffd866; --activity:#ffd866;
       --errfill:#8a1c24; --errink:#ffe0e3; --blk:#ff8f87; --ok:#65bd87; --bad:#f18080;
-      --agent-claude:#f09375; --agent-codex:#f0edf4; --agent-antigravity:#6daeff; --agent-gemini:#93a8ff;
       --omp-a:#ff86dc; --omp-b:#b394ff; --omp-c:#00dbe4; --pi-a:#f09082; --pi-b:#6ec0e6; --pi-c:#f1be58;
       --veil:rgb(240 237 244 / .09); --sel-face:#423b52; --pick-face:#514865; --side-pick:#514865; --hover-face:#3f3a4d; --err-face:#513e4f;
     }
@@ -90,7 +88,6 @@
   :root {
     --errfill:light-dark(#ff9aa2, #8a1c24); --errink:light-dark(#560508, #ffe0e3); --blk:light-dark(#b3261e, #ff8f87);
     --ok:light-dark(#1f8a4c, #65bd87); --bad:light-dark(#c62828, #f18080);
-    --agent-claude:light-dark(#b24724, #f09375); --agent-codex:var(--ink); --agent-antigravity:light-dark(#185abc, #6daeff); --agent-gemini:light-dark(#3b4cca, #93a8ff);
     --omp-a:light-dark(#c0189a, #ff86dc); --omp-b:light-dark(#6a3fd8, #b394ff); --omp-c:light-dark(#087079, #00dbe4);
     --pi-a:light-dark(#b83a27, #f09082); --pi-b:light-dark(#1f6f8b, #6ec0e6); --pi-c:light-dark(#855a00, #f1be58);
     --veil:color-mix(in srgb, var(--ink) 9%, transparent);
@@ -209,10 +206,10 @@
   .sess:is(.one, .two) .t { -webkit-line-clamp:1 }
   .sess-line { position:relative; display:flex; align-items:center; gap:6px; min-width:0 }
   .sess-line .t { flex:1; min-width:0 }
-  /* 구동환경 아이콘, 작업 중이면 아이콘 오른쪽 위에 점. 구동환경을 끄면 점만 남고, 점은 제목 앞 한 칸(간격 6px)을 차지해 제목을 오른쪽으로 민다(ADR 0110). */
-  .sess-icon { position:relative; flex:none; display:grid; place-items:center; width:16px; height:16px; color:var(--ink-soft) }
-  .sess-icon svg { width:15px; height:15px }
-  .sess-icon:empty { display:none }
+  /* 에이전트 로고(ADR 0163, 0164): 로고 색을 바꾸지 않으므로 어느 테마에서나 흰 칸 위에 그린다. 카드 제목 앞은 20px, 칩 안은 16px, 설정 목록은 32px. */
+  :is(.agent-tile, .agent-logo) { flex:none; display:grid; place-items:center; background:#fff; color:#111; box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08); color-scheme:light }
+  .agent-tile { width:20px; height:20px; border-radius:6px } .agent-tile svg { display:block; width:14px; height:14px }
+  .chip > .agent-tile { width:16px; height:16px; border-radius:5px } .chip > .agent-tile svg { width:12px; height:12px } .chip.agent { padding-left:3px }
   .sess-line.head { align-items:flex-start }
   /* 말머리(세션 코드)는 제목 앞의 작은 표식. 제목 줄 높이 안에서 세로 중앙. */
   .sess-code { flex:none; box-sizing:border-box; height:18px; padding:0 5px; border:1px solid transparent; border-radius:4px; font:500 11px/16px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.02em; color:var(--ink); background:color-mix(in srgb, var(--ink) 16%, transparent); white-space:nowrap }
@@ -292,12 +289,8 @@
   .drill-meta > .count { min-width:0; overflow:hidden; text-overflow:ellipsis }
   .working-only .wo-dot { flex:none; width:6px; height:6px; margin-right:-4px; border-radius:50%; background:var(--activity) }
   @container side (max-width:261.98px) { .drill-meta .count-word, .working-only .wo-text { display:none } }
-  /* 아이콘 색: 목록 칩과 고르기 줄은 중립(--ink-soft)이고, 구동환경 아이콘만 정체성 색(ADR 0106). OMP 와 pi 마크는 자기 색(.om .pa .pb .pc)을 칠한다. */
+  /* 아이콘 색: 목록 칩과 고르기 줄은 중립(--ink-soft)이다. OMP 와 pi 마크는 자기 색(.om .pa .pb .pc)을 칠한다. */
   .chip > svg { color:var(--ink-soft) }
-  svg[data-agent="claude"] { --agent:var(--agent-claude) } svg[data-agent="codex"] { --agent:var(--agent-codex) } svg[data-agent="antigravity"] { --agent:var(--agent-antigravity) } svg[data-agent="gemini"] { --agent:var(--agent-gemini) }
-  :is(.chip, .sess-icon) > svg[data-agent] { color:var(--agent) }
-  /* Claude, Codex, Antigravity, Gemini 는 로고 대신 브랜드 색 8px 원형 점이다(목록 칩과 세션 줄이 같은 점). OMP 와 pi 는 공식 마크. 점은 13px 아이콘 자리보다 좁아 좌우에 여백을 더해 글자 위치를 지킨다. */
-  html svg.agent-dot { flex:none; width:8px; height:8px } html .chip > svg.agent-dot { margin-inline:2.5px }
   .brand-mark .pa { fill:var(--pi-a) } .brand-mark .pb { fill:var(--pi-b) } .brand-mark .pc { fill:var(--pi-c) }
   .working-only { min-height:28px; gap:6px; color:var(--ink) }
   .working-only b { font-weight:500; color:var(--activity) }
@@ -858,7 +851,7 @@
   .peer-tag { flex:none; margin-right:14px; font-size:var(--fs-body); font-weight:500; color:var(--mute) }
   .peer-tag.on { color:var(--ok) } .peer-tag.bad { color:var(--bad) }
   /* 상표 로고는 색을 바꾸지 않으므로 어느 테마에서나 보이게 흰 칸에 둔다. */
-  .agent-logo { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:#fff; color:#111; box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08); color-scheme:light }
+  .agent-logo { width:32px; height:32px; border-radius:9px }
   .agent-logo svg { width:20px; height:20px; display:block }
   .peer-empty { font-size:var(--fs-sub); color:var(--mute) }
   .peer-form { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
@@ -3180,25 +3173,20 @@ let showAuto = saved("sessionShowAuto") === "1", workingOnly = false;
 // 세션마다 직접 정한 이름과 고정 여부(프로필별, 서버 저장). 키는 세션 id.
 let sessionPrefMap = new Map(), prefsRequest = 0, prefsWrites = 0, prefsWriteSeq = 0, sessionNoticeTimer = 0;
 
-// 에이전트와 기기 칩 아이콘: 외부 요청 없이 쓰는 인라인 SVG. Claude, Codex, Antigravity, Gemini 는 로고 대신 브랜드 색 원형 점(색은 CSS 가 data-agent 로 칠한다, ADR 0107).
-// OMP 는 omp.sh 사이트 마크(MIT), pi 는 공식 마크(MIT)다. 둘은 여러 색 면이고 호버와 고대비에서는 CSS 가 currentColor 단색판으로 바꾼다(ADR 0106, THIRD_PARTY_NOTICES.md).
-const agentDot = (agent) => `<svg class="agent-dot" data-agent="${agent}" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>`;
-const brandMark = (agent, viewBox, inner) => `<svg class="brand-mark" data-agent="${agent}" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`;
+// 에이전트 로고: 외부 요청 없이 쓰는 인라인 SVG. 상표 로고는 app/agent-logos.mjs(ADR 0163, 0164)에 있고, 로고가 없는 에이전트는 기본 아이콘이다.
+// OMP 는 omp.sh 사이트 마크(MIT), pi 는 공식 마크(MIT)다. 고대비에서는 CSS 가 currentColor 단색판으로 바꾼다(THIRD_PARTY_NOTICES.md).
+const brandMark = (viewBox, inner) => `<svg class="brand-mark" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`;
 let ompGradients = 0;
 // 같은 문서에 마크가 여러 개 떠도 서로의 그라디언트를 가리키지 않게 마크마다 id 를 새로 만든다.
-const ompMark = () => { const id = `omp-grad-${++ompGradients}`; return brandMark("omp", "9 13 47 44", `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--omp-a)"/><stop offset=".5" style="stop-color:var(--omp-b)"/><stop offset="1" style="stop-color:var(--omp-c)"/></linearGradient></defs><path class="om" fill="url(#${id})" d="M10 14h45v9h-9v33h-9V23h-9v22h-9V23h-9z"/>`); };
+const ompMark = () => { const id = `omp-grad-${++ompGradients}`; return brandMark("9 13 47 44", `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--omp-a)"/><stop offset=".5" style="stop-color:var(--omp-b)"/><stop offset="1" style="stop-color:var(--omp-c)"/></linearGradient></defs><path class="om" fill="url(#${id})" d="M10 14h45v9h-9v33h-9V23h-9v22h-9V23h-9z"/>`); };
 const AGENT_ICONS = {
   omp: ompMark,
-  claude: agentDot("claude"),
-  codex: agentDot("codex"),
-  antigravity: agentDot("antigravity"),
-  gemini: agentDot("gemini"),
-  pi: brandMark("pi", "165 165 470 470", '<path class="pa" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path class="pb" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path class="pc" d="M517.36 400H634.72V634.72H517.36Z"/>'),
+  pi: brandMark("165 165 470 470", '<path class="pa" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path class="pb" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path class="pc" d="M517.36 400H634.72V634.72H517.36Z"/>'),
 };
 const AGENT_FALLBACK = icon("square-terminal", 13);
 const MACHINE_ICON = icon("laptop", 13);
 const FOLDER_ICON = icon("folder", 13);
-const agentIcon = (provider) => { const icon = AGENT_ICONS[provider]; return typeof icon === "function" ? icon() : (icon ?? AGENT_FALLBACK); };
+const agentIcon = (provider) => { const mark = Object.hasOwn(AGENT_ICONS, provider) ? AGENT_ICONS[provider] : agentLogo(provider); return typeof mark === "function" ? mark() : (mark ?? AGENT_FALLBACK); };
 const autoLabel = (s) => (Object.hasOwn(AUTO_LABEL, String(s.auto)) ? t(`session.auto.${s.auto}`) : t("web.auto"));
 
 /** 세션 카드에 보여 줄 항목(이 기기에 저장, ADR 0035 처럼 서버에는 쓰지 않는다). 기본은 예전 카드와 같은 정보 전부. */
@@ -3435,7 +3423,7 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
       if (show.recent) { const line = fillTitle(el("span", "r"), s); line.title = t("web.labeled", { label: t("settings.card.first.name"), value: name }); b.append(line); ruled = true; }
     } else if (show.recent && s.recent) { b.append(recentCallout(s.recent)); ruled = true; }
     const foot = el("span", `sess-foot${ruled ? " ruled" : ""}`), chips = el("span", "sess-chips");
-    if (show.provider && chipsOn.agent) { const label = agentLabel(s.provider); chips.append(chip("agent", agentIcon(s.provider), label, t("web.labeled", { label: t("web.card.field.provider"), value: label }))); }
+    if (show.provider && chipsOn.agent) { const label = agentLabel(s.provider); chips.append(chip("agent", `<span class="agent-tile">${agentIcon(s.provider)}</span>`, label, t("web.labeled", { label: t("web.card.field.provider"), value: label }))); }
     if (show.host && chipsOn.host) chips.append(chip("machine", MACHINE_ICON, hostLabel(s.host, UI), t("web.labeled", { label: t("web.card.field.host"), value: hostLabel(s.host, UI) })));
     if (folder) chips.append(folder);
     if (chips.childElementCount) foot.append(chips);
@@ -3451,9 +3439,7 @@ function sessionRow(s, show, first, chipsOn, layout = cardLayout()) {
   } else {
     // 한 줄, 두 줄: 첫 줄은 구동환경 아이콘과 이름. 아이콘이 없으면 이름이 카드 왼쪽 선에서 시작한다. 한 줄 카드는 끝 줄이 없어 "작업 중"을 이 줄 끝에 둔다.
     const line = el("span", "sess-line"), agent = show.provider && chipsOn.agent;
-    const icon = el("span", "sess-icon");
-    if (agent) { icon.innerHTML = agentIcon(s.provider); icon.title = t("web.labeled", { label: t("web.card.field.provider"), value: agentLabel(s.provider) }); }
-    line.append(icon);
+    if (agent) { const logo = el("span", "agent-tile"); logo.innerHTML = agentIcon(s.provider); logo.title = t("web.labeled", { label: t("web.card.field.provider"), value: agentLabel(s.provider) }); line.append(logo); }
     if (code) line.append(codeChip(code));
     line.append(el("span", "t", lead));
     if (working && layout !== "two") line.append(el("span", "session-meta activity", t("web.working")));
@@ -4486,7 +4472,7 @@ const peerTag = (text, kind = "") => el("span", `peer-tag${kind && ` ${kind}`}`,
 /** [로고] 이름과 아랫줄 [오른쪽 끝]. 이름이 옆에 있어 로고는 보조 기술에 숨긴다. */
 function agentRow(id, sub, ...trail) {
   const row = el("li", "peer-row"), logo = el("span", "agent-logo"), main = el("div", "peer-main");
-  logo.setAttribute("aria-hidden", "true"); logo.innerHTML = agentLogo(id) ?? agentIcon(id);
+  logo.setAttribute("aria-hidden", "true"); logo.innerHTML = agentIcon(id);
   main.append(el("span", "peer-name", agentLabel(id)));
   if (sub) main.append(el("span", "peer-sub", sub));
   row.dataset.row = id;

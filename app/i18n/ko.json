@@ -1233,7 +1233,7 @@
   "web.card.field.branch": "브랜치",
   "web.card.field.folder": "경로",
   "web.card.field.host": "기기",
-  "web.card.field.provider": "구동환경",
+  "web.card.field.provider": "AI 에이전트",
   "web.card.field.recent": "최근 작업",
   "web.card.field.recent_tip": "두 줄 카드와 펼침 카드에서만 보여요",
   "web.card.field.repo": "레포",

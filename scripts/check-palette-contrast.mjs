@@ -131,10 +131,8 @@ for (const palette of PALETTES) for (const mode of ["light", "dark"]) {
 	const veilOverCard = face("panel").map((bg) => over(one("veil"), bg));
 	text("ink on 칩 면(현재 세션 카드)", one("ink"), veilOverCard, 4.5);
 	text("ink on 세션 코드(현재 세션 카드)", one("ink"), face("panel").map((bg) => over(resolve("color-mix(in srgb, var(--ink) 16%, transparent)", env, dark), bg)), 4.5);
-	// 구동환경 점과 마크: 경로 칩(현재 세션 카드 위), 목록 칩과 목록 줄 아이콘(목록 면, 호버 줄, 선택 줄)
-	const chip8 = resolve("color-mix(in srgb, var(--ink) 8%, transparent)", env, dark);
-	const spots = { "경로 칩": veilOverCard, "목록 칩": face("surface").map((b) => over(chip8, b)), "목록 칩 호버": face("hover").map((b) => over(chip8, b)), "목록 칩 선택": face("soft").map((b) => over(chip8, b)), "줄 아이콘": face("surface"), "줄 아이콘 호버": face("hover"), "줄 아이콘 선택": face("soft") };
-	for (const icon of ["agent-claude", "agent-codex", "agent-antigravity", "agent-gemini", "omp-a", "omp-b", "omp-c", "pi-a", "pi-b", "pi-c", "ink-soft"]) for (const [spot, bgs] of Object.entries(spots)) text(`${icon} on ${spot}`, one(icon), bgs, 3);
+	// OMP 와 pi 마크: 어느 테마에서나 라이트 색으로 흰 칸 위에 그린다(ADR 0164). 상표 로고의 색은 우리가 정하지 않으므로 재지 않는다.
+	if (!dark) for (const mark of ["omp-a", "omp-b", "omp-c", "pi-a", "pi-b", "pi-c"]) text(`${mark} on 흰 칸`, one(mark), [resolve("#fff", env, dark)], 3);
 	// 의미색: 오류는 어느 팔레트에서나 빨강(색상각 350~8도)
 	for (const token of ["errfill", "errink", "blk"]) { const h = hue(one(token)); if (h > 8 && h < 350) failures.push(`${label} ${token} 색상각 ${h.toFixed(1)} (350~8도여야 함)`); }
 	// 세 장의 깊이(ADR 0144): 이웃한 장끼리 밝기비 1.08 이상, 다크의 세션 칸 바탕은 상대 휘도 0.015 이상.
