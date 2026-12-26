@@ -1211,7 +1211,7 @@ dependencies = [
 
 [[package]]
 name = "docent"
-version = "1.17.0"
+version = "1.17.1"
 dependencies = [
  "clap",
  "docent-core",
@@ -1226,7 +1226,7 @@ dependencies = [
 
 [[package]]
 name = "docent-app"
-version = "1.17.0"
+version = "1.17.1"
 dependencies = [
  "docent-core",
  "libc",
@@ -1242,7 +1242,7 @@ dependencies = [
 
 [[package]]
 name = "docent-core"
-version = "1.17.0"
+version = "1.17.1"
 dependencies = [
  "fancy-regex",
  "icu_collator",
@@ -1255,7 +1255,7 @@ dependencies = [
 
 [[package]]
 name = "docent-server"
-version = "1.17.0"
+version = "1.17.1"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -1291,7 +1291,7 @@ dependencies = [
 
 [[package]]
 name = "docent-transcripts"
-version = "1.17.0"
+version = "1.17.1"
 dependencies = [
  "aho-corasick",
  "docent-core",
@@ -1302,7 +1302,7 @@ dependencies = [
 
 [[package]]
 name = "docent-tui"
-version = "1.17.0"
+version = "1.17.1"
 dependencies = [
  "comrak",
  "crossterm",
